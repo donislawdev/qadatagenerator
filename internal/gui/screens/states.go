@@ -500,8 +500,25 @@ func takeStatesBeforeARun() []State {
 			Options:     true,
 			Share:       "0%",
 		},
+		{
+			Name: "take-long-folder",
+			Purpose: "four kinds of damage, a share that chooses no record and a long folder, so the " +
+				"plan is taller than its column and scrolls while the panel keeps its title (DEC-346)",
+			Screen:      screenTake,
+			NeedsSource: true,
+			Layers:      []string{"L2", "L3", "L4", "REV"},
+			Options:     true,
+			Share:       "0%",
+			TakeOut:     takeLongFolder,
+		},
 	}
 }
+
+// takeLongFolder is a folder name as long as the ones people keep their exports
+// in, written as one name so that the stored tree is the same on every system:
+// a path with separators would be cleaned into the separator of the machine.
+const takeLongFolder = "damaged-copies-of-the-client-export-for-the-import-tests-of-november-after-" +
+	"the-second-round-of-fixes"
 
 // takeStateOfThePointer is one picture on a SECOND screen, and it exists to
 // answer a question the six on the first one cannot.

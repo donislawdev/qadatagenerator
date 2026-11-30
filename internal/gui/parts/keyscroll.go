@@ -58,6 +58,10 @@ import (
 type KeyScroll struct {
 	Scroll
 	ring ring
+	// onlyWhenFull makes the area a stop of the keyboard only while what it
+	// holds is taller than it is (StopOnlyWhenItScrolls), and off takes it out
+	// of the walk whatever it holds (Disable).
+	onlyWhenFull, off bool
 }
 
 // NewKeyScroll makes content scrollable and reachable without a mouse.
@@ -85,6 +89,41 @@ func (s *KeyScroll) setUp(content fyne.CanvasObject) {
 // and shows nought pixels of change, which was the Quick screen until
 // 2026-09-14 (B-279).
 func (s *KeyScroll) Framed() fyne.CanvasObject { return s.ring.framed(s) }
+
+// StopOnlyWhenItScrolls makes the area a stop of the keyboard only while what
+// it holds is taller than it is, for an area that usually has nothing to
+// scroll.
+//
+// The card on the screen that damages a file is one: it scrolls only when a
+// long folder or many kinds of damage make it taller than its column leaves it
+// (DEC-346). A stop that is always there would be a press of Tab that shows a
+// ring around a card and does nothing, on every walk of the screen, and the
+// rule of this window is that an area is the keyboard's stop when there is
+// something to scroll. The toolkit leaves a disabled widget out of the walk and
+// walks on into what it holds (internal/app/focus_manager.go of v2.8.2), so the
+// button inside the card is reached either way.
+func (s *KeyScroll) StopOnlyWhenItScrolls() *KeyScroll {
+	s.onlyWhenFull = true
+	return s
+}
+
+// Disabled reports that the keyboard walks past the area: taken out with
+// Disable, or set to stop only when it scrolls and holding nothing to scroll.
+// The area draws the same either way, since nothing on it is pressed.
+func (s *KeyScroll) Disabled() bool {
+	return s.off || (s.onlyWhenFull && !s.overflows())
+}
+
+// Disable takes the area out of the walk of the keyboard.
+func (s *KeyScroll) Disable() { s.off = true }
+
+// Enable puts it back.
+func (s *KeyScroll) Enable() { s.off = false }
+
+// overflows reports whether what the area holds is taller than the area.
+func (s *KeyScroll) overflows() bool {
+	return s.Content != nil && s.Content.MinSize().Height > s.Size().Height
+}
 
 // FocusGained draws the frame in the colour that means the keyboard is here.
 func (s *KeyScroll) FocusGained() { s.ring.set(true) }

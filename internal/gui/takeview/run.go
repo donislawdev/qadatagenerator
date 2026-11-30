@@ -238,6 +238,11 @@ func (v *View) drawRun() {
 	}
 	v.cardHeading.Objects = []fyne.CanvasObject{v.heading(heading)}
 	v.cardHeading.Refresh()
+	// Last, and here rather than at each caller: every drawing of the card
+	// ends in this one, so the column is laid out again after the plan, the
+	// run, the reading and a file that could not be read alike (relay says
+	// why the toolkit does not do it).
+	v.relay()
 }
 
 // actionNow is the button the band holds in this state, enabled or not.

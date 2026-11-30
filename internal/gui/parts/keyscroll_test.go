@@ -138,6 +138,74 @@ func TestAScrollingAreaWithNothingToScrollStaysPut(t *testing.T) {
 	}
 }
 
+// An area set to stop only when it scrolls is walked past while what it holds
+// fits, is a stop once it does not, and the button inside it is reached either
+// way (DEC-346).
+//
+// The canary is the same walk over an area NOT set so, holding the same one
+// line: it has to stop there, or the walk below would pass for a reason other
+// than the setting.
+func TestAnAreaThatStopsOnlyWhenItScrollsIsWalkedPastWhileItFits(t *testing.T) {
+	for _, each := range []struct {
+		name          string
+		tall, setting bool
+		stops         bool
+	}{
+		{name: "one line, set to stop only when it scrolls", setting: true, stops: false},
+		{name: "sixty lines, set to stop only when it scrolls", tall: true, setting: true, stops: true},
+		{name: "canary: one line, not set", stops: true},
+	} {
+		t.Run(each.name, func(t *testing.T) {
+			inside := NewButton("inside", func() {})
+			held := []fyne.CanvasObject{inside}
+			if each.tall {
+				held = append(held, reading())
+			}
+			scroll := NewKeyScroll(container.NewVBox(held...))
+			if each.setting {
+				scroll.StopOnlyWhenItScrolls()
+			}
+			elsewhere := NewButton("somewhere else", func() {})
+			window := test.NewWindow(container.New(newTopFirst(), elsewhere, scroll.Framed()))
+			t.Cleanup(window.Close)
+			window.Resize(fyne.NewSize(400, 300))
+			canvas := window.Canvas()
+
+			stopped, reached := false, false
+			for i := 0; i < 4; i++ {
+				canvas.FocusNext()
+				stopped = stopped || canvas.Focused() == fyne.Focusable(scroll)
+				reached = reached || canvas.Focused() == fyne.Focusable(inside)
+			}
+			if stopped != each.stops {
+				t.Errorf("the keyboard stopped on the area %v, where it should be %v", stopped, each.stops)
+			}
+			if !reached {
+				t.Error("the button inside the area was never reached, so a walk past the area " +
+					"walked past what it holds as well")
+			}
+		})
+	}
+}
+
+// Disable takes an area out of the walk whatever it holds, and Enable puts it
+// back, so the area answers the toolkit's question about a disabled widget the
+// way the question means.
+func TestADisabledAreaIsLeftOutOfTheWalk(t *testing.T) {
+	scroll, canvas := onScreen(t, reading())
+	scroll.Disable()
+	for i := 0; i < 4; i++ {
+		canvas.FocusNext()
+		if canvas.Focused() == fyne.Focusable(scroll) {
+			t.Fatal("the keyboard stopped on an area that was disabled")
+		}
+	}
+	scroll.Enable()
+	if scroll.Disabled() {
+		t.Error("an area enabled again still says it is disabled")
+	}
+}
+
 // The frame says when the scrolling area holds the keyboard, and stops saying
 // it when the keyboard leaves.
 //

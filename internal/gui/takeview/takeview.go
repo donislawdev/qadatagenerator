@@ -163,6 +163,9 @@ type View struct {
 	// is no file, and filling the column with a scrolling area once there is
 	// a description to scroll.
 	panel *fyne.Container
+	// cardScroll is the scrolling area the card stands in, which scrolls only
+	// when the card is taller than the column leaves it.
+	cardScroll *parts.KeyScroll
 	// aside is the card over the panel, which relay lays out again.
 	aside   *fyne.Container
 	content fyne.CanvasObject
@@ -250,14 +253,20 @@ func (v *View) lay() {
 	// height, which the render's rasteriser refuses with a panic. The heading
 	// over the card says which of the two it is, so it is refilled with the
 	// card rather than built once.
+	// 🔴 The card hugs what it says only up to the floor the panel keeps, and
+	// scrolls past it (paint.HugOver, DEC-346). Stood straight under the
+	// heading, it made the column as tall as itself: four kinds ticked, or a
+	// long folder, and the window grew past the size it opens in while the
+	// panel under it was squeezed to two lines with no title.
 	card := paint.Card(palette.NameStepGroup,
 		paint.Column(palette.NameStepRelated, v.planBox, v.runBox))
-	result := container.New(layout.NewBorderLayout(v.cardHeading, nil, nil, nil),
-		v.cardHeading, container.NewVBox(card))
-	v.aside = container.New(layout.NewBorderLayout(result, nil, nil, nil),
-		result, paint.Pad(palette.NameStepSection, palette.NameStepHairline,
-			palette.NameStepHairline, palette.NameStepHairline,
-			paint.AtLeast(palette.AsideWidth, 0, v.panel)))
+	v.cardScroll = parts.NewKeyScroll(card).StopOnlyWhenItScrolls()
+	panel := paint.Pad(palette.NameStepSection, palette.NameStepHairline,
+		palette.NameStepHairline, palette.NameStepHairline,
+		paint.AtLeast(palette.AsideWidth, 0, v.panel))
+	floor := float32(palette.AsideFloorLines) * paint.BodyLine()
+	v.aside = container.New(layout.NewBorderLayout(v.cardHeading, nil, nil, nil),
+		v.cardHeading, paint.HugOver(v.cardScroll.Framed(), card, floor, panel))
 
 	// The steps scroll inside their column, because opening the settings a
 	// first run does not need makes them taller than the window the owner
@@ -451,7 +460,6 @@ func (v *View) drawReading() {
 	v.planBox.Objects = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.TakeReading))}
 	v.planBox.Refresh()
 	v.drawRun()
-	v.relay()
 }
 
 // drawFacts fills the slot beside the button with what is known about the
@@ -532,13 +540,14 @@ func (v *View) choose() {
 
 // showUnreadable puts the failure where the plan would have been, and says in
 // the band that the file could not be read.
+//
+// It sets the state and draws it, rather than drawing the plan and writing the
+// failure over the card afterwards. Written over, the card changed after the
+// column had been laid out, and the panel stood on the lower half of the
+// failure (seen in the live window on 2026-11-30, DEC-346).
 func (v *View) showUnreadable(err error) {
 	v.unread = err
 	v.redraw()
-	v.planBox.Objects = []fyne.CanvasObject{paint.Column(palette.NameStepTight,
-		v.paragraph(v.text.T(i18n.TakeUnreadable)+" "+err.Error()),
-		v.paragraph(v.text.T(i18n.TakeDrop)))}
-	v.planBox.Refresh()
 }
 
 // redraw draws the parts that belong to the state the screen is in.
@@ -549,33 +558,41 @@ func (v *View) redraw() {
 	v.drawFacts()
 	v.drawFile()
 	v.drawCommand()
-	if v.opened == nil {
-		v.planBox.Objects = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.TakePlanWait))}
-		v.planBox.Refresh()
-		v.drawRun()
-		return
-	}
-	// The controls come back to life after a run. Nothing else touches them,
-	// since every setting is alive from the moment the screen opens.
-	if !v.busy() {
+	if v.opened != nil && !v.busy() {
+		// The controls come back to life after a run. Nothing else touches
+		// them, since every setting is alive from the moment the screen opens.
 		v.thaw()
 	}
-	v.drawPlan()
+	switch {
+	case v.unread != nil:
+		v.planBox.Objects = []fyne.CanvasObject{paint.Column(palette.NameStepTight,
+			v.paragraph(v.text.T(i18n.TakeUnreadable)+" "+v.unread.Error()),
+			v.paragraph(v.text.T(i18n.TakeDrop)))}
+		v.planBox.Refresh()
+	case v.opened == nil:
+		v.planBox.Objects = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.TakePlanWait))}
+		v.planBox.Refresh()
+	default:
+		v.drawPlan()
+	}
 	v.drawRun()
-	v.relay()
 }
 
 // relay lays the card and the panel under it out again, from the column down.
+// drawRun calls it last, and every drawing of the card ends in drawRun, so
+// this is the one place it is called from.
 //
 // 🔴 The toolkit lays a container out again when what a child asks for
-// changes, between two frames, and it keeps ONE container waiting for that
-// per frame (EnsureMinSize in fyne 2.8.2, internal/driver/common/canvas.go).
-// A file read again changes the card and what the panel holds in the same
-// frame, the panel's turn took the column's, and the panel stayed where the
-// shorter card of the reading had left it, drawn over the taller card that
-// followed. Seen in the live window under Xvfb on 2026-11-30, for a new
-// separator and for a new seed alike (DEC-345, the family of UX-GUI-003). A
-// change of one setting touches the card alone, which is why it never showed.
+// changes, between two frames, and only while each parent's minimum changes
+// too: it keeps ONE container waiting per frame (EnsureMinSize in fyne 2.8.2,
+// internal/driver/common/canvas.go, lines 92-135). The card stands in a
+// scrolling area since DEC-346, whose minimum never changes, so a card that
+// grows or shrinks never reaches the column at all, and the column is laid
+// out here. Before that the same single slot let a file read again leave the
+// panel where the shorter card of the reading had left it, drawn over the
+// taller card that followed, seen in the live window under Xvfb on 2026-11-30
+// for a new separator and a new seed (DEC-345), and a file that could not be
+// read did the same (DEC-346).
 func (v *View) relay() {
 	if v.aside != nil {
 		v.aside.Refresh()

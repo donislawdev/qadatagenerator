@@ -4,6 +4,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 
+	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -87,9 +88,7 @@ func wheelTurned(event *fyne.ScrollEvent, view float32) *fyne.ScrollEvent {
 
 // wheelLine is one line of the window's text, measured rather than written, so
 // a notch keeps its meaning when the text grows or the screen is scaled.
-func wheelLine() float32 {
-	return fyne.MeasureText("Ag", palette.TypeSize(palette.TypeBody), fyne.TextStyle{}).Height
-}
+func wheelLine() float32 { return paint.BodyLine() }
 
 // notchDistance is how far one notch moves an area showing view units.
 func notchDistance(view float32) float32 {

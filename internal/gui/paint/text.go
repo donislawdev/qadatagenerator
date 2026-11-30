@@ -127,6 +127,17 @@ func Cut(words string) *widget.Label {
 	return label
 }
 
+// BodyLine is the height of one line of the window's body text, measured on
+// the face rather than written, so that a distance counted in lines keeps its
+// meaning when the text grows or the screen is scaled.
+//
+// One measure for every distance that is a number of lines: how far a notch of
+// the wheel moves an area (parts) and how much of a panel stays in view under a
+// card that grew (theme.AsideFloorLines).
+func BodyLine() float32 {
+	return fyne.MeasureText("Ag", theme.TypeSize(theme.TypeBody), fyne.TextStyle{}).Height
+}
+
 func styled(words, rung, token string, style fyne.TextStyle) *canvas.Text {
 	text := canvas.NewText(words, theme.Ink(token))
 	text.TextSize = theme.TypeSize(rung)

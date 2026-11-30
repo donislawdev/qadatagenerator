@@ -705,220 +705,223 @@
 								</container>
 								<container pos="696,0" size="362x681">
 									<container pos="24,0" size="338x681">
-										<container size="338x267">
+										<container size="338x34">
 											<container size="338x34">
-												<container size="338x34">
-													<container pos="4,4" size="330x18">
-														<spacer pos="130,0" size="199x18"/>
-														<container size="130x18">
-															<spacer size="130x0"/>
-															<text bold size="130x18" textSize="14">What would happen</text>
-															<spacer pos="0,18" size="130x0"/>
-														</container>
-														<spacer pos="330,0" size="0x18"/>
+												<container pos="4,4" size="330x18">
+													<spacer pos="130,0" size="199x18"/>
+													<container size="130x18">
+														<spacer size="130x0"/>
+														<text bold size="130x18" textSize="14">What would happen</text>
+														<spacer pos="0,18" size="130x0"/>
 													</container>
-												</container>
-											</container>
-											<container pos="0,34" size="338x233">
-												<container size="338x233">
-													<rectangle fillColor="menuBackground" radius="10" size="338x233"/>
-													<container size="338x233">
-														<container pos="16,16" size="306x201">
-															<container size="306x189">
-																<container size="306x189">
-																	<container size="306x23">
-																		<container size="27x23">
-																			<container size="27x23">
-																				<image fillMode="contain" pos="4,4" rsc="triangle-alert-e8a33d-15.svg" size="15x15"/>
-																			</container>
-																		</container>
-																		<text bold pos="27,0" size="279x23">No kind of damage is chosen</text>
-																	</container>
-																	<container pos="0,31" size="306x58">
-																		<widget size="306x58" type="*widget.Label">
-																			<widget size="306x58" type="*widget.RichText">
-																				<text color="disabled" pos="4,4" size="279x16">The kinds decide what this does, and there is no</text>
-																				<text color="disabled" pos="4,20" size="284x16">default, because damaging the bytes of a file and</text>
-																				<text color="disabled" pos="4,37" size="282x16">damaging a value inside it are different requests.</text>
-																			</widget>
-																		</widget>
-																	</container>
-																	<container pos="0,97" size="306x41">
-																		<widget size="306x41" type="*widget.Label">
-																			<widget size="306x41" type="*widget.RichText">
-																				<text color="disabled" pos="4,4" size="281x16">What would be taken: L0, L1, L2, L3, L4, L5, REV,</text>
-																				<text color="disabled" pos="4,20" size="23x16">UNI</text>
-																			</widget>
-																		</widget>
-																	</container>
-																	<container pos="0,147" size="306x41">
-																		<widget size="306x41" type="*widget.Label">
-																			<widget size="306x41" type="*widget.RichText">
-																				<text color="disabled" pos="4,4" size="257x16">What to do: Tick at least one kind of damage</text>
-																				<text color="disabled" pos="4,20" size="38x16">above.</text>
-																			</widget>
-																		</widget>
-																	</container>
-																</container>
-															</container>
-															<container pos="0,201" size="306x0">
-															</container>
-														</container>
-													</container>
+													<spacer pos="330,0" size="0x18"/>
 												</container>
 											</container>
 										</container>
-										<container pos="0,267" size="338x414">
-											<container pos="4,24" size="330x386">
-												<rectangle size="330x386"/>
-												<container size="330x386">
-													<container size="330x386">
-														<rectangle fillColor="menuBackground" radius="10" size="330x386"/>
-														<container size="330x386">
-															<container pos="16,16" size="298x354">
-																<widget size="298x354" type="*parts.KeyScroll">
-																	<container size="298x993">
-																		<container size="298x993">
-																			<container size="298x18">
-																				<container size="17x18">
-																					<spacer size="17x0"/>
-																					<image fillMode="contain" rsc="file-code-72abff-17.svg" size="17x17"/>
-																					<spacer pos="0,17" size="17x0"/>
-																				</container>
-																				<container pos="25,0" size="125x18">
-																					<spacer size="125x0"/>
-																					<text bold size="125x18" textSize="14">What this file holds</text>
-																					<spacer pos="0,18" size="125x0"/>
+										<container pos="0,34" size="338x647">
+											<container size="338x233">
+												<widget size="338x233" type="*parts.KeyScroll">
+													<container size="338x233">
+														<rectangle fillColor="menuBackground" radius="10" size="338x233"/>
+														<container size="338x233">
+															<container pos="16,16" size="306x201">
+																<container size="306x189">
+																	<container size="306x189">
+																		<container size="306x23">
+																			<container size="27x23">
+																				<container size="27x23">
+																					<image fillMode="contain" pos="4,4" rsc="triangle-alert-e8a33d-15.svg" size="15x15"/>
 																				</container>
 																			</container>
-																			<container pos="0,34" size="298x45">
-																				<text bold size="298x16">contacts</text>
-																				<container pos="0,20" size="298x24">
-																					<widget size="298x24" type="*widget.Label">
-																						<widget size="298x24" type="*widget.RichText">
-																							<text color="disabled" pos="4,4" size="133x16">12 records · 5 columns</text>
-																						</widget>
-																					</widget>
-																				</container>
-																			</container>
-																			<container pos="0,96" size="298x388">
-																				<text bold color="focus" size="298x14" textSize="11">COLUMNS</text>
-																				<container pos="0,22" size="298x366">
-																					<container size="298x16">
-																						<text bold size="11x16">id</text>
-																						<text color="disabled" pos="19,0" size="88x16">taken for string</text>
-																					</container>
-																					<container pos="0,24" size="298x16">
-																						<text bold size="26x16">note</text>
-																						<text color="disabled" pos="34,0" size="88x16">taken for string</text>
-																					</container>
-																					<container pos="0,49" size="298x41">
-																						<widget size="298x41" type="*widget.Label">
-																							<widget size="298x41" type="*widget.RichText">
-																								<text color="disabled" pos="4,4" size="281x16">because no numbering scheme this build carries</text>
-																								<text color="disabled" pos="4,20" size="198x16">accepted 12 values of this column</text>
-																							</widget>
-																						</widget>
-																					</container>
-																					<container pos="0,99" size="298x16">
-																						<text bold size="65x16">first_name</text>
-																						<text color="disabled" pos="73,0" size="88x16">taken for string</text>
-																					</container>
-																					<container pos="0,124" size="298x58">
-																						<widget size="298x58" type="*widget.Label">
-																							<widget size="298x58" type="*widget.RichText">
-																								<text color="disabled" pos="4,4" size="281x16">because no numbering scheme this build carries</text>
-																								<text color="disabled" pos="4,20" size="288x16">accepted 12 values of this column, and its header</text>
-																								<text color="disabled" pos="4,37" size="265x16">is one this build reads as naming given names</text>
-																							</widget>
-																						</widget>
-																					</container>
-																					<container pos="0,191" size="298x16">
-																						<text bold size="32x16">pesel</text>
-																						<text color="disabled" pos="40,0" size="104x16">taken for PL.pesel</text>
-																					</container>
-																					<container pos="0,216" size="298x58">
-																						<widget size="298x58" type="*widget.Label">
-																							<widget size="298x58" type="*widget.RichText">
-																								<text color="disabled" pos="4,4" size="268x16">because every one of 12 values of this column</text>
-																								<text color="disabled" pos="4,20" size="288x16">was accepted by the PL.pesel validator, and by no</text>
-																								<text color="disabled" pos="4,37" size="206x16">other scheme carrying a check digit</text>
-																							</widget>
-																						</widget>
-																					</container>
-																					<container pos="0,282" size="298x16">
-																						<text bold size="22x16">aba</text>
-																						<text color="disabled" pos="30,0" size="96x16">taken for US.aba</text>
-																					</container>
-																					<container pos="0,307" size="298x58">
-																						<widget size="298x58" type="*widget.Label">
-																							<widget size="298x58" type="*widget.RichText">
-																								<text color="disabled" pos="4,4" size="268x16">because every one of 12 values of this column</text>
-																								<text color="disabled" pos="4,20" size="279x16">was accepted by the US.aba validator, and by no</text>
-																								<text color="disabled" pos="4,37" size="206x16">other scheme carrying a check digit</text>
-																							</widget>
-																						</widget>
-																					</container>
-																				</container>
-																			</container>
-																			<container pos="0,500" size="298x41">
-																				<widget size="298x41" type="*widget.Label">
-																					<widget size="298x41" type="*widget.RichText">
-																						<text color="disabled" pos="4,4" size="280x16">Nothing declared what these columns hold, so it</text>
-																						<text color="disabled" pos="4,20" size="235x16">was worked out by looking at the values.</text>
-																					</widget>
+																			<text bold pos="27,0" size="279x23">No kind of damage is chosen</text>
+																		</container>
+																		<container pos="0,31" size="306x58">
+																			<widget size="306x58" type="*widget.Label">
+																				<widget size="306x58" type="*widget.RichText">
+																					<text color="disabled" pos="4,4" size="279x16">The kinds decide what this does, and there is no</text>
+																					<text color="disabled" pos="4,20" size="284x16">default, because damaging the bytes of a file and</text>
+																					<text color="disabled" pos="4,37" size="282x16">damaging a value inside it are different requests.</text>
 																				</widget>
-																			</container>
-																			<rectangle fillColor="separator" pos="0,558" size="298x1"/>
-																			<container pos="0,575" size="298x418">
-																				<text bold color="focus" size="298x14" textSize="11">NOT WORKED OUT</text>
-																				<container pos="0,22" size="298x58">
-																					<widget size="298x58" type="*widget.Label">
-																						<widget size="298x58" type="*widget.RichText">
-																							<text color="disabled" pos="4,4" size="289x16">Looking at values cannot establish these. Damage</text>
-																							<text color="disabled" pos="4,20" size="286x16">that needs them is still ordered, and the manifest</text>
-																							<text color="disabled" pos="4,37" size="241x16">carries the reason it could not be applied.</text>
+																			</widget>
+																		</container>
+																		<container pos="0,97" size="306x41">
+																			<widget size="306x41" type="*widget.Label">
+																				<widget size="306x41" type="*widget.RichText">
+																					<text color="disabled" pos="4,4" size="281x16">What would be taken: L0, L1, L2, L3, L4, L5, REV,</text>
+																					<text color="disabled" pos="4,20" size="23x16">UNI</text>
+																				</widget>
+																			</widget>
+																		</container>
+																		<container pos="0,147" size="306x41">
+																			<widget size="306x41" type="*widget.Label">
+																				<widget size="306x41" type="*widget.RichText">
+																					<text color="disabled" pos="4,4" size="257x16">What to do: Tick at least one kind of damage</text>
+																					<text color="disabled" pos="4,20" size="38x16">above.</text>
+																				</widget>
+																			</widget>
+																		</container>
+																	</container>
+																</container>
+																<container pos="0,201" size="306x0">
+																</container>
+															</container>
+														</container>
+													</container>
+												</widget>
+												<rectangle radius="10" size="338x233" strokeWidth="2"/>
+											</container>
+											<container pos="0,233" size="338x414">
+												<container pos="4,24" size="330x386">
+													<rectangle size="330x386"/>
+													<container size="330x386">
+														<container size="330x386">
+															<rectangle fillColor="menuBackground" radius="10" size="330x386"/>
+															<container size="330x386">
+																<container pos="16,16" size="298x354">
+																	<widget size="298x354" type="*parts.KeyScroll">
+																		<container size="298x993">
+																			<container size="298x993">
+																				<container size="298x18">
+																					<container size="17x18">
+																						<spacer size="17x0"/>
+																						<image fillMode="contain" rsc="file-code-72abff-17.svg" size="17x17"/>
+																						<spacer pos="0,17" size="17x0"/>
+																					</container>
+																					<container pos="25,0" size="125x18">
+																						<spacer size="125x0"/>
+																						<text bold size="125x18" textSize="14">What this file holds</text>
+																						<spacer pos="0,18" size="125x0"/>
+																					</container>
+																				</container>
+																				<container pos="0,34" size="298x45">
+																					<text bold size="298x16">contacts</text>
+																					<container pos="0,20" size="298x24">
+																						<widget size="298x24" type="*widget.Label">
+																							<widget size="298x24" type="*widget.RichText">
+																								<text color="disabled" pos="4,4" size="133x16">12 records · 5 columns</text>
+																							</widget>
+																						</widget>
+																					</container>
+																				</container>
+																				<container pos="0,96" size="298x388">
+																					<text bold color="focus" size="298x14" textSize="11">COLUMNS</text>
+																					<container pos="0,22" size="298x366">
+																						<container size="298x16">
+																							<text bold size="11x16">id</text>
+																							<text color="disabled" pos="19,0" size="88x16">taken for string</text>
+																						</container>
+																						<container pos="0,24" size="298x16">
+																							<text bold size="26x16">note</text>
+																							<text color="disabled" pos="34,0" size="88x16">taken for string</text>
+																						</container>
+																						<container pos="0,49" size="298x41">
+																							<widget size="298x41" type="*widget.Label">
+																								<widget size="298x41" type="*widget.RichText">
+																									<text color="disabled" pos="4,4" size="281x16">because no numbering scheme this build carries</text>
+																									<text color="disabled" pos="4,20" size="198x16">accepted 12 values of this column</text>
+																								</widget>
+																							</widget>
+																						</container>
+																						<container pos="0,99" size="298x16">
+																							<text bold size="65x16">first_name</text>
+																							<text color="disabled" pos="73,0" size="88x16">taken for string</text>
+																						</container>
+																						<container pos="0,124" size="298x58">
+																							<widget size="298x58" type="*widget.Label">
+																								<widget size="298x58" type="*widget.RichText">
+																									<text color="disabled" pos="4,4" size="281x16">because no numbering scheme this build carries</text>
+																									<text color="disabled" pos="4,20" size="288x16">accepted 12 values of this column, and its header</text>
+																									<text color="disabled" pos="4,37" size="265x16">is one this build reads as naming given names</text>
+																								</widget>
+																							</widget>
+																						</container>
+																						<container pos="0,191" size="298x16">
+																							<text bold size="32x16">pesel</text>
+																							<text color="disabled" pos="40,0" size="104x16">taken for PL.pesel</text>
+																						</container>
+																						<container pos="0,216" size="298x58">
+																							<widget size="298x58" type="*widget.Label">
+																								<widget size="298x58" type="*widget.RichText">
+																									<text color="disabled" pos="4,4" size="268x16">because every one of 12 values of this column</text>
+																									<text color="disabled" pos="4,20" size="288x16">was accepted by the PL.pesel validator, and by no</text>
+																									<text color="disabled" pos="4,37" size="206x16">other scheme carrying a check digit</text>
+																								</widget>
+																							</widget>
+																						</container>
+																						<container pos="0,282" size="298x16">
+																							<text bold size="22x16">aba</text>
+																							<text color="disabled" pos="30,0" size="96x16">taken for US.aba</text>
+																						</container>
+																						<container pos="0,307" size="298x58">
+																							<widget size="298x58" type="*widget.Label">
+																								<widget size="298x58" type="*widget.RichText">
+																									<text color="disabled" pos="4,4" size="268x16">because every one of 12 values of this column</text>
+																									<text color="disabled" pos="4,20" size="279x16">was accepted by the US.aba validator, and by no</text>
+																									<text color="disabled" pos="4,37" size="206x16">other scheme carrying a check digit</text>
+																								</widget>
+																							</widget>
+																						</container>
+																					</container>
+																				</container>
+																				<container pos="0,500" size="298x41">
+																					<widget size="298x41" type="*widget.Label">
+																						<widget size="298x41" type="*widget.RichText">
+																							<text color="disabled" pos="4,4" size="280x16">Nothing declared what these columns hold, so it</text>
+																							<text color="disabled" pos="4,20" size="235x16">was worked out by looking at the values.</text>
 																						</widget>
 																					</widget>
 																				</container>
-																				<container pos="0,89" size="298x329">
-																					<widget size="298x329" type="*widget.Label">
-																						<widget size="298x329" type="*widget.RichText">
-																							<text color="disabled" pos="4,4" size="279x16">maximum length, because the longest value in a</text>
-																							<text color="disabled" pos="4,20" size="258x16">file is not a declared limit, required columns,</text>
-																							<text color="disabled" pos="4,37" size="266x16">because a column with no blanks in it was not</text>
-																							<text color="disabled" pos="4,54" size="252x16">declared to need one, uniqueness, because</text>
-																							<text color="disabled" pos="4,71" size="243x16">values that happen not to repeat were not</text>
-																							<text color="disabled" pos="4,88" size="276x16">declared unique, the set of allowed values of an</text>
-																							<text color="disabled" pos="4,105" size="271x16">enumerated column, which a file never carries,</text>
-																							<text color="disabled" pos="4,122" size="269x16">the primary key, and with it every defect about</text>
-																							<text color="disabled" pos="4,139" size="243x16">the identity of a record, relations between</text>
-																							<text color="disabled" pos="4,156" size="248x16">columns beyond the date and the gender a</text>
-																							<text color="disabled" pos="4,173" size="277x16">numbering scheme encodes, which are the only</text>
-																							<text color="disabled" pos="4,189" size="238x16">two a value can prove without being told,</text>
-																							<text color="disabled" pos="4,206" size="283x16">relations between tables, because one file is one</text>
-																							<text color="disabled" pos="4,223" size="284x16">table, people's names, except in a column whose</text>
-																							<text color="disabled" pos="4,240" size="278x16">header is a common English or Polish word for a</text>
-																							<text color="disabled" pos="4,257" size="267x16">given name, a surname or a full name, such as</text>
-																							<text color="disabled" pos="4,274" size="279x16">first_name, nazwisko or full_name and numeric,</text>
-																							<text color="disabled" pos="4,291" size="283x16">date and postal column types, because a column</text>
-																							<text color="disabled" pos="4,308" size="207x16">of digits is not a column of numbers</text>
+																				<rectangle fillColor="separator" pos="0,558" size="298x1"/>
+																				<container pos="0,575" size="298x418">
+																					<text bold color="focus" size="298x14" textSize="11">NOT WORKED OUT</text>
+																					<container pos="0,22" size="298x58">
+																						<widget size="298x58" type="*widget.Label">
+																							<widget size="298x58" type="*widget.RichText">
+																								<text color="disabled" pos="4,4" size="289x16">Looking at values cannot establish these. Damage</text>
+																								<text color="disabled" pos="4,20" size="286x16">that needs them is still ordered, and the manifest</text>
+																								<text color="disabled" pos="4,37" size="241x16">carries the reason it could not be applied.</text>
+																							</widget>
 																						</widget>
-																					</widget>
+																					</container>
+																					<container pos="0,89" size="298x329">
+																						<widget size="298x329" type="*widget.Label">
+																							<widget size="298x329" type="*widget.RichText">
+																								<text color="disabled" pos="4,4" size="279x16">maximum length, because the longest value in a</text>
+																								<text color="disabled" pos="4,20" size="258x16">file is not a declared limit, required columns,</text>
+																								<text color="disabled" pos="4,37" size="266x16">because a column with no blanks in it was not</text>
+																								<text color="disabled" pos="4,54" size="252x16">declared to need one, uniqueness, because</text>
+																								<text color="disabled" pos="4,71" size="243x16">values that happen not to repeat were not</text>
+																								<text color="disabled" pos="4,88" size="276x16">declared unique, the set of allowed values of an</text>
+																								<text color="disabled" pos="4,105" size="271x16">enumerated column, which a file never carries,</text>
+																								<text color="disabled" pos="4,122" size="269x16">the primary key, and with it every defect about</text>
+																								<text color="disabled" pos="4,139" size="243x16">the identity of a record, relations between</text>
+																								<text color="disabled" pos="4,156" size="248x16">columns beyond the date and the gender a</text>
+																								<text color="disabled" pos="4,173" size="277x16">numbering scheme encodes, which are the only</text>
+																								<text color="disabled" pos="4,189" size="238x16">two a value can prove without being told,</text>
+																								<text color="disabled" pos="4,206" size="283x16">relations between tables, because one file is one</text>
+																								<text color="disabled" pos="4,223" size="284x16">table, people's names, except in a column whose</text>
+																								<text color="disabled" pos="4,240" size="278x16">header is a common English or Polish word for a</text>
+																								<text color="disabled" pos="4,257" size="267x16">given name, a surname or a full name, such as</text>
+																								<text color="disabled" pos="4,274" size="279x16">first_name, nazwisko or full_name and numeric,</text>
+																								<text color="disabled" pos="4,291" size="283x16">date and postal column types, because a column</text>
+																								<text color="disabled" pos="4,308" size="207x16">of digits is not a column of numbers</text>
+																							</widget>
+																						</widget>
+																					</container>
 																				</container>
 																			</container>
 																		</container>
-																	</container>
-																	<widget pos="0,354" size="298x0" type="*widget.Shadow">
-																		<linearGradient pos="0,-8" size="298x8"/>
-																	</widget>
-																	<widget pos="292,0" size="6x354" type="*widget.scrollBarArea">
-																		<widget pos="3,0" size="3x126" type="*widget.scrollBar">
-																			<rectangle fillColor="scrollbar" radius="3" size="3x126"/>
+																		<widget pos="0,354" size="298x0" type="*widget.Shadow">
+																			<linearGradient pos="0,-8" size="298x8"/>
+																		</widget>
+																		<widget pos="292,0" size="6x354" type="*widget.scrollBarArea">
+																			<widget pos="3,0" size="3x126" type="*widget.scrollBar">
+																				<rectangle fillColor="scrollbar" radius="3" size="3x126"/>
+																			</widget>
 																		</widget>
 																	</widget>
-																</widget>
-																<rectangle radius="10" size="298x354" strokeWidth="2"/>
+																	<rectangle radius="10" size="298x354" strokeWidth="2"/>
+																</container>
 															</container>
 														</container>
 													</container>

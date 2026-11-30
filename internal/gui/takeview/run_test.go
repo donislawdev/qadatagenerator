@@ -155,6 +155,9 @@ func texts(object fyne.CanvasObject) []string {
 		return []string{typed.Text}
 	case *container.Scroll:
 		return texts(typed.Content)
+	// The card stands in one since DEC-346, and the panel always has.
+	case *parts.KeyScroll:
+		return texts(typed.Content)
 	case *fyne.Container:
 		var found []string
 		for _, child := range typed.Objects {

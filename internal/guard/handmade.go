@@ -236,6 +236,21 @@ var HandmadeAllowed = map[string]Handmade{
 			"either can be decided. This one draws paint.CheckFace, the drawing the mock uses, so " +
 			"the accepted look and the window cannot differ",
 	},
+	"hugOver": {
+		Instead: "layout.NewBorderLayout with the card as its top, the box layouts, container.Split, " +
+			"the grid layouts, and a scrolling area given a minimum size from outside, read on the " +
+			"source of v2.8.2",
+		Why: "a border hands its top exactly its minimum, so the card on the screen that damages a " +
+			"file made the column, and so the window, as tall as itself: 1120 by 815 with four kinds " +
+			"ticked, measured in the live window on 2026-11-30, and a panel squeezed to two lines with " +
+			"no title. A box does the same, a split divides by a fraction somebody drags and a grid " +
+			"divides evenly. A minimum set on a scrolling area is a size measured once and wrong after " +
+			"the next resize. This one hugs the card up to the floor the panel keeps and lets it " +
+			"scroll past that, so the window asks for the same height whatever the card says. The " +
+			"owner chose this over making the whole column one scrolling page, which takes only the " +
+			"toolkit's containers but scrolls the plan and the result away while the file is read " +
+			"(DEC-346)",
+	},
 }
 
 // HandmadeCeiling is how many pieces of the toolkit this project may carry
@@ -301,12 +316,19 @@ var HandmadeAllowed = map[string]Handmade{
 // beside and under it. The column and the band were first two widgets, and
 // were made one before the commit so that the raise is two rather than three.
 //
+// 🔴 Raised from 18 to 19 on 2026-11-30 for hugOver, one layout and not a
+// control drawn over again, at the owner's word: asked whether to hold the
+// card of the screen that damages a file under a floor at the price of a
+// layout of our own, or to make the whole column one scrolling page with the
+// toolkit's containers, the owner chose the layout (DEC-346).
+//
 // What lowers it again: a control going back to the library, which will happen
 // if the toolkit ever lets a caller supply the content of a button, draws its
 // caret at a width of its own rather than the width of its edge, moves a notch
-// of the wheel as far as the system is set to, or numbers the lines of a field
-// that can be typed into. Nothing else does.
-const HandmadeCeiling = 18
+// of the wheel as far as the system is set to, numbers the lines of a field
+// that can be typed into, or gives one child of a column its minimum up to a
+// limit set by another. Nothing else does.
+const HandmadeCeiling = 19
 
 // Handmades reports every layout and widget written inside the window, and
 // every register entry naming one that is no longer there.

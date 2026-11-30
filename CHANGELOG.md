@@ -34,6 +34,14 @@ repository once they are released.
 - The heading over the per kind counts in the preview of a run reads "Defects this build can make,
   of those described", so that "3 of 9" no longer reads as a number of damaged values.
 
+### Fixed
+
+- On the Damage a file screen, several kinds of damage or a long folder to write to no longer make
+  the window taller than the size it opens at. The card with the preview or the result scrolls
+  instead, and the panel about the file keeps its title in view under it.
+- On the Damage a file screen, a file that cannot be read no longer has the panel about the file
+  drawn over the end of the message saying why.
+
 ## [0.2.0] - 2026-11-28
 
 First public release.

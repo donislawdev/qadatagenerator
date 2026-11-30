@@ -215,6 +215,10 @@ type State struct {
 	// through the field a person types into. Empty leaves the share the screen
 	// opens with.
 	Share string
+	// TakeOut is typed into the folder the damaged copy is written to, through
+	// the field a person types into, for the same reason Into is a word rather
+	// than a real path. Empty leaves the folder of the file.
+	TakeOut string
 	// Ran is what a run left behind, for the states that show one. A state with
 	// anything but RanNothing presses the button, so it also needs the kinds of
 	// damage above, or the screen would refuse the run it was asked for.
@@ -560,6 +564,9 @@ func settle(takeScreen *takeview.View, state State) {
 	}
 	if state.Share != "" {
 		takeScreen.UseShare(state.Share)
+	}
+	if state.TakeOut != "" {
+		takeScreen.UseOut(state.TakeOut)
 	}
 	if state.Ran != RanNothing {
 		// The same call the button makes, so the state is one a person reaches

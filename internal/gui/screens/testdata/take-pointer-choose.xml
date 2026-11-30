@@ -706,71 +706,74 @@
 								</container>
 								<container pos="696,0" size="362x739">
 									<container pos="24,0" size="338x739">
-										<container size="338x120">
+										<container size="338x34">
 											<container size="338x34">
-												<container size="338x34">
-													<container pos="4,4" size="330x18">
-														<spacer pos="130,0" size="199x18"/>
-														<container size="130x18">
-															<spacer size="130x0"/>
-															<text bold size="130x18" textSize="14">What would happen</text>
-															<spacer pos="0,18" size="130x0"/>
-														</container>
-														<spacer pos="330,0" size="0x18"/>
+												<container pos="4,4" size="330x18">
+													<spacer pos="130,0" size="199x18"/>
+													<container size="130x18">
+														<spacer size="130x0"/>
+														<text bold size="130x18" textSize="14">What would happen</text>
+														<spacer pos="0,18" size="130x0"/>
 													</container>
-												</container>
-											</container>
-											<container pos="0,34" size="338x85">
-												<container size="338x85">
-													<rectangle fillColor="menuBackground" radius="10" size="338x85"/>
-													<container size="338x85">
-														<container pos="16,16" size="306x53">
-															<container size="306x41">
-																<container size="306x41">
-																	<widget size="306x41" type="*widget.Label">
-																		<widget size="306x41" type="*widget.RichText">
-																			<text color="disabled" pos="4,4" size="277x16">Choose a file, and this says what a run would do</text>
-																			<text color="disabled" pos="4,20" size="191x16">with it before anything is written.</text>
-																		</widget>
-																	</widget>
-																</container>
-															</container>
-															<container pos="0,53" size="306x0">
-															</container>
-														</container>
-													</container>
+													<spacer pos="330,0" size="0x18"/>
 												</container>
 											</container>
 										</container>
-										<container pos="0,120" size="338x619">
-											<container pos="4,24" size="330x591">
-												<rectangle size="330x591"/>
-												<container size="330x591">
-													<container size="330x591">
-														<container size="330x124">
-															<rectangle fillColor="menuBackground" radius="10" size="330x124"/>
-															<container size="330x124">
-																<container pos="16,16" size="298x92">
-																	<container size="298x18">
-																		<container size="17x18">
-																			<spacer size="17x0"/>
-																			<image fillMode="contain" rsc="file-code-72abff-17.svg" size="17x17"/>
-																			<spacer pos="0,17" size="17x0"/>
-																		</container>
-																		<container pos="25,0" size="125x18">
-																			<spacer size="125x0"/>
-																			<text bold size="125x18" textSize="14">What this file holds</text>
-																			<spacer pos="0,18" size="125x0"/>
-																		</container>
-																	</container>
-																	<container pos="0,34" size="298x58">
-																		<widget size="298x58" type="*widget.Label">
-																			<widget size="298x58" type="*widget.RichText">
-																				<text color="disabled" pos="4,4" size="274x16">Its records, its columns, and what each column</text>
-																				<text color="disabled" pos="4,20" size="255x16">was taken for by looking at the values, since</text>
-																				<text color="disabled" pos="4,37" size="111x16">nothing declares it.</text>
+										<container pos="0,34" size="338x705">
+											<container size="338x85">
+												<widget size="338x85" type="*parts.KeyScroll">
+													<container size="338x85">
+														<rectangle fillColor="menuBackground" radius="10" size="338x85"/>
+														<container size="338x85">
+															<container pos="16,16" size="306x53">
+																<container size="306x41">
+																	<container size="306x41">
+																		<widget size="306x41" type="*widget.Label">
+																			<widget size="306x41" type="*widget.RichText">
+																				<text color="disabled" pos="4,4" size="277x16">Choose a file, and this says what a run would do</text>
+																				<text color="disabled" pos="4,20" size="191x16">with it before anything is written.</text>
 																			</widget>
 																		</widget>
+																	</container>
+																</container>
+																<container pos="0,53" size="306x0">
+																</container>
+															</container>
+														</container>
+													</container>
+												</widget>
+												<rectangle radius="10" size="338x85" strokeWidth="2"/>
+											</container>
+											<container pos="0,85" size="338x619">
+												<container pos="4,24" size="330x591">
+													<rectangle size="330x591"/>
+													<container size="330x591">
+														<container size="330x591">
+															<container size="330x124">
+																<rectangle fillColor="menuBackground" radius="10" size="330x124"/>
+																<container size="330x124">
+																	<container pos="16,16" size="298x92">
+																		<container size="298x18">
+																			<container size="17x18">
+																				<spacer size="17x0"/>
+																				<image fillMode="contain" rsc="file-code-72abff-17.svg" size="17x17"/>
+																				<spacer pos="0,17" size="17x0"/>
+																			</container>
+																			<container pos="25,0" size="125x18">
+																				<spacer size="125x0"/>
+																				<text bold size="125x18" textSize="14">What this file holds</text>
+																				<spacer pos="0,18" size="125x0"/>
+																			</container>
+																		</container>
+																		<container pos="0,34" size="298x58">
+																			<widget size="298x58" type="*widget.Label">
+																				<widget size="298x58" type="*widget.RichText">
+																					<text color="disabled" pos="4,4" size="274x16">Its records, its columns, and what each column</text>
+																					<text color="disabled" pos="4,20" size="255x16">was taken for by looking at the values, since</text>
+																					<text color="disabled" pos="4,37" size="111x16">nothing declares it.</text>
+																				</widget>
+																			</widget>
+																		</container>
 																	</container>
 																</container>
 															</container>

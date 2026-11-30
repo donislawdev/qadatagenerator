@@ -29,8 +29,8 @@
 //
 // Rebuild anything the toolkit already has. Column and Row live next door in
 // parts and take their gap from the scale, and this package uses them rather
-// than growing a second pair. Two layouts here have no counterpart in the
-// toolkit and say so where they are declared.
+// than growing a second pair. One layout here, HugOver, has no counterpart in
+// the toolkit and says so where it is declared.
 package paint
 
 import (

@@ -233,6 +233,31 @@ const SidebarWidth float32 = 220
 // them the thing to measure rather than either alone.
 const AsideWidth float32 = 330
 
+// AsideFloorLines is how much of a panel under a card stays in view when the
+// card above it grows, counted in lines of body type, the panel's own padding
+// and title included.
+//
+// # Why a floor at all
+//
+// The card on the screen that damages a file grows with what it says: a kind of
+// damage is a row, a long folder is several lines, a warning is four. Until
+// 2026-11-30 its height was part of the height the window asked for, so a card
+// taller than its column made the whole window grow past the size it opens in
+// (1120 by 815 with four kinds ticked, measured in the live window), and the
+// panel under it was squeezed to two lines with no title. With a floor the card
+// gives way first and scrolls, and the window asks for what it asked for before
+// anything was chosen (DEC-346).
+//
+// # Why this number
+//
+// A choice with a reason rather than a measurement: enough for the panel's title
+// and the first line under it, so a person sees that the panel is there and what
+// it is about, and no more, so the card keeps the column at the size the window
+// opens in. Checked on a render of the state with a long folder, where the
+// panel at its floor shows both. What would change it: a panel whose title
+// wraps, or a card that scrolls in a state somebody reaches on every run.
+const AsideFloorLines = 7
+
 // EntryColumnWidths is how wide each column of the manifest table is.
 //
 // # Why a row is columns rather than lines

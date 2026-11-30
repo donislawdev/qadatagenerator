@@ -237,6 +237,11 @@ func (v *View) optionsBody() fyne.CanvasObject {
 // that chooses no record without a setting the controls cannot produce.
 func (v *View) UseShare(share string) { v.share.SetText(share) }
 
+// UseOut types a directory into the field the copy is written to, the way a
+// person would, so that the guard holding what every screen draws reaches the
+// card a long folder makes taller than its column (DEC-346).
+func (v *View) UseOut(directory string) { v.out.SetText(directory) }
+
 // OpenOptions unfolds the settings a first run does not need, the way a person
 // pressing their heading would. Exported for the reason Open is: the guard
 // holding what every screen draws and the probe rendering them have to reach
