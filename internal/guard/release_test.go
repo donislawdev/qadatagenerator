@@ -286,36 +286,28 @@ func checkWindowHandover(workflow, script, fetcher string) []string {
 	return problems
 }
 
-// TestEveryWorkflowThatCanWritePinsItsActionsToACommit holds a workflow that
-// can write to this repository or publish from it to naming each action by the
-// commit it runs, with the release it is beside it. A tag can be moved to
-// other code by whoever owns the action, and that code would hold the token.
-// The workflows that only read name their actions by a release, and the
-// difference is the token.
-func TestEveryWorkflowThatCanWritePinsItsActionsToACommit(t *testing.T) {
+// TestEveryWorkflowPinsItsActionsToACommit holds every workflow to naming each
+// action by the commit it runs, with the release it is beside it. A tag can be
+// moved to other code by whoever owns the action. The repository also refuses
+// to start a workflow that names an action by a tag, so a tag left here turns
+// every run red before its first step, and this says so before the push.
+func TestEveryWorkflowPinsItsActionsToACommit(t *testing.T) {
 	root := rootOrFail(t)
 	workflows := workflowFiles(t, root)
-	release := workflows[releaseWorkflow]
-	broken := planted(t, releaseWorkflow, release, "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "actions/checkout@v7")
-	requireFinding(t, checkPinnedActions(releaseWorkflow, broken), "actions/checkout@v7 is not pinned to a commit")
+	broken := planted(t, windowBuilder, workflows[windowBuilder], "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "actions/checkout@v7")
+	requireFinding(t, checkPinnedActions(windowBuilder, broken), "actions/checkout@v7 is not pinned to a commit")
+	unnamed := planted(t, releaseWorkflow, workflows[releaseWorkflow], "@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "@3d3c42e5aac5ba805825da76410c181273ba90b1")
+	requireFinding(t, checkPinnedActions(releaseWorkflow, unnamed), "does not say which release that commit is")
 
 	var problems []string
-	writers := 0
 	for _, rel := range slices.Sorted(maps.Keys(workflows)) {
-		if !writePermission.MatchString(workflows[rel]) {
-			continue
-		}
-		writers++
 		problems = append(problems, checkPinnedActions(rel, workflows[rel])...)
 	}
 	requireNone(t, problems, "actions pinned to a commit")
-	for _, rel := range []string{releaseWorkflow, siteWorkflow} {
-		if !writePermission.MatchString(workflows[rel]) {
-			t.Errorf("%s no longer asks for a permission to write, so this guard no longer reads it. Read why, then change this list", rel)
+	for _, rel := range []string{windowBuilder, releaseWorkflow, siteWorkflow} {
+		if _, ok := workflows[rel]; !ok {
+			t.Errorf("%s was not among the workflows read, so this guard reads fewer files than it means to", rel)
 		}
-	}
-	if writers < 2 {
-		t.Errorf("only %d workflow(s) can write, so this read fewer files than it means to", writers)
 	}
 }
 
