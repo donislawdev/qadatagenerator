@@ -83,6 +83,19 @@ type share struct {
 // it.
 const defaultShare = 5
 
+// DefaultShare is the share a policy naming none is read as, written the way a
+// person writes one, so that a screen can put it in its field rather than leave
+// an empty field meaning a number nobody sees.
+func DefaultShare() string { return strconv.Itoa(defaultShare) + "%" }
+
+// takes reports whether a row whose draw came out at drawn is chosen.
+//
+// One rule for the run and for the count a surface shows before it, so that the
+// two cannot disagree about a single row.
+func (p share) takes(drawn int64) bool {
+	return p.all || float64(drawn) < p.percent*rowParts/100
+}
+
 // shareOf reads the portion of rows a policy asks for.
 //
 // # Why an unreadable value is a failure rather than a default

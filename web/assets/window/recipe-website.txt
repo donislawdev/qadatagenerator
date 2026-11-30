@@ -79,7 +79,7 @@ No objections. This recipe can be used as it stands.
 FILES THIS WOULD WRITE
 customer.csv, payment.csv, expectation-manifest.json and run-note.json
 Choose a directory first. This window writes nowhere until you say where.
-CARRIED OUT BY THIS BUILD, OF THOSE ORDERED
+DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED
 Field format (L2)
 3 of 9
 Value meaning (L3)

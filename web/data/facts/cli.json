@@ -83,7 +83,7 @@
         },
         {
           "name": "--locale <name>",
-          "summary": "Which locale's damage is available. It does not decide what the columns hold, the values do."
+          "summary": "Which locale's damage is available. It does not decide what the columns hold, the values do. A locale this build has no data for is refused."
         },
         {
           "name": "--manifest <form>",

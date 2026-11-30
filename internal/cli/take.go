@@ -2,6 +2,7 @@ package cli
 
 import (
 	"flag"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/infer"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
+	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
@@ -128,7 +130,9 @@ func corruptFile(out *streams, path string, own *takeFlags) int {
 
 	sayWhatWasWorkedOut(out, opened, *own.dryRun)
 	if *own.dryRun {
-		sayWhatWouldHappen(out, opened, own, described)
+		if err := sayWhatWouldHappen(out, opened, own, described); err != nil {
+			return fail(out, err)
+		}
 		return finish(out, codeOK)
 	}
 	return writeDamaged(out, opened, own, described)
@@ -150,6 +154,7 @@ func writeDamaged(out *streams, opened *take.Opened, own *takeFlags,
 	for _, line := range summaryOf(result.Counts, *own.manifest) {
 		out.note(line)
 	}
+	sayNothingDamaged(out, result.Counts, raiseCorruptRows)
 	// This verb is the one that damages somebody else's file, so it is the one
 	// that reaches a manifest too large to read back first. The run says which
 	// files those are rather than this surface measuring them again, because the
@@ -221,6 +226,10 @@ var refusalSays = map[take.RefusalKind]refusalWords{
 		what: problemCorruptWouldOverwrite, why: problemCorruptWouldOverwriteWhy,
 		allowed: problemCorruptWouldOverwriteAllowed,
 		instead: problemCorruptWouldOverwriteDo,
+	},
+	take.UnknownLocale: {
+		what: problemCorruptLocale, why: problemCorruptLocaleWhy,
+		instead: problemCorruptLocaleDo,
 	},
 }
 
@@ -334,11 +343,18 @@ func describeFinding(finding infer.Finding) string {
 // writes nothing.
 //
 // It reports what is certain rather than estimating. How many rows a share
-// comes to is a draw, and a number here that the real run then missed would be
-// worse than no number.
+// comes to is a draw from the seed, and the draws made here are the ones the
+// run makes, so the rows and the defects it states are the run's own (DEC-345).
+// How many of those defects reach the data is not stated, because only running
+// the damage can say.
 func sayWhatWouldHappen(out *streams, opened *take.Opened, own *takeFlags,
-	described catalog.Catalog) {
-	planned := opened.Plan(own.settings(), described)
+	described catalog.Catalog) error {
+	settings := own.settings()
+	planned, err := opened.Plan(settings, described)
+	if err != nil {
+		return err
+	}
+	sayWhatWouldBeChosen(out, planned.Expected, settings)
 	out.note(noteDryRunPolicy + kindsOfDamage(planned.Ordered) + " in " + *own.layers +
 		", and this build implements " + counted(planned.Implemented, "kind") + " of them. " +
 		noteDryRunEveryOrder)
@@ -350,4 +366,34 @@ func sayWhatWouldHappen(out *streams, opened *take.Opened, own *takeFlags,
 			", of which this build implements " + strconv.Itoa(layer.Implemented))
 	}
 	out.note(noteDryRunWrites + listOf(planned.Writes) + " in " + planned.Out)
+	return nil
+}
+
+// sayWhatWouldBeChosen says how many rows of this file a real run damages and
+// how many defects it orders there, and why when that is none.
+func sayWhatWouldBeChosen(out *streams, expected corrupt.Expected, settings take.Settings) {
+	share := settings.Rows
+	if share == "" {
+		share = corrupt.DefaultShare()
+	}
+	out.note(fmt.Sprintf(noteDryRunChosen, settings.Seed, share,
+		strconv.Itoa(expected.Chosen), counted(expected.Rows, "row"), counted(expected.Defects, "defect")))
+	switch {
+	case expected.Rows == 0:
+		out.warn(warnNoRows)
+	case expected.Chosen == 0:
+		out.warn(warnNoneChosen)
+	}
+	if expected.Unpartnered > 0 {
+		out.warn(fmt.Sprintf(warnUnpartnered, counted(expected.Unpartnered, "defect")))
+	}
+}
+
+// sayNothingDamaged warns when a finished run ordered nothing at all and
+// nothing explains it already, which is a run that ended with success and left
+// the data as it was. raise names where the share is set for this verb.
+func sayNothingDamaged(out *streams, counts damage.Counts, raise string) {
+	if counts.Requested == 0 && counts.Unpartnered == 0 {
+		out.warn(fmt.Sprintf(warnNothingDamaged, raise))
+	}
 }

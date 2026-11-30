@@ -573,10 +573,7 @@
 																								<widget pos="0,2" size="64x22" type="*widget.Scroll">
 																									<widget size="64x22" type="*widget.entryContent">
 																										<widget size="64x22" type="*widget.RichText">
-																											<text color="disabled" pos="4,2" size="0x16"></text>
-																										</widget>
-																										<widget size="64x22" type="*widget.RichText">
-																											<text pos="4,2" size="0x16"></text>
+																											<text pos="4,2" size="19x16">5%</text>
 																										</widget>
 																										<rectangle fillColor="foreground" pos="3,2" size="2x16"/>
 																									</widget>
@@ -701,32 +698,38 @@
 																				</container>
 																			</container>
 																		</container>
-																		<container pos="86,0" size="63x52">
-																			<text color="disabled" size="63x14" textSize="11">Data locale</text>
-																			<container pos="0,18" size="63x34">
-																				<rectangle size="63x34"/>
-																				<container size="63x34">
-																					<rectangle size="63x34"/>
-																					<container size="63x34">
-																						<container size="63x34">
-																							<rectangle fillColor="button" pos="1,1" radius="6" size="61x32" strokeColor="inputBorder" strokeWidth="2"/>
-																						</container>
-																						<container size="63x34">
-																							<widget pos="8,8" size="47x26" type="*parts.FieldEntry">
-																								<widget pos="0,2" size="47x22" type="*widget.Scroll">
-																									<widget size="47x22" type="*widget.entryContent">
-																										<widget size="47x22" type="*widget.RichText">
-																											<text pos="4,2" size="36x16">en-US</text>
-																										</widget>
-																									</widget>
-																								</widget>
-																							</widget>
+																		<container pos="86,0" size="117x52">
+																			<text color="disabled" size="117x14" textSize="11">Data locale</text>
+																			<widget pos="0,18" size="117x34" type="*parts.Select">
+																				<container size="117x34">
+																					<container size="117x34">
+																						<rectangle size="117x34"/>
+																						<container size="117x34">
+																							<container size="117x34">
+																								<rectangle fillColor="button" pos="1,1" radius="6" size="115x32" strokeColor="inputBorder" strokeWidth="2"/>
+																							</container>
+																							<container size="117x34">
+																								<container pos="12,4" size="97x26">
+																									<container size="70x26">
+																										<spacer size="70x4"/>
+																										<text pos="0,4" size="70x16">en-US</text>
+																										<spacer pos="0,21" size="70x4"/>
+																									</container>
+																									<container pos="70,0" size="27x26">
+																										<container pos="8,4" size="15x18">
+																											<spacer size="15x1"/>
+																											<image fillMode="contain" pos="0,1" rsc="chevron-down-acb4bd-15.svg" size="15x15"/>
+																											<spacer pos="0,16" size="15x1"/>
+																										</container>
+																									</container>
+																								</container>
+																							</container>
 																						</container>
 																					</container>
 																				</container>
-																			</container>
+																			</widget>
 																		</container>
-																		<container pos="161,0" size="117x52">
+																		<container pos="215,0" size="117x52">
 																			<text color="disabled" size="117x14" textSize="11">Extra manifest form</text>
 																			<widget pos="0,18" size="117x34" type="*parts.Select">
 																				<container size="117x34">
@@ -918,7 +921,7 @@
 								</container>
 								<container pos="696,0" size="362x681">
 									<container pos="24,0" size="338x681">
-										<container size="338x281">
+										<container size="338x370">
 											<container size="338x34">
 												<container size="338x34">
 													<container pos="4,4" size="330x18">
@@ -932,15 +935,27 @@
 													</container>
 												</container>
 											</container>
-											<container pos="0,34" size="338x247">
-												<container size="338x247">
-													<rectangle fillColor="menuBackground" radius="10" size="338x247"/>
-													<container size="338x247">
-														<container pos="16,16" size="306x215">
-															<container size="306x203">
-																<container size="306x203">
+											<container pos="0,34" size="338x336">
+												<container size="338x336">
+													<rectangle fillColor="menuBackground" radius="10" size="338x336"/>
+													<container size="338x336">
+														<container pos="16,16" size="306x304">
+															<container size="306x292">
+																<container size="306x292">
 																	<container size="306x64">
-																		<text bold color="focus" size="306x14" textSize="11">CARRIED OUT BY THIS BUILD, OF THOSE ORDERED</text>
+																		<text bold color="focus" size="306x14" textSize="11">IN THIS FILE</text>
+																		<container pos="0,22" size="306x16">
+																			<text bold size="166x16">Records chosen for damage</text>
+																			<text color="disabled" pos="174,0" size="40x16">2 of 12</text>
+																		</container>
+																		<container pos="0,47" size="306x16">
+																			<text bold size="96x16">Defects ordered</text>
+																			<text color="disabled" pos="104,0" size="7x16">2</text>
+																		</container>
+																	</container>
+																	<rectangle fillColor="separator" pos="0,76" size="306x1"/>
+																	<container pos="0,89" size="306x64">
+																		<text bold color="focus" size="306x14" textSize="11">DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED</text>
 																		<container pos="0,22" size="306x16">
 																			<container size="183x16">
 																				<rectangle size="183x16"/>
@@ -956,8 +971,8 @@
 																			<text monospace pos="195,0" size="46x16">3 of 7</text>
 																		</container>
 																	</container>
-																	<rectangle fillColor="separator" pos="0,76" size="306x1"/>
-																	<container pos="0,89" size="306x60">
+																	<rectangle fillColor="separator" pos="0,165" size="306x1"/>
+																	<container pos="0,178" size="306x60">
 																		<text bold color="focus" size="306x14" textSize="11">FILES THIS WOULD WRITE</text>
 																		<container pos="0,18" size="306x41">
 																			<widget size="306x41" type="*widget.Label">
@@ -968,7 +983,7 @@
 																			</widget>
 																		</container>
 																	</container>
-																	<container pos="0,161" size="306x41">
+																	<container pos="0,250" size="306x41">
 																		<widget size="306x41" type="*widget.Label">
 																			<widget size="306x41" type="*widget.RichText">
 																				<text color="disabled" pos="4,4" size="262x16">A real run writes one manifest entry for every</text>
@@ -978,22 +993,22 @@
 																	</container>
 																</container>
 															</container>
-															<container pos="0,215" size="306x0">
+															<container pos="0,304" size="306x0">
 															</container>
 														</container>
 													</container>
 												</container>
 											</container>
 										</container>
-										<container pos="0,281" size="338x400">
-											<container pos="4,24" size="330x372">
-												<rectangle size="330x372"/>
-												<container size="330x372">
-													<container size="330x372">
-														<rectangle fillColor="menuBackground" radius="10" size="330x372"/>
-														<container size="330x372">
-															<container pos="16,16" size="298x340">
-																<widget size="298x340" type="*parts.KeyScroll">
+										<container pos="0,370" size="338x311">
+											<container pos="4,24" size="330x283">
+												<rectangle size="330x283"/>
+												<container size="330x283">
+													<container size="330x283">
+														<rectangle fillColor="menuBackground" radius="10" size="330x283"/>
+														<container size="330x283">
+															<container pos="16,16" size="298x251">
+																<widget size="298x251" type="*parts.KeyScroll">
 																	<container size="298x993">
 																		<container size="298x993">
 																			<container size="298x18">
@@ -1126,16 +1141,16 @@
 																			</container>
 																		</container>
 																	</container>
-																	<widget pos="0,340" size="298x0" type="*widget.Shadow">
+																	<widget pos="0,251" size="298x0" type="*widget.Shadow">
 																		<linearGradient pos="0,-8" size="298x8"/>
 																	</widget>
-																	<widget pos="292,0" size="6x340" type="*widget.scrollBarArea">
-																		<widget pos="3,0" size="3x116" type="*widget.scrollBar">
-																			<rectangle fillColor="scrollbar" radius="3" size="3x116"/>
+																	<widget pos="292,0" size="6x251" type="*widget.scrollBarArea">
+																		<widget pos="3,0" size="3x63" type="*widget.scrollBar">
+																			<rectangle fillColor="scrollbar" radius="3" size="3x63"/>
 																		</widget>
 																	</widget>
 																</widget>
-																<rectangle radius="10" size="298x340" strokeWidth="2"/>
+																<rectangle radius="10" size="298x251" strokeWidth="2"/>
 															</container>
 														</container>
 													</container>
@@ -1154,7 +1169,7 @@
 										<spacer size="904x4"/>
 										<widget pos="0,4" size="904x24" type="*widget.Label">
 											<widget size="904x24" type="*widget.RichText">
-												<text monospace pos="4,4" size="873x16">qadg corrupt --layers 'L2,L3' --per-row exactly_one --delimiter ',' --locale en-US --seed 0 --out . contacts.csv</text>
+												<text monospace pos="4,4" size="888x16">qadg corrupt --layers 'L2,L3' --rows 5% --per-row exactly_one --delimiter ',' --locale en-US --seed 0 --out . con…</text>
 											</widget>
 										</widget>
 										<spacer pos="0,29" size="904x4"/>

@@ -178,6 +178,10 @@ const (
 	// wrong: the files are written, the counts add up, and the only sign is a
 	// sentence this screen did not say until 2026-09-03.
 	RanOversized
+	// RanNothingChosen is a run that succeeded and ordered nothing, because
+	// its share chose no record. Two noughts under a mark of success is what it
+	// showed until 2026-11-30 (UX-GUI-002).
+	RanNothingChosen
 )
 
 // State is one screen in one condition, and how to get there.
@@ -207,6 +211,10 @@ type State struct {
 	// asks for them (DEC-261), through the same call pressing their heading
 	// makes. A setting nobody can photograph is a setting nobody reviews.
 	Options bool
+	// Share is typed into the share of records before the picture is taken,
+	// through the field a person types into. Empty leaves the share the screen
+	// opens with.
+	Share string
 	// Ran is what a run left behind, for the states that show one. A state with
 	// anything but RanNothing presses the button, so it also needs the kinds of
 	// damage above, or the screen would refuse the run it was asked for.
@@ -550,6 +558,9 @@ func settle(takeScreen *takeview.View, state State) {
 	if state.Options {
 		takeScreen.OpenOptions()
 	}
+	if state.Share != "" {
+		takeScreen.UseShare(state.Share)
+	}
 	if state.Ran != RanNothing {
 		// The same call the button makes, so the state is one a person reaches
 		// by pressing it rather than one only this list can produce.
@@ -594,6 +605,10 @@ func outcomeOf(ran Ran) background.Run {
 			result.Oversized = []damage.Oversize{
 				{Name: manifestjson.Name, Bytes: sampleOversizedBytes},
 			}
+			done(result, nil)
+		case RanNothingChosen:
+			result := sampleRun(0)
+			result.Counts = damage.Counts{}
 			done(result, nil)
 		}
 	}

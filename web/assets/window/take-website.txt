@@ -34,7 +34,12 @@ Choose...
 Replace files already there
 Damage this file
 What would happen
-CARRIED OUT BY THIS BUILD, OF THOSE ORDERED
+IN THIS FILE
+Records chosen for damage
+47 of 1000
+Defects ordered
+47
+DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED
 Field format (L2)
 3 of 9
 Value meaning (L3)
@@ -102,7 +107,7 @@ given name, a surname or a full name, such as
 first_name, nazwisko or full_name and numeric,
 date and postal column types, because a column
 of digits is not a column of numbers
-qadg corrupt --layers 'L2,L3,REV,UNI' --per-row exactly_one --delimiter ',' --locale en-US --seed 0 --out . custo…
+qadg corrupt --layers 'L2,L3,REV,UNI' --rows 5% --per-row exactly_one --delimiter ',' --locale en-US --seed 0 --o…
 $
 Copy command
 GitHub

@@ -1,10 +1,12 @@
 package take
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/mutators"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
@@ -46,6 +48,8 @@ const (
 	UnknownPerRow
 	// WouldOverwriteSource is a run that would write over the file it reads.
 	WouldOverwriteSource
+	// UnknownLocale names a locale this build has no data for.
+	UnknownLocale
 )
 
 // Refusal is why a run will not start, with what it needs to be said properly.
@@ -76,7 +80,7 @@ type Refusal struct {
 func Kinds() []RefusalKind {
 	return []RefusalKind{
 		NoLayers, UnknownLayer, UnreadableDelimiter, UnknownManifestForm,
-		UnreadableShare, UnknownPerRow, WouldOverwriteSource,
+		UnreadableShare, UnknownPerRow, WouldOverwriteSource, UnknownLocale,
 	}
 }
 
@@ -98,6 +102,8 @@ func (k RefusalKind) Name() string {
 		return "UnknownPerRow"
 	case WouldOverwriteSource:
 		return "WouldOverwriteSource"
+	case UnknownLocale:
+		return "UnknownLocale"
 	default:
 		return "NotRefused"
 	}
@@ -163,6 +169,13 @@ func checkValues(settings Settings) Refusal {
 		return Refusal{Kind: UnknownPerRow, Value: settings.PerRow,
 			Allowed: corrupt.PerRowChoices()}
 	}
+	// 🔴 A locale this build has no data for was taken until 2026-11-30, with
+	// success and in silence (UX-GUI-027), and written into the manifest as the
+	// locale of the data. A manifest saying de-DE about a run that knew nothing
+	// of de-DE is a promise nobody made.
+	if !slices.Contains(Locales(), settings.Locale) {
+		return Refusal{Kind: UnknownLocale, Value: settings.Locale, Allowed: Locales()}
+	}
 	return Refusal{}
 }
 
@@ -170,13 +183,13 @@ func checkValues(settings Settings) Refusal {
 //
 // # Why these are here and not read off the adapters directly
 //
-// A screen offering these as tick boxes and lists needs the same three sets the
-// checks above answer against. Reading them straight from the adapters would
+// A screen offering these as tick boxes and lists needs the same sets the checks
+// above answer against. Reading them straight from the adapters would
 // work and would put a second opinion about them in the window: the day a list
 // here grows, a control built from another list stops offering what this build
 // accepts, and nothing says so. One place answers both questions instead.
 //
-// It also keeps the window from importing three adapters to draw one screen.
+// It also keeps the window from importing four adapters to draw one screen.
 
 // LayersIn is every kind of damage this build describes, in the order a person
 // reads them.
@@ -189,6 +202,10 @@ func ManifestForms() []string { return manifestexport.Forms() }
 
 // PerRowChoices is every setting for how many defects one record may carry.
 func PerRowChoices() []string { return corrupt.PerRowChoices() }
+
+// Locales is every locale this build has data for, the list the Quick screen
+// and the help of the command line offer as well.
+func Locales() []string { return values.Locales() }
 
 // NamesIn splits a comma separated list, dropping what is only whitespace.
 //

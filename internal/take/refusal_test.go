@@ -63,6 +63,11 @@ func TestEachUnusableSettingIsRefusedForItsOwnReason(t *testing.T) {
 		// where it chose no row at all and the run ended reporting success.
 		{"a share that is not a number", func(s *Settings) { s.Rows = "NaN%" }, UnreadableShare},
 		{"a per row setting nobody knows", func(s *Settings) { s.PerRow = "two" }, UnknownPerRow},
+		// Taken with success until 2026-11-30 and written into the manifest as
+		// the locale of the data (UX-GUI-027).
+		{"a locale this build has no data for", func(s *Settings) { s.Locale = "de-DE" }, UnknownLocale},
+		{"a locale in the wrong case", func(s *Settings) { s.Locale = "pl-pl" }, UnknownLocale},
+		{"a locale of nothing", func(s *Settings) { s.Locale = "" }, UnknownLocale},
 	} {
 		t.Run(given.what, func(t *testing.T) {
 			settings := usable()
@@ -114,6 +119,7 @@ func TestARefusalCarriesWhatWouldHaveBeenTaken(t *testing.T) {
 		{"a layer nobody describes", func(s *Settings) { s.Layers = []string{"L9"} }},
 		{"a manifest form this build does not write", func(s *Settings) { s.Manifest = "junit" }},
 		{"a per row setting nobody knows", func(s *Settings) { s.PerRow = "two" }},
+		{"a locale this build has no data for", func(s *Settings) { s.Locale = "de-DE" }},
 	} {
 		t.Run(given.what, func(t *testing.T) {
 			settings := usable()

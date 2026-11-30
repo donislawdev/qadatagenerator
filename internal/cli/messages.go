@@ -255,6 +255,13 @@ const (
 	// example using anything else would be an example nobody needs.
 	problemCorruptDelimiterDo = "qadg corrupt --delimiter ; --layers L2,L3 records.csv" // punctuation: test data
 
+	// 🔴 An unknown locale used to pass, with success and in silence, and went
+	// into the manifest as the locale of the data (UX-GUI-027, DEC-345). The
+	// locales this build has data for come with the refusal.
+	problemCorruptLocale    = "this build has no data for the locale "
+	problemCorruptLocaleWhy = "the locale is written into the manifest as the locale of the data, and a locale this build knows nothing about would be recorded as though it did"
+	problemCorruptLocaleDo  = "qadg corrupt --locale pl-PL --layers L2,L3 records.csv"
+
 	problemCorruptManifest    = "this build does not write a manifest in the form "
 	problemCorruptManifestWhy = "the manifest is always written as JSON, and this flag asks for an extra form of it beside that one"
 	problemCorruptManifestDo  = "qadg corrupt --manifest gherkin --layers L2,L3 records.csv"
@@ -310,6 +317,21 @@ const (
 	noteDryRunLayer              = "in "
 	noteDryRunWrites             = "a real run would write "
 	noteDryRunEveryOrder         = "A real run writes one manifest entry per ordered defect, applied or not"
+	// What a dry run counts in the file before anything is written: the share,
+	// the rows it chooses and the defects a real run orders in them. It is a
+	// count rather than an estimate, worked out from the draws the run makes
+	// (DEC-345), so the number a real run then reports as ordered is this one.
+	noteDryRunChosen = "with seed %s, a share of %s chooses %s of %s for damage, and a real run would order %s"
+	// What a dry run says when it would order nothing, before a real run does
+	// it and ends with success.
+	warnNoRows      = "this file holds no rows, so there is nothing to damage"
+	warnNoneChosen  = "at this share the random pick takes none of these rows, so the damaged copy would be the same as the file. Raise --rows, up to 100% for every row, or try another --seed"
+	warnUnpartnered = "%s about the integrity of the set would not be ordered, because a table of one row has no second record for such a defect to span"
+	// warnNothingDamaged is what a finished run says when its policy ordered
+	// nothing at all. It takes where the share is set, which differs by verb.
+	warnNothingDamaged = "the random pick took none of the rows, so nothing was damaged. Raise %s, up to 100%% for every row, or try another seed"
+	raiseCorruptRows   = "--rows"
+	raiseRecipeRows    = "rows in the policy of the recipe"
 
 	// noteFormUnused is said when an extra form of the manifest was asked for
 	// and the recipe orders no damage, so there is no manifest to export. It
@@ -547,7 +569,7 @@ var commandDocs = []commandDoc{
 			{"--delimiter <char>", []string{"--delimiter"}, "The character between fields, for reading and for writing back. Defaults to a comma."},
 			{"--per-row <how>", []string{"--per-row"}, "exactly_one or any, for how many defects one damaged row carries."},
 			{"--exclude-fields <list>", []string{"--exclude-fields"}, "Columns to leave alone, whatever the layers say."},
-			{"--locale <name>", []string{"--locale"}, "Which locale's damage is available. It does not decide what the columns hold, the values do."},
+			{"--locale <name>", []string{"--locale"}, "Which locale's damage is available. It does not decide what the columns hold, the values do. A locale this build has no data for is refused."},
 			manifestFlagDoc,
 			{"--overwrite", []string{"--overwrite"}, "Write over files that are already there. Without it an existing file stops the run."},
 			{"--dry-run", []string{"--dry-run"}, "Say what was worked out and what would be damaged, and write nothing."},

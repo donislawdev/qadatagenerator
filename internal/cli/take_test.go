@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -269,6 +270,72 @@ func TestADryRunSaysWhatItWorkedOutAndWritesNothing(t *testing.T) {
 	}
 }
 
+// 🔴 A locale this build has no data for is refused as a wrong invocation,
+// with the locales it has data for, before the file is read.
+//
+// It ended with success until 2026-11-30 and went into the manifest as the
+// locale of the data (UX-GUI-027). The exit code is the one every other refusal
+// of a flag of this verb ends with, so a pipeline that named a locale this
+// build never had now stops where it used to go on.
+func TestALocaleThisBuildHasNoDataForIsRefusedWithTheOnesItHas(t *testing.T) {
+	into := t.TempDir()
+	got := run(commandCorrupt, "--out", into, "--layers", "L3", "--locale", "de-DE",
+		somebodyElsesFile(t, 4))
+	if got.code != int(codeUsage) {
+		t.Fatalf("an unknown locale ended with %d and said %q", got.code, got.log)
+	}
+	for _, wanted := range append([]string{"de-DE"}, take.Locales()...) {
+		if !strings.Contains(got.log, wanted) {
+			t.Errorf("the refusal does not name %q: %q", wanted, got.log)
+		}
+	}
+	for _, locale := range take.Locales() {
+		if accepted := run(commandCorrupt, "--out", t.TempDir(), "--layers", "L3", "--dry-run",
+			"--locale", locale, somebodyElsesFile(t, 4)); accepted.code != 0 {
+			t.Errorf("the locale %s, which this build has data for, ended with %d: %q",
+				locale, accepted.code, accepted.log)
+		}
+	}
+}
+
+// 🔴 A dry run says how many rows of this file a real run damages and how many
+// defects it orders there, and warns when that is none, before a real run would
+// end with success and an unchanged copy (UX-GUI-002, DEC-345).
+//
+// The rows and the defects are counts rather than estimates, so a real run of
+// the same command reports the same number of defects ordered, and the case
+// that chooses some holds the two lines to each other.
+func TestADryRunCountsTheRowsItWouldDamage(t *testing.T) {
+	source := somebodyElsesFile(t, 40)
+	for _, given := range []struct {
+		rows, said string
+		warned     bool
+	}{
+		{"0%", "chooses 0 of 40 rows", true},
+		{"100%", "chooses 40 of 40 rows for damage, and a real run would order 40 defects", false},
+		{"30%", "of 40 rows for damage", false},
+	} {
+		dry := run(commandCorrupt, "--out", t.TempDir(), "--layers", "L3", "--rows", given.rows,
+			"--dry-run", source)
+		if dry.code != 0 || !strings.Contains(dry.log, given.said) {
+			t.Errorf("--rows %s: a dry run ended with %d and did not say %q: %q",
+				given.rows, dry.code, given.said, dry.log)
+		}
+		if warned := strings.Contains(dry.log, "would be the same as the file"); warned != given.warned {
+			t.Errorf("--rows %s: the dry run warned %v about an unchanged copy: %q", given.rows, warned, dry.log)
+		}
+		real := run(commandCorrupt, "--out", t.TempDir(), "--layers", "L3", "--rows", given.rows, source)
+		ordered := regexp.MustCompile(`(\d+) defects? ordered`).FindStringSubmatch(real.log)
+		planned := regexp.MustCompile(`would order (\d+) defects?`).FindStringSubmatch(dry.log)
+		if ordered == nil || planned == nil || ordered[1] != planned[1] {
+			t.Errorf("--rows %s: the dry run said %v and the run said %v", given.rows, planned, ordered)
+		}
+		if nothing := strings.Contains(real.log, "nothing was damaged"); nothing != given.warned {
+			t.Errorf("--rows %s: the run warned %v that nothing was damaged: %q", given.rows, nothing, real.log)
+		}
+	}
+}
+
 // A run names every file it wrote, and an export is a file it wrote.
 //
 // 🔴 Both directions, and the second one is the reason this test is not a
@@ -346,6 +413,9 @@ func TestEveryRefusalOfThisVerbIsCompleteAndMentionsNoRecipe(t *testing.T) {
 			[]string{commandCorrupt, "--layers", "L3", "--manifest", "junit", source}},
 		{"a per row setting nobody knows", []string{commandCorrupt, "--layers", "L3", "--per-row", "two", source}},
 		{"a delimiter of two characters", []string{commandCorrupt, "--layers", "L3", "--delimiter", "||", source}},
+		// Taken with success and in silence until 2026-11-30 (UX-GUI-027).
+		{"a locale this build has no data for",
+			[]string{commandCorrupt, "--layers", "L3", "--locale", "de-DE", source}},
 		{"no file at all", []string{commandCorrupt, "--layers", "L3"}},
 		{"two files", []string{commandCorrupt, "--layers", "L3", source, source}},
 		// These three come up from below carrying a kind rather than being

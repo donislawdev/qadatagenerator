@@ -162,7 +162,9 @@ type View struct {
 	// panel is the slot the panel stands in: hugging its sentence while there
 	// is no file, and filling the column with a scrolling area once there is
 	// a description to scroll.
-	panel   *fyne.Container
+	panel *fyne.Container
+	// aside is the card over the panel, which relay lays out again.
+	aside   *fyne.Container
 	content fyne.CanvasObject
 
 	layers    kindBoxes
@@ -170,7 +172,7 @@ type View struct {
 	perRow    *parts.Select
 	exclude   *parts.FieldEntry
 	delimiter *parts.FieldEntry
-	locale    *parts.FieldEntry
+	locale    *parts.Select
 	seed      *parts.FieldEntry
 	out       *parts.FieldEntry
 	manifest  *parts.Select
@@ -252,7 +254,7 @@ func (v *View) lay() {
 		paint.Column(palette.NameStepRelated, v.planBox, v.runBox))
 	result := container.New(layout.NewBorderLayout(v.cardHeading, nil, nil, nil),
 		v.cardHeading, container.NewVBox(card))
-	right := container.New(layout.NewBorderLayout(result, nil, nil, nil),
+	v.aside = container.New(layout.NewBorderLayout(result, nil, nil, nil),
 		result, paint.Pad(palette.NameStepSection, palette.NameStepHairline,
 			palette.NameStepHairline, palette.NameStepHairline,
 			paint.AtLeast(palette.AsideWidth, 0, v.panel)))
@@ -265,7 +267,7 @@ func (v *View) lay() {
 	// every other scrolling area of the window does.
 	steps := parts.NewKeyScroll(v.stepsColumn()).Framed()
 
-	aside := paint.PadLeft(palette.NameStepSection, right)
+	aside := paint.PadLeft(palette.NameStepSection, v.aside)
 	body := paint.Pad(palette.NameStepSection, palette.NameStepSection,
 		palette.NameStepMajor, palette.NameStepMajor,
 		container.New(layout.NewBorderLayout(nil, nil, nil, aside), steps, aside))
@@ -449,6 +451,7 @@ func (v *View) drawReading() {
 	v.planBox.Objects = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.TakeReading))}
 	v.planBox.Refresh()
 	v.drawRun()
+	v.relay()
 }
 
 // drawFacts fills the slot beside the button with what is known about the
@@ -559,6 +562,24 @@ func (v *View) redraw() {
 	}
 	v.drawPlan()
 	v.drawRun()
+	v.relay()
+}
+
+// relay lays the card and the panel under it out again, from the column down.
+//
+// 🔴 The toolkit lays a container out again when what a child asks for
+// changes, between two frames, and it keeps ONE container waiting for that
+// per frame (EnsureMinSize in fyne 2.8.2, internal/driver/common/canvas.go).
+// A file read again changes the card and what the panel holds in the same
+// frame, the panel's turn took the column's, and the panel stayed where the
+// shorter card of the reading had left it, drawn over the taller card that
+// followed. Seen in the live window under Xvfb on 2026-11-30, for a new
+// separator and for a new seed alike (DEC-345, the family of UX-GUI-003). A
+// change of one setting touches the card alone, which is why it never showed.
+func (v *View) relay() {
+	if v.aside != nil {
+		v.aside.Refresh()
+	}
 }
 
 // labelled names a control, above it rather than beside it.

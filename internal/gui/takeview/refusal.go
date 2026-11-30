@@ -33,11 +33,11 @@ type refusalWords struct {
 // refusalSays is every refusal the mode can produce, in the words this screen
 // uses for it.
 //
-// # Why all seven, when this screen can only produce three
+// # Why all eight, when this screen can only produce three
 //
-// The kinds of damage are tick boxes, the manifest forms are a list and the
-// setting for defects per record is a list, so nothing a person clicks here can
-// name a value that does not exist. Four of these refusals are therefore
+// The kinds of damage are tick boxes, and the manifest forms, the setting for
+// defects per record and the locale are lists, so nothing a person clicks here
+// can name a value that does not exist. Five of these refusals are therefore
 // unreachable from this screen today.
 //
 // They are written anyway, and the reason is the day somebody swaps a list for
@@ -74,6 +74,10 @@ var refusalSays = map[take.RefusalKind]refusalWords{
 		what: i18n.TakeRefusalOverwriteSource, why: i18n.TakeRefusalOverwriteSourceWhy,
 		allowed: i18n.TakeRefusalOverwriteSourceAllowed,
 		instead: i18n.TakeRefusalOverwriteSourceDo,
+	},
+	take.UnknownLocale: {
+		what: i18n.TakeRefusalLocale, why: i18n.TakeRefusalLocaleWhy,
+		instead: i18n.TakeRefusalLocaleDo,
 	},
 }
 

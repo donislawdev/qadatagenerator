@@ -1,5 +1,5 @@
 ---
-translatedFrom: 31aed54946bccc1d2852f308323e6d4a5089c9f5
+translatedFrom: a207e1eeafcd65b185fe94d9db3cf488b11bcf0d
 title: Popsuj plik, który już masz
 seoTitle: "Popsuj plik CSV, który już masz"
 description: "Uruchom qadg corrupt na pliku CSV. Program ustala, co zawiera każda kolumna, mówi dlaczego, psuje kopię i zapisuje, co aplikacja ma zrobić z każdą wartością."
@@ -22,7 +22,7 @@ Uszkodzenie, które wymaga rodzaju kolumny, jakiego twój plik nie ma, trafia do
 
 `--layers` jest wymagane, więc to zawsze ty wybierasz, co atakować. [Co psuje](/docs/damage/) wymienia każdą grupę i każdy rodzaj uszkodzenia w niej. `--rows` ustala udział wierszy do popsucia, domyślnie 5%.
 
-`--dry-run` pokazuje, co program ustalił i co by popsuł, i niczego nie zapisuje.
+`--dry-run` pokazuje, co program ustalił, ile wierszy by popsuł i jak, i niczego nie zapisuje. W małym pliku mały udział może nie wylosować żadnego wiersza i wtedy mówi o tym zarówno przebieg próbny, jak i prawdziwy.
 
 ## Wszystkie flagi
 

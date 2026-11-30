@@ -151,6 +151,9 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 	for _, line := range damageTold(built, written, settings) {
 		out.note(line)
 	}
+	if written.Damaged {
+		sayNothingDamaged(out, written.Counts, raiseRecipeRows)
+	}
 	return finish(out, codeOK)
 }
 

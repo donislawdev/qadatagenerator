@@ -22,6 +22,7 @@ package damageparts
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -189,7 +190,14 @@ func PlanRows(text i18n.Catalogue, planned damage.Planned, names float32) fyne.C
 // The counts are bare numbers beside their labels rather than phrases of their
 // own, because the label already names what is being counted and the number is
 // data rather than a sentence.
-func Counts(text i18n.Catalogue, counts damage.Counts, oversized []damage.Oversize) []fyne.CanvasObject {
+//
+// 🔴 A run that ordered nothing, with nothing else explaining it, says why in
+// the sentences none names, which are the calling screen's own because each
+// names its own place where the share is set. Until 2026-11-30 such a run
+// showed two noughts under a mark of success (UX-GUI-002), and the first try on
+// a small sample file is exactly that run.
+func Counts(text i18n.Catalogue, counts damage.Counts, oversized []damage.Oversize,
+	none ...i18n.Key) []fyne.CanvasObject {
 	var lines []fyne.CanvasObject
 	if len(oversized) > 0 {
 		names := make([]string, 0, len(oversized))
@@ -197,23 +205,33 @@ func Counts(text i18n.Catalogue, counts damage.Counts, oversized []damage.Oversi
 			names = append(names, one.Name)
 		}
 		lines = append(lines,
-			pair(text, i18n.TakeResultOversized, listOf(names)),
-			notice(text, i18n.TakeResultOversizedWhy))
+			Pair(text, i18n.TakeResultOversized, listOf(names)),
+			Warning(text, i18n.TakeResultOversizedWhy))
 	}
 	lines = append(lines,
-		pair(text, i18n.TakeResultOrdered, strconv.Itoa(counts.Requested)),
-		pair(text, i18n.TakeResultApplied, strconv.Itoa(counts.Applied)))
+		Pair(text, i18n.TakeResultOrdered, strconv.Itoa(counts.Requested)),
+		Pair(text, i18n.TakeResultApplied, strconv.Itoa(counts.Applied)))
 	if missing := counts.Missing(); missing > 0 {
 		lines = append(lines,
-			pair(text, i18n.TakeResultMissing, strconv.Itoa(missing)),
-			notice(text, i18n.TakeResultMissingWhy))
+			Pair(text, i18n.TakeResultMissing, strconv.Itoa(missing)),
+			Warning(text, i18n.TakeResultMissingWhy))
 	}
 	if counts.Unpartnered > 0 {
-		lines = append(lines,
-			pair(text, i18n.TakeResultUnpartnered, strconv.Itoa(counts.Unpartnered)),
-			paint.Paragraph(text.T(i18n.TakeResultUnpartneredWhy)))
+		lines = append(lines, Unpartnered(text, counts.Unpartnered)...)
+	}
+	if counts.Requested == 0 && counts.Unpartnered == 0 && len(none) > 0 {
+		lines = append(lines, Warning(text, none...))
 	}
 	return lines
+}
+
+// Unpartnered is the count of defects about the integrity of a set that were
+// never ordered, with the reason, the same before a run and after one.
+func Unpartnered(text i18n.Catalogue, count int) []fyne.CanvasObject {
+	return []fyne.CanvasObject{
+		Pair(text, i18n.TakeResultUnpartnered, strconv.Itoa(count)),
+		paint.Paragraph(text.T(i18n.TakeResultUnpartneredWhy)),
+	}
 }
 
 // listOf writes names the way a sentence does.
@@ -239,15 +257,22 @@ func listOf(names []string) string {
 	}
 }
 
-// pair is a label and the value beside it. Values are data rather than
-// interface text, so they are not keys.
-func pair(text i18n.Catalogue, label i18n.Key, value string) fyne.CanvasObject {
+// Pair is a label and the value beside it. Values are data rather than
+// interface text, so they are not keys. Exported so that a count shown before a
+// run looks the way the same count looks after one.
+func Pair(text i18n.Catalogue, label i18n.Key, value string) fyne.CanvasObject {
 	return paint.Row(palette.NameStepTight,
 		paint.Strong(text.T(label), palette.TypeBody, palette.TextPrimary),
 		paint.Text(value, palette.TypeBody, palette.TextSecondary))
 }
 
-// notice is a sentence with the mark of a warning before it.
-func notice(text i18n.Catalogue, key i18n.Key) fyne.CanvasObject {
-	return paint.Marked(paint.IconWarn, palette.StateWarning, paint.Paragraph(text.T(key)))
+// Warning is sentences with the mark of a warning before them, as one
+// paragraph, each sentence a key of its own so that one reason can be followed
+// by what to do on whichever screen says it.
+func Warning(text i18n.Catalogue, keys ...i18n.Key) fyne.CanvasObject {
+	said := make([]string, 0, len(keys))
+	for _, key := range keys {
+		said = append(said, text.T(key))
+	}
+	return paint.Marked(paint.IconWarn, palette.StateWarning, paint.Paragraph(strings.Join(said, " ")))
 }

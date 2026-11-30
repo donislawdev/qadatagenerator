@@ -74,8 +74,9 @@ func summaryOf(counts damage.Counts, form string) []string {
 // has no implementation behind it.
 //
 // It states what is certain rather than estimating. How many rows a share of
-// them comes to is a draw, and a number here that the real run then missed
-// would be worse than no number.
+// them comes to is a draw from the seed, which corrupt dry runs count from the
+// draws the run makes (DEC-345). A recipe does not count them here yet, and a
+// guess the real run then missed would be worse than no number.
 func plannedDamage(built recipe.Recipe) []string {
 	if !built.Policy.Asks() {
 		return nil

@@ -426,7 +426,10 @@ take.setting.manifest: Extra manifest form
 take.setting.overwrite: Replace files already there
 take.setting.none: none
 
-take.plan.carried: Carried out by this build, of those ordered
+# Kinds of damage, each with how many of the defects described for it this
+# build can make. It said "carried out by this build, of those ordered" until
+# 2026-11-30, and "3 of 9" under it read as a count of damage (UX-GUI-002).
+take.plan.carried: Defects this build can make, of those described
 # tekst-ok: the word between two figures of one row, 3 of 9, and nothing more
 take.plan.of: of
 # tekst-ok: the same heading over the same fact on the recipe screen in recipe.plan.writes, one wording
@@ -434,6 +437,14 @@ take.plan.writes: Files this would write
 # tekst-ok: the word between a file and its directory, the same in take.result.in and recipe.in
 take.plan.writes-to: in
 take.plan.every-order: A real run writes one manifest entry for every ordered defect, applied or not.
+# What a run would do with this file, counted from the draws the run makes, so
+# the run then reports the same number of defects ordered (DEC-345).
+take.plan.file: In this file
+take.plan.chosen: Records chosen for damage
+take.plan.no-records: This file holds no records, so there is nothing to damage.
+take.plan.none-chosen: At this share the random pick takes none of these records, so the copy would be the same as this file.
+take.none.do: Raise the share, up to 100% for every record, or try another seed.
+take.result.none: The random pick took none of the records, so nothing was damaged.
 
 take.run: Damage this file
 # tekst-ok: the same action on the recipe screen in recipe.stop-run, one wording
@@ -497,6 +508,11 @@ take.refusal.overwrite-source: This run would write over the file it is reading
 take.refusal.overwrite-source.why: A file this run writes, the damaged records or the manifest, would replace the file they were made from, and nothing could bring it back.
 take.refusal.overwrite-source.allowed: A directory that is not where the file itself sits
 take.refusal.overwrite-source.do: Choose another directory to write to.
+
+# tekst-ok: the locales this build has data for come from its word lists at run time, take.Check fills Allowed and the screen shows them
+take.refusal.locale: This build has no data for this locale
+take.refusal.locale.why: The locale is written into the manifest as the locale of the data, and a locale this build knows nothing about would be recorded as though it did.
+take.refusal.locale.do: Choose a locale from the list above.
 
 # tekst-ok: not about a value at all, this is the refusal for a reason the build has no words for
 take.refusal.unnamed: This build stopped the run for a reason it cannot put into words
@@ -645,6 +661,7 @@ recipe.result.rows: Rows written
 recipe.in: in
 recipe.run-stopped: You stopped this run. Nothing was written, because every file gets its real name only once a whole run has succeeded.
 recipe.run-failed: This run did not finish, and nothing that looks complete was left behind.
+recipe.result.none: The random pick took none of the rows, so the data was written without damage. Raise rows in the policy, up to 100% for every row, or try another seed.
 recipe.sample-before-damage: The rows below are shown before the policy damages them. The files a run writes carry the damage, and the manifest says which rows and how.
 recipe.form-unused: No manifest is written, because this recipe orders no damage. Add a policy section to the recipe to get one, or choose none.
 

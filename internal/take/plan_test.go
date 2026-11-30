@@ -3,6 +3,7 @@ package take
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 )
@@ -60,7 +61,10 @@ func TestThePlanSplitsWhatItWouldDoByLayerInTheOrderTheLayersWereNamed(t *testin
 	}
 	defer func() { _ = opened.Close() }()
 
-	planned := opened.Plan(settings, loaded(t))
+	planned, err := opened.Plan(settings, loaded(t))
+	if err != nil {
+		t.Fatalf("a usable plan was refused: %v", err)
+	}
 	if len(planned.ByLayer) != 2 || planned.ByLayer[0].Layer != "L3" || planned.ByLayer[1].Layer != "L2" {
 		t.Fatalf("the plan splits into %v, want the two layers in the order they were named", planned.ByLayer)
 	}
@@ -78,5 +82,62 @@ func TestThePlanSplitsWhatItWouldDoByLayerInTheOrderTheLayersWereNamed(t *testin
 	if ordered != planned.Ordered || implemented != planned.Implemented {
 		t.Errorf("the rows sum to %d of %d, and the plan says %d of %d",
 			implemented, ordered, planned.Implemented, planned.Ordered)
+	}
+}
+
+// 🔴 The defects a plan says a run will order are the defects the run reports
+// as ordered, on a real file, for shares that choose none, some and all of it.
+//
+// The two numbers stand on one screen a few lines apart, the plan before the
+// run and the counts after it (DEC-345). A seed other than the one the file was
+// opened with is counted again rather than read off the tally the opening made,
+// and the case with a second seed holds that road to the same answer.
+func TestThePlanCountsWhatTheRunThenOrders(t *testing.T) {
+	dir := t.TempDir()
+	source := sourceFile(t, dir)
+	described := loaded(t)
+	opening := usable()
+	opened, err := Open(source, opening, corrupt.NeverStops{})
+	if err != nil {
+		t.Fatalf("the file could not be read: %v", err)
+	}
+	defer func() { _ = opened.Close() }()
+
+	chose := map[string]bool{}
+	for _, each := range []struct{ rows, perRow, seed string }{
+		{"0%", "", opening.Seed}, {"", "", opening.Seed}, {"40%", "any", opening.Seed},
+		{"100%", "", opening.Seed}, {"40%", "any", "another"},
+	} {
+		settings := usable()
+		settings.Layers = []string{"L2", "L5"}
+		settings.Rows, settings.PerRow, settings.Seed = each.rows, each.perRow, each.seed
+		settings.Out = filepath.Join(dir, each.rows+each.perRow+each.seed)
+		planned, err := opened.Plan(settings, described)
+		if err != nil {
+			t.Fatalf("%+v: a usable plan was refused: %v", each, err)
+		}
+		result, err := opened.Corrupt(settings, described, corrupt.NeverStops{}, time.Now())
+		if err != nil {
+			t.Fatalf("%+v: the run did not finish: %v", each, err)
+		}
+		if planned.Expected.Defects != result.Counts.Requested ||
+			planned.Expected.Unpartnered != result.Counts.Unpartnered {
+			t.Errorf("%+v: the plan said %+v, and the run ordered %d with %d never ordered",
+				each, planned.Expected, result.Counts.Requested, result.Counts.Unpartnered)
+		}
+		if planned.Expected.Rows != sourceRows {
+			t.Errorf("%+v: the plan counts %d records of a file holding %d", each, planned.Expected.Rows, sourceRows)
+		}
+		switch planned.Expected.Chosen {
+		case 0:
+			chose["none"] = true
+		case sourceRows:
+			chose["all"] = true
+		default:
+			chose["some"] = true
+		}
+	}
+	if len(chose) != 3 {
+		t.Errorf("the shares chose %v of none, some and all, so a case is not being tested", chose)
 	}
 }

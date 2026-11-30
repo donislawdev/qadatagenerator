@@ -75,19 +75,42 @@ func NewSelector(policy recipe.Policy, described catalog.Catalog, view recipe.Sc
 	if err != nil {
 		return Selector{}, err
 	}
-	layers := make([][]catalog.Entry, 0, len(policy.Layers))
-	for _, layer := range policy.Layers {
-		layers = append(layers, described.InLayer(catalog.Layer(layer)))
-	}
-	entries := walkOf(layers)
-	selector := Selector{policy: policy, entries: entries, view: view, source: source, share: portion}
-	if len(entries) > 0 {
-		selector.start = int(source.IntN(seed.Coordinate{Purpose: "corrupt:walk"}, int64(len(entries))))
+	entries := entriesOf(policy, described)
+	selector := Selector{
+		policy: policy, entries: entries, view: view, source: source, share: portion,
+		start: startOf(source, entries),
 	}
 	if err := selector.somethingToDamage(); err != nil {
 		return Selector{}, err
 	}
 	return selector, nil
+}
+
+// entriesOf is the walk over the entries of the layers a policy names.
+func entriesOf(policy recipe.Policy, described catalog.Catalog) []catalog.Entry {
+	layers := make([][]catalog.Entry, 0, len(policy.Layers))
+	for _, layer := range policy.Layers {
+		layers = append(layers, described.InLayer(catalog.Layer(layer)))
+	}
+	return walkOf(layers)
+}
+
+// startOf is the place in that walk the first chosen row takes its damage from,
+// drawn from the seed.
+func startOf(source seed.Source, entries []catalog.Entry) int {
+	if len(entries) == 0 {
+		return 0
+	}
+	return int(source.IntN(seed.Coordinate{Purpose: "corrupt:walk"}, int64(len(entries))))
+}
+
+// perRowOf is how many defects one chosen row is ordered, before the size of
+// the walk caps it.
+func perRowOf(policy recipe.Policy) int {
+	if policy.PerRow == perRowAny {
+		return perRowManyCount
+	}
+	return 1
 }
 
 // walkOf lays the entries of the named layers out in the order the selector
@@ -208,10 +231,7 @@ func (s *Selector) Orders(entity string, row, ofRows int) []Order {
 	position := s.start + s.taken
 	s.taken++
 
-	count := 1
-	if s.policy.PerRow == perRowAny {
-		count = perRowManyCount
-	}
+	count := perRowOf(s.policy)
 	orders := make([]Order, 0, count)
 	for i := 0; i < count && i < len(s.entries); i++ {
 		entry := s.entries[(position+i)%len(s.entries)]
@@ -246,13 +266,19 @@ func (s *Selector) Orders(entity string, row, ofRows int) []Order {
 // there the order cannot be built: an entry naming one place for a defect about
 // the integrity of a set would be a promise nobody can check.
 func (s *Selector) partnerOf(entry catalog.Entry, row, ofRows int) (int, bool) {
+	if !spans(entry.Layer, ofRows) {
+		return 0, false
+	}
 	if entry.Layer != catalog.SetLevel {
 		return 0, true
 	}
-	if ofRows < 2 {
-		return 0, false
-	}
 	return (row+1)%ofRows + 1, true
+}
+
+// spans reports whether damage of that layer can be ordered in a table of that
+// many rows. Only damage to the integrity of a set needs a second row.
+func spans(layer catalog.Layer, ofRows int) bool {
+	return layer != catalog.SetLevel || ofRows >= 2
 }
 
 // Unpartnered is how many set level orders could not be built because the table
@@ -272,11 +298,18 @@ func (s *Selector) chosen(entity string, row int) bool {
 	if s.share.all {
 		return true
 	}
-	const parts = 10000
-	drawn := s.source.IntN(seed.Coordinate{
+	return s.share.takes(rowDraw(s.source, entity, row))
+}
+
+// rowParts is how finely the draw choosing a row is cut: a share is held against
+// a draw from nought to this, so it is honoured to a hundredth of a percent.
+const rowParts = 10000
+
+// rowDraw is the draw that decides whether one row is damaged.
+func rowDraw(source seed.Source, entity string, row int) int64 {
+	return source.IntN(seed.Coordinate{
 		Entity: entity, Row: int64(row), Purpose: "corrupt:row",
-	}, parts)
-	return float64(drawn) < s.share.percent*parts/100
+	}, rowParts)
 }
 
 // fieldFor picks the column an entry is aimed at in one row, and the other

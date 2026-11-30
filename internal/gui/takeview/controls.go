@@ -1,6 +1,8 @@
 package takeview
 
 import (
+	"strconv"
+
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
@@ -21,12 +23,10 @@ const perRowDefault = "exactly_one"
 
 // Samples the width of a field is measured from, so that no width is written
 // as a number here. Each is the longest value the field is for: a share is at
-// most a hundred percent, a separator is one character with room to see it,
-// and a locale is a language and a country.
+// most a hundred percent, and a separator is one character with room to see it.
 const (
 	shareSample     = "100%"
 	delimiterSample = ",,"
-	localeSample    = "en-US"
 )
 
 // buildControls makes every setting a control, once.
@@ -44,10 +44,29 @@ func (v *View) buildControls() {
 	v.buildCommand()
 	v.layers = v.buildKinds()
 
+	// 🔴 The share starts at the share a run takes when nobody names one, in
+	// the field rather than behind it, and the same value stands faintly in the
+	// field emptied (B-303). Until 2026-11-30 the field was empty, empty meant
+	// five percent, and nothing on the screen said so.
 	v.share = v.entry(v.chosen.Rows, func(typed string) { v.chosen.Rows = typed })
+	v.share.SetPlaceHolder(take.Defaults().Rows)
 	v.exclude = v.entry("", func(typed string) { v.chosen.ExcludeFields = take.NamesIn(typed) })
-	v.locale = v.entry(v.chosen.Locale, func(typed string) { v.chosen.Locale = typed })
+	// A list of the locales this build has data for, as on the Quick screen,
+	// rather than a field taking any text (UX-GUI-027).
+	v.locale = parts.NewSelect(take.Locales(), func(picked string) {
+		v.chosen.Locale = picked
+		v.settingChanged()
+	})
+	v.locale.SetSelected(v.chosen.Locale)
+	// The seed decides which records a run chooses, and the plan counts them
+	// from draws made while the file is read (DEC-345), so a new seed reads the
+	// file again, the way a new separator does, rather than drawing over every
+	// record while the keyboard waits.
 	v.seed = v.entry(v.chosen.Seed, func(typed string) { v.chosen.Seed = typed })
+	v.seed.OnChanged = func(typed string) {
+		v.chosen.Seed = typed
+		v.reopen()
+	}
 	v.buildOut()
 
 	// The separator is the one setting that decides how the file is read, so
@@ -206,13 +225,17 @@ func (v *View) optionsBody() fyne.CanvasObject {
 	reading := paint.Row(palette.NameStepRelated,
 		labelled(v.text.T(i18n.TakeSettingDelimiter),
 			paint.AtLeast(paint.FieldWidth(delimiterSample), 0, parts.Standing(parts.Field(v.delimiter)))),
-		labelled(v.text.T(i18n.TakeSettingLocale),
-			paint.AtLeast(paint.FieldWidth(localeSample), 0, parts.Standing(parts.Field(v.locale)))),
+		labelled(v.text.T(i18n.TakeSettingLocale), v.locale.OnScreen()),
 		labelled(v.text.T(i18n.TakeSettingManifest), v.manifest.OnScreen()))
 	return paint.Pad(palette.NameStepTight, palette.NameStepHairline,
 		palette.NameStepHairline, palette.NameStepHairline,
 		paint.Column(palette.NameStepGroup, howMuch, leaveAlone, reading))
 }
+
+// UseShare types a share of records into its field, the way a person would, so
+// that the guard holding what every screen draws reaches the plan of a share
+// that chooses no record without a setting the controls cannot produce.
+func (v *View) UseShare(share string) { v.share.SetText(share) }
 
 // OpenOptions unfolds the settings a first run does not need, the way a person
 // pressing their heading would. Exported for the reason Open is: the guard
@@ -336,16 +359,60 @@ func (v *View) planContent() fyne.CanvasObject {
 	if refused := take.CheckOutput(v.path, asked); refused.Refused() {
 		return v.refusal(refused)
 	}
-	planned := v.opened.Plan(asked, v.described)
+	planned, err := v.opened.Plan(asked, v.described)
+	if err != nil {
+		// Unreachable while Check above refuses every share the count cannot
+		// read. A refusal with no words of its own says that it has none,
+		// rather than the plan going blank.
+		return v.refusal(take.Refusal{})
+	}
 	// The names stand in a column as wide as the longest kind this screen
 	// offers rather than the longest ticked, so that ticking one does not move
 	// the figures of the others.
 	return paint.Column(palette.NameStepRelated,
+		v.chosenRecords(planned),
+		paint.Hairline(palette.LineQuiet),
 		damageparts.PlanRows(v.text, planned.Planned, damageparts.NameWidth(v.text, v.layerCodes())),
 		paint.Hairline(palette.LineQuiet),
 		v.fact(i18n.TakePlanWrites,
 			listOf(planned.Writes)+" "+v.text.T(i18n.TakePlanWritesTo)+" "+planned.Out),
 		v.paragraph(v.text.T(i18n.TakePlanEveryOrder)))
+}
+
+// chosenRecords says how many records of this file a run chooses and how many
+// defects it orders in them, and why nothing would be damaged when that is
+// none (UX-GUI-002).
+//
+// It stands first in the plan because it answers whether anything happens at
+// all. The defects are labelled with the words the result uses for the same
+// number, which the run then reports, since both are counted from the same
+// draws (DEC-345).
+//
+// 🔴 With no record chosen the warning takes the place of the count of
+// defects, which could only say nought. The card has to fit the column at the
+// size the window opens in with the panel under it, measured on 2026-11-30 by
+// TestEveryStateFitsTheWindowItOpensIn: with both and a warning of three
+// sentences the screen asked for 798 points of a window of 780.
+func (v *View) chosenRecords(planned take.Plan) fyne.CanvasObject {
+	expected := planned.Expected
+	lines := []fyne.CanvasObject{
+		paint.Caption(v.text.T(i18n.TakePlanFile)),
+		damageparts.Pair(v.text, i18n.TakePlanChosen, strconv.Itoa(expected.Chosen)+" "+
+			v.text.T(i18n.TakePlanOf)+" "+strconv.Itoa(expected.Rows)),
+	}
+	switch {
+	case expected.Rows == 0:
+		return paint.Column(palette.NameStepTight,
+			append(lines, damageparts.Warning(v.text, i18n.TakePlanNoRecords))...)
+	case expected.Chosen == 0:
+		return paint.Column(palette.NameStepTight,
+			append(lines, damageparts.Warning(v.text, i18n.TakePlanNoneChosen, i18n.TakeNoneDo))...)
+	}
+	lines = append(lines, damageparts.Pair(v.text, i18n.TakeResultOrdered, strconv.Itoa(expected.Defects)))
+	if expected.Unpartnered > 0 {
+		lines = append(lines, damageparts.Unpartnered(v.text, expected.Unpartnered)...)
+	}
+	return paint.Column(palette.NameStepTight, lines...)
 }
 
 // fact is a caption over a value, the way the panel beside the values on the

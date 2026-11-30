@@ -42,6 +42,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
+	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/version"
 )
@@ -155,10 +156,14 @@ type Settings struct {
 //
 // Layers is deliberately absent from it, for the reason written where the field
 // is declared.
+//
+// The share of records is written out as the share an empty one is read as, so
+// that a field showing it shows a number rather than a blank meaning one (B-303).
+// The command line leaves its flag empty and reads it the same way.
 func Defaults() Settings {
 	return Settings{
 		Out: DefaultOut, Seed: DefaultSeed, Delimiter: DefaultDelimiter,
-		Locale: DefaultLocale,
+		Locale: DefaultLocale, Rows: corrupt.DefaultShare(),
 	}
 }
 
@@ -278,6 +283,10 @@ type Opened struct {
 	shape infer.Schema
 	from  values.Source
 	path  string
+	// tally is how the draws choosing records fell over this file, for the seed
+	// it was opened with, which Plan counts the records a share chooses from.
+	tally corrupt.Tally
+	seed  string
 }
 
 // Open reads the file and works out what its columns hold.
@@ -318,7 +327,15 @@ func Open(path string, settings Settings, stop corrupt.Halt) (*Opened, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Opened{file: file, shape: shape, from: from, path: path}, nil
+	// The draws are counted here, where the file is already being walked and a
+	// screen is already waiting, rather than at the first question about them.
+	// They cost one hash a record (internal/domain/seed), and asked from a
+	// screen that would be the screen not answering the keyboard.
+	tally, err := corrupt.TallyOf(seed.New(settings.Seed), file.Table().Entity, file.Table().Rows, stop)
+	if err != nil {
+		return nil, err
+	}
+	return &Opened{file: file, shape: shape, from: from, path: path, tally: tally, seed: settings.Seed}, nil
 }
 
 // Close releases the file.
@@ -341,15 +358,19 @@ func (o *Opened) HadByteOrderMark() bool { return o.file.HadByteOrderMark() }
 // forgot to mention it would be promising damage this mode cannot do.
 func (o *Opened) NotInferred() []string { return infer.NotInferred() }
 
-// Plan is what a run would do, without doing any of it: how much of the damage
-// ordered this build carries out, split by layer, and which files it would
-// leave where.
+// Plan is what a run would do, without doing any of it: how many records of
+// this file it damages and how many defects it orders there, how much of the
+// damage ordered this build carries out, split by layer, and which files it
+// would leave where.
 //
 // The split is a fact about the run rather than about a surface, so it is
 // worked out once, by the same walk over the catalog the recipe mode uses, and
 // both surfaces say it in their own words (DEC-245, DEC-252).
 type Plan struct {
 	damage.Planned
+	// Expected is how many records the run chooses in this file and how many
+	// defects it orders in them, counted from the draws the run makes (DEC-345).
+	Expected corrupt.Expected
 	// Writes are the files the run would leave behind.
 	Writes []string
 	// Out is where it would leave them.
@@ -357,12 +378,31 @@ type Plan struct {
 }
 
 // Plan says what the policy asks for and writes nothing.
-func (o *Opened) Plan(settings Settings, described catalog.Catalog) Plan {
-	return Plan{
-		Planned: damage.PlanOf(settings.Layers, described),
-		Out:     settings.Out,
-		Writes:  append([]string{OutputName(o.path)}, damage.Files(settings.Manifest)...),
+//
+// A seed other than the one the file was opened with is counted here, which
+// costs a pass of draws over the records. A screen avoids it by reading the
+// file again when the seed changes, the way it does for the separator, and the
+// command line never changes a seed between the two.
+func (o *Opened) Plan(settings Settings, described catalog.Catalog) (Plan, error) {
+	tally := o.tally
+	if settings.Seed != o.seed {
+		counted, err := corrupt.TallyOf(seed.New(settings.Seed), o.file.Table().Entity,
+			o.file.Table().Rows, corrupt.NeverStops{})
+		if err != nil {
+			return Plan{}, err
+		}
+		tally = counted
 	}
+	expected, err := corrupt.Expect(settings.Policy(), described, seed.New(settings.Seed), tally)
+	if err != nil {
+		return Plan{}, err
+	}
+	return Plan{
+		Planned:  damage.PlanOf(settings.Layers, described),
+		Expected: expected,
+		Out:      settings.Out,
+		Writes:   append([]string{OutputName(o.path)}, damage.Files(settings.Manifest)...),
+	}, nil
 }
 
 // Result is what a finished run left behind.

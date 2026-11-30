@@ -114,9 +114,11 @@ func (c Counts) Missing() int { return c.Requested - c.Applied }
 
 // Planned is what a policy would do, without doing any of it.
 //
-// It states what is certain rather than estimating. How many rows a share of
-// them comes to is a draw, and a number here that the real run then missed
-// would be worse than no number.
+// It states what is certain rather than estimating, and it is about the kinds
+// of damage only. How many rows a share comes to is a draw from the seed, so it
+// is certain too once the table is known, and the mode that knows its table
+// counts it with corrupt.Expect from the draws the run makes (DEC-345). The
+// recipe mode does not count it yet.
 //
 // # Why this is worked out here rather than in each mode
 //

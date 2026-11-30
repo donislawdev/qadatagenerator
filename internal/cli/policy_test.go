@@ -45,6 +45,37 @@ func readManifest(t *testing.T, recipe string) (map[string]any, outcome, string)
 	return document, got, string(raw)
 }
 
+// A recipe whose policy chose no row says so after the run, in the words of a
+// recipe, rather than ending with success, nought ordered and nothing else
+// (UX-GUI-002, DEC-345). The same recipe choosing every row does not.
+func TestARecipeWhosePolicyChoseNothingSaysWhy(t *testing.T) {
+	written, err := os.ReadFile(policyRecipe(t))
+	if err != nil {
+		t.Fatalf("cannot read the recipe with a policy: %v", err)
+	}
+	if !strings.Contains(string(written), "rows: 100%") {
+		t.Fatal("the recipe with a policy no longer says rows: 100%, so this cannot plant a share of nought in it")
+	}
+	none := filepath.Join(t.TempDir(), "none.yaml")
+	if err := os.WriteFile(none, []byte(strings.Replace(string(written), "rows: 100%", "rows: 0%", 1)), 0o600); err != nil {
+		t.Fatalf("cannot write the recipe that chooses nothing: %v", err)
+	}
+	for _, given := range []struct {
+		recipe string
+		warned bool
+	}{{none, true}, {policyRecipe(t), false}} {
+		t.Chdir(t.TempDir())
+		got := run(commandGenerate, given.recipe)
+		if got.code != 0 {
+			t.Fatalf("%s: the run ended with %d and said %q", given.recipe, got.code, got.log)
+		}
+		said := strings.Contains(got.log, "nothing was damaged") && strings.Contains(got.log, raiseRecipeRows)
+		if said != given.warned {
+			t.Errorf("%s: warned %v that nothing was damaged: %q", given.recipe, said, got.log)
+		}
+	}
+}
+
 // The whole path, from a recipe with a policy to a manifest on disk.
 //
 // # What this covers that the pieces do not

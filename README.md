@@ -234,7 +234,8 @@ customers.corrupted.csv and expectation-manifest.json written to .
 
 Your file stays as it was. The damaged copy is `customers.corrupted.csv`. `--layers` is required, so
 you always choose what to attack. `--rows` sets the share of rows to damage, 5% unless you say
-otherwise. `--dry-run` shows what it worked out and what it would damage, and writes nothing.
+otherwise. `--dry-run` shows what it worked out, how many rows it would damage and how, and writes
+nothing. On a small file a small share can pick no row at all, and both a dry run and a real run say so.
 
 ### Check what your app did
 

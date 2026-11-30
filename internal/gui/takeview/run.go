@@ -354,7 +354,8 @@ func (v *View) written() fyne.CanvasObject {
 		// above the counts.
 		v.folderButton(),
 	}
-	lines = append(lines, damageparts.Counts(v.text, v.result.Counts, v.result.Oversized)...)
+	lines = append(lines, damageparts.Counts(v.text, v.result.Counts, v.result.Oversized,
+		i18n.TakeResultNone, i18n.TakeNoneDo)...)
 	return paint.Column(palette.NameStepTight, lines...)
 }
 

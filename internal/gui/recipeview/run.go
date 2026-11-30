@@ -283,7 +283,7 @@ func (v *View) wrote() []fyne.CanvasObject {
 	}
 	if v.written.Damaged {
 		lines = append(lines, paint.Column(palette.NameStepTight,
-			damageparts.Counts(v.text, v.written.Counts, v.written.Oversized)...))
+			damageparts.Counts(v.text, v.written.Counts, v.written.Oversized, i18n.RecipeResultNone)...))
 	} else if v.form != "" {
 		lines = append(lines, v.formUnused())
 	}

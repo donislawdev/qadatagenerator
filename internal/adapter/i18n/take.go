@@ -117,6 +117,17 @@ const (
 	TakePlanWritesTo   Key = "take.plan.writes-to"
 	TakePlanEveryOrder Key = "take.plan.every-order"
 
+	// What a run would do with THIS file, counted from the draws the run makes
+	// (DEC-345): the records it chooses, and why nothing would be damaged when
+	// that is none. TakeNoneDo follows the sentence saying so, before a run and
+	// after one.
+	TakePlanFile       Key = "take.plan.file"
+	TakePlanChosen     Key = "take.plan.chosen"
+	TakePlanNoRecords  Key = "take.plan.no-records"
+	TakePlanNoneChosen Key = "take.plan.none-chosen"
+	TakeNoneDo         Key = "take.none.do"
+	TakeResultNone     Key = "take.result.none"
+
 	// The words of a run: the one that starts it, the one that ends it early,
 	// and what a person is told while it is going on.
 	TakeRun         Key = "take.run"
@@ -173,6 +184,10 @@ const (
 	TakeRefusalOverwriteSourceWhy     Key = "take.refusal.overwrite-source.why"
 	TakeRefusalOverwriteSourceAllowed Key = "take.refusal.overwrite-source.allowed"
 	TakeRefusalOverwriteSourceDo      Key = "take.refusal.overwrite-source.do"
+
+	TakeRefusalLocale    Key = "take.refusal.locale"
+	TakeRefusalLocaleWhy Key = "take.refusal.locale.why"
+	TakeRefusalLocaleDo  Key = "take.refusal.locale.do"
 
 	TakeRefusalUnnamed    Key = "take.refusal.unnamed"
 	TakeRefusalUnnamedWhy Key = "take.refusal.unnamed.why"

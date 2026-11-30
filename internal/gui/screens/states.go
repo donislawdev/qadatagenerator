@@ -490,6 +490,16 @@ func takeStatesBeforeARun() []State {
 			Layers:      []string{"L2", "L3"},
 			Options:     true,
 		},
+		{
+			Name: "take-none-chosen",
+			Purpose: "a share that chooses no record of the file, so the plan says the copy " +
+				"would be the same as the file and what to change, which is the tallest the plan grows",
+			Screen:      screenTake,
+			NeedsSource: true,
+			Layers:      []string{"L2", "L3"},
+			Options:     true,
+			Share:       "0%",
+		},
 	}
 }
 
@@ -672,6 +682,16 @@ func takeStatesOfWhatARunLeft() []State {
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
 			Ran:         RanFailed,
+		},
+		{
+			Name: "take-written-none",
+			Purpose: "a run that succeeded and ordered nothing, because its share chose no record, " +
+				"and says why rather than showing two noughts under a mark of success",
+			Screen:      screenTake,
+			NeedsSource: true,
+			Layers:      []string{"L2", "L3"},
+			Share:       "0%",
+			Ran:         RanNothingChosen,
 		},
 		{
 			Name: "take-oversized",

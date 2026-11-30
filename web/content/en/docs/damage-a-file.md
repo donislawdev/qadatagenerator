@@ -21,7 +21,7 @@ Damage that needs a kind of column your file does not have is listed in the mani
 
 `--layers` is required, so you always choose what to attack. [What it breaks](/docs/damage/) lists every group and every kind of damage in it. `--rows` sets the share of rows to damage, 5% unless you say otherwise.
 
-`--dry-run` shows what it worked out and what it would damage, and writes nothing.
+`--dry-run` shows what it worked out, how many rows it would damage and how, and writes nothing. On a small file a small share can pick no row at all, and both a dry run and a real run say so.
 
 ## Every flag
 

@@ -536,6 +536,9 @@ const (
 	RecipeIn            Key = "recipe.in"
 	RecipeRunStopped    Key = "recipe.run-stopped"
 	RecipeRunFailed     Key = "recipe.run-failed"
+	// RecipeResultNone is what a run with a policy says when the policy chose
+	// no row, in the words of this screen (DEC-345).
+	RecipeResultNone Key = "recipe.result.none"
 	// What the card says about the damage a recipe orders (DEC-252): that the
 	// rows of the sample are the rows before it, and that an extra form of the
 	// manifest has nothing to export when the recipe orders none.
@@ -853,6 +856,8 @@ var windowKeys = []Key{
 	TakeSettingOutHint, TakeSettingManifest, TakeSettingOverwrite, TakeSettingNone,
 	TakePlanCarried, TakePlanOf, TakePlanWrites, TakePlanWritesTo,
 	TakePlanEveryOrder,
+	TakePlanFile, TakePlanChosen, TakePlanNoRecords, TakePlanNoneChosen,
+	TakeNoneDo, TakeResultNone,
 	TakeRun, TakeStop, TakeRunning, TakeRunStopping,
 	TakeResultWritten, TakeResultIn, TakeResultOrdered, TakeResultApplied,
 	TakeResultMissing, TakeResultMissingWhy,
@@ -871,6 +876,7 @@ var windowKeys = []Key{
 	TakeRefusalPerRow, TakeRefusalPerRowWhy, TakeRefusalPerRowDo,
 	TakeRefusalOverwriteSource, TakeRefusalOverwriteSourceWhy,
 	TakeRefusalOverwriteSourceAllowed, TakeRefusalOverwriteSourceDo,
+	TakeRefusalLocale, TakeRefusalLocaleWhy, TakeRefusalLocaleDo,
 	TakeRefusalUnnamed, TakeRefusalUnnamedWhy, TakeRefusalUnnamedDo,
 
 	VerifyNoAnswer,
@@ -907,6 +913,7 @@ var windowKeys = []Key{
 	RecipeKeepChanged, RecipeKeepDiscard, RecipeChangedTitle, RecipeChangedOnDisk, RecipeReplaceFile,
 	RecipePlanWrites, RecipeNeedDirectory, RecipeDirHint, RecipeWriting, RecipeStopping,
 	RecipeResultWritten, RecipeResultRows, RecipeIn, RecipeRunStopped, RecipeRunFailed,
+	RecipeResultNone,
 	RecipeSampleBeforeDamage, RecipeFormUnused,
 }
 

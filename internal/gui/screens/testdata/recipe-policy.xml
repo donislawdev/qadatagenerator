@@ -665,7 +665,7 @@
 																</container>
 																<container pos="0,148" size="481x150">
 																	<container size="481x64">
-																		<text bold color="focus" size="481x14" textSize="11">CARRIED OUT BY THIS BUILD, OF THOSE ORDERED</text>
+																		<text bold color="focus" size="481x14" textSize="11">DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED</text>
 																		<container pos="0,22" size="481x16">
 																			<container size="115x16">
 																				<rectangle size="115x16"/>

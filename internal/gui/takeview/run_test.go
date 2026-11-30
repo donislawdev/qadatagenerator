@@ -317,15 +317,21 @@ func TestTheScreenSaysWhatARunWouldDoBeforeItRunsAnything(t *testing.T) {
 	if _, err := os.Stat(out); err == nil {
 		t.Error("the screen made the output directory before anybody asked for a run")
 	}
-	planned := view.opened.Plan(view.chosen, view.described)
+	planned, err := view.opened.Plan(view.chosen, view.described)
+	if err != nil {
+		t.Fatalf("a usable plan was refused: %v", err)
+	}
 	said := texts(view.planBox)
 	// A row per named layer, with how much of it this build carries out, and
 	// the files a run would write (DEC-245). The sum stood here until
 	// 2026-09-15 and said that something was missing without saying what.
+	// Above them the records of this file the run chooses and the defects it
+	// orders there (DEC-345).
 	if len(planned.ByLayer) == 0 {
 		t.Fatal("the plan names no layer, so this proves nothing about the rows")
 	}
-	wanted := []string{take.OutputName(view.path)}
+	wanted := []string{take.OutputName(view.path),
+		strconv.Itoa(planned.Expected.Chosen) + " of " + strconv.Itoa(planned.Expected.Rows)}
 	for _, layer := range planned.ByLayer {
 		wanted = append(wanted, strconv.Itoa(layer.Implemented)+" of "+strconv.Itoa(layer.Ordered))
 	}
@@ -352,7 +358,7 @@ func TestEverySettingOnTheScreenReachesTheRun(t *testing.T) {
 	view, runs := opened(t, nil, source, out)
 
 	view.seed.SetText("chosen-by-hand")
-	view.locale.SetText("pl-PL")
+	view.locale.SetSelected("pl-PL")
 	view.exclude.SetText(leftAlone)
 	view.share.SetText("100%")
 	view.perRow.SetSelected(perRowDefault)
