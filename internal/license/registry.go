@@ -341,10 +341,10 @@ type Component struct {
 var ThirdParty = []Component{
 	{
 		Module:  "fyne.io/fyne/v2",
-		Version: "v2.8.2",
+		Version: "v2.8.3",
 		License: "BSD-3-Clause",
 		Source:  "https://fyne.io/fyne/v2",
-		Checked: "2026-10-13",
+		Checked: "2026-11-30",
 	},
 	{
 		Module:  "fyne.io/systray",

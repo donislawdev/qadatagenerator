@@ -33,6 +33,8 @@ repository once they are released.
 - The Damage a file screen picks the data locale from a list, as the Quick value screen does.
 - The heading over the per kind counts in the preview of a run reads "Defects this build can make,
   of those described", so that "3 of 9" no longer reads as a number of damaged values.
+- The window is built on version 2.8.3 of the Fyne toolkit. The scroll bar beside a list can now be
+  dragged anywhere along its track, not only by the bar itself.
 
 ### Fixed
 

@@ -967,8 +967,8 @@ const WheelLinesDefault = 3
 
 // ToolkitWheelStep is the distance the toolkit hands a scrolling area for one
 // notch of a mouse wheel on Windows and Linux: GLFW reports a notch as 1 and
-// the toolkit multiplies it by scrollSpeed in fyne
-// internal/driver/glfw/scroll_speed_default.go, 25 in v2.8.2. The window
+// the toolkit multiplies it by ScrollSpeed in fyne
+// internal/driver/common/scroll_speed_default.go, 25 in v2.8.3. The window
 // divides by it to count the notches turned (parts/wheel_other.go), and
 // TestTheWheelStepIsTheToolkitsStep reads that file, so a toolkit that changes
 // its step turns a test red rather than every notch silently moving a

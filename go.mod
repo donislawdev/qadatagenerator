@@ -9,7 +9,7 @@ module github.com/donislawdev/qadatagenerator
 go 1.27.4
 
 require (
-	fyne.io/fyne/v2 v2.8.2
+	fyne.io/fyne/v2 v2.8.3
 	github.com/clipperhouse/uax29/v2 v2.7.0
 	github.com/go-gl/glfw/v3.4/glfw v0.1.0-pre.2
 	github.com/goccy/go-yaml v1.19.2
