@@ -205,6 +205,12 @@ type Screen struct {
 	// verify gains one, it needs a place on this screen in the same change.
 	NeverAnswered int
 	Agreed        bool
+	// Unanswered is which records those are, one line per table, for the
+	// card a button in its heading opens (DEC-350, UX-GUI-008). An undamaged
+	// record nobody answered for was on no screen before. Empty while
+	// NeverAnswered is not for a manifest of 0.1 over several tables, which
+	// can count those records and cannot name them.
+	Unanswered []Line
 	// Rows is one entry of the manifest each, in the order damage was
 	// attempted, which is deterministic for one seed.
 	Rows []Row
@@ -237,6 +243,7 @@ func Build(text i18n.Catalogue, promised manifest.Manifest, comparison *Comparis
 	}
 	if comparison != nil {
 		screen.NeverAnswered = comparison.Report.NeverReacted
+		screen.Unanswered = unansweredLines(text, comparison.Report)
 		screen.Agreed = len(comparison.Report.Findings) == 0
 		screen.Compared = comparison.Report.Compared
 		screen.Disagreed = disagreedOf(comparison.Report)
@@ -769,6 +776,30 @@ func placeOfUnsettled(several bool, open verify.Unsettled) string {
 		return open.Entity + separator + place
 	}
 	return place
+}
+
+// unansweredLines names the records nobody answered for, one line per table,
+// with the table first when the dataset has several.
+//
+// The table name is data and stands as written, so the line begins with it
+// rather than with a capital the rule for a sentence would put on it.
+func unansweredLines(text i18n.Catalogue, report verify.Report) []Line {
+	words := verify.Words{
+		Row: text.T(i18n.ManifestPlaceRow), Rows: text.T(i18n.ManifestPlaceRows),
+		And: text.T(i18n.ManifestListAnd), More: text.T(i18n.ManifestListMore),
+	}
+	several := len(report.Entities) > 1
+	lines := make([]Line, 0, len(report.Unanswered))
+	for _, table := range report.Unanswered {
+		said := verify.Said(table.Spans, palette.UnansweredRunsShown, words)
+		if several {
+			said = table.Entity + separator + said
+		} else {
+			said = sentence(said)
+		}
+		lines = append(lines, Line{Text: said, Color: palette.StateDanger})
+	}
+	return lines
 }
 
 func limitLines(report verify.Report) []Line {

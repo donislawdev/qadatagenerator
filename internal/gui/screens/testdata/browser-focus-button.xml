@@ -351,11 +351,46 @@
 													<container pos="12,0" size="794x34">
 														<rectangle size="794x34"/>
 														<container size="794x34">
-															<spacer size="794x17"/>
-															<container pos="0,17" size="794x0">
-																<spacer size="794x0"/>
+															<spacer size="794x0"/>
+															<container size="794x34">
+																<container size="794x34">
+																	<container size="642x34">
+																		<spacer size="642x4"/>
+																		<widget pos="0,4" size="642x24" type="*widget.Label">
+																			<widget size="642x24" type="*widget.RichText">
+																				<text color="disabled" pos="4,4" size="282x16">A JSON file your own test writes about each row.</text>
+																			</widget>
+																		</widget>
+																		<spacer pos="0,29" size="642x4"/>
+																	</container>
+																	<container pos="642,0" size="152x34">
+																		<spacer size="152x0"/>
+																		<widget size="152x34" type="*parts.Button">
+																			<container size="152x34">
+																				<container size="152x34">
+																					<rectangle size="152x34"/>
+																					<container size="152x34">
+																						<rectangle size="152x34"/>
+																						<container size="152x34">
+																							<container pos="16,4" size="120x26">
+																								<container pos="0,4" size="120x16">
+																									<container size="120x16">
+																										<spacer size="120x0"/>
+																										<text size="120x16">Response file format</text>
+																										<spacer pos="0,16" size="120x0"/>
+																									</container>
+																								</container>
+																							</container>
+																						</container>
+																					</container>
+																				</container>
+																			</container>
+																		</widget>
+																		<spacer pos="0,34" size="152x0"/>
+																	</container>
+																</container>
 															</container>
-															<spacer pos="0,17" size="794x17"/>
+															<spacer pos="0,34" size="794x0"/>
 														</container>
 													</container>
 												</container>
@@ -551,27 +586,29 @@
 														<text bold pos="0,7" size="85x18" textSize="14">Chosen entry</text>
 														<spacer pos="0,26" size="85x7"/>
 													</container>
-													<widget pos="935,0" size="114x34" type="*parts.Button">
-														<container size="114x34">
+													<container pos="935,0" size="114x34">
+														<widget size="114x34" type="*parts.Button">
 															<container size="114x34">
-																<rectangle size="114x34"/>
 																<container size="114x34">
 																	<rectangle size="114x34"/>
 																	<container size="114x34">
-																		<container pos="16,4" size="82x26">
-																			<container pos="0,4" size="82x16">
-																				<container size="82x16">
-																					<spacer size="82x0"/>
-																					<text size="82x16">About this run</text>
-																					<spacer pos="0,16" size="82x0"/>
+																		<rectangle size="114x34"/>
+																		<container size="114x34">
+																			<container pos="16,4" size="82x26">
+																				<container pos="0,4" size="82x16">
+																					<container size="82x16">
+																						<spacer size="82x0"/>
+																						<text size="82x16">About this run</text>
+																						<spacer pos="0,16" size="82x0"/>
+																					</container>
 																				</container>
 																			</container>
 																		</container>
 																	</container>
 																</container>
 															</container>
-														</container>
-													</widget>
+														</widget>
+													</container>
 												</container>
 											</container>
 										</container>

@@ -297,6 +297,28 @@ const (
 	ManifestCommandResponse Key = "manifest.command.response"
 	ManifestCommandExample  Key = "manifest.command.example"
 
+	// What the card under the table holds when it is about neither an entry,
+	// the run nor the limits (DEC-350), each under a heading of its own: why a
+	// file could not be read, which records the response never answered for,
+	// and what a response file holds. A failure used to be read out under the
+	// heading of a chosen entry (UX-GUI-022), and the rows nobody answered for
+	// were on no screen at all (UX-GUI-008).
+	ManifestHeadingUnread       Key = "manifest.heading.unread"
+	ManifestUnreadableResponse  Key = "manifest.unreadable-response"
+	ManifestHeadingUnanswered   Key = "manifest.heading.unanswered"
+	ManifestUnansweredSaid      Key = "manifest.unanswered.said"
+	ManifestUnansweredUncounted Key = "manifest.unanswered.uncounted"
+	ManifestPlaceRows           Key = "manifest.place.rows"
+	ManifestListAnd             Key = "manifest.list.and"
+	ManifestListMore            Key = "manifest.list.more"
+	// What a response file holds, said beside the button that opens one and
+	// in full in the card (UX-GUI-009): the file is written by somebody's own
+	// code, and the screen used to name it without saying what goes in it.
+	ManifestHeadingFormat Key = "manifest.heading.format"
+	ManifestFormatAbout   Key = "manifest.format.about"
+	ManifestFormatIntro   Key = "manifest.format.intro"
+	ManifestFormatAfter   Key = "manifest.format.after"
+
 	ManifestRunGenerated   Key = "manifest.run.generated"
 	ManifestRunSeed        Key = "manifest.run.seed"
 	ManifestRunLocale      Key = "manifest.run.locale"
@@ -828,6 +850,10 @@ var windowKeys = []Key{
 	ManifestDetailWait, ManifestDetailSelect, ManifestDetailEntry,
 	ManifestDetailHard, ManifestDetailSoft, ManifestDetailNotApplied, ManifestDetailBecause,
 	ManifestCommandResponse, ManifestCommandExample,
+	ManifestHeadingUnread, ManifestUnreadableResponse,
+	ManifestHeadingUnanswered, ManifestUnansweredSaid, ManifestUnansweredUncounted,
+	ManifestPlaceRows, ManifestListAnd, ManifestListMore,
+	ManifestHeadingFormat, ManifestFormatAbout, ManifestFormatIntro, ManifestFormatAfter,
 	ManifestRunGenerated, ManifestRunSeed, ManifestRunLocale, ManifestRunCatalog,
 	ManifestRunSpec, ManifestRunRecipe, ManifestRunPolicy, ManifestRunTag,
 	ManifestRunSource, ManifestRunRowsTotal, ManifestRunRowsMutated,

@@ -3,11 +3,14 @@ package manifestview
 import (
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
@@ -43,6 +46,12 @@ func (v *View) buildBand() {
 	// control that cannot do anything yet says so by being unavailable rather
 	// than by failing after the fact. The words beside it say why.
 	v.respond.Disable()
+	// What goes in a response file, beside the button that opens one, while
+	// there is a manifest and no response open or the response was refused:
+	// the two moments somebody needs to know (UX-GUI-009). A press puts the
+	// format in the card, a second one puts back what it held.
+	v.format = parts.NewButton(v.text.T(i18n.ManifestHeadingFormat), func() { v.toggle(cardFormat) })
+	v.format.Plain = true
 }
 
 // fileBand is the band: what the screen is for, then the two files.
@@ -99,7 +108,7 @@ func (v *View) manifestFactsNow() fyne.CanvasObject {
 	case v.reading != "" && v.readingWhat == theManifest:
 		return v.named(v.reading, v.text.T(i18n.ManifestFactsReading), palette.TextSecondary)
 	case v.unread != nil && v.triedWhat == theManifest:
-		return v.named(v.tried, v.text.T(i18n.ManifestFactsUnreadable), palette.StateDanger)
+		return v.failed()
 	case !v.hasPromise:
 		return v.cut(v.text.T(i18n.ManifestEmpty))
 	}
@@ -115,13 +124,13 @@ func (v *View) responseFactsNow() fyne.CanvasObject {
 	case v.reading != "" && v.readingWhat == theResponse:
 		return v.named(v.reading, v.text.T(i18n.ManifestFactsReading), palette.TextSecondary)
 	case v.unread != nil && v.triedWhat == theResponse:
-		return v.named(v.tried, v.text.T(i18n.ManifestFactsUnreadable), palette.StateDanger)
+		return v.withFormat(v.failed())
 	case !v.hasPromise:
 		return v.cut(v.text.T(i18n.ManifestResponseWait))
 	case !v.hasResponse:
-		// Beside a button that can be pressed there is nothing to say, and a
-		// sentence saying "not open yet" would be furniture.
-		return paint.Spacer()
+		// What the file is, rather than that it is not open yet, which the
+		// button beside it says by being there (UX-GUI-009).
+		return v.withFormat(v.cut(v.text.T(i18n.ManifestFormatAbout)))
 	}
 	words := strconv.Itoa(v.answered) + " " + v.text.T(i18n.ManifestFactsOf) + " " +
 		strconv.Itoa(v.promised.Run().RowsTotal) + " " + v.text.T(i18n.ManifestFactsAnswered)
@@ -154,6 +163,39 @@ func (v *View) fileVerdict() fyne.CanvasObject {
 		return verdictFact(paint.IconCheck, palette.StateSuccess, v.text.T(i18n.ManifestFactsAgreed))
 	}
 	return nil
+}
+
+// failed is the name of a file that could not be read and why, in the ink of a
+// failure, cut where the slot ends (UX-GUI-022).
+//
+// # Why the reason is here and in the card both
+//
+// The reason stood only in the card under the table, under the heading of a
+// chosen entry, so whoever pressed the button read "could not be read" beside
+// it and had to find the why somewhere else. It begins here, beside the button
+// that was pressed, and it is cut, because a reason can name rows and a band
+// that grew with it would grow the window (B-299). The whole of it is in the
+// card, under a heading saying what it is.
+func (v *View) failed() fyne.CanvasObject {
+	why := painted(Line{Text: v.text.T(i18n.ManifestFactsUnreadable) + ": " +
+		strings.Join(strings.Fields(fault.Says(v.unread)), " "), Color: palette.StateDanger})
+	if v.tried == "" {
+		return why
+	}
+	return container.NewBorder(nil, nil, paint.Row(palette.NameStepTight,
+		paint.Strong(filepath.Base(v.tried), palette.TypeBody, palette.TextPrimary),
+		paint.Text(dot, palette.TypeBody, palette.TextSecondary)), nil, why)
+}
+
+// withFormat is the facts beside the button that opens a response, with the
+// button that puts what a response file holds in the card at the end.
+//
+// The facts are centred again inside it. The button is as tall as a control,
+// so the middle of the row is stretched to that height, and a label given the
+// whole of it draws its words at the top: four units over the label of the
+// button beside it on the first render.
+func (v *View) withFormat(facts fyne.CanvasObject) fyne.CanvasObject {
+	return container.NewBorder(nil, nil, nil, paint.Middle(v.format), paint.Middle(facts))
 }
 
 // verdictFact is one more fact after the dot, with the shape of its verdict
@@ -266,6 +308,9 @@ func (v *View) startReading(path string, what document, read func() func()) {
 	wanted := v.asked
 	v.reading, v.readingWhat = path, what
 	v.tried, v.triedWhat, v.unread = path, what, nil
+	if v.showing == cardUnread {
+		v.showing = cardEntry
+	}
 	v.freeze()
 	v.drawBand()
 	v.drawDetail()
@@ -302,6 +347,8 @@ func (v *View) Reading() bool { return v.reading != "" }
 // unreadable puts a failed read in the band and in the card under the table.
 func (v *View) unreadable(err error) {
 	v.unread = err
+	v.showing = cardUnread
+	v.detail.ScrollToTop()
 	v.drawBand()
 	v.drawDetail()
 	// The card is where the failure is said in full, so it is shown even with

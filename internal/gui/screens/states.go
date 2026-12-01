@@ -769,6 +769,28 @@ func browserStates() []State {
 			Limits:        true,
 		},
 		{
+			Name:          "browser-unanswered",
+			Purpose:       "the rows the response never answered for, in the card under the table in place of an entry",
+			Screen:        screenManifest,
+			NeedsManifest: true,
+			NeedsResponse: true,
+			Unanswered:    true,
+		},
+		{
+			Name:          "browser-format",
+			Purpose:       "what a response file holds, with a record of two rows, in the card in place of an entry",
+			Screen:        screenManifest,
+			NeedsManifest: true,
+			Format:        true,
+		},
+		{
+			Name:          "browser-refused",
+			Purpose:       "a response whose rows do not fit the manifest, why beside the button and in full in the card",
+			Screen:        screenManifest,
+			NeedsManifest: true,
+			Refused:       true,
+		},
+		{
 			Name:          "browser-focus-button",
 			Purpose:       "the keyboard on the button that opens a manifest",
 			Screen:        screenManifest,
@@ -782,12 +804,15 @@ func browserStates() []State {
 			// and was the eighth stop. It moved under the table with the
 			// envelope (DEC-249), and at 9 this state photographed it. The
 			// card under the table reads out the entry the keyboard lands on.
+			// 9 since 2026-12-01, derived with tools/klawiatura the same way:
+			// the button saying what a response file holds stands after the
+			// two of the band while no response is open (DEC-350).
 			Name:          "browser-focus-cell",
 			Purpose:       "the keyboard inside the table, three rows down and one column across, and the card reading that entry out",
 			Screen:        screenManifest,
 			NeedsManifest: true,
 			Keyboard: Keyboard{
-				Tabs: 8,
+				Tabs: 9,
 				Keys: []fyne.KeyName{fyne.KeyDown, fyne.KeyDown, fyne.KeyDown, fyne.KeyRight},
 			},
 		},

@@ -8,6 +8,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
@@ -542,6 +543,16 @@ type commandDoc struct {
 // the binary, who has no other way to find the specification.
 const responseFormatPage = "https://github.com/donislawdev/qadatagenerator/blob/main/spec/application-response.md"
 
+// indented is lines set two spaces in, each ending its line, the way the help
+// sets a line somebody could copy.
+func indented(lines []string) string {
+	var b strings.Builder
+	for _, line := range lines {
+		b.WriteString("  " + line + "\n")
+	}
+	return b.String()
+}
+
 // commandDocs is the register of verbs. Adding one here is what makes it
 // appear in the help, in the refusals and in the near miss suggestion.
 var commandDocs = []commandDoc{
@@ -574,9 +585,7 @@ var commandDocs = []commandDoc{
 		input: "The response is a JSON file your own test writes after your application has read the\n" +
 			"data, with one entry for each row it took or refused. A row is numbered within its\n" +
 			"table, the first record after the header being 1:\n" +
-			"  {\"spec_version\": \"0.2\", \"rows\": [\n" +
-			"    {\"row\": 1, \"verdict\": \"rejected\", \"code\": \"ERR_CHECKSUM\"},\n" +
-			"    {\"row\": 2, \"verdict\": \"accepted\"}]}\n" +
+			indented(responsejson.Example("")) +
 			"A row left out is reported as never answered, which fails the run. A dataset of\n" +
 			"several tables names the table of each row in \"entity\". The optional code, message,\n" +
 			"stored and warnings each let the report say more. The whole format:\n" +

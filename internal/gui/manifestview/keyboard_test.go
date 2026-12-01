@@ -206,9 +206,12 @@ func TestTheKeyboardMeetsTheButtonsBeforeTheEntries(t *testing.T) {
 	}
 	button(i18n.ManifestOpen)
 	button(i18n.ManifestOpenResponse)
+	// What a response file holds stands at the end of the second row of the
+	// band while no response is open (DEC-350), so it is the third stop.
+	button(i18n.ManifestHeadingFormat)
 	canvas.FocusNext()
 	if _, isTable := canvas.Focused().(*parts.KeyTable); !isTable {
-		t.Errorf("after the two buttons of the band the keyboard reaches %T rather than the entries",
+		t.Errorf("after the buttons of the band the keyboard reaches %T rather than the entries",
 			canvas.Focused())
 	}
 	button(i18n.ManifestHeadingRun)

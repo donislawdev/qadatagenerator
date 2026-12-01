@@ -35,6 +35,11 @@ repository once they are released.
   the rest.
 - `qadg verify --help` says what the response file has to hold, with an example and the address of
   the whole format.
+- On the Check results screen, Rows never answered in the heading of the card under the table names
+  the rows the response file has no entry for, such as `Rows 5-6`. The button carries how many
+  there are, and it is there only when there are some.
+- Beside Open application response..., the Check results screen says what a response file is, and
+  Response file format shows a record of two rows and what else the file can hold.
 
 ### Changed
 
@@ -62,6 +67,10 @@ repository once they are released.
   or Damage this file starts one run.
 - After a run that could not make its folder, the window no longer offers Open folder for a folder
   that is not there.
+- On the Check results screen, a file that cannot be read says why beside its name, and in full in
+  the card under the table under the heading Why the file could not be read. The reason used to
+  stand under Chosen entry and stayed there through every click on an entry. A response file whose
+  rows do not fit the manifest is no longer said to be unreadable as a manifest.
 
 ## [0.2.0] - 2026-11-28
 

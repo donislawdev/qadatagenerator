@@ -273,6 +273,13 @@ type State struct {
 	// Limits puts what a comparison could not see in that same card, the third
 	// thing it holds since DEC-251, and needs a response to be open.
 	Limits bool
+	// Unanswered puts the records the response never answered for in that
+	// card, Format what a response file holds, and Refused hands the screen a
+	// response whose rows do not fit the manifest, so that the card explains a
+	// refusal under its own heading (DEC-350). Each goes through the call a
+	// press of its button makes, or through the comparison a chosen file goes
+	// through.
+	Unanswered, Format, Refused bool
 	// Reading leaves the read of the file unanswered, which is the screen a
 	// person looks at while a large one is being walked.
 	//
@@ -473,6 +480,15 @@ func settleScreens(state State, data Data, quickScreen *quickview.View, takeScre
 	}
 	if state.Limits {
 		view.ShowLimits()
+	}
+	if state.Unanswered {
+		view.ShowUnanswered()
+	}
+	if state.Format {
+		view.ShowFormat()
+	}
+	if state.Refused {
+		view.Compare(refusedResponse(), sampleResponseName)
 	}
 	if state.NeedsSource && data.SourcePath != "" {
 		takeScreen.Open(data.SourcePath)
@@ -871,6 +887,15 @@ func sampleDefects() []manifest.Defect {
 		FailureReason: "this build carries no implementation of them yet, only its description",
 		Expectation:   catalog.Acceptance, Confidence: catalog.Soft,
 		Rationale: "a placeholder an issuer never gives out",
+	}}
+}
+
+// refusedResponse answers for a row past the end of the six of the sample,
+// which is the record a producer counting the header as a row writes, and
+// which the comparison refuses rather than judge the wrong records.
+func refusedResponse() response.Record {
+	return response.Record{SpecVersion: "0.1", Rows: []response.Row{
+		{Number: 7, Verdict: response.Accepted},
 	}}
 }
 

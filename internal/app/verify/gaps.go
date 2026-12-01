@@ -4,8 +4,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-
-	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
 // Unanswered is the rows of one table that the response record answers for
@@ -98,23 +96,41 @@ func gaps(total int, answered []int) []Span {
 // one, and a scatter is never read run by run anyway.
 const shownInSentence = 5
 
-// rowsSaid names runs of rows the way a sentence of the report does: "row 50",
-// "rows 61-90", "rows 3, 9 and 12-14", or "rows 3, 9, 12-14, 20, 25 and 40
-// more" when there are more runs than the sentence names.
-func rowsSaid(spans []Span) string {
-	shown, more := Shown(spans, shownInSentence)
+// Words are the words a list of rows is said with: the noun for one row and
+// for several, the word before the last of a list, and the word after the
+// count of rows it leaves out.
+//
+// The window says the list in its own language with the rule the command line
+// says it with, and the rule is here once rather than in both.
+type Words struct{ Row, Rows, And, More string }
+
+// english is how the report itself says it, for the command line.
+var english = Words{Row: "row", Rows: "rows", And: "and", More: "more"}
+
+// Said names runs of rows, at most the number given: "row 50", "rows 61-90",
+// "rows 3, 9 and 12-14", or "rows 3, 9, 12-14, 20, 25 and 40 more" when there
+// are more runs than it names. Nothing for no runs.
+func Said(spans []Span, most int, words Words) string {
+	shown, more := Shown(spans, most)
 	if len(shown) == 0 {
 		return ""
 	}
 	if len(shown) == 1 && more == 0 && shown[0].Rows() == 1 {
-		return "row " + shown[0].String()
+		return words.Row + " " + shown[0].String()
 	}
-	named := make([]string, 0, len(shown))
+	named := make([]string, 0, len(shown)+1)
 	for _, span := range shown {
 		named = append(named, span.String())
 	}
 	if more > 0 {
-		return "rows " + strings.Join(named, ", ") + " and " + strconv.Itoa(more) + " more"
+		named = append(named, strconv.Itoa(more)+" "+words.More)
 	}
-	return "rows " + fault.Listed(named)
+	if len(named) == 1 {
+		return words.Rows + " " + named[0]
+	}
+	last := len(named) - 1
+	return words.Rows + " " + strings.Join(named[:last], ", ") + " " + words.And + " " + named[last]
 }
+
+// rowsSaid is the list as the sentence of a shortfall ends with it.
+func rowsSaid(spans []Span) string { return Said(spans, shownInSentence, english) }

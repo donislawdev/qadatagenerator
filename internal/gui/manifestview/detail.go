@@ -9,8 +9,10 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
+	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -49,15 +51,30 @@ func (v *View) drawDetail() {
 	switch {
 	case v.reading != "":
 		blocks = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.ManifestReading))}
-	case v.unread != nil:
+	case v.showing == cardUnread && v.unread != nil:
 		// The sentence names the failure and the failure names itself, so the
 		// two together say whose fault it is without this screen deciding.
+		// Which of the two files it was decides the first half: a response
+		// refused for rows that do not fit was read, and "could not be read
+		// as a manifest" said of it was wrong about which file it was.
+		said := i18n.ManifestUnreadable
+		if v.triedWhat == theResponse {
+			said = i18n.ManifestUnreadableResponse
+		}
+		// Joined by a colon and closed with a full stop, because the reason
+		// is written to follow other words and begins in lower case: after a
+		// full stop of its own it read as a sentence without its capital, and
+		// raising its first letter could change a path it begins with.
 		blocks = []fyne.CanvasObject{v.told(Line{
-			Text: v.text.T(i18n.ManifestUnreadable) + " " + fault.Says(v.unread), Color: palette.StateDanger})}
+			Text: sentence(v.text.T(said) + ": " + fault.Says(v.unread)), Color: palette.StateDanger})}
 	case v.showing == cardRun:
 		blocks = v.runBlocks()
 	case v.showing == cardLimits:
 		blocks = v.limitBlocks()
+	case v.showing == cardUnanswered:
+		blocks = v.unansweredBlocks()
+	case v.showing == cardFormat:
+		blocks = v.formatBlocks()
 	case !v.hasPromise:
 		blocks = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.ManifestDetailWait))}
 	case !v.hasSelected || v.selected >= len(v.screen.Rows):
@@ -89,35 +106,116 @@ func (v *View) drawDetail() {
 func (v *View) drawCardHeading() {
 	title := i18n.ManifestHeadingEntry
 	aboutSays, limitsSays := i18n.ManifestHeadingRun, i18n.ManifestHeadingLimits
-	switch v.showing {
-	case cardRun:
+	unansweredSays := i18n.ManifestHeadingUnanswered
+	switch {
+	case v.reading != "":
+	case v.showing == cardRun:
 		title, aboutSays = i18n.ManifestHeadingRun, i18n.ManifestShowEntry
-	case cardLimits:
+	case v.showing == cardLimits:
 		title, limitsSays = i18n.ManifestHeadingLimits, i18n.ManifestShowEntry
+	case v.showing == cardUnanswered:
+		title, unansweredSays = i18n.ManifestHeadingUnanswered, i18n.ManifestShowEntry
+	case v.showing == cardFormat:
+		title = i18n.ManifestHeadingFormat
+	case v.showing == cardUnread && v.unread != nil:
+		title = i18n.ManifestHeadingUnread
 	}
 	if label := v.text.T(aboutSays); v.about.Text != label {
 		v.about.SetText(label)
 	}
-	limitLabel := v.text.T(limitsSays)
-	if limitsSays == i18n.ManifestHeadingLimits {
-		limitLabel += " (" + strconv.Itoa(len(v.screen.Limits)) + ")"
-	}
-	if v.seeLimits.Text != limitLabel {
-		v.seeLimits.SetText(limitLabel)
-	}
+	v.label(v.seeLimits, limitsSays, i18n.ManifestHeadingLimits, len(v.screen.Limits))
+	v.label(v.seeUnanswered, unansweredSays, i18n.ManifestHeadingUnanswered, v.screen.NeverAnswered)
 	withLimits := v.hasResponse && len(v.screen.Limits) > 0
-	if title == v.cardTitle && withLimits == v.headedLimit && len(v.cardHeading.Objects) > 0 {
+	withUnanswered := v.hasResponse && v.screen.NeverAnswered > 0
+	if title == v.cardTitle && withLimits == v.headedLimit && withUnanswered == v.headedUnanswered &&
+		len(v.cardHeading.Objects) > 0 {
 		return
 	}
-	v.cardTitle, v.headedLimit = title, withLimits
-	buttons := fyne.CanvasObject(v.about)
-	if withLimits {
-		buttons = paint.Row(palette.NameStepTight, v.seeLimits, v.about)
+	v.cardTitle, v.headedLimit, v.headedUnanswered = title, withLimits, withUnanswered
+	// In reading order, which is the order of the keyboard: what went wrong
+	// with the response first, then what the comparison could not see, then
+	// the run.
+	shown := make([]fyne.CanvasObject, 0, 3)
+	if withUnanswered {
+		shown = append(shown, v.seeUnanswered)
 	}
+	if withLimits {
+		shown = append(shown, v.seeLimits)
+	}
+	buttons := paint.Row(palette.NameStepTight, append(shown, v.about)...)
 	above := paint.Gap(palette.NameStepGroup)
 	v.cardHeading.Objects = []fyne.CanvasObject{container.New(layout.NewBorderLayout(above, nil, nil, nil),
 		above, headed(v.text.T(title), buttons))}
 	v.cardHeading.Refresh()
+}
+
+// label writes the words of one button of the card's heading: where a press
+// takes the card, with the count after it while that is the card's own view,
+// so that how much is there is known without pressing.
+func (v *View) label(button *parts.Button, says, own i18n.Key, count int) {
+	words := v.text.T(says)
+	if says == own {
+		words += " (" + strconv.Itoa(count) + ")"
+	}
+	if button.Text != words {
+		button.SetText(words)
+	}
+}
+
+// unansweredBlocks is the records the response never answered for: what that
+// means, then one line per table naming the rows.
+//
+// A manifest of 0.1 over several tables can count them and not name them, and
+// the card says so rather than standing empty under a heading that promised
+// rows.
+func (v *View) unansweredBlocks() []fyne.CanvasObject {
+	blocks := []fyne.CanvasObject{v.paragraph(v.text.T(i18n.ManifestUnansweredSaid))}
+	if len(v.screen.Unanswered) == 0 {
+		return append(blocks, v.paragraph(v.text.T(i18n.ManifestUnansweredUncounted)))
+	}
+	for _, line := range v.screen.Unanswered {
+		blocks = append(blocks, v.told(line))
+	}
+	return blocks
+}
+
+// formatBlocks is what a response file holds: what it is, a record of two rows
+// as somebody would write one, and what else it can say.
+//
+// The record is the one the help of verify shows, and it names the table of
+// each row when the manifest open has several, since that file needs it and a
+// file for one table does not.
+func (v *View) formatBlocks() []fyne.CanvasObject {
+	entity := ""
+	if tables := v.promised.Run().Entities; len(tables) > 1 {
+		entity = tables[0].Name
+	}
+	return []fyne.CanvasObject{
+		v.paragraph(v.text.T(i18n.ManifestFormatIntro)),
+		code(responsejson.Example(entity)),
+		v.paragraph(v.text.T(i18n.ManifestFormatAfter)),
+	}
+}
+
+// code is lines of a file as somebody would type them, in the type the
+// terminal line is set in.
+//
+// One rich text with a segment a line, broken anywhere rather than at a space.
+// A line of a record can be longer than the card is wide, a table name being
+// whatever a recipe called it, and a piece of canvas text would then ask the
+// window to grow by the width of the line.
+func code(lines []string) fyne.CanvasObject {
+	segments := make([]widget.RichTextSegment, 0, len(lines))
+	for _, line := range lines {
+		segments = append(segments, &widget.TextSegment{Text: line, Style: widget.RichTextStyle{
+			ColorName: fyne.ThemeColorName(palette.TextAccent),
+			SizeName:  fyne.ThemeSizeName(palette.TypeBody),
+			TextStyle: fyne.TextStyle{Monospace: true},
+		}})
+	}
+	text := widget.NewRichText(segments...)
+	text.Wrapping = fyne.TextWrapBreak
+	return text
 }
 
 // entry is one entry read out: the damage and where it landed with its number,

@@ -565,14 +565,35 @@
 											</container>
 											<container pos="0,16" size="1058x50">
 												<container pos="4,4" size="1050x34">
-													<spacer pos="85,0" size="582x34"/>
+													<spacer pos="85,0" size="395x34"/>
 													<container size="85x34">
 														<spacer size="85x7"/>
 														<text bold pos="0,7" size="85x18" textSize="14">Chosen entry</text>
 														<spacer pos="0,26" size="85x7"/>
 													</container>
-													<container pos="668,0" size="381x34">
-														<widget size="259x34" type="*parts.Button">
+													<container pos="481,0" size="568x34">
+														<widget size="178x34" type="*parts.Button">
+															<container size="178x34">
+																<container size="178x34">
+																	<rectangle size="178x34"/>
+																	<container size="178x34">
+																		<rectangle size="178x34"/>
+																		<container size="178x34">
+																			<container pos="16,4" size="146x26">
+																				<container pos="0,4" size="146x16">
+																					<container size="146x16">
+																						<spacer size="146x0"/>
+																						<text size="146x16">Rows never answered (2)</text>
+																						<spacer pos="0,16" size="146x0"/>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</widget>
+														<widget pos="186,0" size="259x34" type="*parts.Button">
 															<container size="259x34">
 																<container size="259x34">
 																	<rectangle size="259x34"/>
@@ -593,7 +614,7 @@
 																</container>
 															</container>
 														</widget>
-														<widget pos="267,0" size="114x34" type="*parts.Button">
+														<widget pos="454,0" size="114x34" type="*parts.Button">
 															<container size="114x34">
 																<container size="114x34">
 																	<rectangle size="114x34"/>

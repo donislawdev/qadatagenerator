@@ -220,3 +220,29 @@ func TestARecordLargerThanTheLimitIsRefused(t *testing.T) {
 		t.Errorf("the refusal does not say the file is too large: %v", err)
 	}
 }
+
+// The record both surfaces show is one this reader takes, for one table and for
+// a table named with a quote in it, with the entity on every row when there is
+// one. The canary is the example with a verdict the format does not know,
+// which has to be refused, so that a reader taking anything cannot pass this.
+func TestTheExampleIsARecordThisReaderTakes(t *testing.T) {
+	canary := strings.Replace(strings.Join(responsejson.Example(""), "\n"), `"accepted"`, `"approved"`, 1)
+	if _, err := responsejson.Load(written(t, canary)); err == nil {
+		t.Fatal("the canary, a verdict the format does not know, was read, so this test cannot fail")
+	}
+	for _, entity := range []string{"", "customer", `order "B"`} {
+		record, err := responsejson.Load(written(t, strings.Join(responsejson.Example(entity), "\n")))
+		if err != nil {
+			t.Errorf("the example for %q is refused: %v", entity, err)
+			continue
+		}
+		if len(record.Rows) != 2 {
+			t.Errorf("the example for %q came back as %+v", entity, record)
+		}
+		for _, row := range record.Rows {
+			if row.Entity != entity {
+				t.Errorf("a row of the example for %q names %q", entity, row.Entity)
+			}
+		}
+	}
+}

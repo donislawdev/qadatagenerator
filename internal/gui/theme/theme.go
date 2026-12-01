@@ -337,6 +337,15 @@ const EntryRowsAtLeast = 4
 // four.
 const EntryDetailHeight float32 = 132
 
+// UnansweredRunsShown is how many runs of rows the card of the records nobody
+// answered for names for one table before it counts the rest (DEC-350).
+//
+// Far more than the five of the command line, because the card scrolls and a
+// line of the command line does not. Not more than this, because a list longer
+// than a hundred runs is a scatter nobody reads run by run, and a label of every
+// run of half a dataset answered row on row off is text nobody asked to lay out.
+const UnansweredRunsShown = 100
+
 // CatalogueAreaRows is how many rows of a control's height an area of the
 // catalogue of controls is given: a table and a scrolling area (DEC-253).
 //

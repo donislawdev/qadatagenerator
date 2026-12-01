@@ -96,10 +96,17 @@ type View struct {
 	cardHeading *fyne.Container
 	about       *parts.Button
 	seeLimits   *parts.Button
-	cardTitle   i18n.Key
-	headedLimit bool
-	detailBox   *fyne.Container
-	detail      *parts.KeyScroll
+	// seeUnanswered puts the records nobody answered for in the card, and
+	// format what a response file holds. The first stands in the card's
+	// heading beside the limits, the second in the band beside the button
+	// that opens a response, because that is where the question is asked.
+	seeUnanswered    *parts.Button
+	format           *parts.Button
+	cardTitle        i18n.Key
+	headedLimit      bool
+	headedUnanswered bool
+	detailBox        *fyne.Container
+	detail           *parts.KeyScroll
 	// foot is the card under the table with its heading, put away while no
 	// manifest is open (DEC-261): it had nothing to read out, and it stood as a
 	// second card of sentences under the first, with a hole between them.
@@ -162,12 +169,22 @@ type View struct {
 }
 
 // cardShows is the one thing the card under the table says at a time.
+//
+// 🔴 A failed read is one of them since 2026-12-01 (DEC-350). It used to take
+// the card over whatever it was set to hold, under the heading of a chosen
+// entry, and stayed there until the next read: clicking an entry went on
+// showing the failure (UX-GUI-022). Now it has its own heading, and choosing
+// anything else puts that in its place while the band keeps saying the file
+// could not be read.
 type cardShows int
 
 const (
 	cardEntry cardShows = iota
 	cardRun
 	cardLimits
+	cardUnanswered
+	cardFormat
+	cardUnread
 )
 
 // document says which of the two files a read or a failure was about.
@@ -224,6 +241,9 @@ func (v *View) lay() {
 	v.about.Plain = true
 	v.seeLimits = parts.NewButton(v.text.T(i18n.ManifestHeadingLimits), func() { v.toggle(cardLimits) })
 	v.seeLimits.Plain = true
+	v.seeUnanswered = parts.NewButton(v.text.T(i18n.ManifestHeadingUnanswered),
+		func() { v.toggle(cardUnanswered) })
+	v.seeUnanswered.Plain = true
 	v.detail = parts.NewKeyScroll(v.detailBox)
 	card := paint.AtLeast(0, palette.EntryDetailHeight,
 		paint.Card(palette.NameStepGroup, v.detail.Framed()))
@@ -273,8 +293,9 @@ func (v *View) showManifest(promised manifest.Manifest, screen Screen, path stri
 	v.hasResponse, v.responsePath, v.answered = false, "", 0
 	v.screen = screen
 	// A new manifest has no comparison, so a card reading out the limits of
-	// the last one would be reading out a comparison that is no longer open.
-	if v.showing == cardLimits {
+	// the last one, or the records it never answered for, would be reading
+	// out a comparison that is no longer open.
+	if v.showing == cardLimits || v.showing == cardUnanswered {
 		v.showing = cardEntry
 	}
 	v.respond.Enable()
@@ -347,6 +368,9 @@ func (v *View) showCompared(actual response.Record, screen Screen, err error, pa
 	if v.showing == cardLimits && len(v.screen.Limits) == 0 {
 		v.showing = cardEntry
 	}
+	if v.showing == cardUnanswered && v.screen.NeverAnswered == 0 {
+		v.showing = cardEntry
+	}
 	v.draw()
 	return true
 }
@@ -371,6 +395,28 @@ func (v *View) ShowLimits() {
 		return
 	}
 	v.show(cardLimits)
+}
+
+// ShowUnanswered puts the records the response never answered for in the card,
+// which is what the button beside the limits does, and it is exported for a
+// picture of that state. It does nothing when there are none, because the
+// button does not exist then either.
+func (v *View) ShowUnanswered() {
+	if !v.hasResponse || v.screen.NeverAnswered == 0 {
+		return
+	}
+	v.show(cardUnanswered)
+}
+
+// ShowFormat puts what a response file holds in the card, which is what the
+// button beside the one opening a response does, and it is exported for a
+// picture of that state. It does nothing before a manifest is open, when the
+// card is put away.
+func (v *View) ShowFormat() {
+	if !v.hasPromise {
+		return
+	}
+	v.show(cardFormat)
 }
 
 // show puts the run or the limits in the card in place of an entry.
