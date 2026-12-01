@@ -90,9 +90,12 @@ type View struct {
 	// There was a strip of notes over the table until 2026-09-24, and it made
 	// the window taller than the one it opened in the moment a response was
 	// opened (B-299). What it said went to the band and to the card (DEC-251).
-	tally       *fyne.Container
-	entriesBox  *fyne.Container
-	entries     *parts.KeyTable
+	tally      *fyne.Container
+	entriesBox *fyne.Container
+	entries    *parts.KeyTable
+	// framed is the table as it stands in its slot, kept while a choice that
+	// lists nothing has a sentence in its place.
+	framed      fyne.CanvasObject
 	cardHeading *fyne.Container
 	about       *parts.Button
 	seeLimits   *parts.Button
@@ -166,6 +169,18 @@ type View struct {
 	// comparison could not see. Choosing an entry puts the entry back, and so
 	// does the button that took it away.
 	showing cardShows
+
+	// The chooser at the end of the table's heading and the word before it,
+	// the choice made, and the entries that choice lists. selected above is
+	// an entry of the manifest and highlight a cell of the table, and the
+	// listing is what turns one into the other. settingFilter is true while
+	// the screen writes the chooser itself, which the toolkit reports as a
+	// choice.
+	filter        *parts.Select
+	filterRow     fyne.CanvasObject
+	chosen        Show
+	listing       listing
+	settingFilter bool
 }
 
 // cardShows is the one thing the card under the table says at a time.
@@ -210,6 +225,7 @@ func New(text i18n.Catalogue, window fyne.Window, read Readers, load background.
 	}
 	view.buildBand()
 	view.buildCommand()
+	view.buildFilter()
 	view.lay()
 	view.draw()
 	return view
@@ -225,7 +241,11 @@ func (v *View) Content() fyne.CanvasObject { return v.content }
 // its middle, and measured on 2026-08-18 that put the table in front of the
 // button above it. Three screens have paid for the same walk since.
 func (v *View) lay() {
-	heading := headed(v.text.T(i18n.ManifestHeadingEntries), paint.Middle(v.tally))
+	// The chooser stands after the tally, at the end of the heading, so that
+	// the counts are read before the choice that narrows the table to one of
+	// them, and the keyboard reaches it straight before the table.
+	heading := headed(v.text.T(i18n.ManifestHeadingEntries),
+		paint.Row(palette.NameStepGroup, paint.Middle(v.tally), v.filterRow))
 	middle := container.New(layout.NewBorderLayout(heading, nil, nil, nil), heading, v.entriesBox)
 
 	// The card under the table is a fixed height, so that reading out one
@@ -301,6 +321,7 @@ func (v *View) showManifest(promised manifest.Manifest, screen Screen, path stri
 	v.respond.Enable()
 	v.forgetSelection()
 	v.entries = nil
+	v.relist()
 	v.draw()
 }
 
@@ -371,6 +392,11 @@ func (v *View) showCompared(actual response.Record, screen Screen, err error, pa
 	if v.showing == cardUnanswered && v.screen.NeverAnswered == 0 {
 		v.showing = cardEntry
 	}
+	// A comparison changes what needs attention, so a choice other than
+	// every entry can list other entries, in another order, after it.
+	before := v.listing
+	v.relist()
+	v.refit(before)
 	v.draw()
 	return true
 }
@@ -434,12 +460,12 @@ func (v *View) show(what cardShows) {
 // the card agree.
 func (v *View) showEntry() {
 	v.showing = cardEntry
-	if v.entries != nil && v.hasSelected {
+	if position, listed := v.listing.position(v.selected); v.entries != nil && v.hasSelected && listed {
 		column := 0
-		if v.hasHighlight && v.highlight.Row == v.selected {
+		if v.hasHighlight && v.highlight.Row == position {
 			column = v.highlight.Col
 		}
-		v.entries.Select(widget.TableCellID{Row: v.selected, Col: column})
+		v.entries.Select(widget.TableCellID{Row: position, Col: column})
 	}
 	v.detail.ScrollToTop()
 	v.drawDetail()
@@ -464,6 +490,7 @@ func (v *View) toggle(what cardShows) {
 func (v *View) draw() {
 	v.drawBand()
 	v.drawTally()
+	v.drawFilter()
 	v.drawEntries()
 	v.drawDetail()
 	v.drawCommand()

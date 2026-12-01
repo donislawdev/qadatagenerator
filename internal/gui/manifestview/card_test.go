@@ -31,7 +31,8 @@ func threeEntries(t *testing.T) (*View, fyne.Window) {
 }
 
 // rowPoints finds a point inside each row of the table by clicking down its
-// first column, the way a person meets the table.
+// first column, the way a person meets the table. The points are kept by the
+// entry each row shows, which is its own row while the table lists every entry.
 //
 // The toolkit's geometry is its own and unexported - the height of its heading
 // row, the gap between rows - so it is measured here rather than copied. A
@@ -48,9 +49,9 @@ func rowPoints(t *testing.T, view *View) map[int]fyne.Position {
 			points[view.selected] = at
 		}
 	}
-	if len(points) != len(view.screen.Rows) {
+	if len(points) != view.listing.rows() {
 		t.Fatalf("clicking down the table reached %d of its %d rows, so this test cannot point at them",
-			len(points), len(view.screen.Rows))
+			len(points), view.listing.rows())
 	}
 	return points
 }

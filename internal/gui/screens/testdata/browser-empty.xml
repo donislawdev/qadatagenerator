@@ -378,11 +378,13 @@
 												<spacer pos="0,18" size="108x0"/>
 											</container>
 											<container pos="711,0" size="338x18">
-												<spacer size="338x1"/>
-												<container pos="0,1" size="338x14">
-													<text color="disabled" size="338x14" textSize="11">~ marks an expectation that depends on the rules of your application</text>
+												<container size="338x18">
+													<spacer size="338x1"/>
+													<container pos="0,1" size="338x14">
+														<text color="disabled" size="338x14" textSize="11">~ marks an expectation that depends on the rules of your application</text>
+													</container>
+													<spacer pos="0,16" size="338x1"/>
 												</container>
-												<spacer pos="0,16" size="338x1"/>
 											</container>
 										</container>
 									</container>

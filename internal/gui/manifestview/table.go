@@ -45,19 +45,30 @@ func (v *View) columnName(column int) string {
 // (B-288). A read that is going on and a read that failed leave the entries
 // where they are, because the file on the screen is still the file on the
 // screen.
+//
+// A choice over the table that lists no entry puts a sentence in its place and
+// keeps the table aside, so that choosing again brings it back where it was.
 func (v *View) drawEntries() {
+	var shown fyne.CanvasObject
 	switch {
 	case !v.hasPromise:
-		v.entries = nil
-		v.entriesBox.Objects = []fyne.CanvasObject{v.guide()}
+		v.entries, v.framed = nil, nil
+		shown = v.guide()
 	case v.entries == nil:
 		v.entries = v.table()
-		v.entriesBox.Objects = []fyne.CanvasObject{
-			paint.AtLeast(0, v.rowsAtLeast(), v.entries.Framed())}
+		v.framed = paint.AtLeast(0, v.rowsAtLeast(), v.entries.Framed())
+		shown = v.framed
 	default:
 		v.entries.Refresh()
+		shown = v.framed
+	}
+	if v.hasPromise && v.listing.rows() == 0 && len(v.screen.Rows) > 0 {
+		shown = v.listedNone()
+	}
+	if len(v.entriesBox.Objects) == 1 && v.entriesBox.Objects[0] == shown {
 		return
 	}
+	v.entriesBox.Objects = []fyne.CanvasObject{shown}
 	v.entriesBox.Refresh()
 }
 
@@ -142,14 +153,18 @@ func (v *View) guide() fyne.CanvasObject {
 // One mark for the entry the card is about, whichever way it was chosen.
 //
 // The rows are read from the screen rather than handed in, so that a
-// comparison changing what the cells say reaches a table it did not rebuild.
+// comparison changing what the cells say reaches a table it did not rebuild,
+// and through the listing, so that a row of the table is whichever entry the
+// choice over it put there.
 func (v *View) table() *parts.KeyTable {
 	entries := parts.NewKeyTable(
-		func() (int, int) { return len(v.screen.Rows), palette.EntryColumns() },
+		func() (int, int) { return v.listing.rows(), palette.EntryColumns() },
 		func() fyne.CanvasObject { return painted(Line{}) },
 		func(cell widget.TableCellID, object fyne.CanvasObject) {
-			if text, ok := object.(*widget.RichText); ok && cell.Row < len(v.screen.Rows) {
-				set(text, v.screen.Rows[cell.Row].Cell(cell.Col), v.cellStyle(cell))
+			text, ok := object.(*widget.RichText)
+			entry, listed := v.listing.entry(cell.Row)
+			if ok && listed && entry < len(v.screen.Rows) {
+				set(text, v.screen.Rows[entry].Cell(cell.Col), v.cellStyle(cell))
 			}
 		},
 		v.tableFocus,
@@ -190,8 +205,17 @@ func (v *View) tableFocus(has bool) { v.tableFocused = has }
 //
 // A key reaches this twice, once from the selection it makes and once from the
 // highlight that made it, and the second time there is nothing left to do.
+//
+// The cell is a row of the table, and what is chosen is the entry the listing
+// put on it. A row the table no longer has, which the toolkit's record of the
+// keyboard can name for a moment after a choice shortened the list, chooses
+// nothing.
 func (v *View) choose(entries *parts.KeyTable, cell widget.TableCellID) {
-	if v.hasHighlight && v.highlight == cell && v.hasSelected && v.selected == cell.Row && v.showing == cardEntry {
+	entry, listed := v.listing.entry(cell.Row)
+	if !listed {
+		return
+	}
+	if v.hasHighlight && v.highlight == cell && v.hasSelected && v.selected == entry && v.showing == cardEntry {
 		return
 	}
 	previous, had := v.highlight, v.hasHighlight
@@ -200,20 +224,21 @@ func (v *View) choose(entries *parts.KeyTable, cell widget.TableCellID) {
 		entries.RefreshItem(previous)
 	}
 	entries.RefreshItem(cell)
-	v.readOut(cell.Row)
+	v.readOut(entry)
 }
 
 // readOut makes the card under the table about one entry, in place of the run
-// or the limits if either was what it said.
-func (v *View) readOut(row int) {
-	if row < 0 || row >= len(v.screen.Rows) {
+// or the limits if either was what it said. The entry is its place in the
+// manifest, which is the number the card reads out.
+func (v *View) readOut(entry int) {
+	if entry < 0 || entry >= len(v.screen.Rows) {
 		return
 	}
 	if v.showing != cardEntry {
 		v.showing = cardEntry
 		v.detail.ScrollToTop()
 	}
-	v.selected, v.hasSelected = row, true
+	v.selected, v.hasSelected = entry, true
 	v.drawDetail()
 }
 

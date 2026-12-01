@@ -47,6 +47,9 @@ func marked(style fyne.TextStyle) bool { return style.Bold && style.Underline }
 func TestTheCellTheKeyboardStandsOnIsMarkedAndTheMarkLeavesWithIt(t *testing.T) {
 	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
 	view.screen.Rows = []Row{sample(), sample(), sample()}
+	// The table reads its rows through the listing, which Open makes and this
+	// test, standing the table alone, makes the same way.
+	view.listing = listed(view.screen, ShowAll)
 	entries := view.table()
 
 	elsewhere := widget.NewButton("somewhere else", func() {})
@@ -167,9 +170,9 @@ func inkOf(t *testing.T, object fyne.CanvasObject) int {
 	return ink
 }
 
-// The keyboard meets the controls of the screen in reading order: the two
-// buttons of the band, then the entries, then the button in the heading of the
-// card under them, then the card.
+// The keyboard meets the controls of the screen in reading order: the buttons
+// of the band, then the chooser over the table, then the entries, then the
+// button in the heading of the card under them, then the card.
 //
 // 🔴 Measured on 2026-08-18 before this was true: the first press of Tab landed
 // on the table, and the button that opens a manifest, which stands above it,
@@ -209,6 +212,13 @@ func TestTheKeyboardMeetsTheButtonsBeforeTheEntries(t *testing.T) {
 	// What a response file holds stands at the end of the second row of the
 	// band while no response is open (DEC-350), so it is the third stop.
 	button(i18n.ManifestHeadingFormat)
+	// The chooser at the end of the table's heading (DEC-350) comes straight
+	// before the table it narrows.
+	canvas.FocusNext()
+	if canvas.Focused() != view.filter {
+		t.Errorf("after the buttons of the band the keyboard reaches %T rather than the chooser over the table",
+			canvas.Focused())
+	}
 	canvas.FocusNext()
 	if _, isTable := canvas.Focused().(*parts.KeyTable); !isTable {
 		t.Errorf("after the buttons of the band the keyboard reaches %T rather than the entries",

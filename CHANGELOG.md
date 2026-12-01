@@ -40,6 +40,10 @@ repository once they are released.
   there are, and it is there only when there are some.
 - Beside Open application response..., the Check results screen says what a response file is, and
   Response file format shows a record of two rows and what else the file can hold.
+- On the Check results screen, Show over the table chooses which entries it lists: all of them,
+  all of them with those that need attention first, the entries your application disagreed with or
+  never answered for, the ones the comparison could not settle, or the damage the run could not
+  apply. Each choice says how many entries it lists.
 
 ### Changed
 
@@ -53,6 +57,8 @@ repository once they are released.
 - In the window, a run refused because a file is already there now ends with the name of the box
   that allows replacing it, Replace files already there. On the command line the same refusal names
   `--out` and `--overwrite`.
+- On the Check results screen, the count of entries that disagree counts each damaged value of a
+  record your application never answered for. A record with two damaged values used to count once.
 
 ### Fixed
 

@@ -318,6 +318,21 @@ const (
 	ManifestFormatAbout   Key = "manifest.format.about"
 	ManifestFormatIntro   Key = "manifest.format.intro"
 	ManifestFormatAfter   Key = "manifest.format.after"
+	ManifestFormatTables  Key = "manifest.format.tables"
+	ManifestFormatSpec    Key = "manifest.format.spec"
+	// Which entries the table lists, chosen over it (DEC-350, UX-GUI-008), and
+	// what the table says in place of rows when a choice lists none. Finding
+	// the entries that disagree among thousands was scrolling by hand.
+	ManifestFilterLabel          Key = "manifest.filter.label"
+	ManifestFilterAll            Key = "manifest.filter.all"
+	ManifestFilterProblemsFirst  Key = "manifest.filter.problems-first"
+	ManifestFilterDisagree       Key = "manifest.filter.disagree"
+	ManifestFilterNotSettled     Key = "manifest.filter.not-settled"
+	ManifestFilterNotApplied     Key = "manifest.filter.not-applied"
+	ManifestFilterNoneDisagree   Key = "manifest.filter.none.disagree"
+	ManifestFilterNoneNotSettled Key = "manifest.filter.none.not-settled"
+	ManifestFilterNoneNotApplied Key = "manifest.filter.none.not-applied"
+	ManifestFilterNoneAfter      Key = "manifest.filter.none.after"
 
 	ManifestRunGenerated   Key = "manifest.run.generated"
 	ManifestRunSeed        Key = "manifest.run.seed"
@@ -854,6 +869,10 @@ var windowKeys = []Key{
 	ManifestHeadingUnanswered, ManifestUnansweredSaid, ManifestUnansweredUncounted,
 	ManifestPlaceRows, ManifestListAnd, ManifestListMore,
 	ManifestHeadingFormat, ManifestFormatAbout, ManifestFormatIntro, ManifestFormatAfter,
+	ManifestFormatTables, ManifestFormatSpec,
+	ManifestFilterLabel, ManifestFilterAll, ManifestFilterProblemsFirst, ManifestFilterDisagree,
+	ManifestFilterNotSettled, ManifestFilterNotApplied, ManifestFilterNoneDisagree,
+	ManifestFilterNoneNotSettled, ManifestFilterNoneNotApplied, ManifestFilterNoneAfter,
 	ManifestRunGenerated, ManifestRunSeed, ManifestRunLocale, ManifestRunCatalog,
 	ManifestRunSpec, ManifestRunRecipe, ManifestRunPolicy, ManifestRunTag,
 	ManifestRunSource, ManifestRunRowsTotal, ManifestRunRowsMutated,

@@ -280,6 +280,10 @@ type State struct {
 	// press of its button makes, or through the comparison a chosen file goes
 	// through.
 	Unanswered, Format, Refused bool
+	// Show is the choice made in the chooser over the table of the manifest
+	// browser, through the call a pick makes (DEC-350). The zero value lists
+	// every entry, which is what the table shows until somebody chooses.
+	Show manifestview.Show
 	// Reading leaves the read of the file unanswered, which is the screen a
 	// person looks at while a large one is being walked.
 	//
@@ -489,6 +493,9 @@ func settleScreens(state State, data Data, quickScreen *quickview.View, takeScre
 	}
 	if state.Refused {
 		view.Compare(refusedResponse(), sampleResponseName)
+	}
+	if state.Show != manifestview.ShowAll {
+		view.ShowOnly(state.Show)
 	}
 	if state.NeedsSource && data.SourcePath != "" {
 		takeScreen.Open(data.SourcePath)

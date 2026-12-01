@@ -111,6 +111,9 @@ type Row struct {
 	// that never happened is nothing an application could answer for.
 	Answer  Line
 	Finding Line
+	// Trouble is what needs attention about this entry, which is what the
+	// chooser over the table lists entries by.
+	Trouble Trouble
 }
 
 // Cells is one entry as the columns of a table, in column order.
@@ -216,7 +219,14 @@ type Screen struct {
 	Rows []Row
 	// Compared is how many applied entries the second state could judge,
 	// Disagreed how many of those the application answered against the
-	// manifest, and Unsettled every entry the comparison could not judge.
+	// manifest or did not answer for, and Unsettled every entry the comparison
+	// could not judge.
+	//
+	// 🔴 Disagreed counts entries since 2026-12-01 (DEC-350). It counted the
+	// findings of verify with a row, and verify reports a record nobody
+	// answered for once however many damages the record carries, so a record
+	// with two was one in the tally and two in the table. The chooser over the
+	// table carries the same count, and the two have to agree.
 	// Limits is what it could not see at all. All are empty in the first
 	// state.
 	//
@@ -246,7 +256,7 @@ func Build(text i18n.Catalogue, promised manifest.Manifest, comparison *Comparis
 		screen.Unanswered = unansweredLines(text, comparison.Report)
 		screen.Agreed = len(comparison.Report.Findings) == 0
 		screen.Compared = comparison.Report.Compared
-		screen.Disagreed = disagreedOf(comparison.Report)
+		screen.Disagreed = screen.Counted(Disagrees)
 		screen.Unsettled = unsettledOf(comparison.Report)
 		screen.Limits = limitLines(comparison.Report)
 	}
@@ -435,9 +445,10 @@ func rowOf(text i18n.Catalogue, defect manifest.Defect, judged *judgment) Row {
 	}
 	if !defect.Applied {
 		row.Reason = failureOf(text, defect)
+		row.Trouble = NotApplied
 	}
 	if judged != nil && defect.Applied {
-		row.Answer, row.Finding = answerOf(text, judged, defect)
+		row.Answer, row.Finding, row.Trouble = answerOf(text, judged, defect)
 	}
 	return row
 }
@@ -702,24 +713,26 @@ func drawsNothing(r rune) bool {
 // most insists on separating. A disagreement is painted in the danger token
 // and an entry the comparison could not settle in the warning one, because
 // the first is a claim about the application and the second is a question
-// the response record did not carry the evidence to answer.
-func answerOf(text i18n.Catalogue, judged *judgment, defect manifest.Defect) (short, long Line) {
+// the response record did not carry the evidence to answer. The trouble is the
+// same judgement as a value, for the chooser over the table.
+func answerOf(text i18n.Catalogue, judged *judgment, defect manifest.Defect) (short, long Line, trouble Trouble) {
 	answer, reacted := judged.report.Answer(defect)
 	if !reacted {
 		return Line{Text: text.T(i18n.ManifestAnswerNone), Color: palette.StateDanger},
-			Line{Text: text.T(i18n.VerifyNoAnswer), Color: palette.StateDanger}
+			Line{Text: text.T(i18n.VerifyNoAnswer), Color: palette.StateDanger}, Disagrees
 	}
 	verdict, word := verdictOf(text, answer.Verdict)
 	if finding, found := judged.findings[keyOf(defect)]; found {
 		return Line{Text: word, Color: palette.StateDanger},
 			Line{Text: verdict + separator + kindOf(text, finding.Kind) + separator + finding.Detail,
-				Color: palette.StateDanger}
+				Color: palette.StateDanger}, Disagrees
 	}
 	if open, found := judged.unsettled[keyOf(defect)]; found {
 		return Line{Text: text.T(i18n.ManifestAnswerNotSettled), Color: palette.StateWarning},
-			Line{Text: verdict + separator + open.Reason, Color: palette.StateWarning}
+			Line{Text: verdict + separator + open.Reason, Color: palette.StateWarning}, NotSettled
 	}
-	return Line{Text: word, Color: palette.TextSecondary}, Line{Text: verdict, Color: palette.TextSecondary}
+	return Line{Text: word, Color: palette.TextSecondary}, Line{Text: verdict, Color: palette.TextSecondary},
+		NoTrouble
 }
 
 // verdictOf is the verdict of the application as a sentence and as a word.
@@ -738,19 +751,6 @@ func kindOf(text i18n.Catalogue, kind verify.Kind) string {
 		return text.T(key)
 	}
 	return string(kind)
-}
-
-// disagreedOf counts the findings that belong to one entry each, which is what
-// the tally at the heading of the table reports beside how many were compared.
-// A finding about the whole file is a note and is not an entry that disagreed.
-func disagreedOf(report verify.Report) int {
-	disagreed := 0
-	for _, finding := range report.Findings {
-		if finding.Row != 0 {
-			disagreed++
-		}
-	}
-	return disagreed
 }
 
 func unsettledOf(report verify.Report) []Line {

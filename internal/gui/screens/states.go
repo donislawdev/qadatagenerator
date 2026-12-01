@@ -14,6 +14,8 @@ package screens
 
 import (
 	"fyne.io/fyne/v2"
+
+	"github.com/donislawdev/qadatagenerator/internal/gui/manifestview"
 )
 
 // The screens in the order the column shows them, named so that a state says
@@ -784,6 +786,22 @@ func browserStates() []State {
 			Format:        true,
 		},
 		{
+			Name:          "browser-disagree",
+			Purpose:       "the table narrowed by the chooser over it to the entries the application answered against",
+			Screen:        screenManifest,
+			NeedsManifest: true,
+			NeedsResponse: true,
+			Show:          manifestview.ShowDisagree,
+		},
+		{
+			Name:          "browser-listed-none",
+			Purpose:       "a choice over the table that lists no entry, and the sentence standing in place of the table",
+			Screen:        screenManifest,
+			NeedsManifest: true,
+			NeedsResponse: true,
+			Show:          manifestview.ShowNotSettled,
+		},
+		{
 			Name:          "browser-refused",
 			Purpose:       "a response whose rows do not fit the manifest, why beside the button and in full in the card",
 			Screen:        screenManifest,
@@ -804,15 +822,16 @@ func browserStates() []State {
 			// and was the eighth stop. It moved under the table with the
 			// envelope (DEC-249), and at 9 this state photographed it. The
 			// card under the table reads out the entry the keyboard lands on.
-			// 9 since 2026-12-01, derived with tools/klawiatura the same way:
+			// 10 since 2026-12-01, derived with tools/klawiatura the same way:
 			// the button saying what a response file holds stands after the
-			// two of the band while no response is open (DEC-350).
+			// two of the band while no response is open, and the chooser over
+			// the table after it (DEC-350).
 			Name:          "browser-focus-cell",
 			Purpose:       "the keyboard inside the table, three rows down and one column across, and the card reading that entry out",
 			Screen:        screenManifest,
 			NeedsManifest: true,
 			Keyboard: Keyboard{
-				Tabs: 9,
+				Tabs: 10,
 				Keys: []fyne.KeyName{fyne.KeyDown, fyne.KeyDown, fyne.KeyDown, fyne.KeyRight},
 			},
 		},

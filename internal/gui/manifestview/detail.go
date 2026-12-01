@@ -77,7 +77,10 @@ func (v *View) drawDetail() {
 		blocks = v.formatBlocks()
 	case !v.hasPromise:
 		blocks = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.ManifestDetailWait))}
-	case !v.hasSelected || v.selected >= len(v.screen.Rows):
+	case !v.hasSelected || v.selected >= len(v.screen.Rows) || !v.isListed(v.selected):
+		// An entry the chooser over the table leaves out is not read out: the
+		// card would be about a row nobody can see. It stays chosen, and comes
+		// back with its mark when a choice lists it again.
 		blocks = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.ManifestDetailSelect))}
 	default:
 		blocks = v.entry(v.selected, v.screen.Rows[v.selected])
@@ -155,7 +158,7 @@ func (v *View) drawCardHeading() {
 func (v *View) label(button *parts.Button, says, own i18n.Key, count int) {
 	words := v.text.T(says)
 	if says == own {
-		words += " (" + strconv.Itoa(count) + ")"
+		words = withCount(words, count)
 	}
 	if button.Text != words {
 		button.SetText(words)
@@ -194,6 +197,8 @@ func (v *View) formatBlocks() []fyne.CanvasObject {
 		v.paragraph(v.text.T(i18n.ManifestFormatIntro)),
 		code(responsejson.Example(entity)),
 		v.paragraph(v.text.T(i18n.ManifestFormatAfter)),
+		v.paragraph(v.text.T(i18n.ManifestFormatTables)),
+		v.paragraph(v.text.T(i18n.ManifestFormatSpec)),
 	}
 }
 
