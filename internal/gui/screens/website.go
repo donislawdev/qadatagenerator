@@ -52,11 +52,13 @@ func Website(recipe string) []State {
 			Screen:        screenManifest,
 			NeedsManifest: true,
 			NeedsResponse: true,
-			// Into the table the way browser-focus-cell goes, then down to the
-			// fourth entry, which is row 135: the card number with two digits
-			// swapped that the application took.
+			// Into the table, which with a response open is the stop after the
+			// chooser over it, then down to the fourth entry, which is row 135:
+			// the card number with two digits swapped that the application took.
+			// One stop short lands on the chooser, and the keys open its list
+			// over the table.
 			Keyboard: Keyboard{
-				Tabs: 8,
+				Tabs: 9,
 				Keys: []fyne.KeyName{fyne.KeyDown, fyne.KeyDown, fyne.KeyDown},
 			},
 		},

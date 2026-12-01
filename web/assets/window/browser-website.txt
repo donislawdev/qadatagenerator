@@ -24,6 +24,8 @@ Ordered damage
 6 disagree
 ·
 0 not settled
+Show
+All entries
 Damage
 Where
 Expected
@@ -84,17 +86,17 @@ REV.name.apostrophe
 customers   row 432   last_n…
 should be accepted
 rejected
-L2.number.comma_decimal_separator
-customers   row 486   first_…
-~ should be rejected
-not built yet
 Chosen entry
 What this comparison could not see (3)
 About this run
 L3.checksum.transposed_digits
  · customers   row 135   card · entry 4 of 46
 should be rejected, and the certainty is hard. The answer does not depend on the rules of your application.
-was "6011111111111117"   now "6011111111111171"
+was "60111111111111
+17
+"   now "60111111111111
+71
+"
 the application accepted this row   accepted although the manifest expected a rejection   the value was taken. The response record does not say what is held now, so
 whether it survived as sent or was quietly changed is not settled here
 qadg verify expectation-manifest.json application-response.json
