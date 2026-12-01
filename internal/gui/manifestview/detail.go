@@ -135,7 +135,7 @@ func (v *View) drawCardHeading() {
 	// In reading order, which is the order of the keyboard: what went wrong
 	// with the response first, then what the comparison could not see, then
 	// the run.
-	shown := make([]fyne.CanvasObject, 0, 3)
+	var shown []fyne.CanvasObject
 	if withUnanswered {
 		shown = append(shown, v.seeUnanswered)
 	}
