@@ -7,12 +7,12 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -227,19 +227,21 @@ const (
 )
 
 func (v *View) chooseManifest() {
-	dialog.ShowFileOpen(func(chosen fyne.URIReadCloser, err error) {
-		if path, ok := v.pathOf(chosen, err); ok {
+	v.picker.Pick(pick.Ask{Kind: pick.File, Title: v.text.T(i18n.PickManifestTitle),
+		Sorts: []pick.Sort{pick.JSON(v.text)}}, func(path string, err error) {
+		if v.picked(path, err, theManifest) {
 			v.readManifest(path)
 		}
-	}, v.window)
+	})
 }
 
 func (v *View) chooseResponse() {
-	dialog.ShowFileOpen(func(chosen fyne.URIReadCloser, err error) {
-		if path, ok := v.pathOf(chosen, err); ok && v.hasPromise {
+	v.picker.Pick(pick.Ask{Kind: pick.File, Title: v.text.T(i18n.PickResponseTitle),
+		Sorts: []pick.Sort{pick.JSON(v.text)}}, func(path string, err error) {
+		if v.picked(path, err, theResponse) && v.hasPromise {
 			v.readResponse(path)
 		}
-	}, v.window)
+	})
 }
 
 // readManifest reads a manifest and builds its screen off the thread that
@@ -374,27 +376,20 @@ func (v *View) thaw() {
 	}
 }
 
-// pathOf reads a choice, and reports whether there is anything to do about it.
+// picked reads the answer of a chooser for one of the two documents, and
+// reports whether there is a file to read.
 //
 // A cancelled chooser hands back nothing and no error, and it leaves the screen
 // exactly as it was. Turning a cancellation into an error message would tell a
 // person something went wrong when they were the one who decided nothing
-// should.
-func (v *View) pathOf(chosen fyne.URIReadCloser, err error) (string, bool) {
+// should. A chooser that failed is said at the step it was opened from.
+func (v *View) picked(path string, err error, what document) bool {
 	if err != nil {
-		v.tried, v.triedWhat = "", theManifest
+		v.tried, v.triedWhat = "", what
 		v.unreadable(err)
-		return "", false
+		return false
 	}
-	if chosen == nil {
-		return "", false
-	}
-	// The reader is closed and its own failure ignored on purpose: the path is
-	// all that is wanted from it, nothing was written through it, and a
-	// complaint about closing a file somebody only picked would say nothing a
-	// person could act on.
-	defer func() { _ = chosen.Close() }()
-	return chosen.URI().Path(), true
+	return path != ""
 }
 
 // Unread is what the last attempt to read a document ended with, or nothing.

@@ -79,6 +79,11 @@ repository once they are released.
   the card under the table under the heading Why the file could not be read. The reason used to
   stand under Chosen entry and stayed there through every click on an entry. A response file whose
   rows do not fit the manifest is no longer said to be unreadable as a manifest.
+- Save as on the Recipe screen and Save the license report as JSON on the About screen no longer
+  empty a file you chose to replace before anything is written. The new file is written beside it
+  and takes its place in one step, so a save that fails leaves the file you had as it was.
+- On the Check results screen, a response file the file chooser could not hand over is said at the
+  step of the response rather than at the step of the manifest.
 
 ## [0.2.0] - 2026-11-28
 

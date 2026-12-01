@@ -689,6 +689,27 @@ recipe.keep.discard: Don't save
 recipe.changed.title: Replace the file?
 recipe.changed.on-disk: was changed by another program after this window opened it. Saving replaces those changes with the recipe on this screen.
 recipe.changed.replace: Replace
+# The chooser of files and folders (DEC-351). The titles name what the file is
+# for, because the chooser of the system shows them in its own frame and a
+# person may have walked away from the window in between.
+pick.every-file: All files
+pick.damage.title: Choose a file to damage
+pick.out.title: Choose the folder to write into
+pick.manifest.title: Open a manifest
+pick.response.title: Open the response of your application
+pick.recipe.title: Open a recipe
+pick.save-as.title: Save the recipe as
+pick.report.title: Save the license report
+pick.sort.text: Comma separated text
+pick.sort.recipe: Recipes
+pick.sort.json: JSON files
+pick.save.where: Type the path of the file, or choose the folder it goes in.
+pick.save.field: Save to
+pick.save.folder: Choose a folder...
+pick.save.not-whole: Type the whole path of the file, from the start of the disk.
+pick.save.is-folder: is a folder. Add the name of the file after it.
+pick.save.no-folder: is not a folder that exists. Choose one that does, or create it first.
+pick.replace.says: is there already. Replacing it puts the new file in its place.
 # tekst-ok: the same action on the take screen in take.stop, one wording
 recipe.stop-run: Stop this run
 # tekst-ok: the same heading over the same fact on the take screen in take.plan.writes, one wording

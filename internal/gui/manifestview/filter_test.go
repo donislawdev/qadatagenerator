@@ -10,9 +10,9 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 )
 
-// pick makes one choice in the chooser over the table the way a person's pick
-// reaches the screen, by the words the chooser shows.
-func pick(t *testing.T, view *View, show Show) {
+// choose makes one choice in the chooser over the table the way a person's
+// pick reaches the screen, by the words the chooser shows.
+func choose(t *testing.T, view *View, show Show) {
 	t.Helper()
 	words := view.showLabel(show)
 	if !slices.Contains(view.filter.Options, words) {
@@ -54,7 +54,7 @@ func TestTheChooserOverTheTableListsOneKindOfEntry(t *testing.T) {
 			view.filter.Options, want, view.screen.Disagreed)
 	}
 
-	pick(t, view, ShowDisagree)
+	choose(t, view, ShowDisagree)
 	if rows, _ := view.entries.Length(); rows != 2 {
 		t.Errorf("Disagree lists %d rows, want the 2 entries nobody answered for", rows)
 	}
@@ -67,14 +67,14 @@ func TestTheChooserOverTheTableListsOneKindOfEntry(t *testing.T) {
 		t.Errorf("the first row under Disagree is read out as %q, want entry 2 of the manifest", texts(view.detailBox))
 	}
 
-	pick(t, view, ShowNotSettled)
+	choose(t, view, ShowNotSettled)
 	if standsIn(view.entriesBox, view.framed) ||
 		!saying(view.entriesBox, i18n.English.T(i18n.ManifestFilterNoneNotSettled)) {
 		t.Errorf("a choice listing nothing shows %q, the table still in place: %v",
 			texts(view.entriesBox), standsIn(view.entriesBox, view.framed))
 	}
 
-	pick(t, view, ShowProblemsFirst)
+	choose(t, view, ShowProblemsFirst)
 	if !standsIn(view.entriesBox, view.framed) || !slices.Equal(view.listing.order, []int{1, 2, 0}) {
 		t.Errorf("problems first lists %v, the table back in place: %v",
 			view.listing.order, standsIn(view.entriesBox, view.framed))
@@ -91,7 +91,7 @@ func TestTheChooserOverTheTableListsOneKindOfEntry(t *testing.T) {
 		t.Errorf("opening another manifest changed problems first to choice %d", view.chosen)
 	}
 	view.Compare(partlyAnswered(), "")
-	pick(t, view, ShowDisagree)
+	choose(t, view, ShowDisagree)
 	view.Open(built(t, applied("d1", 1, catalog.Rejection, catalog.Hard)), "")
 	if view.chosen != ShowAll || view.filter.Selected != view.showLabel(ShowAll) {
 		t.Errorf("without a response the table lists choice %d and the chooser says %q",

@@ -13,6 +13,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -58,8 +59,10 @@ type Clipboard interface{ SetContent(string) }
 // takes the height an entry takes, which is fixed, so opening it cannot grow
 // the window at all.
 type View struct {
-	text      i18n.Catalogue
-	window    fyne.Window
+	text i18n.Catalogue
+	// picker asks for the manifest and the response over the window, or with
+	// no window does not ask at all.
+	picker    pick.Picker
 	read      Readers
 	clipboard Clipboard
 	// load is where a document is read, so that the thread which draws is free
@@ -218,7 +221,7 @@ const (
 func New(text i18n.Catalogue, window fyne.Window, read Readers, load background.Read,
 	clipboard Clipboard) *View {
 	view := &View{
-		text: text, window: window, read: read, load: load, clipboard: clipboard,
+		text: text, picker: pick.On(text, window), read: read, load: load, clipboard: clipboard,
 		manifestFacts: container.NewStack(), responseFacts: container.NewStack(),
 		tally: container.NewStack(), entriesBox: container.NewStack(),
 		cardHeading: container.NewStack(), detailBox: container.NewStack(),

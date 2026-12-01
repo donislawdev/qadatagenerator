@@ -53,6 +53,13 @@ type Question struct {
 // NewQuestion builds a question: a sentence and the answers to it, the way out
 // first and the main answer last.
 func NewQuestion(sentence string, choices ...Reply) *Question {
+	return NewQuestionAbout(sentence, nil, choices...)
+}
+
+// NewQuestionAbout is a question with something to fill in between the
+// sentence and the answers, as the path of a file to save (internal/gui/pick).
+// body may be nothing, which is NewQuestion.
+func NewQuestionAbout(sentence string, body fyne.CanvasObject, choices ...Reply) *Question {
 	question := &Question{sentence: sentence, choices: choices}
 	row := make([]fyne.CanvasObject, 0, len(choices))
 	for at, choice := range choices {
@@ -64,9 +71,12 @@ func NewQuestion(sentence string, choices ...Reply) *Question {
 	if len(question.buttons) > 0 {
 		question.buttons[len(question.buttons)-1].Filled = true
 	}
-	question.face = paint.AtLeast(palette.QuestionWidth, 0,
-		paint.Column(palette.NameStepGroup, paint.Paragraph(sentence),
-			paint.Trail(paint.Spacer(), paint.Row(palette.NameStepRelated, row...))))
+	pieces := []fyne.CanvasObject{paint.Paragraph(sentence)}
+	if body != nil {
+		pieces = append(pieces, body)
+	}
+	pieces = append(pieces, paint.Trail(paint.Spacer(), paint.Row(palette.NameStepRelated, row...)))
+	question.face = paint.AtLeast(palette.QuestionWidth, 0, paint.Column(palette.NameStepGroup, pieces...))
 	return question
 }
 

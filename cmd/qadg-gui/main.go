@@ -27,6 +27,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/about"
 	"github.com/donislawdev/qadatagenerator/internal/gui/appicon"
@@ -37,6 +38,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	"github.com/donislawdev/qadatagenerator/internal/gui/quickview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/screens"
@@ -231,30 +233,29 @@ func revealOnShortcut(window fyne.Window, frame *shell.Shell, text i18n.Catalogu
 // got neither a file nor a sentence has no way to tell a refusal from a program
 // that stopped answering, and that silence is the one this product refuses
 // everywhere else.
-func saveReport(window fyne.Window) about.Saver {
+//
+// The chooser answers with a path, and the report reaches it through a file
+// beside it and one rename, as a saved recipe does (B-439). A save that fails
+// half way leaves the file that was there as it was.
+func saveReport(text i18n.Catalogue, window fyne.Window) about.Saver {
+	picker := pick.On(text, window)
 	return func(contents []byte) {
-		dialog.ShowFileSave(func(into fyne.URIWriteCloser, err error) {
+		picker.Pick(pick.Ask{Kind: pick.NewFile, Title: text.T(i18n.PickReportTitle),
+			Sorts: []pick.Sort{pick.JSON(text)}, Name: reportName}, func(path string, err error) {
+			if err == nil && path != "" {
+				err = store.Replace(path, contents)
+			}
 			if err != nil {
 				dialog.ShowError(err, window)
-				return
 			}
-			if into == nil {
-				return
-			}
-			// The close is asked about as well as the write, because a file
-			// that fails to close may not be on the disk at all, and a report
-			// somebody saved and cannot find is the same silence.
-			if _, err := into.Write(contents); err != nil {
-				_ = into.Close()
-				dialog.ShowError(err, window)
-				return
-			}
-			if err := into.Close(); err != nil {
-				dialog.ShowError(err, window)
-			}
-		}, window)
+		})
 	}
 }
+
+// reportName is the name the chooser offers for the report. The words of the
+// program's name and of what the file holds, so that it is recognisable among
+// the files of whoever asked for it.
+const reportName = "qadg-license-report.json"
 
 // assemble builds every screen and the frame around them.
 //
@@ -396,6 +397,6 @@ func sidebar(text i18n.Catalogue, window fyne.Window, value *quickview.View, dam
 			Content: browser.Content()},
 		{Name: text.T(i18n.ScreenAbout), Icon: paint.IconInfo,
 			Content: about.Content(text, about.Report(), version.Current(), software,
-				saveReport(window), remembered)},
+				saveReport(text, window), remembered)},
 	}
 }

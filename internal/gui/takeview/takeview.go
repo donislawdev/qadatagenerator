@@ -41,7 +41,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 
@@ -52,6 +51,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
@@ -74,8 +74,10 @@ type Opener func(path string, settings take.Settings, stale corrupt.Halt) (*take
 // for something to open the moment it appeared would be acting on its own, and
 // this mode is the one that writes beside other people's data.
 type View struct {
-	text      i18n.Catalogue
-	window    fyne.Window
+	text i18n.Catalogue
+	// picker asks for the file to damage and the folder to write into, over
+	// the window or, with no window, not at all.
+	picker    pick.Picker
 	described catalog.Catalog
 	openFile  Opener
 	work      background.Work
@@ -212,7 +214,7 @@ type Clipboard interface{ SetContent(string) }
 func New(text i18n.Catalogue, window fyne.Window, described catalog.Catalog,
 	openFile Opener, work background.Work, folders outward.Folders, clipboard Clipboard) *View {
 	view := &View{
-		text: text, window: window, described: described, openFile: openFile,
+		text: text, picker: pick.On(text, window), described: described, openFile: openFile,
 		work: work, clipboard: clipboard, chosen: take.Defaults(),
 		facts: container.NewStack(), action: container.NewStack(),
 		cardHeading: container.NewStack(),
@@ -347,16 +349,21 @@ func (v *View) stepsColumn() fyne.CanvasObject {
 
 // chooseDirectory asks for the directory the damaged copy goes to, the way the
 // recipe screen asks for the one its dataset goes to.
+//
+// It starts in the folder the field names, when that is a whole path, so that
+// changing it is one step away from what is there.
 func (v *View) chooseDirectory() {
-	if v.window == nil || v.busy() {
+	if v.busy() {
 		return
 	}
-	dialog.ShowFolderOpen(func(chosen fyne.ListableURI, err error) {
-		if err != nil || chosen == nil {
-			return
-		}
-		v.out.SetText(chosen.Path())
-	}, v.window)
+	v.picker.Pick(pick.Ask{Kind: pick.Folder, Title: v.text.T(i18n.PickOutTitle), In: v.out.Text},
+		func(path string, _ error) {
+			// A chooser the system could not show leaves the field as it
+			// was, where the folder can still be typed.
+			if path != "" {
+				v.out.SetText(path)
+			}
+		})
 }
 
 // Open reads a file and puts the screen into the state that shows it.
@@ -528,19 +535,18 @@ func (v *View) Dropped(dropped []fyne.URI) {
 }
 
 func (v *View) choose() {
-	dialog.ShowFileOpen(func(chosen fyne.URIReadCloser, err error) {
+	v.picker.Pick(pick.Ask{Kind: pick.File, Title: v.text.T(i18n.PickDamageTitle),
+		Sorts: []pick.Sort{pick.Text(v.text)}}, func(path string, err error) {
 		if err != nil {
 			v.showUnreadable(err)
 			return
 		}
-		if chosen == nil {
-			// The dialog was dismissed, which is a person changing their
-			// mind rather than anything to say.
-			return
+		// Nothing chosen is a person changing their mind, which is nothing
+		// to say anything about.
+		if path != "" {
+			v.Open(path)
 		}
-		defer func() { _ = chosen.Close() }()
-		v.Open(chosen.URI().Path())
-	}, v.window)
+	})
 }
 
 // showUnreadable puts the failure where the plan would have been, and says in

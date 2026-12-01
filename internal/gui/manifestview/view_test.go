@@ -2,12 +2,10 @@ package manifestview
 
 import (
 	"errors"
-	"io"
 	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/storage"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
@@ -88,16 +86,6 @@ func TestEveryColumnOfTheEntriesTableFitsWhatItCanHold(t *testing.T) {
 		fits(t, 3, "the value "+words, words)
 	}
 }
-
-// chosenFile stands in for what a file chooser hands back.
-//
-// A test cannot open a chooser, and the states worth checking here are the ones
-// around it: a choice made, a choice cancelled, and a chooser that failed.
-type chosenFile struct{ path string }
-
-func (c chosenFile) Read([]byte) (int, error) { return 0, io.EOF }
-func (c chosenFile) Close() error             { return nil }
-func (c chosenFile) URI() fyne.URI            { return storage.NewFileURI(c.path) }
 
 // The screen draws in all three of its states, and every part of the drawing
 // is reached.
@@ -195,8 +183,8 @@ func TestAColumnWithNoHeadingIsEmptyRatherThanFatal(t *testing.T) {
 	}
 }
 
-// A chooser that failed says so, a cancelled one changes nothing, and a choice
-// made hands back its path.
+// A chooser that failed says so at the step it was opened from, a cancelled one
+// changes nothing, and a choice made is a file to read.
 //
 // 🔴 The middle case is the one worth writing down. Turning a cancellation into
 // an error message would tell a person something went wrong when they were the
@@ -205,26 +193,23 @@ func TestACancelledChooserChangesNothingAndAFailedOneSaysSo(t *testing.T) {
 	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
 	before := view.detailBox.Objects[0]
 
-	if _, ok := view.pathOf(nil, nil); ok {
+	if view.picked("", nil, theManifest) {
 		t.Error("a cancelled chooser was treated as a choice")
 	}
 	if view.detailBox.Objects[0] != before || view.Unread() != nil {
 		t.Error("a cancelled chooser changed the screen")
 	}
 
-	if _, ok := view.pathOf(nil, errors.New("the chooser could not open")); ok {
+	if view.picked("", errors.New("the chooser could not open"), theResponse) {
 		t.Error("a chooser that failed was treated as a choice")
 	}
-	if view.detailBox.Objects[0] == before || view.Unread() == nil {
-		t.Error("a chooser that failed left the screen saying nothing about it")
+	if view.detailBox.Objects[0] == before || view.Unread() == nil || view.triedWhat != theResponse {
+		t.Errorf("a chooser for the response that failed left the screen saying nothing, or said it "+
+			"at document %d", view.triedWhat)
 	}
 
-	path, ok := view.pathOf(chosenFile{path: "/tmp/expectation-manifest.json"}, nil)
-	if !ok {
-		t.Fatal("a file that was chosen was not treated as a choice")
-	}
-	if !strings.HasSuffix(path, "expectation-manifest.json") {
-		t.Errorf("the chosen file came back as %q", path)
+	if !view.picked("/tmp/expectation-manifest.json", nil, theManifest) {
+		t.Error("a file that was chosen was not treated as a choice")
 	}
 }
 

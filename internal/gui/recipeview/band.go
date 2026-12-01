@@ -3,13 +3,13 @@ package recipeview
 import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -136,16 +136,20 @@ func (v *View) settingChanged() {
 // is a poor answer for the person this screen was built for. The field stays,
 // because a path pasted from somewhere else is the fastest way in for the other
 // half of the people who use this.
+//
+// It starts in the folder the field names, when that is a whole path.
 func (v *View) chooseDirectory() {
-	if v.window == nil || v.busy() {
+	if v.busy() {
 		return
 	}
-	dialog.ShowFolderOpen(func(chosen fyne.ListableURI, err error) {
-		if err != nil || chosen == nil {
-			return
-		}
-		v.out.SetText(chosen.Path())
-	}, v.window)
+	v.picker.Pick(pick.Ask{Kind: pick.Folder, Title: v.text.T(i18n.PickOutTitle), In: v.out.Text},
+		func(path string, _ error) {
+			// A chooser the system could not show leaves the field as it
+			// was, where the folder can still be typed.
+			if path != "" {
+				v.out.SetText(path)
+			}
+		})
 }
 
 // SetOut puts a directory in the field, without anybody typing it.

@@ -5,9 +5,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/storage"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipefile"
@@ -15,6 +13,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -36,14 +35,10 @@ import (
 // reach the name by one rename (store.Replace), so a save that fails leaves the
 // file as it was and the recipe still on the screen.
 //
-// 🔴 The save dialog of the toolkit empties the file it is pointed at before it
-// hands the file over: dialog/file.go calls storage.Writer, which creates the
-// file, and creating a file that is there truncates it. So a person who picks a
-// file that already exists in Save as, agrees to replace it, and then meets a
-// save that fails, is left with that file empty rather than as it was. The
-// recipe is still on the screen in that case and nothing of theirs that was not
-// going to be replaced is lost, but the gap is real and the toolkit closes it
-// only with a dialog of this window's own, which piece 8f decides.
+// The chooser of Save as answers with a path and creates nothing (DEC-351), and
+// that is what keeps a file that is there as it was until the new one stands in
+// its place. A chooser handing over a file it opened for writing would have
+// emptied it already, before anything was written.
 
 // buildFile makes the three buttons and the line naming the file, once, for the
 // reason buildBand gives: a control rebuilt under somebody loses the keyboard.
@@ -211,24 +206,17 @@ func (v *View) chooseToOpen() {
 		return
 	}
 	v.keepFirst(func() {
-		if v.window == nil {
-			return
-		}
-		chooser := dialog.NewFileOpen(func(chosen fyne.URIReadCloser, err error) {
+		v.picker.Pick(pick.Ask{Kind: pick.File, Title: v.text.T(i18n.PickRecipeTitle),
+			Sorts: []pick.Sort{pick.Recipes(v.text)}, In: v.besideTheFile()}, func(path string, err error) {
 			if err != nil {
-				v.tell(i18n.RecipeNotOpened, err.Error())
+				v.tell(i18n.RecipeNotOpened, fault.Says(err))
 				return
 			}
-			if chosen == nil {
-				// Dismissed, which is a person changing their mind.
-				return
+			// Nothing chosen is a person changing their mind.
+			if path != "" {
+				v.OpenFile(path)
 			}
-			path := chosen.URI().Path()
-			_ = chosen.Close()
-			v.OpenFile(path)
-		}, v.window)
-		v.startIn(chooser)
-		chooser.Show()
+		})
 	}, func() {})
 }
 
@@ -258,46 +246,48 @@ func (v *View) Save(done func(saved bool)) {
 func (v *View) SaveTo(path string) { v.saveInto(path, true, nil) }
 
 // chooseToSave asks for a file to save into, then saves.
+//
+// The chooser answers with a path and creates nothing, so a file that is there
+// stays as it was until the save has written the new one beside it and put it
+// in its place (DEC-351). A person who agreed in the chooser to replace it is
+// not asked again.
 func (v *View) chooseToSave(done func(saved bool)) {
-	if v.window == nil || v.saving {
+	if v.saving {
 		finish(done, false)
 		return
 	}
-	chooser := dialog.NewFileSave(func(into fyne.URIWriteCloser, err error) {
-		if err != nil {
-			v.tell(i18n.RecipeNotSaved, err.Error())
-			finish(done, false)
-			return
-		}
-		if into == nil {
-			finish(done, false)
-			return
-		}
-		// The toolkit has already made the file, empty, to hand it over.
-		// Nothing is written through it: the save goes through a file of its
-		// own and one rename, as every save here does.
-		path := into.URI().Path()
-		_ = into.Close()
-		v.saveInto(path, true, done)
-	}, v.window)
 	name := v.text.T(i18n.RecipeCommandFile)
 	if v.kept.Path != "" {
 		name = filepath.Base(v.kept.Path)
 	}
-	chooser.SetFileName(name)
-	v.startIn(chooser)
-	chooser.Show()
+	asked := v.picker.Pick(pick.Ask{Kind: pick.NewFile, Title: v.text.T(i18n.PickSaveAsTitle),
+		Sorts: []pick.Sort{pick.Recipes(v.text)}, In: v.besideTheFile(), Name: name},
+		func(path string, err error) {
+			switch {
+			case err != nil:
+				v.tell(i18n.RecipeNotSaved, fault.Says(err))
+				finish(done, false)
+			case path == "":
+				finish(done, false)
+			default:
+				v.saveInto(path, true, done)
+			}
+		})
+	// A chooser that asks nothing, with no window behind the screen or with
+	// another question already open, still owes the caller an answer: the
+	// window waiting to close on it would otherwise wait for ever.
+	if !asked {
+		finish(done, false)
+	}
 }
 
-// startIn opens a chooser in the folder of the file on the screen, when there
-// is one, so that the next file is looked for beside the last.
-func (v *View) startIn(chooser *dialog.FileDialog) {
+// besideTheFile is the folder of the file on the screen, where the next file is
+// looked for, or nothing when the recipe came from no file.
+func (v *View) besideTheFile() string {
 	if v.kept.Path == "" {
-		return
+		return ""
 	}
-	if folder, err := storage.ListerForURI(storage.NewFileURI(filepath.Dir(v.kept.Path))); err == nil {
-		chooser.SetLocation(folder)
-	}
+	return filepath.Dir(v.kept.Path)
 }
 
 // saveInto saves the recipe on the screen into a file, off the thread that draws,

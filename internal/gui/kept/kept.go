@@ -35,6 +35,12 @@ const (
 	keyHeight = "windowHeight"
 )
 
+// FolderKey is where the folder a person last chose a file or a folder in is
+// kept. The chooser of the window writes it (internal/gui/pick), because the
+// chooser of the system keeps its history out of this file, and the window
+// promised to start the next question where the last one ended (DEC-351).
+const FolderKey = "lastFolder"
+
 // toolkitKeys are what the toolkit's file chooser writes into the same file:
 // the folder it was last in and how it lays files out (fyne v2.8.2,
 // dialog/file.go:35-36).
@@ -95,6 +101,7 @@ func (s *Store) Forget() {
 	s.forgot = true
 	s.prefs.RemoveValue(keyWidth)
 	s.prefs.RemoveValue(keyHeight)
+	s.prefs.RemoveValue(FolderKey)
 	for _, key := range toolkitKeys {
 		s.prefs.RemoveValue(key)
 	}

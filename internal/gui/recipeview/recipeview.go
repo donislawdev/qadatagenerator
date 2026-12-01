@@ -60,6 +60,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
 )
@@ -123,11 +124,13 @@ type View struct {
 	check Check
 	write Write
 	work  background.Work
-	// window is what a directory chooser opens over and what a run takes over
+	// window is what a question is asked over and what a run takes over
 	// while it is going on, and nothing else. A screen that reaches further
 	// into the window than that is a screen that cannot be built without one,
 	// and every stored state of this one is built without.
 	window fyne.Window
+	// picker asks for the folder to write into and the file of the recipe.
+	picker pick.Picker
 
 	editor *parts.Editor
 	// answer is what the last finished check said about the recipe.
@@ -253,6 +256,7 @@ func New(text i18n.Catalogue, check Check, write Write, work background.Work,
 	folders outward.Folders, window fyne.Window) *View {
 	view := &View{
 		text: text, check: check, write: write, work: work, window: window,
+		picker:      pick.On(text, window),
 		cardHeading: container.NewStack(), action: container.NewStack(),
 		checks: background.NewLatest(work.Read),
 	}

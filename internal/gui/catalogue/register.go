@@ -10,6 +10,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	"github.com/donislawdev/qadatagenerator/internal/gui/quickview"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
@@ -381,8 +382,29 @@ func questions() []control {
 		// the answers. Its buttons are the buttons of the first page, so their
 		// states are shown there.
 		kind: "Question", name: i18n.CatalogueQuestion, states: still,
-		variants: []variant{{name: i18n.CatalogueThreeAnswers, alone: true, build: question}},
+		variants: []variant{
+			{name: i18n.CatalogueThreeAnswers, alone: true, build: question},
+			// The dialog a file to write is chosen in where the system has
+			// no chooser (DEC-351): a path longer than the field, and the
+			// same path refused, which marks the field and puts the reason
+			// where the sentence stood.
+			{name: i18n.CatalogueLongValue, alone: true, build: savedTo(false)},
+			{name: i18n.CatalogueRefused, alone: true, build: savedTo(true)},
+		},
 	}}
+}
+
+// savedTo is the dialog a file to write is chosen in where the system has no
+// chooser, holding the long sample as its path, refused or not.
+func savedTo(refused bool) func(i18n.Catalogue, Samples) (any, fyne.CanvasObject) {
+	return func(text i18n.Catalogue, samples Samples) (any, fyne.CanvasObject) {
+		problem := ""
+		if refused {
+			problem = text.T(i18n.PickSaveNotWhole)
+		}
+		made := pick.SaveDialog(text, samples.Long, problem)
+		return made, made.OnScreen()
+	}
 }
 
 // question is a long sentence with three answers, the way out first and the
