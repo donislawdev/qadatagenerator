@@ -70,6 +70,12 @@ type Anchor interface {
 // Begin moves the keyboard onto arrived when the control it is standing on has
 // just gone, at the start of a run, and remembers whether it did.
 //
+// arrived waits a moment before it takes a press, whoever is at the keyboard
+// (Button.Arrive), because a press meant for the button it replaced may still
+// be on its way. That is said here rather than at each screen, because this is
+// the one place both screens tell that one button of a run has taken the place
+// of the other.
+//
 // # Why the answer is worth keeping
 //
 // The end of a run owes a place to somebody who was working by keyboard and
@@ -82,7 +88,8 @@ type Anchor interface {
 //
 // So the start of the run answers the question while it can still be answered,
 // and the end of it acts on that answer.
-func (h *Handover) Begin(arrived fyne.Focusable, gone ...fyne.Focusable) {
+func (h *Handover) Begin(arrived *Button, gone ...fyne.Focusable) {
+	arrived.Arrive()
 	h.had = false
 	canvas := h.canvas()
 	if canvas == nil {
@@ -100,14 +107,15 @@ func (h *Handover) Begin(arrived fyne.Focusable, gone ...fyne.Focusable) {
 }
 
 // End puts the keyboard on arrived at the end of a run, for somebody who had
-// it when the run began.
+// it when the run began. arrived waits before it takes a press, as in Begin.
 //
 // Unlike Begin it acts on a keyboard standing nowhere, because during a run
 // nowhere is a place only the screen can have put it. It still leaves alone a
 // keyboard somebody has since moved somewhere usable, which during a run means
 // the sidebar: those names stay in reach for the whole of one, so a person can
 // walk away from a run they started and this must not walk them back.
-func (h *Handover) End(arrived fyne.Focusable, gone ...fyne.Focusable) {
+func (h *Handover) End(arrived *Button, gone ...fyne.Focusable) {
+	arrived.Arrive()
 	if !h.had {
 		return
 	}

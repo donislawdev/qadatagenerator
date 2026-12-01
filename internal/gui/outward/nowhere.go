@@ -15,3 +15,11 @@ func (Nowhere) OpenURL(*url.URL) error { return nil }
 // ShowFolder shows nothing and reports nothing wrong, for the same callers and
 // the same reason as OpenURL.
 func (Nowhere) ShowFolder(string) error { return nil }
+
+// HasFolder answers that every folder is there, so a picture of a run shows the
+// button a person would see after it.
+func (Nowhere) HasFolder(string) bool { return true }
+
+// FilesThere answers that no folder holds anything yet, so a picture of a run
+// about to happen shows no files in its way unless it asks for some.
+func (Nowhere) FilesThere(string, []string) []string { return nil }

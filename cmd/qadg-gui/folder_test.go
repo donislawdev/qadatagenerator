@@ -29,6 +29,9 @@ func TestOnlyAFolderThatIsThereIsHandedToTheSystem(t *testing.T) {
 		{"a folder", dir, true, nil},
 		{"a folder that is gone", filepath.Join(dir, "gone"), false, outward.ErrNoFolder},
 		{"a file", file, false, outward.ErrNoFolder},
+		// The path a run cannot make its folder at, which Linux and macOS
+		// answer with ENOTDIR rather than with a path that is not there.
+		{"a folder under a file", filepath.Join(file, "data", "more"), false, outward.ErrNoFolder},
 	}
 	for _, each := range cases {
 		t.Run(each.name, func(t *testing.T) {
@@ -40,6 +43,11 @@ func TestOnlyAFolderThatIsThereIsHandedToTheSystem(t *testing.T) {
 			}
 			if each.shown != (len(handed) == 1 && handed[0] == each.path) || (!each.shown && len(handed) > 0) {
 				t.Errorf("the system was handed %q, want it handed the path: %v", handed, each.shown)
+			}
+			// The button stands for exactly the paths a press would hand on
+			// (UX-GUI-015).
+			if got := manager.HasFolder(each.path); got != each.shown {
+				t.Errorf("HasFolder answered %v, want %v", got, each.shown)
 			}
 		})
 	}

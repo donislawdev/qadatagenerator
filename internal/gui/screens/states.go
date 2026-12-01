@@ -483,6 +483,16 @@ func takeStatesBeforeARun() []State {
 			Layers:      []string{"L2", "L3"},
 		},
 		{
+			Name: "take-taken",
+			Purpose: "the same plan into a folder already holding the damaged copy and the " +
+				"manifest, so the files a run would write are followed by a warning naming " +
+				"the box that allows replacing them (UX-GUI-014)",
+			Screen:      screenTake,
+			NeedsSource: true,
+			Layers:      []string{"L2", "L3"},
+			Taken:       []string{"contacts.corrupted.csv", "expectation-manifest.json"},
+		},
+		{
 			Name:        "take-options",
 			Purpose:     "the settings a first run does not need, unfolded under the kinds of damage",
 			Screen:      screenTake,

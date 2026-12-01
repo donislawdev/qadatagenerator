@@ -98,6 +98,8 @@ type Error struct {
 	// than the surface can work it out. Empty for nearly all of them, which is
 	// what DoInstead below is about.
 	instead string
+	// mark is what errors.Is finds this failure to be, or nothing. See Marked.
+	mark error
 }
 
 // New reports a failure that has no underlying cause worth keeping.
@@ -136,6 +138,23 @@ func (e *Error) DoInstead(instead string) *Error {
 	e.instead = instead
 	return e
 }
+
+// Marked makes the failure answer errors.Is for mark and hands the failure
+// back, for a failure a surface may want to say in words of its own.
+//
+// DoInstead above lets a surface use better words and gave it no way to know
+// when. A mark is that way: the adapter names the case by a value the surface
+// can ask errors.Is about, and the message and the next move stay the ones
+// every other surface prints. It changes nothing a failure says, so a surface
+// that never asks loses nothing.
+func (e *Error) Marked(mark error) *Error {
+	e.mark = mark
+	return e
+}
+
+// Is reports whether target is the mark of this failure. errors.Is asks it of
+// every failure in a chain, and the wrapped one is still asked after it.
+func (e *Error) Is(target error) bool { return e.mark != nil && target == e.mark }
 
 // InsteadOf returns what to do about a failure when the failure carries it, and
 // nothing when it does not, which is the ordinary case.

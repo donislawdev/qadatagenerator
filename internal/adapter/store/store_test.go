@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,6 +87,38 @@ func TestAnExistingFileStopsTheRunUnlessOverwritingIsAllowed(t *testing.T) {
 	defer allowing.Discard()
 	if _, err := allowing.Create("customer.csv"); err != nil {
 		t.Errorf("overwriting was asked for and still refused: %v", err)
+	}
+}
+
+// What a screen says before a run is in the way of it is what the run is then
+// refused for: a file under a name, in the order the names were given, and not
+// a directory, which the run refuses in other words (UX-GUI-014).
+func TestTheFilesSaidToBeThereAreTheOnesTheRunIsRefusedFor(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"run-note.json", "customer.csv"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("old"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(dir, "order.csv"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	names := []string{"customer.csv", "order.csv", "absent.csv", "run-note.json"}
+
+	there := store.FilesThere(dir, names)
+	if strings.Join(there, ",") != "customer.csv,run-note.json" {
+		t.Errorf("found %q, want the two files in the order asked", there)
+	}
+	for _, name := range there {
+		set := store.New(dir, false)
+		_, err := set.Create(name)
+		set.Discard()
+		if !errors.Is(err, store.ErrTaken) {
+			t.Errorf("%s was said to be there and the run was not refused for it: %v", name, err)
+		}
+	}
+	if got := store.FilesThere(filepath.Join(dir, "absent"), names); got != nil {
+		t.Errorf("a folder that is not there holds %q", got)
 	}
 }
 

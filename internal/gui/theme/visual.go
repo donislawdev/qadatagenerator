@@ -1046,6 +1046,17 @@ const (
 // than a measurement.
 const ConfirmationLeg = 750 * time.Millisecond
 
+// SwapPause is how long a button that has just taken the place of another, in
+// the same spot, waits before a press means anything (UX-GUI-004, the why is
+// beside parts.arrival).
+//
+// It has to cover a press a person decided on while the other button was still
+// there, which arrives after the swap by the time a hand takes to finish it,
+// and it has to be over before anybody can have read the new label and decided
+// to press that. One second does both. It is a judgement rather than a
+// measurement, and it is not hidden: the button looks disabled while it waits.
+const SwapPause = time.Second
+
 // IconGrid and IconStrokeInFile are facts about the icon set rather than
 // decisions of ours.
 //

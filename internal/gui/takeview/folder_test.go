@@ -8,6 +8,7 @@ import (
 	"fyne.io/fyne/v2/test"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
@@ -20,6 +21,14 @@ func (s *shelf) ShowFolder(path string) error {
 	s.shown = append(s.shown, path)
 	return nil
 }
+
+// HasFolder answers that every folder is there. The case of one that is not
+// is held on the recipe screen, which shares the button and its rule.
+func (s *shelf) HasFolder(string) bool { return true }
+
+// FilesThere asks the writer of files, the way the file manager of the window
+// does.
+func (s *shelf) FilesThere(dir string, names []string) []string { return store.FilesThere(dir, names) }
 
 // folderButtonIn is the Open folder button in what the card shows about a
 // run, or nothing when there is none.

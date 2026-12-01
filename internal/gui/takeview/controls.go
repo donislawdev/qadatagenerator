@@ -379,9 +379,26 @@ func (v *View) planContent() fyne.CanvasObject {
 		paint.Hairline(palette.LineQuiet),
 		damageparts.PlanRows(v.text, planned.Planned, damageparts.NameWidth(v.text, v.layerCodes())),
 		paint.Hairline(palette.LineQuiet),
-		v.fact(i18n.TakePlanWrites,
-			listOf(planned.Writes)+" "+v.text.T(i18n.TakePlanWritesTo)+" "+planned.Out),
+		v.writes(planned),
 		v.paragraph(v.text.T(i18n.TakePlanEveryOrder)))
+}
+
+// writes names the files a run would write and where, and under them the ones
+// already there, the way the recipe screen does (UX-GUI-014).
+//
+// The answer about what is there may come later than the plan, from off the
+// thread that draws, and then the whole screen is drawn again, because redraw
+// is the one drawing that holds in every state the screen may be in by then.
+func (v *View) writes(planned take.Plan) fyne.CanvasObject {
+	writes := v.fact(i18n.TakePlanWrites,
+		listOf(planned.Writes)+" "+v.text.T(i18n.TakePlanWritesTo)+" "+planned.Out)
+	there := v.inTheWay.Look(planned.Out, planned.Writes, v.redraw)
+	if len(there) == 0 {
+		return writes
+	}
+	return paint.Column(palette.NameStepTight, writes,
+		v.marked(paint.IconWarn, palette.StateWarning, v.paragraph(
+			v.inTheWay.Said(there, v.overwrite.Checked, v.text.T(i18n.TakeSettingOverwrite)))))
 }
 
 // chosenRecords says how many records of this file a run chooses and how many

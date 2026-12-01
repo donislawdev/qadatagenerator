@@ -2,13 +2,17 @@ package recipeview_test
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
@@ -25,6 +29,16 @@ func (s *shelf) ShowFolder(path string) error {
 	s.shown = append(s.shown, path)
 	return nil
 }
+
+// HasFolder asks the disk, the way the file manager of the window does.
+func (s *shelf) HasFolder(path string) bool {
+	held, err := os.Stat(path)
+	return err == nil && held.IsDir()
+}
+
+// FilesThere asks the writer of files, the way the file manager of the window
+// does.
+func (s *shelf) FilesThere(dir string, names []string) []string { return store.FilesThere(dir, names) }
 
 // folderButtonOn is the Open folder button a person can see on the screen, or
 // nothing when there is none.
@@ -82,6 +96,100 @@ func TestTheFolderOfARunOpensFromTheCardAfterItWroteAndAfterItFailed(t *testing.
 	if len(manager.shown) != 2 {
 		t.Errorf("two presses showed %d folders", len(manager.shown))
 	}
+}
+
+// 🔴 A run that failed because its folder could not be made offers no folder
+// to open, since a press could only say that the folder is not there, which the
+// run has just said (UX-GUI-015). The folder is asked for under a file, which
+// no system can make. The test above is the other half: a failure whose folder
+// is there keeps the button.
+func TestARunWhoseFolderCouldNotBeMadeOffersNoFolder(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "notes.txt")
+	if err := os.WriteFile(file, []byte("not a folder\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	view := recipeview.New(i18n.English, real(t), recipeview.Writer(),
+		background.Work{Read: background.ReadHere, Produce: produceHere},
+		outward.NewFolders(i18n.English, &shelf{}, background.ReadHere, nil), nil)
+	view.SetRecipe(screens.RelatedRecipe)
+	view.SetOut(filepath.Join(file, "data"))
+
+	view.Start()
+	if _, failed, _ := view.Written(); failed == nil {
+		t.Fatal("a run into a folder under a file did not fail, so the rest proves nothing")
+	}
+	if folderButtonOn(t, view) != nil {
+		t.Error("a run whose folder could not be made offers to open it")
+	}
+}
+
+// 🔴 Before a run the screen says which of its files are already in the folder
+// and names the box that allows replacing them, and a run refused for one names
+// the same box rather than "allow replacing" (UX-GUI-014). The files are put
+// there by a first run, which is how a person meets them.
+func TestTheFilesAlreadyInTheFolderAreSaidBeforeTheRun(t *testing.T) {
+	dir := t.TempDir()
+	view := recipeview.New(i18n.English, real(t), recipeview.Writer(),
+		background.Work{Read: background.ReadHere, Produce: produceHere},
+		outward.NewFolders(i18n.English, &shelf{}, background.ReadHere, nil), nil)
+	view.SetRecipe(screens.RelatedRecipe)
+	view.SetOut(dir)
+	box := i18n.English.T(i18n.RecipeReplace)
+	stops := i18n.English.T(i18n.FolderThereStops) + " " + box + "."
+	replaces := i18n.English.T(i18n.FolderThereReplaces) + " " + box + "."
+
+	// The canary: an empty folder has nothing in the way, so a screen saying
+	// the sentence whatever is there cannot pass what follows.
+	if said := sentencesOn(t, view); strings.Contains(said, i18n.English.T(i18n.FolderThere)) {
+		t.Fatalf("an empty folder is said to hold files already:\n%s", said)
+	}
+	view.Start()
+	if _, failed, _ := view.Written(); failed != nil {
+		t.Fatalf("the first run failed: %v", failed)
+	}
+
+	tick := replaceBoxOn(t, view)
+	tick.SetChecked(true)
+	if said := sentencesOn(t, view); !strings.Contains(said, replaces) {
+		t.Errorf("with the box ticked the files there are not said to be replaced:\n%s", said)
+	}
+	tick.SetChecked(false)
+	if said := sentencesOn(t, view); !strings.Contains(said, stops) {
+		t.Errorf("without the box the files there are not said to stop the run:\n%s", said)
+	}
+
+	view.Start()
+	said := sentencesOn(t, view)
+	if strings.Contains(said, "allow replacing") || !strings.Contains(said, "or tick "+box+".") {
+		t.Errorf("the run refused for a file there does not name the box:\n%s", said)
+	}
+}
+
+// sentencesOn is every sentence on the screen whole, however it wraps.
+func sentencesOn(t *testing.T, view *recipeview.View) string {
+	t.Helper()
+	window := test.NewWindow(view.Content())
+	t.Cleanup(window.Close)
+	window.Resize(fyne.NewSize(1120, 780))
+	var said []string
+	for _, object := range test.LaidOutObjects(window.Canvas().Content()) {
+		if label, ok := object.(*widget.Label); ok && label.Visible() {
+			said = append(said, label.Text)
+		}
+	}
+	return strings.Join(said, "\n")
+}
+
+// replaceBoxOn is the box that allows replacing, as a person finds it.
+func replaceBoxOn(t *testing.T, view *recipeview.View) *parts.Check {
+	t.Helper()
+	for _, object := range test.LaidOutObjects(view.Content()) {
+		if box, ok := object.(*parts.Check); ok && box.Text == i18n.English.T(i18n.RecipeReplace) {
+			return box
+		}
+	}
+	t.Fatal("the screen has no box that allows replacing")
+	return nil
 }
 
 // pressedFolder presses the button on the screen and asks that the folder the

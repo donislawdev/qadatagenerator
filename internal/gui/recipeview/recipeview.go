@@ -212,7 +212,10 @@ type View struct {
 	// The directory is kept rather than read from the field at the press, so
 	// the button names the folder of the run whatever the field says by then.
 	ranInto    string
-	openFolder *parts.Button
+	openFolder *outward.Opener
+	// inTheWay is what already stands in the folder the next run would write
+	// to, which the files a run would write are followed by (UX-GUI-014).
+	inTheWay *outward.InTheWay
 	// letGo gives back the window held for the run in flight, and is nothing
 	// outside a run.
 	letGo func()
@@ -253,7 +256,8 @@ func New(text i18n.Catalogue, check Check, write Write, work background.Work,
 		cardHeading: container.NewStack(), action: container.NewStack(),
 		checks: background.NewLatest(work.Read),
 	}
-	view.openFolder = folders.Button(func() string { return view.ranInto })
+	view.openFolder = folders.Opener(func() string { return view.ranInto })
+	view.inTheWay = folders.InTheWay()
 	view.buildBand()
 	view.editor = parts.NewEditor(view.Recheck)
 	view.editor.SetPlaceHolder(text.T(i18n.RecipePlaceholder))
@@ -781,7 +785,16 @@ func (v *View) wouldWrite() fyne.CanvasObject {
 			v.paragraph(listOf(names)),
 			v.paragraph(v.text.T(i18n.RecipeNeedDirectory)))
 	}
-	return v.fact(i18n.RecipePlanWrites, listOf(names)+" "+v.text.T(i18n.RecipeIn)+" "+v.out.Text)
+	writes := v.fact(i18n.RecipePlanWrites, listOf(names)+" "+v.text.T(i18n.RecipeIn)+" "+v.out.Text)
+	there := v.inTheWay.Look(v.out.Text, names, v.draw)
+	if len(there) == 0 {
+		return writes
+	}
+	// Under the files, because it is about them, and marked as a warning in
+	// both cases: one run would stop, the other would replace somebody's files.
+	return paint.Column(palette.NameStepTight, writes,
+		paint.Marked(paint.IconWarn, palette.StateWarning, v.paragraph(
+			v.inTheWay.Said(there, v.replace.Checked, v.text.T(i18n.RecipeReplace)))))
 }
 
 // unchecked says what this build did not look at.

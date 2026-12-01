@@ -25,6 +25,8 @@ repository once they are released.
   dry run say that the damaged copy would be the same as the file, and what to change.
 - A run that damaged nothing says why, in the window and on the command line, for `corrupt` and for
   `generate` with a policy.
+- Before a run, the Recipe and Damage a file screens say which of the files the run would write are
+  already in the folder, and whether the run would stop or replace them.
 
 ### Changed
 
@@ -35,6 +37,8 @@ repository once they are released.
   of those described", so that "3 of 9" no longer reads as a number of damaged values.
 - The window is built on version 2.8.3 of the Fyne toolkit. The scroll bar beside a list can now be
   dragged anywhere along its track, not only by the bar itself.
+- In the window, a run refused because a file is already there now ends with the name of the box
+  that allows replacing it, Replace files already there.
 
 ### Fixed
 
@@ -43,6 +47,12 @@ repository once they are released.
   instead, and the panel about the file keeps its title in view under it.
 - On the Damage a file screen, a file that cannot be read no longer has the panel about the file
   drawn over the end of the message saying why.
+- A click meant for Stop this run that arrives just after the run has ended no longer starts a new
+  run. When one of the two buttons takes the place of the other, it waits one second before it
+  takes a press, and it looks unavailable while it waits. A double click on Generate this dataset
+  or Damage this file starts one run.
+- After a run that could not make its folder, the window no longer offers Open folder for a folder
+  that is not there.
 
 ## [0.2.0] - 2026-11-28
 

@@ -101,6 +101,10 @@ type Button struct {
 	// confirm is whether Confirmed is what it says now, and the count back.
 	confirm confirmation
 
+	// arrival is whether the button has just taken the place of another and
+	// takes no press yet. See Arrive.
+	arrival arrival
+
 	// keyboardIsHere is kept here rather than read from the canvas, because the
 	// canvas is wrong about it at exactly the moment it changes: a control
 	// redraws from inside FocusLost, before the focus manager has moved its own
@@ -196,7 +200,6 @@ func (b *Button) ShowIcon(name string) {
 	b.Refresh()
 }
 
-// Tapped presses the button, unless it cannot be pressed.
 // Confirm makes the button say Confirmed, with a tick, for
 // two palette.ConfirmationLeg, and then its own word again. See confirmation.
 func (b *Button) Confirm() {
@@ -212,8 +215,15 @@ func (b *Button) Settle() { b.confirm.end(b.Refresh) }
 // asks the button rather than its picture.
 func (b *Button) Confirming() bool { return b.confirm.on }
 
+// Arrive says the button has just taken the place of another in the same spot,
+// so it looks disabled and takes no press for palette.SwapPause. Handover calls
+// it for the two buttons of a run, and the reasons are beside arrival.
+func (b *Button) Arrive() { b.arrival.start(b.Refresh) }
+
+// Tapped presses the button, unless it cannot be pressed or has only just
+// arrived.
 func (b *Button) Tapped(*fyne.PointEvent) {
-	if b.Disabled() || b.OnTapped == nil {
+	if b.Disabled() || b.arrival.on || b.OnTapped == nil {
 		return
 	}
 	b.OnTapped()
@@ -366,7 +376,7 @@ func (r *buttonRenderer) Refresh() {
 		Current:  r.button.Current,
 		Filled:   r.button.Filled,
 		Focused:  r.button.keyboardIsHere,
-		Disabled: r.button.Disabled(),
+		Disabled: r.button.Disabled() || r.button.arrival.on,
 		Hovered:  r.button.pointerIsHere,
 		Pressed:  r.button.pointerIsDown,
 	}

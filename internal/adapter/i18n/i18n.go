@@ -125,6 +125,14 @@ const (
 	FolderRefusedBody    Key = "folder.refused.body"
 	FolderRefusedReason  Key = "folder.refused.reason"
 	FolderRefusedMissing Key = "folder.refused.missing"
+
+	// What both screens that write say before a run about the files already
+	// in its folder, and after a run refused for one, each followed by the
+	// screen's own label of the box that allows replacing (UX-GUI-014).
+	FolderThere         Key = "folder.there"
+	FolderThereStops    Key = "folder.there.stops"
+	FolderThereReplaces Key = "folder.there.replaces"
+	FolderTakenDo       Key = "folder.taken.do"
 )
 
 // The keys of the About screen.
@@ -772,6 +780,7 @@ var windowKeys = []Key{
 	SidebarLinkProject, SidebarLinkSupport, SidebarLinkRefusedTitle, SidebarLinkRefusedBody,
 	SidebarLinkRefusedReason,
 	FolderOpen, FolderRefusedTitle, FolderRefusedBody, FolderRefusedReason, FolderRefusedMissing,
+	FolderThere, FolderThereStops, FolderThereReplaces, FolderTakenDo,
 
 	QuickNothingWritten, QuickLabelValue, QuickValueHeading, QuickValuesCounted,
 	QuickAboutProduces, QuickAboutCheckDigit, QuickAboutRange,

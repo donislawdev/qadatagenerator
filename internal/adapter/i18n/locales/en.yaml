@@ -110,6 +110,18 @@ folder.refused.body: "Your system did not open this folder. You can open it your
 folder.refused.reason: "What the system reported:"
 folder.refused.missing: "This folder is not there any more, so there is nothing to open. It may have been moved or deleted since the run:"
 
+# Under the files a run would write, on both screens that write, when some of
+# them are already in the folder: "Already in this folder: customer.csv. A run
+# stops without writing anything unless you tick Replace files already there."
+# The names follow the first line and the label of the screen's own tick box
+# follows the second or the third, so these end where the window adds them.
+# The last line ends the message of a run refused for such a file, in place of
+# the words the command line prints.
+folder.there: "Already in this folder:"
+folder.there.stops: A run stops without writing anything unless you tick
+folder.there.replaces: A run replaces what is there, because you ticked
+folder.taken.do: Delete it, choose another directory, or tick
+
 screen.about: About
 screen.manifest: Check results
 screen.take: Damage a file

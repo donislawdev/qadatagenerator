@@ -8,7 +8,6 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
-	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -76,6 +75,7 @@ func (v *View) Start() {
 	recipe := []byte(v.editor.Text)
 	settings := v.runSettings()
 	v.ranInto = settings.Into
+	v.openFolder.Forget()
 	halt := background.NewStopper()
 	v.halt = halt
 	v.stage = stageRunning
@@ -116,10 +116,13 @@ func (v *View) finished(written produce.Written, err error) {
 	switch {
 	case err == nil:
 		v.stage = stageWritten
+		v.openFolder.Wrote()
 	case errors.Is(err, background.ErrStopped):
 		v.stage = stageStopped
+		v.openFolder.Forget()
 	default:
 		v.stage = stageFailed
+		v.openFolder.Failed(v.draw)
 	}
 	v.thaw()
 	v.draw()
@@ -138,6 +141,7 @@ func (v *View) busy() bool {
 // another recipe, or other settings.
 func (v *View) forgetLastRun() {
 	v.stage, v.written, v.failed = stageReady, produce.Written{}, nil
+	v.openFolder.Forget()
 }
 
 // canRun reports whether pressing the button now would produce anything.
@@ -227,6 +231,15 @@ func (v *View) runningContent() []fyne.CanvasObject {
 }
 
 // outcome is what the last run left behind.
+//
+// # Why the folder opens after a run that failed as well as after one that wrote
+//
+// The reasons a run of this screen fails at the disk mostly tell a person to
+// do something in that folder: a file already there to delete, a marker of a
+// stopped run to delete, a directory standing where a file goes (DEC-336). The
+// one that does not, a folder that could not be made, gets no button, and
+// outward.Opener says how that is known. A run somebody stopped wrote nothing
+// and is told so, and gets no button either.
 func (v *View) outcome() []fyne.CanvasObject {
 	switch v.stage {
 	case stageWritten:
@@ -235,29 +248,17 @@ func (v *View) outcome() []fyne.CanvasObject {
 		return []fyne.CanvasObject{
 			paint.Marked(paint.IconInfo, palette.TextAccent, v.paragraph(v.text.T(i18n.RecipeRunStopped)))}
 	case stageFailed:
-		return []fyne.CanvasObject{
-			paint.Marked(paint.IconWarn, palette.StateWarning, v.paragraph(fault.Says(v.failed))),
-			v.paragraph(v.text.T(i18n.RecipeRunFailed)),
-			v.folderButton()}
+		failed := []fyne.CanvasObject{
+			paint.Marked(paint.IconWarn, palette.StateWarning,
+				v.paragraph(v.inTheWay.Failure(v.failed, v.text.T(i18n.RecipeReplace)))),
+			v.paragraph(v.text.T(i18n.RecipeRunFailed))}
+		if v.openFolder.Shown() {
+			failed = append(failed, v.openFolder.OnScreen())
+		}
+		return failed
 	default:
 		return nil
 	}
-}
-
-// folderButton is the Open folder button at its own width, at the start of
-// its line.
-//
-// # Why after a run that failed as well as after one that wrote
-//
-// The reasons a run of this screen fails at the disk each tell a person to do
-// something in that folder: a file already there to delete, a marker of a
-// stopped run to delete, a directory standing where a file goes (DEC-336). A
-// run somebody stopped wrote nothing and is told so, and gets no button. A
-// folder that is not there when the button is pressed is said in a dialog
-// rather than guessed at here, because asking the disk belongs off the thread
-// that draws.
-func (v *View) folderButton() fyne.CanvasObject {
-	return paint.Lead(v.openFolder.OnScreen(), paint.Spacer())
 }
 
 // wrote says what the run left and where, and the where is the path as it was
@@ -278,7 +279,7 @@ func (v *View) wrote() []fyne.CanvasObject {
 		v.paragraph(listOf(v.written.Files) + " " + v.text.T(i18n.RecipeIn) + " " + v.ranInto),
 		// Under the sentence naming the folder, which is what it opens, and
 		// above the counts, which grow with the damage a recipe orders.
-		v.folderButton(),
+		v.openFolder.OnScreen(),
 		v.fact(i18n.RecipeResultRows, strconv.Itoa(v.written.Rows)),
 	}
 	if v.written.Damaged {

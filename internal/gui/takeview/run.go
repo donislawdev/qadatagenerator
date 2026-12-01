@@ -7,7 +7,6 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
-	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -88,6 +87,7 @@ func (v *View) Start() {
 		return
 	}
 	v.ranInto = settings.Out
+	v.openFolder.Forget()
 	halt := background.NewStopper()
 	v.halt = halt
 	v.stage = stageRunning
@@ -134,10 +134,13 @@ func (v *View) finished(result take.Result, err error) {
 	switch {
 	case err == nil:
 		v.stage = stageWritten
+		v.openFolder.Wrote()
 	case errors.Is(err, background.ErrStopped):
 		v.stage = stageStopped
+		v.openFolder.Forget()
 	default:
 		v.stage = stageFailed
+		v.openFolder.Failed(v.drawRun)
 	}
 	v.thaw()
 	v.drawRun()
@@ -329,22 +332,21 @@ func (v *View) outcome() fyne.CanvasObject {
 			v.told(i18n.TakeResultStopped, paint.IconInfo, palette.TextAccent),
 			v.paragraph(v.text.T(i18n.TakeResultStoppedWhy)))
 	case stageFailed:
-		return paint.Column(palette.NameStepTight,
+		// The folder opens after a failure only while it is there, for the
+		// reasons the recipe screen gives beside its own outcome (DEC-336,
+		// UX-GUI-015).
+		failed := []fyne.CanvasObject{
 			v.told(i18n.TakeResultFailed, paint.IconWarn, palette.StateWarning),
-			v.paragraph(fault.Says(v.failed)),
+			v.paragraph(v.inTheWay.Failure(v.failed, v.text.T(i18n.TakeSettingOverwrite))),
 			v.paragraph(v.text.T(i18n.TakeResultFailedWhy)),
-			v.folderButton())
+		}
+		if v.openFolder.Shown() {
+			failed = append(failed, v.openFolder.OnScreen())
+		}
+		return paint.Column(palette.NameStepTight, failed...)
 	default:
 		return nil
 	}
-}
-
-// folderButton is the Open folder button at its own width, at the start of
-// its line, after a run that wrote and after one that failed, for the reasons
-// the recipe screen gives beside its own (DEC-336). A run somebody stopped
-// wrote nothing and is told so.
-func (v *View) folderButton() fyne.CanvasObject {
-	return paint.Lead(v.openFolder.OnScreen(), paint.Spacer())
 }
 
 // written says what a finished run produced: the files and where, then what
@@ -357,7 +359,7 @@ func (v *View) written() fyne.CanvasObject {
 			listOf(v.result.Written)+" "+v.text.T(i18n.TakeResultIn)+" "+v.result.Out),
 		// Under the sentence naming the folder, which is what it opens, and
 		// above the counts.
-		v.folderButton(),
+		v.openFolder.OnScreen(),
 	}
 	lines = append(lines, damageparts.Counts(v.text, v.result.Counts, v.result.Oversized,
 		i18n.TakeResultNone, i18n.TakeNoneDo)...)

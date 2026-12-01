@@ -129,7 +129,10 @@ type View struct {
 	// button that shows it once the run has ended (DEC-336), for the reason
 	// the recipe screen keeps the same pair.
 	ranInto    string
-	openFolder *parts.Button
+	openFolder *outward.Opener
+	// inTheWay is what already stands in the folder the next run would write
+	// to, for the reason the recipe screen keeps the same (UX-GUI-014).
+	inTheWay *outward.InTheWay
 	// halt is how the run in flight is asked to end, and nothing while there is
 	// none.
 	halt *background.Stopper
@@ -217,7 +220,8 @@ func New(text i18n.Catalogue, window fyne.Window, described catalog.Catalog,
 		fileBox: container.NewStack(), panel: container.NewStack(),
 		reads: background.NewLatest(work.Read),
 	}
-	view.openFolder = folders.Button(func() string { return view.ranInto })
+	view.openFolder = folders.Opener(func() string { return view.ranInto })
+	view.inTheWay = folders.InTheWay()
 	view.buildControls()
 	view.lay()
 	view.redraw()
@@ -507,6 +511,7 @@ const dot = "·"
 // another file.
 func (v *View) forgetLastRun() {
 	v.stage, v.result, v.failed = stageReady, take.Result{}, nil
+	v.openFolder.Forget()
 }
 
 // Dropped takes a file dropped onto the window.

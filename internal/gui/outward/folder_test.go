@@ -3,6 +3,7 @@ package outward
 import (
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,15 +14,32 @@ import (
 )
 
 // shelf is a file manager that remembers which folders it was asked to show
-// and answers with what the test set.
+// and answers with what the test set: answer for showing one, and holds for
+// the files already in every folder.
 type shelf struct {
 	shown  []string
 	answer error
+	holds  []string
 }
 
 func (s *shelf) ShowFolder(path string) error {
 	s.shown = append(s.shown, path)
 	return s.answer
+}
+
+// HasFolder answers what ShowFolder would, the way the file manager of the
+// window does.
+func (s *shelf) HasFolder(string) bool { return !errors.Is(s.answer, ErrNoFolder) }
+
+// FilesThere answers with the names of names the test said the folder holds.
+func (s *shelf) FilesThere(_ string, names []string) []string {
+	var there []string
+	for _, name := range names {
+		if slices.Contains(s.holds, name) {
+			there = append(there, name)
+		}
+	}
+	return there
 }
 
 // pressed makes the button for one folder, presses it as a person would, and
@@ -30,7 +48,7 @@ func pressed(t *testing.T, manager FileManager, folder string) (title, message s
 	t.Helper()
 	folders := NewFolders(i18n.English, manager, background.ReadHere,
 		func(said, body string) { title, message = said, body })
-	button := folders.Button(func() string { return folder })
+	button := folders.Opener(func() string { return folder }).button
 	if button.Text != i18n.English.T(i18n.FolderOpen) {
 		t.Fatalf("the button says %q", button.Text)
 	}
@@ -64,6 +82,45 @@ func TestTheFolderButtonShowsTheFolderOfTheRunMadeWhole(t *testing.T) {
 	}
 	if title != "" {
 		t.Errorf("a folder that opened was reported as refused: %q", title)
+	}
+}
+
+// After a run that failed the button stands only once the folder is known to
+// be there, and an answer about the folder of an earlier run is dropped, so a
+// slow share cannot put the button under a run it does not belong to
+// (UX-GUI-015).
+func TestAfterAFailureTheButtonStandsOnlyForAFolderThatIsThere(t *testing.T) {
+	var answers []func()
+	later := func(read func() func(), _ func(error) func()) { answers = append(answers, read()) }
+	drawn := 0
+	draw := func() { drawn++ }
+
+	opener := NewFolders(i18n.English, &shelf{}, later, nil).Opener(func() string { return "out" })
+	opener.Failed(draw)
+	if opener.Shown() {
+		t.Fatal("the button stands before anybody answered whether the folder is there")
+	}
+	answers[0]()
+	if !opener.Shown() || drawn != 1 {
+		t.Fatalf("a folder that is there got no button: shown %v, drawn %d times", opener.Shown(), drawn)
+	}
+
+	opener.Failed(draw)
+	opener.Forget()
+	answers[1]()
+	if opener.Shown() || drawn != 1 {
+		t.Error("an answer about the folder of an earlier run put the button under a later one")
+	}
+
+	gone := NewFolders(i18n.English, &shelf{answer: ErrNoFolder}, background.ReadHere, nil).
+		Opener(func() string { return "gone" })
+	gone.Failed(draw)
+	if gone.Shown() || drawn != 1 {
+		t.Error("a folder that is not there got a button whose press could only say so")
+	}
+	gone.Wrote()
+	if !gone.Shown() {
+		t.Error("a run that wrote offers no folder to open")
 	}
 }
 

@@ -27,6 +27,7 @@
 package store
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -230,13 +231,42 @@ func (s *Set) claim(name, final string) error {
 }
 
 // absent refuses a destination that already holds something.
+//
+// The refusal carries ErrTaken, so a surface that has its own words for
+// allowing replacing can say them instead of the ones here.
 func absent(final string) error {
 	if _, err := os.Lstat(final); err == nil {
 		return fault.New(fault.IO,
 			final+" already exists, and nothing has been written").
-			DoInstead("delete it, choose another directory, or allow replacing")
+			DoInstead("delete it, choose another directory, or allow replacing").
+			Marked(ErrTaken)
 	}
 	return nil
+}
+
+// ErrTaken is in the chain of the refusal of a destination that already holds
+// something, which allowing replacing would answer.
+var ErrTaken = errors.New("a file of the run is already there")
+
+// FilesThere is every name of names that already stands in dir as something
+// other than a directory, in the order given, so a screen can say before a run
+// what that run would find in its way (UX-GUI-014).
+//
+// It asks the disk exactly the question absent asks at the run, joined the way
+// Create joins a name to its directory, so the warning and the refusal cannot
+// disagree about what is there. A directory under one of the names is left out:
+// replacing cannot reach it, and the run refuses it before writing anything,
+// in words of its own (replaceable). It is asked by name and only once, because
+// the answer belongs to a moment and the run asks again when it takes each name.
+func FilesThere(dir string, names []string) []string {
+	var there []string
+	for _, name := range names {
+		held, err := os.Lstat(filepath.Join(dir, name))
+		if err == nil && !held.IsDir() {
+			there = append(there, name)
+		}
+	}
+	return there
 }
 
 // replaceable refuses, before any work, a destination that replacing cannot

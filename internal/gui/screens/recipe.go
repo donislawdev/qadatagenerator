@@ -156,6 +156,16 @@ func recipeStatesOfTheWriting() []State {
 			Into:   "a-directory",
 		},
 		{
+			Name: "recipe-taken",
+			Purpose: "the same recipe into a folder already holding its data file, so the " +
+				"files a run would write are followed by a warning naming the box that " +
+				"allows replacing them (UX-GUI-014)",
+			Screen: screenRecipe,
+			Recipe: CleanRecipe,
+			Into:   "a-directory",
+			Taken:  []string{"customer.csv"},
+		},
+		{
 			Name: "recipe-no-rows",
 			Purpose: "a recipe that can be used and produces nothing, which is a sentence " +
 				"rather than a heading with an empty rectangle under it",

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"path/filepath"
 
+	"fyne.io/fyne/v2"
+
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -31,6 +33,14 @@ import (
 // cannot find.
 type FileManager interface {
 	ShowFolder(path string) error
+	// HasFolder reports whether there may be a folder at path to show. It is
+	// false exactly for a path ShowFolder would answer with ErrNoFolder, so the
+	// button stands for every press that could open something.
+	HasFolder(path string) bool
+	// FilesThere is every name of names already standing in dir as a file, in
+	// the order given, which a run into dir would refuse unless it may
+	// replace them, and would replace if it may.
+	FilesThere(dir string, names []string) []string
 }
 
 // ErrNoFolder is the answer of a file manager asked to show a folder that is
@@ -57,14 +67,99 @@ func NewFolders(text i18n.Catalogue, manager FileManager, read background.Read, 
 	return Folders{text: text, manager: manager, read: read, refused: refused}
 }
 
-// Button makes the button for one screen.
+// Opener makes the button for one screen.
 //
-// where is asked at the press rather than at the making, because the button is
-// made once with the screen and the folder is the one the last run wrote into.
-func (f Folders) Button(where func() string) *parts.Button {
+// where is asked at the press and when a run fails rather than at the making,
+// because the button is made once with the screen and the folder is the one the
+// last run wrote into.
+func (f Folders) Opener(where func() string) *Opener {
 	button := parts.NewButton(f.text.T(i18n.FolderOpen), func() { f.open(where()) })
 	button.ShowIcon(paint.IconFolder)
-	return button
+	return &Opener{button: button, folders: f, where: where}
+}
+
+// Opener is the Open folder button of one screen, which stands after a run only
+// while the folder of that run is there to open (UX-GUI-015).
+//
+// # Why a run that failed has to ask
+//
+// Most reasons a run fails at the disk ask a person to do something in its
+// folder, which is why the button stands after a failure at all (DEC-336). One
+// does not: a folder that could not be made, because the path runs through a
+// file or through a place nobody may write. Until 2026-12-01 the button stood
+// after that one too, and pressing it opened a dialog saying the folder is not
+// there, which was the first thing the run had said (audit of 2026-11-25,
+// /etc/passwd/x). So a failure asks, off the thread that draws, and the button
+// stands once the answer is that the folder may be there.
+//
+// A run that wrote made its folder, so the button stands after it without
+// asking. A run somebody stopped wrote nothing, and its screen offers no button.
+type Opener struct {
+	button  *parts.Button
+	folders Folders
+	where   func() string
+	// there is whether the button stands after the last run.
+	there bool
+	// told counts the runs this opener heard about, so that an answer about
+	// the folder of an earlier run is dropped rather than drawn.
+	told int
+}
+
+// Wrote says the last run wrote into its folder, which is therefore there.
+func (o *Opener) Wrote() {
+	o.told++
+	o.there = true
+}
+
+// Forget says the last run left nothing to open: one somebody stopped, or one
+// going on.
+func (o *Opener) Forget() {
+	o.told++
+	o.there = false
+}
+
+// Failed says the last run failed and asks whether its folder is there. known
+// is called on the thread that draws when the answer is that it may be, so the
+// screen draws the button, and not at all otherwise.
+func (o *Opener) Failed(known func()) {
+	o.Forget()
+	run := o.told
+	o.folders.has(o.where(), func(there bool) {
+		if o.told != run || !there {
+			return
+		}
+		o.there = true
+		known()
+	})
+}
+
+// Shown reports whether the button stands after the last run.
+func (o *Opener) Shown() bool { return o.there }
+
+// OnScreen is the button at its own width, at the start of its line.
+func (o *Opener) OnScreen() fyne.CanvasObject {
+	return paint.Lead(o.button.OnScreen(), paint.Spacer())
+}
+
+// has asks, off the thread that draws, whether dir may be a folder, and answers
+// on that thread. A reading that comes apart answers that it may: the button
+// then stands, and a press says why the folder did not open, which is the more
+// useful of the two ways to be wrong.
+func (f Folders) has(dir string, answer func(bool)) {
+	whole := wholePath(dir)
+	f.read(func() func() {
+		there := f.manager.HasFolder(whole)
+		return func() { answer(there) }
+	}, func(error) func() { return func() { answer(true) } })
+}
+
+// wholePath is dir with its root, or dir as it was when no root can be found.
+func wholePath(dir string) string {
+	whole, err := filepath.Abs(dir)
+	if err != nil {
+		return dir
+	}
+	return whole
 }
 
 // open shows one folder, off the thread that draws.
@@ -83,10 +178,7 @@ func (f Folders) Button(where func() string) *parts.Button {
 // the dialog shows the whole path because a part of one is no way to find a
 // folder by hand.
 func (f Folders) open(dir string) {
-	whole, err := filepath.Abs(dir)
-	if err != nil {
-		whole = dir
-	}
+	whole := wholePath(dir)
 	tell := func(reason error) func() {
 		message := f.text.T(i18n.FolderRefusedBody) + paragraph + whole +
 			paragraph + f.text.T(i18n.FolderRefusedReason) + line + reason.Error()

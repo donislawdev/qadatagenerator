@@ -23,6 +23,7 @@
 package screens
 
 import (
+	"slices"
 	"strconv"
 
 	"fyne.io/fyne/v2"
@@ -241,6 +242,10 @@ type State struct {
 	// Form is the extra form of the manifest picked on the recipe editor, the
 	// way a person picks it from the list. Empty leaves the list at none.
 	Form string
+	// Taken is the names every folder of the picture already holds, so a state
+	// shows what a person sees before a run into a folder that is not empty
+	// (UX-GUI-014). Empty is a folder with nothing in the way.
+	Taken []string
 	// Wrote is what a run of the recipe editor left, for the states that show
 	// one. It presses that screen's button, so it also needs a recipe and a
 	// directory, or the screen would refuse the run it was asked for. It is a
@@ -327,8 +332,9 @@ func Assemble(text i18n.Catalogue, data Data, state State) fyne.CanvasObject {
 	// clipboard of the machine taking it would change something outside itself.
 	// The Open folder button opens nothing, for the same reason: a picture that
 	// opened a folder on the machine taking it would change something outside
-	// itself.
-	folders := outward.NewFolders(text, outward.Nowhere{}, background.ReadHere, nil)
+	// itself. Nor is the disk asked what a folder holds, since the answer would
+	// differ between two machines drawing the same state.
+	folders := outward.NewFolders(text, pictureFolder{holds: state.Taken}, background.ReadHere, nil)
 	takeScreen := takeview.New(text, nil, describedDamage(), take.Open, background.Work{
 		Run:  outcomeOf(state.Ran),
 		Read: readingFor(state.Reading),
@@ -399,6 +405,25 @@ func screenColumn(text i18n.Catalogue, quickScreen *quickview.View, takeScreen *
 	column[screenAbout] = shell.Screen{Name: text.T(i18n.ScreenAbout), Icon: paint.IconInfo,
 		Content: about.Content(text, about.Report(), version.Current(), false, func([]byte) {}, pictureKept{})}
 	return column
+}
+
+// pictureFolder is the file manager of a picture: it opens nothing, as
+// outward.Nowhere does, and every folder holds the names a state says it holds.
+type pictureFolder struct {
+	outward.Nowhere
+	holds []string
+}
+
+// FilesThere is the names asked about that the picture's folders hold, in the
+// order asked.
+func (p pictureFolder) FilesThere(_ string, names []string) []string {
+	var there []string
+	for _, name := range names {
+		if slices.Contains(p.holds, name) {
+			there = append(there, name)
+		}
+	}
+	return there
 }
 
 // pictureKept is what the window keeps, for a picture of the About screen.
