@@ -25,8 +25,11 @@ repository once they are released.
   dry run say that the damaged copy would be the same as the file, and what to change.
 - A run that damaged nothing says why, in the window and on the command line, for `corrupt` and for
   `generate` with a policy.
-- Before a run, the Recipe and Damage a file screens say which of the files the run would write are
-  already in the folder, and whether the run would stop or replace them.
+- Before a run, the Recipe and Damage a file screens, `qadg generate --dry-run` and
+  `qadg corrupt --dry-run` say which of the files the run would write are already in the folder, and
+  whether the run would stop or replace them.
+- `qadg generate --dry-run` names the files a real run would write and the folder they go to, as
+  `qadg corrupt --dry-run` already did.
 
 ### Changed
 
@@ -38,7 +41,8 @@ repository once they are released.
 - The window is built on version 2.8.3 of the Fyne toolkit. The scroll bar beside a list can now be
   dragged anywhere along its track, not only by the bar itself.
 - In the window, a run refused because a file is already there now ends with the name of the box
-  that allows replacing it, Replace files already there.
+  that allows replacing it, Replace files already there. On the command line the same refusal names
+  `--out` and `--overwrite`.
 
 ### Fixed
 

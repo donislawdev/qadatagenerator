@@ -589,6 +589,9 @@ func fail(out *streams, err error) int {
 
 // nextMoveFor is the fourth part of a refusal: what the failure itself says to
 // do about it when it says anything, and the sentence for its kind otherwise.
+// One refusal is answered by this surface before the failure speaks, a
+// destination that is taken, because its move is a flag of this surface and
+// the failure can only name what both surfaces share (takenMove).
 //
 // 🔴 A failure gets to answer first because a handful of them know something
 // the kind cannot. A destination that is taken is an IO failure, and the
@@ -598,6 +601,9 @@ func fail(out *streams, err error) int {
 // where the run wants to put a file. The reader was told which file to delete
 // on one line and to go and check their permissions on the next.
 func nextMoveFor(err error, kind fault.Kind, verb string) string {
+	if taken := takenMove(err); taken != "" {
+		return taken
+	}
 	if own := fault.InsteadOf(err); own != "" {
 		return own
 	}

@@ -124,6 +124,36 @@ func Prepare(rec recipe.Recipe, source values.Source, stop generate.Halt) (Prepa
 // Plan is what the run will follow, with what it will not do written into it.
 func (p Prepared) Plan() generate.Plan { return p.plan }
 
+// Files names every file a run with these settings would leave behind, and
+// writes none of them.
+//
+// The writer the run would use is handed the plan cut to one row a table and
+// asked to write it into memory, so the names are the ones it would ask the
+// disk for. Working them out from the entities would be right about the comma
+// separated form and wrong about the one that writes a single file, which is
+// the reason the recipe screen takes them from its sample (Preview). One row
+// rather than none keeps this on the path a preview takes, where a table with
+// rows begins and ends the way it does in a run.
+//
+// The plan is the one made already, so a dry run of a relation with millions
+// of parents shares them out once rather than twice.
+func (p Prepared) Files(settings Settings) ([]string, error) {
+	held := newHeld()
+	writer, err := format.For(held, p.rec, p.source, generate.NeverStops{})
+	if err != nil {
+		return nil, err
+	}
+	if err := generate.Run(cut(p.plan, 1), p.rec, p.source, writer, generate.NeverStops{}); err != nil {
+		return nil, err
+	}
+	written := held.files()
+	data := make([]string, 0, len(written))
+	for _, file := range written {
+		data = append(data, file.Name)
+	}
+	return Writes(data, p.rec.Policy.Asks(), settings.Manifest), nil
+}
+
 // Write produces the dataset a recipe describes and leaves it in a directory,
 // with the damage its policy orders done on the way, the manifest saying what
 // was done, and the note saying what the run was.

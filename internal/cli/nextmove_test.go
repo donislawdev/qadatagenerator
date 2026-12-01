@@ -38,8 +38,8 @@ func TestARefusalThatKnowsTheNextMoveDoesNotGetTheOneForItsKind(t *testing.T) {
 		t.Errorf("the refusal names the file in the way and then asks the reader to "+
 			"check their permissions: %q", second.log)
 	}
-	if !strings.Contains(second.log, "allow replacing") {
-		t.Errorf("the refusal carries no next move of its own: %q", second.log)
+	if !strings.Contains(second.log, doAboutTaken) {
+		t.Errorf("the refusal carries no next move naming the flags of this surface: %q", second.log)
 	}
 }
 

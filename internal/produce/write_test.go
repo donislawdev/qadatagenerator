@@ -16,6 +16,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
+	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/license"
 )
@@ -306,6 +307,51 @@ func TestTheNamesReportedAreTheNamesTheWriterAskedFor(t *testing.T) {
 	for _, name := range written.Files {
 		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
 			t.Errorf("the run reported %q and it is not there: %v", name, err)
+		}
+	}
+}
+
+// 🔴 The files a dry run names before a run are the files the run writes, in
+// every form, with a policy and without, and with a table of no rows (B-444).
+// One file for the whole dataset, a file per table and a table with nothing in
+// it are where a list worked out from the entities would part from the run, so
+// each of them is asked. Both answers come from one prepared run, which holds
+// the other half too: naming the files does not change what is then written.
+func TestTheFilesNamedBeforeARunAreTheFilesItWrites(t *testing.T) {
+	oneFile := related(3)
+	oneFile.Output.Format = "json"
+	perTable := related(3)
+	perTable.Output = recipe.Output{Format: "json", FilePerEntity: true}
+	statements := related(3)
+	statements.Output = recipe.Output{Format: "sql", Dialect: dataset.Dialects()[0]}
+
+	for _, one := range []struct {
+		name     string
+		rec      recipe.Recipe
+		manifest string
+	}{
+		{"the comma separated form", related(3), ""},
+		{"a table with no rows", related(0), ""},
+		{"one file for the whole dataset", oneFile, ""},
+		{"a file per table", perTable, ""},
+		{"statements for one database", statements, ""},
+		{"a policy with an extra form of the manifest", damaged(3), "csv"},
+	} {
+		prepared, err := Prepare(one.rec, values.New(one.rec.Locale, one.rec.Seed), generate.NeverStops{})
+		if err != nil {
+			t.Fatalf("%s: the plan failed: %v", one.name, err)
+		}
+		settings := Settings{Into: t.TempDir(), Manifest: one.manifest}
+		named, err := prepared.Files(settings)
+		if err != nil {
+			t.Fatalf("%s: the files could not be named: %v", one.name, err)
+		}
+		written, err := prepared.Write(settings, generate.NeverStops{}, ranAt)
+		if err != nil {
+			t.Fatalf("%s: the run failed: %v", one.name, err)
+		}
+		if !slices.Equal(slices.Sorted(slices.Values(named)), slices.Sorted(slices.Values(written.Files))) {
+			t.Errorf("%s: named %v before the run, which wrote %v", one.name, named, written.Files)
 		}
 	}
 }

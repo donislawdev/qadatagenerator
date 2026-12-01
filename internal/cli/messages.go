@@ -327,6 +327,11 @@ const (
 	warnNoRows      = "this file holds no rows, so there is nothing to damage"
 	warnNoneChosen  = "at this share the random pick takes none of these rows, so the damaged copy would be the same as the file. Raise --rows, up to 100% for every row, or try another --seed"
 	warnUnpartnered = "%s about the integrity of the set would not be ordered, because a table of one row has no second record for such a defect to span"
+	// What a dry run says about files a real run would find in its directory,
+	// with and without --overwrite. Each takes the list of paths, and both are
+	// worded so that one file and several read the same (B-444).
+	warnInTheWay         = "a real run would find %s already there and stop without writing anything, unless you add --overwrite"
+	noteInTheWayReplaced = "with --overwrite, a real run would replace what is already there: %s"
 	// warnNothingDamaged is what a finished run says when its policy ordered
 	// nothing at all. It takes where the share is set, which differs by verb.
 	warnNothingDamaged = "the random pick took none of the rows, so nothing was damaged. Raise %s, up to 100%% for every row, or try another seed"
@@ -383,6 +388,10 @@ const (
 	// the sentence above, about a path nobody had named.
 	doAboutOutput = "whatever the output was sent to stopped taking it, so what it received is cut short. " +
 		"Check the program reading it, or the room left on the disk it is written to"
+	// A file of the run is already where it goes. The writer's own move speaks
+	// of allowing replacing, which is a tick box in the window and a flag here,
+	// so this surface names the flags (B-444).
+	doAboutTaken  = "delete it, choose another directory with --out, or add --overwrite to replace it"
 	doAboutConfig = "qadg validate <recipe> reports every problem the recipe has at once"
 	// The same answer for the verb that is already that command. Telling a
 	// reader who has just run validate to run validate is a fourth part that

@@ -366,6 +366,7 @@ func sayWhatWouldHappen(out *streams, opened *take.Opened, own *takeFlags,
 			", of which this build implements " + strconv.Itoa(layer.Implemented))
 	}
 	out.note(noteDryRunWrites + listOf(planned.Writes) + " in " + planned.Out)
+	sayWhatIsInTheWay(out, planned.Out, planned.Writes, settings.Overwrite)
 	return nil
 }
 

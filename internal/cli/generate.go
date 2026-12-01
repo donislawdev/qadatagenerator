@@ -127,6 +127,12 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 	}
 
 	if *own.dryRun {
+		// Named before anything is said, so that a writer refusing the plan
+		// ends the dry run the way it would end the run, with nothing above.
+		names, err := prepared.Files(settings)
+		if err != nil {
+			return fail(out, err)
+		}
 		writePlan(out, plan, built.Unchecked, applied, flags, true)
 		for _, line := range plannedDamage(built) {
 			out.note(line)
@@ -134,6 +140,10 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 		for _, line := range unusedForm(built, settings) {
 			out.note(line)
 		}
+		// The files last, as the dry run of corrupt says them, with what is
+		// already there under them (B-444).
+		out.note(noteDryRunWrites + listOf(names) + " in " + settings.Into)
+		sayWhatIsInTheWay(out, settings.Into, names, settings.Replace)
 		return finish(out, codeOK)
 	}
 
