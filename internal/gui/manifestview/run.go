@@ -104,7 +104,12 @@ func form(fields []Field) fyne.CanvasObject {
 // differing in lightness, so somebody who does not separate hues sees one
 // shade of grey.
 func (v *View) told(line Line) fyne.CanvasObject {
-	words := v.paragraphInk(line.Text, line.Color)
+	var words fyne.CanvasObject
+	if len(line.Marked) > 0 {
+		words = markedParagraph(line)
+	} else {
+		words = v.paragraphInk(line.Text, line.Color)
+	}
 	switch line.Color {
 	case palette.StateDanger:
 		return paint.Marked(paint.IconAlert, palette.StateDanger, words)

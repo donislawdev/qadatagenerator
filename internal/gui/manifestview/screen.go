@@ -58,6 +58,9 @@ import (
 type Line struct {
 	Text  string
 	Color string
+	// Marked is the stretches of the text drawn with weight and an underline,
+	// which is what the card does to the part of a value damage changed.
+	Marked []Mark
 }
 
 // Field is a label and the value beside it.
@@ -632,7 +635,9 @@ func failureOf(text i18n.Catalogue, defect manifest.Defect) Line {
 // is a value one entry of the catalog produces on purpose and the model keeps a
 // flag to tell that from nothing recorded. When it carries both, they are
 // written as a pair, because only the pair tells whether an accent stored as a
-// character of its own has to be written out (pairShown).
+// character of its own has to be written out (pairShown), and the part of each
+// that damage changed is marked (changedMiddle). A value of eleven digits with
+// its last one changed looked the same as the one before it at a glance.
 func valuesOf(text i18n.Catalogue, defect manifest.Defect) Line {
 	var before, after string
 	if defect.HasValueBefore && defect.HasValueAfter {
@@ -641,19 +646,39 @@ func valuesOf(text i18n.Catalogue, defect manifest.Defect) Line {
 		before, after = visible(defect.ValueBefore), visible(defect.ValueAfter)
 	}
 	phrase := ""
+	var marked []Mark
+	changedBefore, changedAfter := changedMiddle(before, after)
 	if defect.HasValueBefore {
-		phrase = text.T(i18n.ManifestEntryBefore) + " " + quoted(before)
+		phrase = text.T(i18n.ManifestEntryBefore) + " "
+		marked = appendMark(marked, len(phrase)+len(`"`), changedBefore)
+		phrase += quoted(before)
 	}
 	if defect.HasValueAfter {
 		if phrase != "" {
 			phrase += separator
 		}
-		phrase += text.T(i18n.ManifestEntryAfter) + " " + quoted(after)
+		phrase += text.T(i18n.ManifestEntryAfter) + " "
+		marked = appendMark(marked, len(phrase)+len(`"`), changedAfter)
+		phrase += quoted(after)
 	}
 	if phrase == "" {
 		return Line{}
 	}
-	return Line{Text: phrase, Color: palette.TextAccent}
+	// A value without its other half has nothing it changed from or to, so
+	// nothing in it is marked.
+	if !defect.HasValueBefore || !defect.HasValueAfter {
+		marked = nil
+	}
+	return Line{Text: phrase, Color: palette.TextAccent, Marked: marked}
+}
+
+// appendMark adds the changed part of one value, placed where the value starts
+// in the line, and nothing when the change took nothing away from this value.
+func appendMark(marked []Mark, at int, changed Mark) []Mark {
+	if changed.From == changed.To {
+		return marked
+	}
+	return append(marked, Mark{From: at + changed.From, To: at + changed.To})
 }
 
 // quoted puts a value, already written as the screen shows it, in marks so that

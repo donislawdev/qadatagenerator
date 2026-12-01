@@ -672,7 +672,11 @@
 																</container>
 																<container pos="0,49" size="1026x24">
 																	<widget size="1026x24" type="*widget.RichText">
-																		<text color="focus" pos="4,4" size="135x16">was "3492"   now "n/a"</text>
+																		<text color="focus" pos="4,4" size="31x16">was "</text>
+																		<text bold color="focus" pos="35,4" size="31x16">3492</text>
+																		<text color="focus" pos="66,4" size="47x16">"   now "</text>
+																		<text bold color="focus" pos="114,4" size="20x16">n/a</text>
+																		<text color="focus" pos="134,4" size="883x16">"</text>
 																	</widget>
 																</container>
 															</container>

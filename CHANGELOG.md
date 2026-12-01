@@ -44,6 +44,8 @@ repository once they are released.
   all of them with those that need attention first, the entries your application disagreed with or
   never answered for, the ones the comparison could not settle, or the damage the run could not
   apply. Each choice says how many entries it lists.
+- On the Check results screen, the card about an entry marks the part of the value that damage
+  changed, in bold and underlined, in both the value before and the value after.
 
 ### Changed
 
