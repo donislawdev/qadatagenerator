@@ -110,6 +110,12 @@ type Report struct {
 	// saying it in fewer words than the sentence does not subtract a second
 	// time and drift from the sentence.
 	NeverReacted int
+	// Unanswered is which records those are, table by table in the order the
+	// manifest lists them, and empty when every record was answered for. A
+	// manifest written to 0.1 over several tables does not say how many rows
+	// each had, so its records can be counted and not named, and this is
+	// empty while NeverReacted is not.
+	Unanswered []Unanswered
 	// Limits is what this comparison could not see, given what the response
 	// record carried. It travels with the answer for the same reason the
 	// inference carries what it does not read: a report saying only what it
@@ -331,25 +337,32 @@ func refusedWith(answer response.Row) string {
 // and the table is the first thing whoever reads it has to go and look at.
 func (r *Report) addShortfall(tables dataset, answers map[response.Place]response.Row) {
 	if !tables.counted {
-		r.addShort("", tables.total, len(answers))
+		r.addShort("", tables.total, len(answers), nil)
 		return
 	}
-	answered := make(map[string]int, len(tables.tables))
+	answered := make(map[string][]int, len(tables.tables))
 	for at := range answers {
-		answered[at.Entity]++
+		answered[at.Entity] = append(answered[at.Entity], at.Number)
 	}
 	for _, table := range tables.tables {
 		entity := ""
 		if tables.several() {
 			entity = table.Name
 		}
-		r.addShort(entity, table.Rows, answered[table.Name])
+		numbers := answered[table.Name]
+		if table.Rows <= 0 || len(numbers) >= table.Rows {
+			continue
+		}
+		spans := gaps(table.Rows, numbers)
+		r.Unanswered = append(r.Unanswered, Unanswered{Entity: entity, Spans: spans})
+		r.addShort(entity, table.Rows, len(numbers), spans)
 	}
 }
 
 // addShort reports the records of one table, or of the whole dataset when the
-// entity is empty, that the application never reacted to.
-func (r *Report) addShort(entity string, total, answered int) {
+// entity is empty, that the application never reacted to, and names them when
+// the runs they stand in are known.
+func (r *Report) addShort(entity string, total, answered int, spans []Span) {
 	if total <= 0 || answered >= total {
 		return
 	}
@@ -372,10 +385,13 @@ func (r *Report) addShort(entity string, total, answered int) {
 	if entity != "" {
 		whose += " of " + entity
 	}
+	detail := fmt.Sprintf("%s and the response record answers for %d, so %d %s never "+
+		"reacted to", whose, answered, missing, were)
+	if said := rowsSaid(spans); said != "" {
+		detail += ": " + said
+	}
 	r.Findings = append(r.Findings, Finding{
-		Kind: Missing, Entity: entity, Confidence: catalog.Hard,
-		Detail: fmt.Sprintf("%s and the response record answers for %d, so %d %s never "+
-			"reacted to", whose, answered, missing, were),
+		Kind: Missing, Entity: entity, Confidence: catalog.Hard, Detail: detail,
 	})
 }
 

@@ -30,6 +30,11 @@ repository once they are released.
   whether the run would stop or replace them.
 - `qadg generate --dry-run` names the files a real run would write and the folder they go to, as
   `qadg corrupt --dry-run` already did.
+- `qadg verify` names the records your application never answered for, such as `row 50` or
+  `rows 61-90`, rather than only counting them. A long list names its first five runs and counts
+  the rest.
+- `qadg verify --help` says what the response file has to hold, with an example and the address of
+  the whole format.
 
 ### Changed
 

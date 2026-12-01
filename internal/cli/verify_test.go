@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 )
@@ -128,7 +129,7 @@ func TestAnEmptyListOfRowsEndsAsWhatItSays(t *testing.T) {
 		{"a dataset of no rows answered by an empty list", emptyManifest, none, 0, "compared 0 entries"},
 		{"a dataset of one row answered by an empty list", func(t *testing.T, into string) string {
 			return manifestFor(t, into, catalog.Rejection, catalog.Hard)
-		}, none, 4, "answers for 0, so 1 was never reacted to"},
+		}, none, 4, "answers for 0, so 1 was never reacted to: row 1"},
 		{"a dataset of no rows answered without a list", emptyManifest, `{"spec_version":"0.2"}`, 3,
 			"carries no list of rows"},
 	} {
@@ -443,4 +444,35 @@ func tooLarge(t *testing.T, into, name string) string {
 		t.Fatalf("cannot give the oversized file its length: %v", err)
 	}
 	return path
+}
+
+// The record the help of verify shows is one verify reads (UX-GUI-009).
+//
+// An example somebody copies and builds on has to be accepted as it stands,
+// and the help is prose no compiler reads. The example is taken from the help
+// as printed and handed to the reader verify uses. The canary is the same
+// example with a verdict the format does not know, which the reader has to
+// refuse, so that a reader accepting anything cannot make this pass.
+func TestTheResponseInTheHelpOfVerifyIsOneVerifyReads(t *testing.T) {
+	help := run(commandVerify, "--help")
+	start := strings.Index(help.data, `{"spec_version"`)
+	end := strings.Index(help.data, "]}")
+	if start < 0 || end < start {
+		t.Fatalf("the help of verify shows no response record: %q", help.data)
+	}
+	example := help.data[start : end+len("]}")]
+	read := func(text string) error {
+		path := filepath.Join(t.TempDir(), "response.json")
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatalf("cannot write the example this test reads: %v", err)
+		}
+		_, err := responsejson.Load(path)
+		return err
+	}
+	if err := read(strings.Replace(example, `"accepted"`, `"approved"`, 1)); err == nil {
+		t.Fatal("the canary, a verdict the format does not know, was read, so this test cannot fail")
+	}
+	if err := read(example); err != nil {
+		t.Errorf("the record the help shows is refused: %v\n%s", err, example)
+	}
 }

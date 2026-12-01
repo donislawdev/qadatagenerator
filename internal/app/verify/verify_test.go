@@ -307,8 +307,9 @@ func TestOneRecordNobodyReactedToIsSaidInTheSingular(t *testing.T) {
 				said = finding.Detail
 			}
 		}
-		if !strings.HasSuffix(said, tc.want) {
-			t.Errorf("%d records and one answer read %q where it should end %q", tc.rows, said, tc.want)
+		if !strings.Contains(said, tc.want+": ") {
+			t.Errorf("%d records and one answer read %q where it should say %q before the rows",
+				tc.rows, said, tc.want)
 		}
 		// The same number as a number, for a surface that says it in fewer
 		// words. One source, so the two cannot come apart.
@@ -546,4 +547,161 @@ func TestAnEntryIsAnsweredFromItsOwnTable(t *testing.T) {
 	if _, found := report.Answer(damageIn("customer", 2, catalog.Rejection, catalog.Hard)); found {
 		t.Error("a row the application never answered was found")
 	}
+}
+
+// rowsAnswered is a record of one table answering for the rows given and no
+// other, every one of them accepted.
+func rowsAnswered(numbers ...int) response.Record {
+	rows := make([]response.Row, 0, len(numbers))
+	for _, number := range numbers {
+		rows = append(rows, response.Row{Number: number, Verdict: response.Accepted})
+	}
+	return answered(rows...)
+}
+
+// allBut is every row from one to total except the ones given.
+func allBut(total int, except ...int) []int {
+	left := map[int]bool{}
+	for _, number := range except {
+		left[number] = true
+	}
+	var numbers []int
+	for number := 1; number <= total; number++ {
+		if !left[number] {
+			numbers = append(numbers, number)
+		}
+	}
+	return numbers
+}
+
+// 🔴 The records nobody reacted to are named, not only counted (UX-GUI-008).
+//
+// The audit of 2026-11-25 answered 99 rows of 100 and left out row 50, which
+// carried no damage, and the report said one record went missing without
+// saying which. The first case is that one. The second is the control: the
+// same dataset answered in full names nothing, so a test reading the rows from
+// anywhere but the gap would fail it.
+func TestTheRecordsNobodyReactedToAreNamed(t *testing.T) {
+	for _, given := range []struct {
+		what     string
+		total    int
+		answered []int
+		spans    []verify.Span
+		said     string
+	}{
+		{"one row in the middle", 100, allBut(100, 50), []verify.Span{{50, 50}}, ": row 50"},
+		{"answered in full", 100, allBut(100), nil, ""},
+		{"a tail cut off at a limit", 90, allBut(90, rangeOf(61, 90)...),
+			[]verify.Span{{61, 90}}, ": rows 61-90"},
+		{"no row answered", 3, nil, []verify.Span{{1, 3}}, ": rows 1-3"},
+		{"two runs", 20, allBut(20, 3, 12, 13, 14), []verify.Span{{3, 3}, {12, 14}}, ": rows 3 and 12-14"},
+		{"more runs than a sentence names", 20, allBut(20, 3, 9, 12, 13, 14, 16, 18, 20),
+			[]verify.Span{{3, 3}, {9, 9}, {12, 14}, {16, 16}, {18, 18}, {20, 20}},
+			": rows 3, 9, 12-14, 16, 18 and 1 more"},
+	} {
+		t.Run(given.what, func(t *testing.T) {
+			report := compare(t, promised(t, given.total, damage(1, catalog.Rejection, catalog.Hard)),
+				rowsAnswered(given.answered...))
+			var named []verify.Span
+			for _, table := range report.Unanswered {
+				named = append(named, table.Spans...)
+			}
+			if !sameSpans(named, given.spans) {
+				t.Errorf("the rows never answered came back as %v, want %v", named, given.spans)
+			}
+			said := ""
+			for _, finding := range report.Findings {
+				if finding.Kind == verify.Missing && finding.Row == 0 {
+					said = finding.Detail
+				}
+			}
+			if given.said == "" {
+				if said != "" {
+					t.Errorf("a dataset answered in full said %q", said)
+				}
+				return
+			}
+			if !strings.HasSuffix(said, given.said) {
+				t.Errorf("the shortfall read %q, want it to end %q", said, given.said)
+			}
+		})
+	}
+}
+
+// Each table names its own rows, under its own name, in the order the manifest
+// lists the tables. A table answered in full names nothing.
+func TestTheRecordsNobodyReactedToAreNamedTableByTable(t *testing.T) {
+	report := compare(t, twoTables(t, 3, 2), response.Record{SpecVersion: "0.2", Rows: []response.Row{
+		{Entity: "customer", Number: 1, Verdict: response.Rejected},
+		{Entity: "customer", Number: 3, Verdict: response.Accepted},
+	}})
+	want := []verify.Unanswered{
+		{Entity: "customer", Spans: []verify.Span{{2, 2}}},
+		{Entity: "order", Spans: []verify.Span{{1, 2}}},
+	}
+	if len(report.Unanswered) != len(want) {
+		t.Fatalf("two tables short came back as %+v", report.Unanswered)
+	}
+	for at, table := range want {
+		got := report.Unanswered[at]
+		if got.Entity != table.Entity || !sameSpans(got.Spans, table.Spans) {
+			t.Errorf("table %d came back as %+v, want %+v", at, got, table)
+		}
+	}
+}
+
+// A manifest of 0.1 over several tables says how many rows the dataset had and
+// not how many each table had, so its missing records are counted and cannot be
+// named. Naming rows anyway would be naming rows of a table whose end is not
+// known.
+func TestRecordsOfTablesWithoutSizesAreCountedAndNotNamed(t *testing.T) {
+	several := promised(t, 3, damageIn("customer", 1, catalog.Rejection, catalog.Hard),
+		damageIn("order", 1, catalog.Acceptance, catalog.Hard))
+	report := compare(t, several, response.Record{SpecVersion: "0.2", Rows: []response.Row{
+		{Entity: "customer", Number: 1, Verdict: response.Rejected},
+	}})
+	if report.NeverReacted != 2 || len(report.Unanswered) != 0 {
+		t.Errorf("tables without sizes counted %d and named %+v", report.NeverReacted, report.Unanswered)
+	}
+	for _, finding := range report.Findings {
+		if finding.Kind == verify.Missing && finding.Row == 0 && strings.Contains(finding.Detail, ": row") {
+			t.Errorf("rows of tables without sizes were named: %q", finding.Detail)
+		}
+	}
+}
+
+// Shown keeps the runs a surface has room for and counts the rows of the rest,
+// and gives everything back when there is room for all of it.
+func TestShownCountsTheRowsItLeavesOut(t *testing.T) {
+	spans := []verify.Span{{1, 1}, {3, 5}, {9, 9}, {20, 29}}
+	shown, more := verify.Shown(spans, 2)
+	if !sameSpans(shown, spans[:2]) || more != 11 {
+		t.Errorf("two of four runs came back as %v and %d more rows, want %v and 11", shown, more, spans[:2])
+	}
+	if shown, more := verify.Shown(spans, 4); !sameSpans(shown, spans) || more != 0 {
+		t.Errorf("room for every run came back as %v and %d more", shown, more)
+	}
+	if shown, more := verify.Shown(spans, -1); len(shown) != 0 || more != 15 {
+		t.Errorf("room for no run came back as %v and %d more", shown, more)
+	}
+}
+
+func rangeOf(from, to int) []int {
+	numbers := make([]int, 0, to-from+1)
+	for number := from; number <= to; number++ {
+		numbers = append(numbers, number)
+	}
+	return numbers
+}
+
+func sameSpans(got, want []verify.Span) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for at := range got {
+		if got[at] != want[at] {
+			return false
+		}
+	}
+	return true
 }

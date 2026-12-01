@@ -523,12 +523,24 @@ type commandDoc struct {
 	// what says what the command does and then its most important limit. Two
 	// sentences at most, because a third is never read.
 	what string
+	// input is what a file the verb reads has to hold, when that file is one
+	// somebody writes by hand or with their own code, and empty otherwise. A
+	// recipe has validate and a manifest is written by this tool, so only the
+	// response record of verify has one: without it the help named a file
+	// nobody could make without reading the specification (UX-GUI-009).
+	input string
 	// example is a line somebody can paste.
 	example string
 	// flags are the flags of this verb alone. The flags of the tool are shown
 	// beside them and come from the list below.
 	flags []flagDoc
 }
+
+// responseFormatPage is where the whole format of the response record is
+// written down, for the help of verify. An address printed, not opened: this
+// binary connects to nothing, and the line is there for somebody holding only
+// the binary, who has no other way to find the specification.
+const responseFormatPage = "https://github.com/donislawdev/qadatagenerator/blob/main/spec/application-response.md"
 
 // commandDocs is the register of verbs. Adding one here is what makes it
 // appear in the help, in the refusals and in the near miss suggestion.
@@ -559,6 +571,16 @@ var commandDocs = []commandDoc{
 		what: "Reads the manifest a run wrote and a record of what your application did with that\n" +
 			"data, and reports where the two disagree. It is the only command that fails because\n" +
 			"of your application rather than because of itself.",
+		input: "The response is a JSON file your own test writes after your application has read the\n" +
+			"data, with one entry for each row it took or refused. A row is numbered within its\n" +
+			"table, the first record after the header being 1:\n" +
+			"  {\"spec_version\": \"0.2\", \"rows\": [\n" +
+			"    {\"row\": 1, \"verdict\": \"rejected\", \"code\": \"ERR_CHECKSUM\"},\n" +
+			"    {\"row\": 2, \"verdict\": \"accepted\"}]}\n" +
+			"A row left out is reported as never answered, which fails the run. A dataset of\n" +
+			"several tables names the table of each row in \"entity\". The optional code, message,\n" +
+			"stored and warnings each let the report say more. The whole format:\n" +
+			"  " + responseFormatPage,
 		example: "qadg verify expectation-manifest.json response.json",
 		flags:   []flagDoc{},
 	},
@@ -703,12 +725,13 @@ func renderCommands() string {
 // that say which is which. Both are accepted here, so leaving either out would
 // send somebody to the source to find out what they may write.
 func renderCommandHelp(doc commandDoc) string {
-	blocks := []string{
-		doc.summary,
-		doc.what,
-		usageHeading + "\n  qadg " + usageLine(doc),
-		exampleHeading + "\n  " + doc.example,
+	blocks := []string{doc.summary, doc.what}
+	if doc.input != "" {
+		blocks = append(blocks, doc.input)
 	}
+	blocks = append(blocks,
+		usageHeading+"\n  qadg "+usageLine(doc),
+		exampleHeading+"\n  "+doc.example)
 	if len(doc.flags) > 0 {
 		blocks = append(blocks, renderFlagList(flagsOfHeading+doc.name+":", doc.flags))
 	}
