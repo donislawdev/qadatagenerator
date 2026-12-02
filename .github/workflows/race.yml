@@ -43,6 +43,9 @@ on:
       # It is listed because the audit closes this list against the register,
       # and the run that reads it is go test -race in tools/brama.py on Windows.
       - cmd/qadg-gui/console_windows.go
+      # Compiled on Linux only, which is where this job runs, and its test
+      # starts a bus of its own, so the detector reads it here.
+      - internal/adapter/portal/chooser_linux.go
       - internal/guard/concurrency.go
       - go.mod
       - go.sum

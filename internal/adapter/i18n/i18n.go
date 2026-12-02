@@ -972,7 +972,7 @@ var windowKeys = []Key{
 	PickEveryFile, PickDamageTitle, PickOutTitle, PickManifestTitle, PickResponseTitle,
 	PickRecipeTitle, PickSaveAsTitle, PickReportTitle, PickSortText, PickSortRecipe, PickSortJSON,
 	PickSaveWhere, PickSaveField, PickSaveFolder, PickSaveNotWhole, PickSaveIsFolder,
-	PickSaveNoFolder, PickReplaceSays,
+	PickSaveNoFolder, PickReplaceSays, PickWaiting, PickStop, PickNotHere,
 }
 
 // The catalogue travels inside the binary, because a window that needs a file

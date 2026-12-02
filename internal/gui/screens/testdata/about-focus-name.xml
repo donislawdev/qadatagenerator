@@ -301,8 +301,8 @@
 						</container>
 						<container pos="0,106" size="1122x737">
 							<widget size="1122x737" type="*parts.KeyScroll">
-								<container size="1122x2226">
-									<container pos="32,24" size="1058x2178">
+								<container size="1122x2242">
+									<container pos="32,24" size="1058x2194">
 										<container size="1058x161">
 											<rectangle fillColor="menuBackground" radius="10" size="1058x161"/>
 											<container size="1058x161">
@@ -419,7 +419,7 @@
 												</container>
 											</container>
 										</container>
-										<container pos="0,318" size="1058x174">
+										<container pos="0,318" size="1058x191">
 											<container size="1058x18">
 												<spacer pos="143,0" size="914x18"/>
 												<container size="143x18">
@@ -429,13 +429,14 @@
 												</container>
 												<spacer pos="1058,0" size="0x18"/>
 											</container>
-											<container pos="0,30" size="1058x144">
-												<widget size="1058x24" type="*widget.Label">
-													<widget size="1058x24" type="*widget.RichText">
-														<text pos="4,4" size="1039x16">This window remembers its size when you close it and the folder its file chooser was last in, so it opens the same way next time. Nothing else is kept, and nothing is sent anywhere.</text>
+											<container pos="0,30" size="1058x161">
+												<widget size="1058x41" type="*widget.Label">
+													<widget size="1058x41" type="*widget.RichText">
+														<text pos="4,4" size="1027x16">This window remembers its size when you close it and the folder a file was last chosen in, so it opens the same way next time. It keeps nothing else and sends nothing anywhere,</text>
+														<text pos="4,20" size="592x16">while the file chooser of your system may keep its own list of recent files, as it does for every program.</text>
 													</widget>
 												</widget>
-												<container pos="0,36" size="1058x24">
+												<container pos="0,53" size="1058x24">
 													<container size="60x24">
 														<text color="disabled" pos="4,4" size="40x16">Kept in</text>
 													</container>
@@ -445,7 +446,7 @@
 														<spacer pos="0,20" size="997x4"/>
 													</container>
 												</container>
-												<container pos="0,73" size="1058x34">
+												<container pos="0,90" size="1058x34">
 													<widget size="92x34" type="*parts.Button">
 														<container size="92x34">
 															<container size="92x34">
@@ -475,14 +476,14 @@
 														</container>
 													</widget>
 												</container>
-												<widget pos="0,119" size="1058x24" type="*widget.Label">
+												<widget pos="0,136" size="1058x24" type="*widget.Label">
 													<widget size="1058x24" type="*widget.RichText">
-														<text color="disabled" pos="4,4" size="649x16">Forget clears both. The window then opens at its first size, and the file chooser no longer starts in the last folder.</text>
+														<text color="disabled" pos="4,4" size="934x16">Forget clears both, but not the list of recent files your system keeps. The window then opens at its first size, and the file chooser no longer starts in the last folder.</text>
 													</widget>
 												</widget>
 											</container>
 										</container>
-										<container pos="0,517" size="1058x236">
+										<container pos="0,534" size="1058x236">
 											<container size="1058x18">
 												<spacer pos="98,0" size="861x18"/>
 												<container size="98x18">
@@ -583,7 +584,7 @@
 												</container>
 											</container>
 										</container>
-										<container pos="0,778" size="1058x170">
+										<container pos="0,795" size="1058x170">
 											<container size="1058x18">
 												<spacer pos="101,0" size="915x18"/>
 												<container size="101x18">
@@ -673,7 +674,7 @@
 												</container>
 											</container>
 										</container>
-										<container pos="0,972" size="1058x1205">
+										<container pos="0,989" size="1058x1205">
 											<container size="1058x18">
 												<spacer pos="155,0" size="844x18"/>
 												<container size="155x18">
@@ -1463,8 +1464,8 @@
 									<linearGradient pos="0,-8" size="1122x8"/>
 								</widget>
 								<widget pos="1116,0" size="6x737" type="*widget.scrollBarArea">
-									<widget pos="3,0" size="3x244" type="*widget.scrollBar">
-										<rectangle fillColor="scrollbar" radius="3" size="3x244"/>
+									<widget pos="3,0" size="3x242" type="*widget.scrollBar">
+										<rectangle fillColor="scrollbar" radius="3" size="3x242"/>
 									</widget>
 								</widget>
 							</widget>

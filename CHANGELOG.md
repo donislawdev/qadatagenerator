@@ -61,6 +61,13 @@ repository once they are released.
   `--out` and `--overwrite`.
 - On the Check results screen, the count of entries that disagree counts each damaged value of a
   record your application never answered for. A record with two damaged values used to count once.
+- On Linux, files and folders are chosen in the file chooser of your desktop, the one other programs
+  open, with its places, its recent files and its own question before a file is replaced. It speaks
+  the language of your desktop. While it is open, the window says so and offers Stop choosing,
+  because on some desktops the chooser opens behind the window. A desktop without that chooser gets
+  the window's own, as before.
+- The About screen says that the file chooser of your system may keep a list of recent files of its
+  own, which Forget does not clear.
 
 ### Fixed
 

@@ -117,6 +117,17 @@ import (
 // dialog, written before the goroutine starts and never again, and no output of
 // the product passes through it.
 //
+// # Why the sixth entry is here
+//
+// It asks the file chooser of a Linux desktop and waits for a person to answer,
+// which takes as long as they take (DEC-351). It waits on two channels, the
+// signals of a connection to the bus it opened for that one question and the
+// window saying the person stopped choosing, and closes the connection before
+// it returns, so nothing it started outlives the question. It shares nothing:
+// the question goes in as a value and the answer comes back as one. The
+// goroutine it runs on is the window's own reading goroutine
+// (background.ReadInBackground), so this file starts none.
+//
 // # Why a guard rather than a rule in a document
 //
 // The architecture already says the result is assembled by row number and
@@ -139,6 +150,7 @@ var ConcurrencyAllowed = map[string]bool{
 	"internal/adapter/provider/corpus/corpus.go": true,
 	"internal/adapter/values/fitted.go":          true,
 	"cmd/qadg-gui/console_windows.go":            true,
+	"internal/adapter/portal/chooser_linux.go":   true,
 }
 
 // concurrencyPackages are imports whose whole purpose is coordinating work

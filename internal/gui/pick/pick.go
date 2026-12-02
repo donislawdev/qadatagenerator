@@ -15,9 +15,10 @@
 // The chooser of the system, where this package has one for the system it was
 // built for: the dialog every other program on that computer opens, with its
 // places, its recent folders, a field to type or paste a path into and the
-// question before a file is replaced. Where it has none, the toolkit's dialog,
-// as large as the window allows, and for a file to write a dialog of this
-// window's own (fallback.go).
+// question before a file is replaced. It speaks the language of the system
+// rather than the window's, which DEC-351 accepts. Where this package has none,
+// or the system does not answer, the toolkit's dialog, as large as the window
+// allows, and for a file to write a dialog of this window's own (fallback.go).
 //
 // # What it never does
 //
@@ -128,7 +129,7 @@ func On(text i18n.Catalogue, window fyne.Window) Picker {
 	}
 	chooser := &onWindow{text: text}
 	chooser.show = func(ask Ask, everything string, answered Answer) {
-		if system, ok := systemChooser(window); ok {
+		if system, ok := systemChooser(text, window); ok {
 			system(ask, everything, answered)
 			return
 		}
@@ -147,7 +148,8 @@ func (nowhere) Pick(Ask, Answer) bool { return false }
 type onWindow struct {
 	text i18n.Catalogue
 	// show puts a question on the screen: the system's chooser when this
-	// build has one that answers, and the toolkit's otherwise. A field so
+	// build has one, which hands the question to the fallback itself when
+	// the system does not answer, and the fallback otherwise. A field so
 	// that a test can stand in for both and answer when it chooses.
 	show func(ask Ask, everything string, answered Answer)
 	// asking says a question is open, so that a second one is not.

@@ -97,6 +97,18 @@ func (q *Question) Show(window fyne.Window, title string) {
 	}
 }
 
+// Withdraw takes the question away with no answer given, because what it was
+// waiting for came another way: the chooser of the system answering, while the
+// window said it was open (internal/gui/pick). A press arriving after it
+// carries out nothing.
+func (q *Question) Withdraw() {
+	q.answered = true
+	if q.shown != nil {
+		q.shown.Hide()
+		q.shown = nil
+	}
+}
+
 // Answer gives the answer at this place, as pressing its button would: the
 // dialog goes, and then the answer is carried out, so that a second dialog the
 // answer opens stands on the window rather than on this one.

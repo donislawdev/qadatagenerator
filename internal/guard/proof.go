@@ -122,6 +122,8 @@ var toolGuards = []Guard{
 	{"unsafe is imported in the one file only, for the names it lists", "TestTheProductImportsUnsafeOnlyWhereItIsAllowed", "internal/guard", ByProbe},
 	{"a blank import of unsafe and a name beyond the entry are seen", "TestUnsafeScannerSeesABlankImportAndANameBeyondTheEntry", "internal/guard", ByProbe},
 	{"the exception for unsafe covers one package in the network rule and no more", "TestTheNetworkRuleStillRefusesUnsafeOutsideTheAllowedPackage", "internal/guard", ByProbe},
+	{"the session bus is spoken to in the one file only, for the names and strings it lists", "TestOnlyThePortalChooserSpeaksToTheBus", "internal/guard", ByProbe},
+	{"a file nobody allowed, a method beyond the entry and a stale string on the bus are seen", "TestTheBusScannerSeesAFileAMethodAndAStaleWord", "internal/guard", ByProbe},
 
 	// --- two runs into one directory ----------------------------------------
 	//

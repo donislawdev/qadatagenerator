@@ -390,8 +390,18 @@ func questions() []control {
 			// where the sentence stood.
 			{name: i18n.CatalogueLongValue, alone: true, build: savedTo(false)},
 			{name: i18n.CatalogueRefused, alone: true, build: savedTo(true)},
+			// What the window says while the chooser of the system stands
+			// in a window of its own, with the one way out (DEC-351).
+			{name: i18n.CatalogueOneAnswer, alone: true, build: waiting},
 		},
 	}}
+}
+
+// waiting is the question the window covers itself with while the chooser of
+// the system is open.
+func waiting(text i18n.Catalogue, _ Samples) (any, fyne.CanvasObject) {
+	made := pick.Waiting(text, func() {})
+	return made, made.OnScreen()
 }
 
 // savedTo is the dialog a file to write is chosen in where the system has no

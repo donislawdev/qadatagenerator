@@ -35,4 +35,13 @@ const (
 	PickSaveIsFolder Key = "pick.save.is-folder"
 	PickSaveNoFolder Key = "pick.save.no-folder"
 	PickReplaceSays  Key = "pick.replace.says"
+
+	// What the window says while the chooser of the system is open in a
+	// window of its own, which does not hold this one still, and the answer
+	// that closes it from here.
+	PickWaiting Key = "pick.waiting"
+	PickStop    Key = "pick.stop"
+	// PickNotHere follows an address the chooser of the system answered with
+	// that is not a file on a disk of this computer.
+	PickNotHere Key = "pick.not-here"
 )

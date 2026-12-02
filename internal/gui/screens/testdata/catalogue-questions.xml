@@ -352,7 +352,7 @@
 				<container pos="0,55" size="1122x844">
 					<container size="1122x844">
 						<container pos="32,24" size="1058x796">
-							<container size="1058x543">
+							<container size="1058x666">
 								<container size="1058x18">
 									<spacer pos="127,0" size="930x18"/>
 									<container size="127x18">
@@ -364,17 +364,17 @@
 								<container pos="0,34" size="1058x124">
 									<text size="1058x16">Three answers, the main one last</text>
 									<container pos="0,24" size="1058x99">
-										<container size="208x99">
-											<rectangle size="208x99"/>
-											<container size="208x99">
-												<spacer size="208x42"/>
-												<text bold color="focus" pos="0,42" size="208x14" textSize="11">AT REST</text>
-												<spacer pos="0,57" size="208x42"/>
+										<container size="264x99">
+											<rectangle size="264x99"/>
+											<container size="264x99">
+												<spacer size="264x42"/>
+												<text bold color="focus" pos="0,42" size="264x14" textSize="11">AT REST</text>
+												<spacer pos="0,57" size="264x42"/>
 											</container>
 										</container>
-										<container pos="208,0" size="849x99">
-											<container pos="4,4" size="837x91">
-												<container size="837x91">
+										<container pos="264,0" size="793x99">
+											<container pos="4,4" size="781x91">
+												<container size="781x91">
 													<container size="480x91">
 														<rectangle size="480x91"/>
 														<container size="480x91">
@@ -468,17 +468,17 @@
 								<container pos="0,174" size="1058x176">
 									<text size="1058x16">Very long value</text>
 									<container pos="0,24" size="1058x151">
-										<container size="208x151">
-											<rectangle size="208x151"/>
-											<container size="208x151">
-												<spacer size="208x68"/>
-												<text bold color="focus" pos="0,68" size="208x14" textSize="11">AT REST</text>
-												<spacer pos="0,82" size="208x68"/>
+										<container size="264x151">
+											<rectangle size="264x151"/>
+											<container size="264x151">
+												<spacer size="264x68"/>
+												<text bold color="focus" pos="0,68" size="264x14" textSize="11">AT REST</text>
+												<spacer pos="0,82" size="264x68"/>
 											</container>
 										</container>
-										<container pos="208,0" size="849x151">
-											<container pos="4,4" size="837x143">
-												<container size="837x143">
+										<container pos="264,0" size="793x151">
+											<container pos="4,4" size="781x143">
+												<container size="781x143">
 													<container size="480x143">
 														<rectangle size="480x143"/>
 														<container size="480x143">
@@ -608,17 +608,17 @@
 								<container pos="0,367" size="1058x176">
 									<text size="1058x16">A value the screen refuses</text>
 									<container pos="0,24" size="1058x151">
-										<container size="208x151">
-											<rectangle size="208x151"/>
-											<container size="208x151">
-												<spacer size="208x68"/>
-												<text bold color="focus" pos="0,68" size="208x14" textSize="11">AT REST</text>
-												<spacer pos="0,82" size="208x68"/>
+										<container size="264x151">
+											<rectangle size="264x151"/>
+											<container size="264x151">
+												<spacer size="264x68"/>
+												<text bold color="focus" pos="0,68" size="264x14" textSize="11">AT REST</text>
+												<spacer pos="0,82" size="264x68"/>
 											</container>
 										</container>
-										<container pos="208,0" size="849x151">
-											<container pos="4,4" size="837x143">
-												<container size="837x143">
+										<container pos="264,0" size="793x151">
+											<container pos="4,4" size="781x143">
+												<container size="781x143">
 													<container size="480x143">
 														<rectangle size="480x143"/>
 														<container size="480x143">
@@ -728,6 +728,63 @@
 																									<spacer size="29x0"/>
 																									<text bold color="foregroundOnPrimary" size="29x16">Save</text>
 																									<spacer pos="0,16" size="29x0"/>
+																								</container>
+																							</container>
+																						</container>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</widget>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+								<container pos="0,559" size="1058x107">
+									<text size="1058x16">One answer, while another window is open</text>
+									<container pos="0,24" size="1058x82">
+										<container size="264x82">
+											<rectangle size="264x82"/>
+											<container size="264x82">
+												<spacer size="264x34"/>
+												<text bold color="focus" pos="0,34" size="264x14" textSize="11">AT REST</text>
+												<spacer pos="0,48" size="264x34"/>
+											</container>
+										</container>
+										<container pos="264,0" size="793x82">
+											<container pos="4,4" size="781x74">
+												<container size="781x74">
+													<container size="480x74">
+														<rectangle size="480x74"/>
+														<container size="480x74">
+															<container size="480x24">
+																<widget size="480x24" type="*widget.Label">
+																	<widget size="480x24" type="*widget.RichText">
+																		<text color="disabled" pos="4,4" size="467x16">Your system opened a window of its own to choose in. It may be behind this one.</text>
+																	</widget>
+																</widget>
+															</container>
+															<container pos="0,40" size="480x34">
+																<spacer size="363x34"/>
+																<container pos="363,0" size="116x34">
+																	<widget size="116x34" type="*parts.Button">
+																		<container size="116x34">
+																			<container size="116x34">
+																				<rectangle size="116x34"/>
+																				<container size="116x34">
+																					<rectangle fillColor="rgba(41,113,213,255)" radius="6" size="116x34"/>
+																					<container size="116x34">
+																						<container pos="16,4" size="84x26">
+																							<container pos="0,4" size="84x16">
+																								<container size="84x16">
+																									<spacer size="84x0"/>
+																									<text bold color="foregroundOnPrimary" size="84x16">Stop choosing</text>
+																									<spacer pos="0,16" size="84x0"/>
 																								</container>
 																							</container>
 																						</container>

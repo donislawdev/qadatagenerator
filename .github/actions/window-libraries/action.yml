@@ -15,6 +15,10 @@ description: Installs the system libraries the window needs in order to compile 
 # then on wayland-client-core.h. Switching cgo on is half of what the window
 # needs on Linux and the headers are the other half.
 #
+# dbus-daemon is not a build dependency. The chooser of a Linux desktop is
+# asked over the session bus (internal/adapter/portal), and its test starts a
+# bus of its own, which fails rather than skips on a runner without one.
+#
 # It exists as an action rather than as four copies of one apt line, because
 # four copies of a list go out of step the first time the list changes and
 # nothing says which copy is the current one.
@@ -24,4 +28,4 @@ runs:
     - shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
+        sudo apt-get install -y libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev dbus-daemon
