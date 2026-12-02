@@ -24,6 +24,9 @@ var UnsafeAllowed = map[string][]string{
 	// The texts handed to the file chooser of Windows, and the path it
 	// answers with, read as far as its length (DEC-351).
 	"internal/adapter/chooser/dialog_windows.go": {"Pointer", "Slice"},
+	// The texts handed to the panels of macOS, and the place the path chosen
+	// is written to (DEC-351).
+	"internal/adapter/chooser/panel_darwin.go": {"Pointer"},
 }
 
 // unsafePackage is the import being controlled.

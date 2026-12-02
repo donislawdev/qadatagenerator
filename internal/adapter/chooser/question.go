@@ -25,7 +25,8 @@ type Question struct {
 	// Parent is the window the chooser stands over, as the system names it:
 	// an X11 window on Linux and a window handle on Windows. Nothing stands
 	// it over no window, which on Linux is every window on Wayland, since the
-	// toolkit names a window there to no other program.
+	// toolkit names a window there to no other program. macOS is given
+	// nothing, since its panel waits on the thread that draws.
 	Parent uintptr
 	Title  string
 	// Sorts are offered first, and Everything, the name of every file, after

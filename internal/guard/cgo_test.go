@@ -154,9 +154,12 @@ func dial() { C.socket(2, 1, 0) }
 }
 
 // C written above the import is a function with any name doing anything, and a
-// flag can change what an allowed name means, so only system headers and the
-// linker flags in CgoLinkerFlags may stand there. The allowed preamble is asked
-// too, written both ways cgo reads, or the check could refuse every one.
+// flag can change what an allowed name means, so only system headers, the
+// linker flags in CgoLinkerFlags and the compiler flags in CgoCompilerFlags may
+// stand there. A flag taking the word after it is read with that word, so an
+// allowed language or framework does not let another through. The allowed
+// preamble is asked too, written both ways cgo reads, or the check could
+// refuse every one.
 func TestCScannerSeesCWrittenAboveTheImport(t *testing.T) {
 	const single, grouped = "import \"C\"", "import (\n\t\"C\"\n)"
 	cases := []struct {
@@ -173,8 +176,13 @@ func TestCScannerSeesCWrittenAboveTheImport(t *testing.T) {
 		{"a macro renaming an allowed call", "// #define FreeConsole socket", single, "#define FreeConsole socket"},
 		{"a directive the comment text leaves out", "//line hidden.go:1\n// #include <windows.h>", single, "line hidden.go:1"},
 		{"the allowed flag for one system", "// #cgo windows LDFLAGS: -Wl,--subsystem,windows", single, ""},
-		{"a compiler flag renaming an allowed call", "// #cgo CFLAGS: -DFreeConsole=socket", single, "#cgo CFLAGS: -DFreeConsole=socket"},
+		{"a compiler flag renaming an allowed call", "// #cgo CFLAGS: -DFreeConsole=socket", single, "passes -DFreeConsole=socket to the compiler"},
 		{"the same flag after a tab", "/*\n#cgo\tCPPFLAGS: -DFreeConsole=socket\n*/", single, `#cgo\tCPPFLAGS`},
+		{"the language and the frameworks of a panel", "/*\n#cgo CFLAGS: -x objective-c\n#cgo LDFLAGS: -framework AppKit\n*/", single, ""},
+		{"another language", "// #cgo CFLAGS: -x c++", single, "passes -x c++ to the compiler"},
+		{"the language with a renaming flag beside it", "// #cgo CFLAGS: -x objective-c -DFreeConsole=socket", single, "passes -DFreeConsole=socket"},
+		{"a framework nobody named", "// #cgo LDFLAGS: -framework AppKit -framework Network", single, "passes -framework Network to the linker"},
+		{"a framework flag with nothing after it", "// #cgo LDFLAGS: -framework", single, "passes -framework to the linker"},
 		{"a linker flag nobody named", "// #cgo LDFLAGS: -Wl,--subsystem,windows -lws2_32", single, "passes -lws2_32 to the linker"},
 		{"a library found by pkg-config", "// #cgo pkg-config: ws2", single, "#cgo pkg-config: ws2"},
 	}

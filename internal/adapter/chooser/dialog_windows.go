@@ -303,11 +303,7 @@ func extensionOf(sorts []Sort) string {
 	if len(sorts) == 0 || len(sorts[0].Patterns) == 0 {
 		return ""
 	}
-	extension, isExtension := strings.CutPrefix(sorts[0].Patterns[0], "*.")
-	if !isExtension || strings.ContainsAny(extension, "*?.") {
-		return ""
-	}
-	return extension
+	return extensionOfPattern(sorts[0].Patterns[0])
 }
 
 // encode is text in UTF-16 without the zeros it may hold.

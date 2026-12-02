@@ -1,4 +1,4 @@
-//go:build !windows && (!linux || android)
+//go:build !windows && (!linux || android) && (!darwin || ios)
 
 package pick
 
@@ -11,10 +11,9 @@ import (
 // systemChooser is the chooser of the system this was built for, ready to ask
 // over this window, or nothing when this build has none.
 //
-// None yet on macOS: its chooser comes in its own part of DEC-351, in a file
-// built for it alone, and until then every question there goes to the
-// fallback. Linux and Windows have their own, in system_linux.go and
-// system_windows.go.
+// None on a system the window is not released for, so every question there
+// goes to the fallback. Linux, Windows and macOS have their own, in
+// system_linux.go, system_windows.go and system_darwin.go.
 func systemChooser(i18n.Catalogue, fyne.Window) (func(ask Ask, everything string, answered Answer), bool) {
 	return nil, false
 }

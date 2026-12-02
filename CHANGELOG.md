@@ -71,6 +71,11 @@ repository once they are released.
   their patterns, every file after them, and asks before a file is replaced. A name typed without
   an extension gets the one of the kind shown. Windows Server without its desktop has no such
   chooser and gets the window's own, as before.
+- On macOS, files and folders are chosen in the open and save panels of macOS, the ones other
+  programs open, in the language of macOS. A list under the files offers the kinds of file the
+  screen asks for and All files, and files of other kinds are greyed out until All files is picked.
+  The panel asks before a file is replaced, and a name typed without an extension gets the one
+  macOS gives that kind, which for a recipe is `.yml`. The window waits until the panel closes.
 - The About screen says that the file chooser of your system may keep a list of recent files of its
   own and may still open in the last folder, neither of which Forget changes.
 

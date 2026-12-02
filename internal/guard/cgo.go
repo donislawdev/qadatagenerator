@@ -25,7 +25,8 @@ import (
 // # What may stand in the comment above import "C"
 //
 // Only system headers (#include <...>) and #cgo lines passing the linker the
-// flags in CgoLinkerFlags. C written there would be a function with an innocent
+// flags in CgoLinkerFlags and the compiler those in CgoCompilerFlags. C
+// written there would be a function with an innocent
 // name doing anything, and the list below would then name what is called rather
 // than what runs. A header of our own is refused for the same reason. C files
 // beside the Go ones are refused by BesideGo. The one exception is a file in
@@ -74,6 +75,16 @@ var CgoAllowed = map[string][]string{
 		"FOS_FORCEFILESYSTEM", "FOS_PICKFOLDERS", "FOS_OVERWRITEPROMPT", "FOS_FILEMUSTEXIST",
 		"FILEOPENDIALOGOPTIONS", "IFileDialog", "LPVOID", "PWSTR", "UINT", "UINT_PTR", "WCHAR", "int",
 	},
+	// Asking the file chooser of macOS, the open and save panels of AppKit,
+	// for a file or a folder when a person presses a button for one
+	// (DEC-351). Allowed by the owner on 2026-12-01 with the chooser of every
+	// system. The functions named chooser are its own C, held by CgoOwnC. The
+	// rest are the types they take and the longest path macOS answers with.
+	"internal/adapter/chooser/panel_darwin.go": {
+		"chooserCreate", "chooserRelease", "chooserFolders", "chooserOtherTypes", "chooserTitle", "chooserName",
+		"chooserFolder", "chooserKind", "chooserKinds", "chooserShow", "chooserChosen",
+		"PATH_MAX", "char", "int", "uintptr_t",
+	},
 }
 
 // CgoOwnC names the files that may write C of their own above import "C",
@@ -85,7 +96,9 @@ var CgoAllowed = map[string][]string{
 // carries, and cgo calls only functions with a name. So the file chooser of
 // Windows cannot be asked from Go without either calling an address, which
 // UnsafeAllowed and SyscallAllowed exist to refuse, or a few lines of C naming
-// each method. The owner chose the C on 2026-12-01 (DEC-351).
+// each method. The owner chose the C on 2026-12-01 (DEC-351). The file chooser
+// of macOS is asked in Objective-C, by sending a message to an object, which
+// cgo cannot do at all, so it is the same choice there.
 //
 // # What holds it
 //
@@ -131,6 +144,40 @@ var CgoOwnC = map[string][]string{
 		// What a call answered.
 		"FAILED", "S_OK", "HRESULT_FROM_WIN32", "ERROR_CANCELLED",
 	},
+	// One function for each thing asked of the open and save panels of
+	// AppKit, and the class that holds a panel and the list of kinds of file
+	// under its files (DEC-351). Allowed by the owner on 2026-12-01.
+	"internal/adapter/chooser/panel_darwin.go": {
+		// C and Objective-C themselves.
+		"static", "void", "int", "char", "uintptr_t", "if", "else", "for", "continue", "return", "NULL", "nil",
+		"YES", "NO", "0", "1", "interface", "implementation", "public", "end", "super", "selector",
+		"autoreleasepool", "try", "catch", "NSException", "NSObject", "alloc", "init", "retain", "release",
+		"dealloc", "strlen",
+		// The functions, the class, their arguments and what they hold.
+		"chooserCreate", "chooserRelease", "chooserFolders", "chooserOtherTypes", "chooserTitle", "chooserName",
+		"chooserFolder", "chooserKind", "chooserKinds", "chooserShow", "chooserChosen",
+		"QADGChooserPanel", "kindChosen", "sender", "chooser", "held", "save", "open", "opened", "text", "name",
+		"path", "extensions", "extension", "at", "type", "types", "kinds", "item", "problem", "response",
+		"length",
+		// Making the panel to open or to save, on the one thread AppKit shows
+		// a window from.
+		"NSThread", "isMainThread", "NSSavePanel", "savePanel", "NSOpenPanel", "openPanel", "panel",
+		// What is asked of a panel: what it is for, folders rather than
+		// files, the name offered and the folder it starts in, and keeping a
+		// name with another extension once the panel has asked.
+		"message", "canChooseFiles", "canChooseDirectories", "canCreateDirectories", "allowsOtherFileTypes",
+		"nameFieldStringValue", "directoryURL", "NSString", "stringWithUTF8String", "NSURL",
+		"fileURLWithFileSystemRepresentation", "isDirectory", "relativeToURL",
+		// The kinds of file, by their extensions, in a list under the files
+		// that tells the class which one was picked.
+		"UTType", "typeWithFilenameExtension", "allowedContentTypes", "NSMutableArray", "array", "addObject",
+		"count", "NSPopUpButton", "initWithFrame", "NSZeroRect", "pullsDown", "target", "action", "NSMenuItem",
+		"initWithTitle", "keyEquivalent", "string", "menu", "addItem", "sizeToFit", "accessoryView",
+		"accessoryViewDisclosed", "selectItemAtIndex", "indexOfSelectedItem",
+		// Showing the panel and reading what was chosen.
+		"runModal", "NSModalResponse", "NSModalResponseOK", "NSModalResponseCancel", "URL",
+		"getFileSystemRepresentation", "maxLength",
+	},
 }
 
 // CgoLinkerFlags are the only flags a #cgo line may pass, and only to the
@@ -153,7 +200,28 @@ var CgoLinkerFlags = map[string]bool{
 	// item, which its headers only declare (DEC-351). The library holds
 	// identifiers and no code.
 	"-luuid": true,
+	// Join the open and save panels of macOS and the names of the kinds of
+	// file they filter by (DEC-351). The toolkit joins neither by itself, and
+	// a program built without the second does not link.
+	"-framework AppKit":                 true,
+	"-framework UniformTypeIdentifiers": true,
 }
+
+// CgoCompilerFlags are the only flags a #cgo line may pass to the C compiler.
+//
+// The reason for refusing the compiler the rest is above CgoLinkerFlags. The
+// one here compiles the comment above import "C" as Objective-C, the language
+// the panels of macOS are asked in (DEC-351). It changes what the comment may
+// say rather than what a name in it means, and what C a file writes is held to
+// its words by CgoOwnC either way.
+var CgoCompilerFlags = map[string]bool{
+	"-x objective-c": true,
+}
+
+// flagsWithAnArgument are the flags read together with the word after them,
+// as one flag, so that a list names what is joined or compiled rather than
+// the flag that does it to anything.
+var flagsWithAnArgument = map[string]bool{"-framework": true, "-x": true}
 
 // cgoPackage is the import being controlled. It is not a package but the
 // switch that hands the comment above it to a C compiler.
@@ -326,24 +394,40 @@ func cgoLine(line string) bool {
 }
 
 // flagsBeyond reports what a #cgo line does beyond passing the linker the
-// flags in CgoLinkerFlags.
+// flags in CgoLinkerFlags and the compiler those in CgoCompilerFlags.
 //
 // The line is split as go/build splits it: what stands before the colon ends
 // with the setting, and anything before the setting only says on which systems
 // it applies. A flag is compared whole, so one in quotes or holding ${SRCDIR}
-// is refused rather than read the way the go command would read it.
+// is refused rather than read the way the go command would read it, and one
+// in flagsWithAnArgument is compared together with the word after it.
 func flagsBeyond(line, name string) []string {
 	settings, flags, hasColon := strings.Cut(strings.TrimSpace(line[len("#cgo"):]), ":")
 	words := strings.Fields(settings)
-	if !hasColon || len(words) == 0 || words[len(words)-1] != "LDFLAGS" {
-		return []string{fmt.Sprintf("%s writes %q above import \"C\", and a #cgo line may set only LDFLAGS",
-			name, line)}
+	setting := ""
+	if hasColon && len(words) > 0 {
+		setting = words[len(words)-1]
+	}
+	allowed, list, to := CgoLinkerFlags, "guard.CgoLinkerFlags", "the linker"
+	switch setting {
+	case "LDFLAGS":
+	case "CFLAGS":
+		allowed, list, to = CgoCompilerFlags, "guard.CgoCompilerFlags", "the compiler"
+	default:
+		return []string{fmt.Sprintf("%s writes %q above import \"C\", and a #cgo line may set only LDFLAGS "+
+			"and CFLAGS", name, line)}
 	}
 	var findings []string
-	for _, flag := range strings.Fields(flags) {
-		if !CgoLinkerFlags[flag] {
-			findings = append(findings, fmt.Sprintf("%s passes %s to the linker in a #cgo line, and only the "+
-				"flags in guard.CgoLinkerFlags may be passed", name, flag))
+	passed := strings.Fields(flags)
+	for at := 0; at < len(passed); at++ {
+		flag := passed[at]
+		if flagsWithAnArgument[flag] && at+1 < len(passed) {
+			at++
+			flag += " " + passed[at]
+		}
+		if !allowed[flag] {
+			findings = append(findings, fmt.Sprintf("%s passes %s to %s in a #cgo line, and only the flags in "+
+				"%s may be passed", name, flag, to, list))
 		}
 	}
 	return findings

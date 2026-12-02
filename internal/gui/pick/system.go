@@ -1,4 +1,4 @@
-//go:build (linux && !android) || windows
+//go:build (linux && !android) || windows || (darwin && !ios)
 
 package pick
 
@@ -40,7 +40,8 @@ func kindOf(kind Kind) chooser.Kind {
 
 // parentOf is the window the chooser stands over, as the system names it, and
 // nothing on Wayland, which names a window to no other program the toolkit
-// speaks to.
+// speaks to. Nothing on macOS either, whose panel waits on the thread that
+// draws rather than over one window.
 func parentOf(window fyne.Window) uintptr {
 	native, ok := window.(driver.NativeWindow)
 	if !ok {

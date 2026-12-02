@@ -31,4 +31,19 @@
 // object through a table of functions the object carries, and cgo calls only
 // functions with a name, so a few lines of C name each method this package
 // uses, and the guard holds that C to a list of its words (guard.CgoOwnC).
+//
+// # macOS: the open and save panels (panel_darwin.go)
+//
+// The panels of AppKit, asked in Objective-C, which the guard holds to its
+// words the same way. A panel is shown with runModal on the thread that
+// draws, and the window waits until it closes.
+//
+// It is not a sheet over the window, which would leave the window drawing.
+// AppKit gives an open panel no list of kinds of file, so this package puts
+// one under the files, and a list tells which kind was picked only to an
+// object of a class written here. A sheet answers through a function Go
+// exports, and cgo copies the C of a file that exports into two files, which
+// a class cannot be in twice. A panel that waits on the thread that draws
+// lets work in the background go on, since the toolkit queues what it hands
+// to the window without a limit (fyne.Do, Fyne v2.8.3).
 package chooser
