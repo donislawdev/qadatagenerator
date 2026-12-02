@@ -31,6 +31,7 @@
 package sourcecsv
 
 import (
+	"bytes"
 	"encoding/csv"
 	"errors"
 	"io"
@@ -388,26 +389,87 @@ func usableHeader(header []string, path string) error {
 	return nil
 }
 
-// readFailure turns a refusal from the parser into ours, keeping what it said
-// about the line.
+// readFailure turns a refusal from the parser into ours, in words about the
+// file rather than about the parser.
 //
-// The wording of the library names the line and the column, which is the part
-// worth keeping, and it is the only part somebody can act on. A record too long
-// is the one refusal the library does not word, and line is where it starts.
+// The line and the column are the part worth keeping, because they are the
+// only part somebody can act on. A record too long is the one refusal the
+// library does not word, and line is where it starts.
+//
+// # Why a file that is not text is named only after the parser refused it
+//
+// A picture, an archive or a program chosen by mistake used to come back as
+// "bare quote in non-quoted-field" on some line, which says nothing to
+// somebody who never meant to give a text file (UX-GUI-012). A zero byte near
+// the start is how such a file shows itself, and comma separated text has
+// none. It decides the words of a refusal and never makes one: a text file
+// holding a zero byte in a value, which the zero byte mutator of this tool
+// writes, is still read when the parser takes it.
 func (f *File) readFailure(err error, line int) error {
 	if errors.Is(err, errTooLong) {
 		return f.tooLong(line)
 	}
 	var badField *csv.ParseError
 	if errors.As(err, &badField) {
+		if f.holdsAZeroByte() {
+			return fault.New(fault.Data, f.path+" is not comma separated text. It holds a zero "+
+				"byte near its start, which text does not, so it is probably a picture, an "+
+				"archive, a program or a spreadsheet saved in its own format").
+				DoInstead("choose a CSV file with a header row, or save the data as CSV from the " +
+					"program that made it")
+		}
 		// 🔴 The move says what to do and never which control does it, because
 		// it travels to both surfaces and the window has no flags. It named one
 		// until 2026-09-03.
 		return fault.New(fault.Data, f.path+" cannot be read as comma separated data: "+
-			err.Error()).
+			parserSaid(badField)).
 			DoInstead("check the quoting on that line, or say which delimiter this file uses")
 	}
 	return fault.Wrap(fault.IO, err, "cannot read "+f.path)
+}
+
+// zeroByteWindow is how far into a file holdsAZeroByte looks. A picture, an
+// archive or a program holds a zero byte in its first few kilobytes, so
+// reading further would cost a refusal more and tell it nothing new.
+const zeroByteWindow = 8 << 10
+
+// holdsAZeroByte reports whether the start of the file holds a zero byte.
+//
+// It opens the file again rather than asking the parser, because the parser
+// has read an unknown part of it into its buffer. A file that cannot be opened
+// now answers no, and the refusal keeps the words of the parser.
+func (f *File) holdsAZeroByte() bool {
+	handle, err := os.Open(f.path)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = handle.Close() }()
+	start := make([]byte, zeroByteWindow)
+	read, _ := io.ReadFull(handle, start)
+	return bytes.IndexByte(start[:read], 0) >= 0
+}
+
+// parserSaid is what the parser found, in words for somebody who has the file
+// open in an editor: the line, the column and what is wrong there.
+//
+// The three refusals the reader can give with the settings of newPass are
+// worded here. Anything else keeps the wording of the library, which still
+// names the line.
+func parserSaid(refusal *csv.ParseError) string {
+	at := "line " + strconv.Itoa(refusal.Line) + ", column " + strconv.Itoa(refusal.Column)
+	switch {
+	case errors.Is(refusal.Err, csv.ErrBareQuote):
+		return at + " has a quotation mark inside a field that does not start with one. A " +
+			"field holding a quotation mark has to be wrapped in quotation marks, with the " +
+			"one inside written twice"
+	case errors.Is(refusal.Err, csv.ErrQuote):
+		return at + " has a quoted field that does not end where it should. A quotation mark " +
+			"is missing there, or there is one too many"
+	case errors.Is(refusal.Err, csv.ErrFieldCount):
+		return "line " + strconv.Itoa(refusal.Line) + " has a different number of fields " +
+			"from the header row"
+	}
+	return refusal.Error()
 }
 
 // EntityOf is what the records of a file are called.

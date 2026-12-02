@@ -24,6 +24,9 @@ package i18n
 // text field.
 const (
 	TakeChoose Key = "take.choose"
+	// TakeChooseNote stands under the button and says what file the screen
+	// reads, so that a person knows it before choosing one (UX-GUI-012).
+	TakeChooseNote Key = "take.choose.note"
 	// TakeFileNone stands in the band where the name of the file will, so
 	// that the band says what to do before there is a file. TakeFileReading
 	// and TakeFileUnreadable stand beside the name while it is being read and

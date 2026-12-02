@@ -78,6 +78,11 @@ repository once they are released.
   macOS gives that kind, which for a recipe is `.yml`. The window waits until the panel closes.
 - The About screen says that the file chooser of your system may keep a list of recent files of its
   own and may still open in the last folder, neither of which Forget changes.
+- The Damage a file screen says under Choose a file that it takes a CSV file with a header row.
+- A file that is not text, such as a picture or an archive, is refused by `qadg corrupt` and the
+  Damage a file screen as not comma separated text, with what to give instead. It used to be
+  refused with the words of the parser about a quotation mark on some line. A CSV file with broken
+  quoting or a row of the wrong length is refused in plain words, with the line and the column.
 
 ### Fixed
 

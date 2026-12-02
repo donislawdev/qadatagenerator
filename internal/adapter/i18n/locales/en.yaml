@@ -396,6 +396,7 @@ verify.kind.silent: taken without the mark the manifest expected
 verify.kind.missing: the application never answered for this row
 
 take.choose: Choose a file
+take.choose.note: A CSV file with a header row.
 take.file.none: No file yet. Choose one, or drop it onto this window.
 take.file.reading: being read
 # tekst-ok: the same words manifest.facts.unreadable puts beside a file, because the two bands say the same thing about a file

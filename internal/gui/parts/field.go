@@ -234,7 +234,7 @@ func (f *FieldEntry) SetInvalid(wrong bool) {
 // label's colour whatever the field holds, for the reason the edge is: nobody
 // can change the value there, so nothing says it should be changed.
 func Noted(entry *FieldEntry, words string) fyne.CanvasObject {
-	note := paint.Text(words, palette.TypeLabel, palette.TextSecondary)
+	note := noteLine(words)
 	entry.onNoted = func() {
 		note.Color = palette.Ink(entry.noteInk())
 		note.Refresh()
@@ -243,6 +243,26 @@ func Noted(entry *FieldEntry, words string) fyne.CanvasObject {
 	// start in that state, which is why invalid is kept on the field at all.
 	note.Color = palette.Ink(entry.noteInk())
 	return paint.Column(palette.NameStepHairline, Standing(Field(entry)), note)
+}
+
+// WithNote is a control with the line of Noted under it, for a control that
+// is not a field, such as the button that chooses the file a screen reads.
+// The line says what the control takes and stays there whatever happens.
+//
+// It has no row of its own in the catalogue of controls, because it adds no
+// state: the control under the note is shown there in all of its states, and
+// the line is the one drawing of the note under the noted field, shown there
+// too. A row of its own was tried on 2026-12-02 and cannot stand: the
+// catalogue shows each type once, and on the page of buttons the note made the
+// page 1067 high against a window of 780.
+func WithNote(control fyne.CanvasObject, words string) fyne.CanvasObject {
+	return paint.Column(palette.NameStepHairline, control, noteLine(words))
+}
+
+// noteLine is the one drawing of the line under a control, so that a note
+// under a field and a note under a button cannot drift apart.
+func noteLine(words string) *canvas.Text {
+	return paint.Text(words, palette.TypeLabel, palette.TextSecondary)
 }
 
 // noteInk is the colour of the note under the field: the danger state's while

@@ -124,6 +124,53 @@ func TestARaggedRowIsRefused(t *testing.T) {
 	}
 }
 
+// A refusal of the parser says what is wrong in words about the file, and a
+// file that is not text at all is named as such rather than as a quotation mark
+// out of place (UX-GUI-012).
+//
+// The canary is the last row: text with a zero byte inside a value, which the
+// zero byte mutator of this tool writes, has to be read as it always was. A
+// check that refused every file holding a zero byte would fail there, and one
+// that never looked would fail on the picture.
+func TestARefusalOfTheParserSaysWhatIsWrongWithTheFile(t *testing.T) {
+	for _, given := range []struct {
+		name, content string
+		says          string
+		never         string
+	}{
+		{"picture.png", "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x01\"\x08\n",
+			"is not comma separated text", "quotation mark"},
+		{"stray.csv", "id,note\n1,say \"hi\"\n",
+			"line 2, column 7 has a quotation mark inside a field", "is not comma separated text"},
+		{"unclosed.csv", "id,note\n1,\"unclosed\n2,fine\n",
+			"does not end where it should", "is not comma separated text"},
+		{"ragged.csv", "a,b,c\n1,2,3\n4,5\n",
+			"line 3 has a different number of fields from the header row", "is not comma separated text"},
+		{"zero.csv", "id,name\n1,\"Kowal\x00ski\"\n", "", ""},
+	} {
+		_, err := sourcecsv.Open(written(t, given.name, given.content), ',', corrupt.NeverStops{})
+		if given.says == "" {
+			if err != nil {
+				t.Errorf("%s holds a zero byte inside a value that parses, and was refused: %v", given.name, err)
+			}
+			continue
+		}
+		if err == nil {
+			t.Errorf("%s was read, and has to be refused", given.name)
+			continue
+		}
+		if !strings.Contains(err.Error(), given.says) {
+			t.Errorf("the refusal of %s has to say %q, and says %q", given.name, given.says, err)
+		}
+		if strings.Contains(err.Error(), given.never) {
+			t.Errorf("the refusal of %s must not say %q, and says %q", given.name, given.never, err)
+		}
+		if strings.Contains(err.Error(), "parse error") {
+			t.Errorf("the refusal of %s still speaks the words of the parser: %q", given.name, err)
+		}
+	}
+}
+
 func TestAFileWithNothingInItIsRefused(t *testing.T) {
 	if _, err := sourcecsv.Open(written(t, "empty.csv", ""), ',', corrupt.NeverStops{}); err == nil {
 		t.Error("an empty file was accepted")

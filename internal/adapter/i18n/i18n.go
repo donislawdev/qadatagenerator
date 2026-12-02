@@ -892,7 +892,7 @@ var windowKeys = []Key{
 	ManifestFailureRunLacksCapability, ManifestFailureFieldTypeNotCovered,
 	ManifestFailureSchemeNotCovered, ManifestFailureDeclinedByMutator,
 
-	TakeChoose, TakeFileNone, TakeFileReading, TakeFileUnreadable, TakeFileWait, TakePlanWait,
+	TakeChoose, TakeChooseNote, TakeFileNone, TakeFileReading, TakeFileUnreadable, TakeFileWait, TakePlanWait,
 	TakeDrop, TakeUnreadable, TakeReading,
 	TakeHeadingFile, TakeHeadingSettings, TakeHeadingPlan, TakeHeadingResult,
 	TakeStepFile, TakeStepWrite, TakeMoreOptions,

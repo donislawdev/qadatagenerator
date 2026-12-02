@@ -245,7 +245,7 @@
 									<widget size="696x739" type="*parts.KeyScroll">
 										<container size="696x739">
 											<container pos="4,4" size="676x731">
-												<container size="676x68">
+												<container size="676x86">
 													<container size="676x22">
 														<container size="22x22">
 															<spacer size="22x0"/>
@@ -266,53 +266,56 @@
 															<spacer pos="0,20" size="53x1"/>
 														</container>
 													</container>
-													<container pos="0,34" size="676x34">
-														<widget size="129x34" type="*parts.Button">
-															<container size="129x34">
+													<container pos="0,34" size="676x52">
+														<container size="676x34">
+															<widget size="129x34" type="*parts.Button">
 																<container size="129x34">
-																	<rectangle size="129x34"/>
 																	<container size="129x34">
+																		<rectangle size="129x34"/>
 																		<container size="129x34">
-																			<rectangle pos="1,1" radius="6" size="127x32" strokeColor="inputBorder" strokeWidth="2"/>
-																		</container>
-																		<container size="129x34">
-																			<container pos="16,4" size="97x26">
-																				<container pos="0,4" size="97x16">
-																					<container size="15x16">
-																						<spacer size="15x0"/>
-																						<image fillMode="contain" rsc="folder-open-72abff-15.svg" size="15x15"/>
-																						<spacer pos="0,15" size="15x0"/>
-																					</container>
-																					<container pos="23,0" size="74x16">
-																						<spacer size="74x0"/>
-																						<text size="74x16">Choose a file</text>
-																						<spacer pos="0,16" size="74x0"/>
+																			<container size="129x34">
+																				<rectangle pos="1,1" radius="6" size="127x32" strokeColor="inputBorder" strokeWidth="2"/>
+																			</container>
+																			<container size="129x34">
+																				<container pos="16,4" size="97x26">
+																					<container pos="0,4" size="97x16">
+																						<container size="15x16">
+																							<spacer size="15x0"/>
+																							<image fillMode="contain" rsc="folder-open-72abff-15.svg" size="15x15"/>
+																							<spacer pos="0,15" size="15x0"/>
+																						</container>
+																						<container pos="23,0" size="74x16">
+																							<spacer size="74x0"/>
+																							<text size="74x16">Choose a file</text>
+																							<spacer pos="0,16" size="74x0"/>
+																						</container>
 																					</container>
 																				</container>
 																			</container>
 																		</container>
 																	</container>
 																</container>
-															</container>
-														</widget>
-														<container pos="129,0" size="546x34">
-															<container pos="12,0" size="534x34">
-																<rectangle size="534x34"/>
-																<container size="534x34">
-																	<spacer size="534x8"/>
-																	<container pos="0,8" size="534x16">
-																		<container size="534x16">
-																			<text bold size="75x16">contacts.csv</text>
-																			<text color="disabled" pos="83,0" size="68x16">· being read</text>
+															</widget>
+															<container pos="129,0" size="546x34">
+																<container pos="12,0" size="534x34">
+																	<rectangle size="534x34"/>
+																	<container size="534x34">
+																		<spacer size="534x8"/>
+																		<container pos="0,8" size="534x16">
+																			<container size="534x16">
+																				<text bold size="75x16">contacts.csv</text>
+																				<text color="disabled" pos="83,0" size="68x16">· being read</text>
+																			</container>
 																		</container>
+																		<spacer pos="0,25" size="534x8"/>
 																	</container>
-																	<spacer pos="0,25" size="534x8"/>
 																</container>
 															</container>
 														</container>
+														<text color="disabled" pos="0,38" size="676x14" textSize="11">A CSV file with a header row.</text>
 													</container>
 												</container>
-												<container pos="0,100" size="676x182">
+												<container pos="0,118" size="676x182">
 													<container size="676x22">
 														<container size="22x22">
 															<spacer size="22x0"/>
@@ -558,7 +561,7 @@
 														</container>
 													</container>
 												</container>
-												<container pos="0,314" size="676x178">
+												<container pos="0,332" size="676x178">
 													<container size="676x22">
 														<container size="22x22">
 															<spacer size="22x0"/>

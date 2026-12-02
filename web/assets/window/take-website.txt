@@ -15,6 +15,7 @@ Your file
 Choose a file
 customers.csv
 · 1000 records · 6 columns
+A CSV file with a header row.
 2
 What to damage
 File bytes (L0)

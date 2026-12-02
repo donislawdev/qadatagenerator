@@ -327,7 +327,10 @@ func (v *View) stepsColumn() fyne.CanvasObject {
 	// on the first render of the state the screen opens in, when the band held
 	// it.
 	facts := paint.AtLeast(0, palette.ControlHeight, paint.Middle(v.facts))
-	file := paint.Lead(v.chooseFile.OnScreen(), paint.PadLeft(palette.NameStepRelated, facts))
+	// The note says what file this screen reads before one is chosen, and it
+	// stays after, so that choosing a file moves nothing under it.
+	file := parts.WithNote(paint.Lead(v.chooseFile.OnScreen(), paint.PadLeft(palette.NameStepRelated, facts)),
+		v.text.T(i18n.TakeChooseNote))
 	damage := paint.Column(palette.NameStepRelated, v.kindsGrid(), v.options.OnScreen())
 	// The button stands at its own width at the start of the line, where the
 	// eye arrives after the last setting, rather than stretched across it.
