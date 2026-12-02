@@ -66,8 +66,13 @@ repository once they are released.
   the language of your desktop. While it is open, the window says so and offers Stop choosing,
   because on some desktops the chooser opens behind the window. A desktop without that chooser gets
   the window's own, as before.
+- On Windows, files and folders are chosen in the file chooser of File Explorer, the one other
+  programs open, in the language of Windows. It shows the kinds of file the screen asks for with
+  their patterns, every file after them, and asks before a file is replaced. A name typed without
+  an extension gets the one of the kind shown. Windows Server without its desktop has no such
+  chooser and gets the window's own, as before.
 - The About screen says that the file chooser of your system may keep a list of recent files of its
-  own, which Forget does not clear.
+  own and may still open in the last folder, neither of which Forget changes.
 
 ### Fixed
 

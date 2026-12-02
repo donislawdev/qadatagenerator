@@ -108,6 +108,7 @@ var toolGuards = []Guard{
 	{"the scan for C actually reached the product", "TestTheCScanReachesTheProduct", "internal/guard", ByProbe},
 	{"a file calling C with no allowance, and a name beyond its entry, are seen", "TestCScannerSeesAFileNobodyAllowedAndANameBeyondItsEntry", "internal/guard", ByProbe},
 	{"C and flags written above the import are seen, and the named linker flag with system headers is not", "TestCScannerSeesCWrittenAboveTheImport", "internal/guard", ByProbe},
+	{"C a file may write is held to its listed words, and a directive, a hidden word or a call to an address is seen", "TestCScannerHoldsCAFileWritesToItsWords", "internal/guard", ByProbe},
 	{"the exception for C covers one package in the network rule and no more", "TestTheNetworkRuleStillRefusesCOutsideTheAllowedPackage", "internal/guard", ByProbe},
 
 	// --- what reaches the system with no import to show for it (DEC-322) ----

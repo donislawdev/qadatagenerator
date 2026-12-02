@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -26,7 +28,8 @@ import (
 // flags in CgoLinkerFlags. C written there would be a function with an innocent
 // name doing anything, and the list below would then name what is called rather
 // than what runs. A header of our own is refused for the same reason. C files
-// beside the Go ones are refused by BesideGo.
+// beside the Go ones are refused by BesideGo. The one exception is a file in
+// CgoOwnC, whose C is held to the words its entry there lists.
 //
 // # What it does not do
 //
@@ -57,6 +60,77 @@ var CgoAllowed = map[string][]string{
 		"ShellExecuteW", "CoInitializeEx", "CoUninitialize",
 		"COINIT_APARTMENTTHREADED", "COINIT_DISABLE_OLE1DDE", "SW_SHOWNORMAL", "WCHAR",
 	},
+	// Asking the file chooser of Windows for a file or a folder when a person
+	// presses a button for one (DEC-351). Allowed by the owner on 2026-12-01.
+	// The functions named chooser are its own C, held by CgoOwnC, one for each
+	// method of the dialog it calls. The rest set COM up and let it go, free
+	// the path the dialog answers with and measure it, and are the types and
+	// constants those calls take.
+	"internal/adapter/chooser/dialog_windows.go": {
+		"chooserCreate", "chooserRelease", "chooserOptions", "chooserTitle", "chooserName", "chooserExtension",
+		"chooserTypes", "chooserFolder", "chooserShow", "chooserCancelled", "chooserChosen",
+		"CoInitializeEx", "CoUninitialize", "CoTaskMemFree", "lstrlenW",
+		"COINIT_APARTMENTTHREADED", "COINIT_DISABLE_OLE1DDE",
+		"FOS_FORCEFILESYSTEM", "FOS_PICKFOLDERS", "FOS_OVERWRITEPROMPT", "FOS_FILEMUSTEXIST",
+		"FILEOPENDIALOGOPTIONS", "IFileDialog", "LPVOID", "PWSTR", "UINT", "UINT_PTR", "WCHAR", "int",
+	},
+}
+
+// CgoOwnC names the files that may write C of their own above import "C",
+// with every word that C may hold.
+//
+// # Why a file may write C at all
+//
+// COM calls the methods of an object through a table of functions the object
+// carries, and cgo calls only functions with a name. So the file chooser of
+// Windows cannot be asked from Go without either calling an address, which
+// UnsafeAllowed and SyscallAllowed exist to refuse, or a few lines of C naming
+// each method. The owner chose the C on 2026-12-01 (DEC-351).
+//
+// # What holds it
+//
+// The C is read word by word, keywords, types, names and numbers alike, and
+// each must stand in the file's entry, in both directions, the way every
+// string of a file in BusAllowed must. What the C does is then what the list
+// says, and widening it is an edit here. Beyond its words it may hold no
+// directive but those the rest of this guard allows, because a macro makes a
+// listed word mean anything, no comment, quote or backslash, which hide a word
+// from this reading or join two into one, and no call through an expression in
+// parentheses or brackets, )( or ]( with only space between, which is how C
+// calls an address it was handed.
+//
+// # What it does not do
+//
+// It does not say the words are put together harmlessly. That is on whoever
+// reads the entry, and the entry is short enough to read, which is why every
+// function stands in C on its own and the logic around them is Go.
+var CgoOwnC = map[string][]string{
+	// One function for each method of the file chooser of Windows it calls
+	// (DEC-351). Allowed by the owner on 2026-12-01.
+	"internal/adapter/chooser/dialog_windows.go": {
+		// C itself.
+		"static", "void", "int", "if", "for", "return", "NULL", "0", "1",
+		// The functions, their arguments and what they hold.
+		"chooserCreate", "chooserRelease", "chooserOptions", "chooserTitle", "chooserName", "chooserExtension",
+		"chooserTypes", "chooserFolder", "chooserShow", "chooserCancelled", "chooserChosen",
+		"save", "dialog", "more", "now", "result", "text", "count", "types", "at", "item", "owner", "path",
+		// The types of Windows they take and give.
+		"HRESULT", "IFileDialog", "IShellItem", "FILEOPENDIALOGOPTIONS", "COMDLG_FILTERSPEC",
+		"LPCWSTR", "PWSTR", "UINT", "UINT_PTR", "HWND",
+		// Making the dialog to open or to save, and nothing else.
+		"CoCreateInstance", "CLSID_FileOpenDialog", "CLSID_FileSaveDialog", "IID_IFileDialog",
+		"CLSCTX_INPROC_SERVER",
+		// The table of methods an object carries, and the methods called
+		// through it.
+		"lpVtbl", "Release", "GetOptions", "SetOptions", "SetTitle", "SetFileName", "SetDefaultExtension",
+		"SetFileTypes", "SetFolder", "Show", "GetResult", "GetDisplayName",
+		// The name and patterns of a kind of file, read off one text.
+		"pszName", "pszSpec", "lstrlenW",
+		// The folder to start in and the path chosen, as shell items.
+		"SHCreateItemFromParsingName", "IID_IShellItem", "SIGDN_FILESYSPATH",
+		// What a call answered.
+		"FAILED", "S_OK", "HRESULT_FROM_WIN32", "ERROR_CANCELLED",
+	},
 }
 
 // CgoLinkerFlags are the only flags a #cgo line may pass, and only to the
@@ -75,36 +149,54 @@ var CgoLinkerFlags = map[string]bool{
 	// Joins the library of COM, set up around the call that shows a folder in
 	// File Explorer (DEC-336). MinGW does not join it by itself.
 	"-lole32": true,
+	// Joins the identifiers of the file chooser of Windows and of a shell
+	// item, which its headers only declare (DEC-351). The library holds
+	// identifiers and no code.
+	"-luuid": true,
 }
 
 // cgoPackage is the import being controlled. It is not a package but the
 // switch that hands the comment above it to a C compiler.
 const cgoPackage = "C"
 
-// cgoGate holds the product to CgoAllowed, and an allowed file to C written by
-// nobody but the system.
-var cgoGate = namedGate{importPath: cgoPackage, list: "CgoAllowed", beyondNames: cWrittenHere}
-
 // packageMayCallC reports whether a package holds a file allowed to call C.
 func packageMayCallC(pkg string) bool {
 	return holdsAnAllowedFile(CgoAllowed, pkg)
 }
 
-// CgoUse reports every place that calls C outside what the list allows, in both
+// CgoUse reports every place that calls C outside what allowed lets it, in both
 // directions, and every line above an allowed import "C" that is neither a
-// build line nor a system header.
-func CgoUse(root string, allowed map[string][]string) ([]string, error) {
-	return cgoGate.use(root, allowed)
+// build line nor a system header, unless own lets the file write C and the C
+// keeps to its words. A file own names and allowed does not is a finding too,
+// since it could write C only if it could call it.
+func CgoUse(root string, allowed, own map[string][]string) ([]string, error) {
+	var findings []string
+	for file := range own {
+		if _, calls := allowed[file]; !calls {
+			findings = append(findings, fmt.Sprintf("guard.CgoOwnC names %s, which guard.CgoAllowed does not", file))
+		}
+	}
+	sort.Strings(findings)
+	gate := namedGate{importPath: cgoPackage, list: "CgoAllowed",
+		beyondNames: func(parsed *ast.File, name string) []string {
+			words, mayWrite := own[name]
+			return cWrittenHere(parsed, name, words, mayWrite)
+		}}
+	found, err := gate.use(root, allowed)
+	return append(findings, found...), err
 }
 
 // cWrittenHere reports every line of the comment above import "C" that is
-// neither a system header nor a #cgo line passing only CgoLinkerFlags.
+// neither a system header nor a #cgo line passing only CgoLinkerFlags, and for
+// a file that may write C, every directive and what its C does beyond its
+// words (ownCBeyond).
 //
 // The comment is read the way cgo reads it, its markers taken off and nothing
 // else, because the directives the standard comment text leaves out are lines
 // cgo still hands to the C compiler.
-func cWrittenHere(parsed *ast.File, name string) []string {
+func cWrittenHere(parsed *ast.File, name string, words []string, mayWrite bool) []string {
 	var findings []string
+	var written strings.Builder
 	for _, declaration := range parsed.Decls {
 		imports, isImport := declaration.(*ast.GenDecl)
 		if !isImport || imports.Tok != token.IMPORT {
@@ -133,9 +225,76 @@ func cWrittenHere(parsed *ast.File, name string) []string {
 					findings = append(findings, flagsBeyond(line, name)...)
 					continue
 				}
+				if mayWrite && !directive(line) {
+					written.WriteString(line + "\n")
+					continue
+				}
 				findings = append(findings, fmt.Sprintf("%s writes %q above import \"C\", and only #cgo lines "+
 					"and system headers may stand there", name, line))
 			}
+		}
+	}
+	if mayWrite {
+		findings = append(findings, ownCBeyond(written.String(), name, words)...)
+	}
+	return findings
+}
+
+// directive reports whether a line is one the C preprocessor obeys, written
+// with a hash or with the two characters C lets stand for one.
+func directive(line string) bool {
+	return strings.HasPrefix(line, "#") || strings.HasPrefix(line, "%:")
+}
+
+// cWord is a word of C as this guard reads it: a keyword, a name or a number.
+var cWord = regexp.MustCompile(`[A-Za-z0-9_]+`)
+
+// hidingInC are what may not stand in C a file writes, with what each does: the
+// first five hide a word from a reading of words or join two into one, the
+// last two call an address.
+var hidingInC = []struct{ text, why string }{
+	{"//", "a comment"},
+	{"/*", "a comment"},
+	{`\`, "a backslash, which joins two lines into one word"},
+	{`"`, "a quote"},
+	{"'", "a quote"},
+	{")(", "a call through an expression in parentheses, which is how C calls an address"},
+	{"](", "a call through an expression in brackets, which is how C calls an address"},
+}
+
+// ownCBeyond reports what the C a file wrote does beyond its entry in
+// CgoOwnC: a word the entry does not list, a word it lists that the C no
+// longer holds, and anything in hidingInC. The calls are looked for with the
+// space taken out, since C reads a call the same with space before the
+// bracket.
+func ownCBeyond(text, name string, listed []string) []string {
+	var findings []string
+	joined := strings.Join(strings.Fields(text), "")
+	for _, hiding := range hidingInC {
+		if strings.Contains(joined, hiding.text) {
+			findings = append(findings, fmt.Sprintf("%s writes %s in its own C, %s, and guard.CgoOwnC reads "+
+				"that C by its words alone", name, hiding.text, hiding.why))
+		}
+	}
+	allowed := make(map[string]bool, len(listed))
+	for _, word := range listed {
+		allowed[word] = true
+	}
+	written := map[string]bool{}
+	for _, word := range cWord.FindAllString(text, -1) {
+		if written[word] {
+			continue
+		}
+		written[word] = true
+		if !allowed[word] {
+			findings = append(findings, fmt.Sprintf("%s writes the word %s in its own C, which its entry in "+
+				"guard.CgoOwnC does not list", name, word))
+		}
+	}
+	for _, word := range listed {
+		if !written[word] {
+			findings = append(findings, fmt.Sprintf("%s no longer writes the word %s in its own C, so its entry "+
+				"in guard.CgoOwnC is stale", name, word))
 		}
 	}
 	return findings

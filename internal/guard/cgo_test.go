@@ -13,32 +13,111 @@ func TestTheProductCallsCOnlyWhereItIsAllowed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cannot find the module root: %v", err)
 	}
-	findings, err := CgoUse(root, CgoAllowed)
+	findings, err := CgoUse(root, CgoAllowed, CgoOwnC)
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}
 	if len(findings) != 0 {
 		t.Fatalf("C is called where it may not be:\n%s\n\n"+
-			"guard.CgoAllowed says which file may call C and which names it may take. Widening it\n"+
+			"guard.CgoAllowed says which file may call C and which names it may take, and\n"+
+			"guard.CgoOwnC which file may write C and the words it may hold. Widening either\n"+
 			"is a decision about the promise that nothing here reaches outside this machine, not a\n"+
 			"formality.",
 			strings.Join(findings, "\n"))
 	}
 }
 
-// Without this the rule above would pass by scanning a tree that is not there.
+// Without this the rule above would pass by scanning a tree that is not there,
+// and the C of the file chooser would pass unread. Read with its names allowed
+// and its own C not, every line of that C is refused.
 func TestTheCScanReachesTheProduct(t *testing.T) {
 	root, err := ModuleRoot()
 	if err != nil {
 		t.Fatalf("cannot find the module root: %v", err)
 	}
-	findings, err := CgoUse(root, nil)
+	findings, err := CgoUse(root, nil, nil)
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}
 	if !strings.Contains(strings.Join(findings, "\n"), "console_windows.go imports C") {
 		t.Fatalf("scanning the repository with no allowance did not report the file that calls C, "+
 			"so the walk is not reaching it: %v", findings)
+	}
+	findings, err = CgoUse(root, CgoAllowed, nil)
+	if err != nil {
+		t.Fatalf("scan failed: %v", err)
+	}
+	if !strings.Contains(strings.Join(findings, "\n"), `dialog_windows.go writes "static HRESULT chooserCreate`) {
+		t.Fatalf("scanning the repository with no C allowed did not report the C of the file chooser, "+
+			"so CgoOwnC is not what lets it through: %v", findings)
+	}
+}
+
+// C a file may write passes when every word is listed, and is refused for a
+// word nobody listed, a listed word it no longer writes, a directive, and
+// anything that hides a word or calls an address. A file allowed C of its own
+// but not to call C is refused too.
+func TestCScannerHoldsCAFileWritesToItsWords(t *testing.T) {
+	// The C below is what a file would hand to the C compiler, so its
+	// semicolons end statements.
+	const function = "static int answer(void) { return 1; }" // punctuation: test data
+	words := []string{"static", "int", "answer", "void", "return", "1"}
+	cases := []struct {
+		name    string
+		c       string
+		words   []string
+		refused string
+	}{
+		{"every word listed", function, words, ""},
+		{"spread over lines", "static int answer(void)\n{\n\treturn 1;\n}", words, ""}, // punctuation: test data
+		{"a word nobody listed", "static int answer(void) { return socket(); }", words, // punctuation: test data
+			"writes the word socket in its own C"},
+		{"a listed word no longer written", function, append(words, "socket"), "no longer writes the word socket"},
+		{"a macro", "#define answer socket\n" + function, words, "#define answer socket"},
+		{"a macro written with the other hash", "%:define answer socket\n" + function, words, "%:define"},
+		{"a comment", function + " // socket", words, "writes // in its own C"},
+		{"a block comment", "static int /* socket */ answer(void) { return 1; }", words, "writes /* in its own C"}, // punctuation: test data
+		{"a backslash", "static int ans\\\nwer(void) { return 1; }", // punctuation: test data
+			[]string{"static", "int", "ans", "wer", "void", "return", "1"}, `writes \ in its own C`},
+		{"a quote", "static int answer(void) { return sizeof \"x\"; }", append(words, "sizeof", "x"), // punctuation: test data
+			`writes " in its own C`},
+		{"a call through a cast", "static void run(void *at) { ((void (*)(void))at)(); }", // punctuation: test data
+			[]string{"static", "void", "run", "at"}, "writes )( in its own C"},
+		{"the same with space between", "static void run(void *at) { ((void (*) (void))at) (); }", // punctuation: test data
+			[]string{"static", "void", "run", "at"}, "writes )( in its own C"},
+		{"a call through a table", "static void run(void **at) { at[0](); }", // punctuation: test data
+			[]string{"static", "void", "run", "at", "0"}, "writes ]( in its own C"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			preamble := "/*\n#include <windows.h>\n" + c.c + "\n*/"
+			if strings.Contains(c.c, "*/") {
+				preamble = "// #include <windows.h>\n// " + strings.ReplaceAll(c.c, "\n", "\n// ")
+			}
+			writeGo(t, filepath.Join(dir, "own.go"), "package sample\n\n"+preamble+"\nimport \"C\"\n\nfunc ask() { C.answer() }\n")
+			findings, err := CgoUse(dir, map[string][]string{"own.go": {"answer"}}, map[string][]string{"own.go": c.words})
+			if err != nil {
+				t.Fatalf("scan failed: %v", err)
+			}
+			if c.refused == "" {
+				if len(findings) != 0 {
+					t.Fatalf("C keeping to its words was refused: %v", findings)
+				}
+				return
+			}
+			if !strings.Contains(strings.Join(findings, "\n"), c.refused) {
+				t.Fatalf("expected a finding naming %s, got %v", c.refused, findings)
+			}
+		})
+	}
+
+	findings, err := CgoUse(t.TempDir(), nil, map[string][]string{"own.go": words})
+	if err != nil {
+		t.Fatalf("scan failed: %v", err)
+	}
+	if len(findings) != 1 || !strings.Contains(findings[0], "guard.CgoOwnC names own.go") {
+		t.Fatalf("a file allowed C of its own and not to call C was not reported: %v", findings)
 	}
 }
 
@@ -131,7 +210,7 @@ func TestTheNetworkRuleStillRefusesCOutsideTheAllowedPackage(t *testing.T) {
 
 func scanC(t *testing.T, dir string, allowed map[string][]string) []string {
 	t.Helper()
-	findings, err := CgoUse(dir, allowed)
+	findings, err := CgoUse(dir, allowed, nil)
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}

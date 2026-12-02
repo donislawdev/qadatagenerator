@@ -1,6 +1,6 @@
 //go:build linux && !android
 
-package portal
+package chooser
 
 import (
 	"bufio"
@@ -38,6 +38,17 @@ func TestAFileAddressIsReadAsAPath(t *testing.T) {
 		if path != c.path || onDisk != c.onDisk {
 			t.Errorf("pathOf(%q) = %q, %v, expected %q, %v", c.address, path, onDisk, c.path, c.onDisk)
 		}
+	}
+}
+
+// No window is named as nothing, which is how the portal hears there is none,
+// rather than as a window numbered zero.
+func TestAWindowIsNamedToThePortalOnlyWhenThereIsOne(t *testing.T) {
+	if got := x11Parent(0); got != "" {
+		t.Errorf("no window was named %q", got)
+	}
+	if got := x11Parent(42); got != "x11:2a" {
+		t.Errorf("window 42 was named %q", got)
 	}
 }
 
@@ -145,7 +156,7 @@ func TestAQuestionToThePortal(t *testing.T) {
 
 	t.Run("chosen, among answers to other requests", func(t *testing.T) {
 		portal.reply(0, "file:///tmp/a+b.csv")
-		got := ask(context.Background(), Question{Kind: File, Parent: X11Parent(42), Title: "Pick"})
+		got := ask(context.Background(), Question{Kind: File, Parent: 42, Title: "Pick"})
 		if got != (Answer{Path: "/tmp/a+b.csv"}) {
 			t.Fatalf("the question ended %+v", got)
 		}
@@ -310,7 +321,7 @@ func standInPortal(t *testing.T, address string) *portalStandIn {
 	}
 	t.Cleanup(func() { _ = bus.Close() })
 	portal := &portalStandIn{bus: bus, version: folderVersion, asked: make(chan heard, 4), closed: make(chan struct{}, 4)}
-	for name, object := range map[string]any{chooserInterface: chooser{portal}, "org.freedesktop.DBus.Properties": properties{portal}} {
+	for name, object := range map[string]any{chooserInterface: fileChooser{portal}, "org.freedesktop.DBus.Properties": properties{portal}} {
 		if err := bus.Export(object, portalPath, name); err != nil {
 			t.Fatal(err)
 		}
@@ -377,13 +388,13 @@ func (p *portalStandIn) request(method, parent, title string) (dbus.ObjectPath, 
 	return path, nil
 }
 
-type chooser struct{ p *portalStandIn }
+type fileChooser struct{ p *portalStandIn }
 
-func (c chooser) OpenFile(parent, title string, _ map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
+func (c fileChooser) OpenFile(parent, title string, _ map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
 	return c.p.request("OpenFile", parent, title)
 }
 
-func (c chooser) SaveFile(parent, title string, _ map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
+func (c fileChooser) SaveFile(parent, title string, _ map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
 	return c.p.request("SaveFile", parent, title)
 }
 

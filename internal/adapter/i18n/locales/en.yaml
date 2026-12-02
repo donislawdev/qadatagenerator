@@ -227,7 +227,7 @@ about.heading.kept: Kept on this computer
 about.kept.what: This window remembers its size when you close it and the folder a file was last chosen in, so it opens the same way next time. It keeps nothing else and sends nothing anywhere, while the file chooser of your system may keep its own list of recent files, as it does for every program.
 about.kept.in: Kept in
 about.forget: Forget
-about.forget.what: Forget clears both, but not the list of recent files your system keeps. The window then opens at its first size, and the file chooser no longer starts in the last folder.
+about.forget.what: Forget clears both, and the window then opens at its first size. The file chooser of your system keeps its own list of recent files and may still open in the last folder, which Forget does not change.
 about.forgotten: Forgotten. Closing the window will not remember its size this time.
 
 manifest.open: Open manifest...

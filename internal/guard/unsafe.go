@@ -21,6 +21,9 @@ var UnsafeAllowed = map[string][]string{
 	// The path and the verb handed to ShellExecuteW, and the number it answers
 	// with in the shape of a handle (DEC-336).
 	"cmd/qadg-gui/folder_windows.go": {"Pointer"},
+	// The texts handed to the file chooser of Windows, and the path it
+	// answers with, read as far as its length (DEC-351).
+	"internal/adapter/chooser/dialog_windows.go": {"Pointer", "Slice"},
 }
 
 // unsafePackage is the import being controlled.

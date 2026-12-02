@@ -35,6 +35,7 @@ link windows/amd64 libmsvcrt.a mingw-w64
 link windows/amd64 libole32.a mingw-w64
 link windows/amd64 libshell32.a mingw-w64
 link windows/amd64 libuser32.a mingw-w64
+link windows/amd64 libuuid.a mingw-w64
 link windows/amd64 crtbegin.o gcc
 link windows/amd64 crtend.o gcc
 link windows/amd64 libgcc.a gcc

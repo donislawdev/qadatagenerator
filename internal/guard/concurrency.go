@@ -128,6 +128,17 @@ import (
 // goroutine it runs on is the window's own reading goroutine
 // (background.ReadInBackground), so this file starts none.
 //
+// # Why the seventh entry is here
+//
+// It asks the file chooser of Windows, which the same reading goroutine waits
+// on (DEC-351). The dialog has to run on a thread set up for COM and held for
+// it, and a goroutine of the window's own is not that, so the file starts one
+// goroutine, holds it to its thread for good, and waits for the one answer it
+// sends. Holding it for good is the point: the goroutine ends on that thread,
+// and Go ends the thread with it, together with any window the shell left on
+// it. It shares nothing: the question goes in as a value and the answer, or a
+// fault, comes back as one.
+//
 // # Why a guard rather than a rule in a document
 //
 // The architecture already says the result is assembled by row number and
@@ -150,7 +161,8 @@ var ConcurrencyAllowed = map[string]bool{
 	"internal/adapter/provider/corpus/corpus.go": true,
 	"internal/adapter/values/fitted.go":          true,
 	"cmd/qadg-gui/console_windows.go":            true,
-	"internal/adapter/portal/chooser_linux.go":   true,
+	"internal/adapter/chooser/portal_linux.go":   true,
+	"internal/adapter/chooser/dialog_windows.go": true,
 }
 
 // concurrencyPackages are imports whose whole purpose is coordinating work

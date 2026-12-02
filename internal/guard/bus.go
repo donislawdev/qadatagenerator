@@ -36,7 +36,7 @@ import (
 var BusAllowed = map[string]Bus{
 	// The file chooser of the desktop portal, asked for a file or a folder
 	// when a person presses a button for one, and nothing else (DEC-351).
-	"internal/adapter/portal/chooser_linux.go": {
+	"internal/adapter/chooser/portal_linux.go": {
 		Names: []string{"SessionBusPrivateNoAutoStartup", "Conn", "Call", "Variant", "MakeVariant", "Signal",
 			"WithMatchInterface", "WithMatchMember", "ObjectPath"},
 		Words: []string{

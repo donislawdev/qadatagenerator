@@ -19,7 +19,7 @@ func TestOnlyThePortalChooserSpeaksToTheBus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}
-	if !strings.Contains(strings.Join(findings, "\n"), "chooser_linux.go imports "+busPackage) {
+	if !strings.Contains(strings.Join(findings, "\n"), "portal_linux.go imports "+busPackage) {
 		t.Fatalf("with no allowance the scan did not report the file that speaks to the bus, so it is not "+
 			"reaching it: %v", findings)
 	}
