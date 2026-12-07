@@ -235,8 +235,8 @@
 								<text color="disabled" size="1058x16">Make test values to copy into a form or a test. Nothing on this screen is written to a file.</text>
 								<container pos="0,32" size="1058x70">
 									<container size="1058x70">
-										<container size="717x70">
-											<container size="613x70">
+										<container size="744x70">
+											<container size="370x70">
 												<container size="118x70">
 													<text color="disabled" size="118x14" textSize="11">Kind</text>
 													<widget pos="0,18" size="118x34" type="*parts.Select">
@@ -292,87 +292,25 @@
 																	</container>
 																</container>
 															</container>
-															<text color="disabled" pos="0,38" size="79x14" textSize="11">Up to 100000</text>
+															<text color="disabled" pos="0,38" size="79x14" textSize="11">1 to 100000</text>
 														</container>
 													</container>
 												</container>
-												<container pos="221,0" size="117x70">
-													<text color="disabled" size="117x14" textSize="11">Locale</text>
-													<widget pos="0,18" size="117x34" type="*parts.Select">
-														<container size="117x34">
-															<container size="117x34">
-																<rectangle size="117x34"/>
-																<container size="117x34">
-																	<container size="117x34">
-																		<rectangle fillColor="button" pos="1,1" radius="6" size="115x32" strokeColor="focus" strokeWidth="2"/>
-																	</container>
-																	<container size="117x34">
-																		<container pos="12,4" size="97x26">
-																			<container size="70x26">
-																				<spacer size="70x4"/>
-																				<text pos="0,4" size="70x16">en-US</text>
-																				<spacer pos="0,21" size="70x4"/>
-																			</container>
-																			<container pos="70,0" size="27x26">
-																				<container pos="8,4" size="15x18">
-																					<spacer size="15x1"/>
-																					<image fillMode="contain" pos="0,1" rsc="chevron-down-acb4bd-15.svg" size="15x15"/>
-																					<spacer pos="0,16" size="15x1"/>
-																				</container>
-																			</container>
-																		</container>
-																	</container>
+												<container pos="221,0" size="149x70">
+													<text color="disabled" size="149x14" textSize="11">Seed</text>
+													<container pos="0,18" size="149x34">
+														<rectangle size="149x34"/>
+														<container size="149x34">
+															<rectangle size="149x34"/>
+															<container size="149x34">
+																<container size="149x34">
+																	<rectangle fillColor="button" pos="1,1" radius="6" size="147x32" strokeColor="inputBorder" strokeWidth="2"/>
 																</container>
-															</container>
-														</container>
-													</widget>
-												</container>
-												<container pos="350,0" size="117x70">
-													<text color="disabled" size="117x14" textSize="11">Gender</text>
-													<widget pos="0,18" size="117x34" type="*parts.Select">
-														<container size="117x34">
-															<container size="117x34">
-																<rectangle size="117x34"/>
-																<container size="117x34">
-																	<container size="117x34">
-																		<rectangle fillColor="button" pos="1,1" radius="6" size="115x32" strokeColor="inputBorder" strokeWidth="2"/>
-																	</container>
-																	<container size="117x34">
-																		<container pos="12,4" size="97x26">
-																			<container size="70x26">
-																				<spacer size="70x4"/>
-																				<text pos="0,4" size="70x16">any</text>
-																				<spacer pos="0,21" size="70x4"/>
-																			</container>
-																			<container pos="70,0" size="27x26">
-																				<container pos="8,4" size="15x18">
-																					<spacer size="15x1"/>
-																					<image fillMode="contain" pos="0,1" rsc="chevron-down-acb4bd-15.svg" size="15x15"/>
-																					<spacer pos="0,16" size="15x1"/>
-																				</container>
-																			</container>
-																		</container>
-																	</container>
-																</container>
-															</container>
-														</container>
-													</widget>
-												</container>
-												<container pos="479,0" size="134x70">
-													<text color="disabled" size="134x14" textSize="11">Seed</text>
-													<container pos="0,18" size="134x34">
-														<rectangle size="134x34"/>
-														<container size="134x34">
-															<rectangle size="134x34"/>
-															<container size="134x34">
-																<container size="134x34">
-																	<rectangle fillColor="button" pos="1,1" radius="6" size="132x32" strokeColor="inputBorder" strokeWidth="2"/>
-																</container>
-																<container size="134x34">
-																	<widget pos="8,8" size="118x26" type="*parts.FieldEntry">
-																		<widget pos="0,2" size="118x22" type="*widget.Scroll">
-																			<widget size="118x22" type="*widget.entryContent">
-																				<widget size="118x22" type="*widget.RichText">
+																<container size="149x34">
+																	<widget pos="8,8" size="133x26" type="*parts.FieldEntry">
+																		<widget pos="0,2" size="133x22" type="*widget.Scroll">
+																			<widget size="133x22" type="*widget.entryContent">
+																				<widget size="133x22" type="*widget.RichText">
 																					<text pos="4,2" size="86x16">for-the-picture</text>
 																				</widget>
 																			</widget>
@@ -384,7 +322,7 @@
 													</container>
 												</container>
 											</container>
-											<container pos="613,0" size="103x70">
+											<container pos="370,0" size="103x70">
 												<container pos="16,0" size="87x70">
 													<container size="87x14">
 														<rectangle size="87x14"/>
@@ -413,8 +351,74 @@
 													</widget>
 												</container>
 											</container>
+											<container pos="473,0" size="270x70">
+												<container pos="24,0" size="246x70">
+													<container size="117x70">
+														<text color="disabled" size="117x14" textSize="11">Locale</text>
+														<widget pos="0,18" size="117x34" type="*parts.Select">
+															<container size="117x34">
+																<container size="117x34">
+																	<rectangle size="117x34"/>
+																	<container size="117x34">
+																		<container size="117x34">
+																			<rectangle fillColor="button" pos="1,1" radius="6" size="115x32" strokeColor="focus" strokeWidth="2"/>
+																		</container>
+																		<container size="117x34">
+																			<container pos="12,4" size="97x26">
+																				<container size="70x26">
+																					<spacer size="70x4"/>
+																					<text pos="0,4" size="70x16">en-US</text>
+																					<spacer pos="0,21" size="70x4"/>
+																				</container>
+																				<container pos="70,0" size="27x26">
+																					<container pos="8,4" size="15x18">
+																						<spacer size="15x1"/>
+																						<image fillMode="contain" pos="0,1" rsc="chevron-down-acb4bd-15.svg" size="15x15"/>
+																						<spacer pos="0,16" size="15x1"/>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</widget>
+													</container>
+													<container pos="129,0" size="117x70">
+														<text color="disabled" size="117x14" textSize="11">Gender</text>
+														<widget pos="0,18" size="117x34" type="*parts.Select">
+															<container size="117x34">
+																<container size="117x34">
+																	<rectangle size="117x34"/>
+																	<container size="117x34">
+																		<container size="117x34">
+																			<rectangle fillColor="button" pos="1,1" radius="6" size="115x32" strokeColor="inputBorder" strokeWidth="2"/>
+																		</container>
+																		<container size="117x34">
+																			<container pos="12,4" size="97x26">
+																				<container size="70x26">
+																					<spacer size="70x4"/>
+																					<text pos="0,4" size="70x16">any</text>
+																					<spacer pos="0,21" size="70x4"/>
+																				</container>
+																				<container pos="70,0" size="27x26">
+																					<container pos="8,4" size="15x18">
+																						<spacer size="15x1"/>
+																						<image fillMode="contain" pos="0,1" rsc="chevron-down-acb4bd-15.svg" size="15x15"/>
+																						<spacer pos="0,16" size="15x1"/>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</widget>
+													</container>
+												</container>
+											</container>
 										</container>
-										<spacer pos="717,0" size="340x70"/>
+										<spacer pos="744,0" size="313x70"/>
 									</container>
 								</container>
 							</container>
@@ -918,7 +922,7 @@
 				</container>
 			</widget>
 			<container size="1342x900">
-				<widget pos="473,160" size="117x108" type="*parts.picker">
+				<widget pos="749,160" size="117x108" type="*parts.picker">
 					<container size="117x108">
 						<rectangle fillColor="menuBackground" radius="10" shadowBlurRadius="26" shadowColor="rgba(0,0,0,156)" shadowOffset="0,10" shadowSpread="2" shadowVariant="1" size="117x108" strokeColor="separator" strokeWidth="2"/>
 						<container size="117x108">

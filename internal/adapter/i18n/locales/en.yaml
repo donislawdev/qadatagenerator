@@ -781,7 +781,7 @@ quick.label.seed: Seed
 quick.label.gender: Gender
 quick.label.born: Born
 quick.label.count: How many
-quick.note.count: Up to
+quick.note.count: "%d to %d"
 quick.gender.any: any
 # tekst-ok: the same verb the toolkit's menu on a text field says in toolkit.copy, with one meaning
 quick.copy: Copy
@@ -799,6 +799,10 @@ quick.refused.unavailable: This build cannot produce that value in the chosen lo
 quick.refused.count: This screen asks for at least one value.
 quick.refused.count-shape: How many is a whole number, such as 10.
 quick.refused.count-many: values is the most this screen shows at once. The command line below takes any number.
+quick.refused.seed-long: characters is the most a seed takes.
+quick.refused.kept: These are the values from before.
+quick.pasted.none: Nothing was pasted.
+quick.same-values: The same seed gives the same values. Again draws new ones.
 quick.group.international: International
 quick.group.people: People
 quick.group.places: Places

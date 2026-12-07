@@ -92,8 +92,27 @@ repository once they are released.
   folder. The card names the whole path the files will be written to, and so do the result of the
   run and the line for a terminal. It used to go inside whatever folder the program was started
   in, which the window did not show.
+- A seed drawn by `qadg quick` and the Quick value screen, when you give none, is 16 characters
+  instead of 32, so the screen shows it whole in the Seed field. The values a seed gives are as
+  random as before, and a seed you give, of any length, gives the same values as before.
+- On the Quick value screen, Locale, Gender and Born stand after Generate. Seed and Generate stay in
+  place whatever kind you pick. They used to move right when a kind with a locale was picked.
+- On the Quick value screen, the line under How many says the whole range, 1 to 100000.
+- On the Quick value screen, a request the screen refuses leaves the values you had on screen, and
+  says they are from before, as long as the kind, the locale and the gender are the same. The
+  values used to disappear at every refusal. Generate with an empty How many marks the field.
+- On the Quick value screen, Generate pressed with nothing changed says that the same seed gives
+  the same values and that Again draws new ones. It used to look as if it did nothing.
 
 ### Fixed
+
+- On the Quick value screen, a number pasted into How many with something other than digits in it,
+  such as 10.5 or 1e3, is left out whole, and the screen says why. The field used to keep the digits
+  and drop the rest, so 10.5 became 105. The same goes for Born and for a seed longer than 128
+  characters. Spaces around a pasted value are taken off.
+- On the Quick value screen, after a refused request the line for a terminal no longer offers the
+  request the command line refuses too. It shows the line for the values on screen, or none.
+  A count over the screen's limit still gets its line, because the command line takes any count.
 
 - On the Damage a file screen, several kinds of damage or a long folder to write to no longer make
   the window taller than the size it opens at. The card with the preview or the result scrolls

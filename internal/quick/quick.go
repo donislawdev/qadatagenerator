@@ -130,10 +130,7 @@ const (
 // entirely. It is the only place in this tool where a run is not repeatable by
 // default, and both surfaces say so where it can be read rather than found out.
 func NewSeed() (string, error) {
-	// Sixteen bytes, because that is wider than anything that could collide by
-	// accident and short enough to paste into a command when somebody wants
-	// the same value again.
-	drawn := make([]byte, 16)
+	drawn := make([]byte, drawnSeedBytes)
 	if _, err := rand.Read(drawn); err != nil {
 		// Loud rather than falling back to a clock. A seed taken from the
 		// clock would be repeatable by anybody who knows when the run was, and
@@ -143,6 +140,26 @@ func NewSeed() (string, error) {
 	}
 	return hex.EncodeToString(drawn), nil
 }
+
+// drawnSeedBytes is how much chance a drawn seed carries.
+//
+// # Why eight bytes, lowered from sixteen on 2026-12-07 (UX-GUI-020)
+//
+// Sixteen made a seed of thirty two characters, and the field of the Quick
+// screen showed about half of it: the whole seed stood only in the line at the
+// foot. A field wide enough for thirty two did not fit the widest row of that
+// screen in the window it opens in. Eight bytes make sixteen characters, which
+// the field shows whole, and which a person can read out and type again.
+//
+// Sixty four bits are still more than an accident can reach. A seed only has
+// to differ from the last one somebody drew, and two equal seeds give two equal
+// sets of test values, which harms nothing. What would move it: a use where two
+// drawn seeds meeting by chance costs something.
+const drawnSeedBytes = 8
+
+// DrawnSeedShape is a seed as NewSeed writes it, made of noughts, for a surface
+// that sizes a field to the seeds it is given.
+var DrawnSeedShape = hex.EncodeToString(make([]byte, drawnSeedBytes))
 
 // The roles a value can be bound to, named here so that a surface talks to one
 // package rather than reaching past this one into the domain for two constants.

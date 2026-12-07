@@ -171,10 +171,17 @@ func TestOnlyTheLastThingCopiedSaysSo(t *testing.T) {
 		t.Error("copying the command said nothing on the button that did it")
 	}
 
-	// A new set of values means the clipboard no longer holds what is on
-	// screen, so neither button may go on claiming it does.
+	// Generate with nothing changed gives no new values (UX-GUI-018), so the
+	// clipboard still holds what is on screen and the button goes on saying so.
 	view.putInClipboard()
 	view.Generate()
+	if !view.copy.Confirming() {
+		t.Error("Generate with nothing changed stopped Copy all saying it copied, while the values are the same")
+	}
+
+	// A new set of values means the clipboard no longer holds what is on
+	// screen, so neither button may go on claiming it does.
+	view.again.Tapped(nil)
 	if view.copy.Confirming() || view.copyCommand.Confirming() {
 		t.Errorf("a fresh run left a confirmation standing: values %v, command %v",
 			view.copy.Confirming(), view.copyCommand.Confirming())
@@ -278,18 +285,28 @@ func TestAFieldTheChosenKindDoesNotReadIsNotSent(t *testing.T) {
 // first time either moved, and a person would be told no by one and yes by the
 // other.
 //
-// An empty field is not marked, which is the one place the two differ on
-// purpose: a person clearing the field to type another number is half way
-// through, and a field going red under a deleted digit is the screen arguing
-// mid sentence, the reason the date of birth waits for Enter.
+// An empty field is not marked while it is typed, which is the one place the
+// two differ on purpose: a person clearing the field to type another number is
+// half way through, and a field going red under a deleted digit is the screen
+// arguing mid sentence, the reason the date of birth waits for Enter. A press
+// that met the empty field marks it (UX-GUI-016), and a digit takes the mark
+// away again.
 func TestTheCountFieldShowsARefusalWhileItIsTyped(t *testing.T) {
 	view := New(i18n.English, &heldClipboard{})
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
+	// Every refusal here keeps the values of the press before it, since the
+	// kind does not change, and says so.
+	refusedNow := func() bool { return strings.HasSuffix(view.Told(), i18n.English.T(i18n.QuickRefusedKept)) }
 
 	view.howMany.SetText("")
 	if view.howMany.Invalid() {
 		t.Error("an empty count field is marked as wrong while somebody may be about to type a number")
+	}
+	view.Generate()
+	if !view.howMany.Invalid() || !refusedNow() {
+		t.Errorf("a press with the count field empty left it marked %v and said %q",
+			view.howMany.Invalid(), view.Told())
 	}
 	ceiling := MostShown()
 	for _, typed := range []string{
@@ -303,8 +320,7 @@ func TestTheCountFieldShowsARefusalWhileItIsTyped(t *testing.T) {
 			t.Errorf("typing %q produced values before Generate was pressed (DEC-235)", typed)
 		}
 		view.Generate()
-		refused := view.Value() == ""
-		if marked != refused {
+		if refused := refusedNow(); marked != refused {
 			t.Errorf("the count field holding %q is marked wrong %v and Generate refuses it %v, "+
 				"so the mark and the press disagree", typed, marked, refused)
 		}
@@ -389,7 +405,7 @@ func TestTheLocaleIsOfferedOnlyBesideAKindItChanges(t *testing.T) {
 	view.Choose("first_name")
 	view.UseLocale("pl-PL")
 	view.Choose("pesel")
-	if asked := view.request("pesel", 1).Locale; asked != "" {
+	if asked := view.request("pesel", 1, "for-the-test").Locale; asked != "" {
 		t.Errorf("a PESEL is asked for in %q while the screen shows no locale", asked)
 	}
 	if strings.Contains(view.command.Text, commandline.Locale) {
@@ -543,10 +559,20 @@ func TestTheCeilingIsRefusedByOneAndSaysWhereToGetMore(t *testing.T) {
 			MostShown(), got)
 	}
 
-	view.ChooseCount(strconv.Itoa(MostShown() + 1))
-	if view.Value() != "" {
-		t.Errorf("one more than the ceiling produced %d value(s), so the ceiling is not "+
-			"where the constant says it is", len(strings.Split(view.Value(), "\n")))
+	ceilingLine := view.command.Text
+	over := strconv.Itoa(MostShown() + 1)
+	view.ChooseCount(over)
+	// The values of the ceiling stay, said to be from before (UX-GUI-016).
+	if got := len(strings.Split(view.Value(), "\n")); got != MostShown() {
+		t.Errorf("one more than the ceiling left %d value(s) on screen, where the %d from before "+
+			"should stay", got, MostShown())
+	}
+	// 🔴 The one refusal whose line at the foot is the request rather than the
+	// values (B-267): the sentence points at the command line, and the command
+	// line takes this number.
+	if line := view.command.Text; line == ceilingLine || !strings.Contains(line, commandline.Count+" "+over) {
+		t.Errorf("after a count over the ceiling the line at the foot is %q, which does not carry %s",
+			line, over)
 	}
 	said := view.Told()
 	if !strings.Contains(said, strconv.Itoa(MostShown())) {
@@ -561,16 +587,27 @@ func TestTheCeilingIsRefusedByOneAndSaysWhereToGetMore(t *testing.T) {
 
 // A count that never became a number is refused by its own sentence rather than
 // by the one about asking for fewer than one value.
+//
+// The field takes nothing but digits, typed or pasted, so the one text of that
+// kind that can reach a press is an empty field. Pasted text that is not a
+// number is left out of the field and said so (UX-GUI-007).
 func TestTextThatIsNotANumberIsRefusedAsAShape(t *testing.T) {
 	view := New(i18n.English, &heldClipboard{})
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
+	shown := view.Value()
 
-	view.ChooseCount("ten")
-	if view.Value() != "" {
-		t.Error("a count of \"ten\" produced values, so the field takes text as a number")
+	view.howMany.SetText("ten")
+	if view.howMany.Text != "10" || view.Value() != shown {
+		t.Errorf("pasting \"ten\" left the field holding %q, where it should be left out whole", view.howMany.Text)
 	}
-	if said := view.Told(); said != i18n.English.T(i18n.QuickRefusedCountShape) {
+	if said := view.Told(); !strings.HasPrefix(said, i18n.English.T(i18n.QuickPastedNone)) {
+		t.Errorf("after pasting \"ten\" the screen says %q, which does not say nothing was pasted", said)
+	}
+
+	view.ChooseCount("")
+	want := i18n.English.T(i18n.QuickRefusedCountShape) + " " + i18n.English.T(i18n.QuickRefusedKept)
+	if said := view.Told(); said != want {
 		t.Errorf("the refusal is %q where it should be the one about the shape of a "+
 			"number, so the screen blames the wrong thing", said)
 	}
@@ -665,11 +702,15 @@ func TestARefusalIsShownRatherThanHiddenWithTheValue(t *testing.T) {
 		generator string
 		locale    string
 		born      string
+		keeps     bool
 	}{
-		{"a date this screen cannot read", "pesel", "", "05-05-1980"},
+		// The PESEL is chosen first and the date typed after, so the values
+		// of that PESEL stay.
+		{"a date this screen cannot read", "pesel", "", "05-05-1980", true},
 		// The postal code of pl-PL since 2026-11-12, when the city of en-US got
 		// its data (DEC-278) and stopped being a refusal (DEC-92 holds this one).
-		{"a value this build has no data for", "postal_code", "pl-PL", ""},
+		// Choosing it is what was refused, so the values of the kind before go.
+		{"a value this build has no data for", "postal_code", "pl-PL", "", false},
 	} {
 		t.Run(refusal.name, func(t *testing.T) {
 			view := New(i18n.English, &heldClipboard{})
@@ -696,11 +737,14 @@ func TestARefusalIsShownRatherThanHiddenWithTheValue(t *testing.T) {
 			// 🔴 This asked whether an empty value box was HIDDEN until
 			// 2026-09-09, and there is no such box any more. The card is built
 			// from the values, so a refusal cannot leave an empty frame behind
-			// to be hidden. The question that survives the change is the one it
-			// was always about: a refusal must not stand beside values.
-			if view.Value() != "" {
-				t.Errorf("the request was turned down and %d value(s) are on screen beside the refusal",
-					len(view.values))
+			// to be hidden. Since 2026-12-07 a refusal keeps the values of the
+			// request before it while the kind, the locale and the gender are
+			// the same (UX-GUI-016), and then it has to say they are from
+			// before. Values of another kind must not stand beside it.
+			kept := strings.HasSuffix(view.told.Text, i18n.English.T(i18n.QuickRefusedKept))
+			if kept != refusal.keeps || (view.Value() != "") != refusal.keeps {
+				t.Errorf("the refusal kept values %v and says so %v, want %v",
+					view.Value() != "", kept, refusal.keeps)
 			}
 		})
 	}

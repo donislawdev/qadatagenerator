@@ -132,6 +132,11 @@ func Kinds() []RefusalKind {
 // whose whole pixels end past about 266 000 rows at a scale of 1.5.
 const MostShownAtOnce = 100000
 
+// FewestAtOnce is the smallest number of values this mode produces, which
+// CheckCount holds and a surface says beside the field it is typed into, so
+// that the range on the screen and the rule behind it are one number.
+const FewestAtOnce = 1
+
 // CountFrom reads how many values were asked for out of the text somebody
 // typed or passed on a flag.
 //
@@ -262,7 +267,7 @@ func Check(req Request) Refusal {
 // the number (B-363), so the answer given before the press and the one given by
 // it are one rule rather than two.
 func CheckCount(count int) Refusal {
-	if count < 1 {
+	if count < FewestAtOnce {
 		return Refusal{Kind: CountNotPositive, Value: strconv.Itoa(count)}
 	}
 	return Refusal{}

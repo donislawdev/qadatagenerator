@@ -20,6 +20,8 @@
 package quickview
 
 import (
+	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 
@@ -138,11 +140,13 @@ type View struct {
 	command     *widget.Label
 	copyCommand *parts.Button
 
-	// seed is the one this value came from, kept so that the screen can say it
-	// and so that Copy and the label cannot disagree about which value is on
-	// screen.
-	seed    string
-	content fyne.CanvasObject
+	// shown is the request the values on screen came from, and shownLine is
+	// the line that reproduces them. Both are empty while no values are shown.
+	// They are what a refusal keeps (refuse) and what a press asking for the
+	// same thing is compared with (apply).
+	shown     quick.Request
+	shownLine string
+	content   fyne.CanvasObject
 }
 
 // New builds the screen.
@@ -184,7 +188,7 @@ func (v *View) buildFields() {
 	// Typed, so it waits for the button like the seed does (DEC-235). Without
 	// that, typing 500 would produce at 5, at 50 and at 500.
 	v.howMany = parts.NewFieldEntry()
-	v.howMany.OnSubmitted = func(string) { v.draw() }
+	v.howMany.OnSubmitted = func(string) { v.apply() }
 	// 🔴 Judged on every keystroke and NOT produced on any (DEC-235): the field
 	// turns red the moment it holds a number Generate would refuse (B-363), and
 	// the note under it, which says the ceiling all along, turns red with it
@@ -200,13 +204,15 @@ func (v *View) buildFields() {
 	// copy into a terminal.
 	//
 	// The length comes from the ceiling rather than from a number written here,
-	// so a decision that moves the ceiling moves this with it.
-	parts.Bounded(&v.howMany.Entry, countDigits, parts.Digits)
+	// so a decision that moves the ceiling moves this with it. A paste that
+	// does not fit is left out whole and the screen says why (UX-GUI-007).
+	parts.Bounded(&v.howMany.Entry, countDigits, parts.Digits, v.countPasteRefused)
 	v.born = parts.NewFieldEntry()
 	// The characters a date is made of, for the same reason. The SHAPE is
 	// still the mode's to refuse, since 9999-99-99 is made of these characters
 	// and is not a date.
-	parts.Bounded(&v.born.Entry, len(quick.DateShape), parts.DigitsAndDashes)
+	parts.Bounded(&v.born.Entry, len(quick.DateShape), parts.DigitsAndDashes,
+		func(parts.PasteRefusal) { v.pasteRefused(v.text.T(i18n.QuickRefusedDate)) })
 	// The shape of the date is on the field rather than only in the refusal
 	// that follows getting it wrong, which is the same reason the seed field
 	// shows the seed that was used.
@@ -214,7 +220,7 @@ func (v *View) buildFields() {
 	// A date is typed, so it waits like the seed does (DEC-235). Half a date is
 	// a refusal, and a refusal shown while somebody is still typing the year is
 	// the screen arguing with a person mid sentence.
-	v.born.OnSubmitted = func(string) { v.draw() }
+	v.born.OnSubmitted = func(string) { v.apply() }
 	// The seed is a field rather than a line of text, and that is what makes
 	// this screen able to do what the flag does. The screen fills it with the
 	// one it used when nobody said, so asking for the same value again is
@@ -225,7 +231,9 @@ func (v *View) buildFields() {
 	// come to accept different things. No filter on the characters: a seed is
 	// any text at all, and narrowing that here would refuse a seed the command
 	// line takes.
-	parts.Bounded(&v.seedBox.Entry, seed.Longest, nil)
+	parts.Bounded(&v.seedBox.Entry, seed.Longest, nil, func(parts.PasteRefusal) {
+		v.pasteRefused(strconv.Itoa(seed.Longest) + " " + v.text.T(i18n.QuickRefusedSeedLong))
+	})
 	// 🔴 NOTHING happens while somebody types, and that is DEC-235.
 	//
 	// Until 2026-09-09 this produced on every keystroke, so a thirty two
@@ -238,7 +246,7 @@ func (v *View) buildFields() {
 	//
 	// Enter does the same as the button, because a person who typed a seed
 	// has their hands on the keyboard.
-	v.seedBox.OnSubmitted = func(string) { v.draw() }
+	v.seedBox.OnSubmitted = func(string) { v.apply() }
 }
 
 // buildActions makes the buttons of the screen, the line a terminal would take
@@ -249,7 +257,7 @@ func (v *View) buildActions() {
 	// say that it takes every one of them.
 	v.copy = parts.NewButton(v.text.T(i18n.QuickCopyAll), v.putInClipboard)
 	v.copy.ShowIcon(paint.IconCopy)
-	v.generate = parts.NewPrimaryButton(v.text.T(i18n.QuickGenerate), v.draw)
+	v.generate = parts.NewPrimaryButton(v.text.T(i18n.QuickGenerate), v.apply)
 	v.again = parts.NewButton(v.text.T(i18n.QuickAgain), v.drawAgain)
 	v.again.ShowIcon(paint.IconAgain)
 
@@ -398,16 +406,16 @@ func (v *View) lay() {
 //
 // # The three states, and why a refusal is not the absence of a value
 //
-// Values, a refusal, or a value with something said under it. The middle one is
-// the one that was wrong before: asking only whether there is a value cannot
-// tell a screen that produced nothing yet from one that answered no.
+// Values, a refusal, or values with something said above them, which since
+// 2026-12-07 includes a refusal that kept the values of the request before it
+// (refuse). Asking only whether there is a value cannot tell a screen that
+// produced nothing yet from one that answered no.
 func (v *View) settle() {
 	v.result.Objects = []fyne.CanvasObject{v.answer()}
 	v.result.Refresh()
 
-	// The line is written even for a request that was turned down, because
-	// somebody whose request was refused may still want to show that request to
-	// somebody else. So the band follows the LINE and not the values.
+	// The band follows the LINE, which refuse and show keep: the line of the
+	// values on screen, or of a request only this screen's ceiling turned down.
 	if v.command.Text == "" {
 		v.terminal.Hide()
 		return
@@ -506,9 +514,73 @@ func (v *View) Value() string { return strings.Join(v.values, "\n") }
 // It draws a new seed, which is what running the command a second time does.
 // Everything else about the request is left as the person set it.
 func (v *View) drawAgain() {
-	v.seed = ""
 	v.seedBox.SetText("")
 	v.draw()
+}
+
+// apply is what Generate and Enter in a typed field do: carry out what the
+// fields now ask for.
+//
+// 🔴 Fields asking for exactly what is on screen give the same values, because
+// the seed is the same, and producing them again changed nothing a person could
+// see: Generate looked like a button that did nothing, while new values came
+// from Again at the other end of the screen (UX-GUI-018). So the screen says
+// why the values stay, and the clipboard keeps saying what it holds.
+func (v *View) apply() {
+	if v.asksForWhatIsShown() {
+		v.told.SetText(v.text.T(i18n.QuickSameValues))
+		v.settle()
+		return
+	}
+	v.draw()
+}
+
+// asksForWhatIsShown reports whether the fields, as they stand, ask for the
+// request the values on screen came from. An empty seed field asks for a new
+// seed, so it never does.
+func (v *View) asksForWhatIsShown() bool {
+	typedSeed := strings.TrimSpace(v.seedBox.Text)
+	if len(v.values) == 0 || typedSeed == "" {
+		return false
+	}
+	wanted, refused := quick.CountFrom(strings.TrimSpace(v.howMany.Text))
+	if refused.Refused() {
+		return false
+	}
+	return sameRequest(v.request(v.chooser.Selected, wanted, typedSeed), v.shown)
+}
+
+// sameRequest reports whether two requests ask for the same values.
+func sameRequest(one, other quick.Request) bool {
+	return one.Generator == other.Generator && one.Locale == other.Locale &&
+		one.Seed == other.Seed && one.Count == other.Count && maps.Equal(one.Agrees, other.Agrees)
+}
+
+// pasteRefused says that a field left out what was pasted into it, and the
+// rule of that field. Nothing else changes, because nothing was asked for.
+func (v *View) pasteRefused(rule string) {
+	v.told.SetText(v.text.T(i18n.QuickPastedNone) + " " + rule)
+	v.settle()
+}
+
+// countPasteRefused names the rule a paste into the count field broke: a
+// character that is not a digit, or more digits than any count this screen
+// shows.
+func (v *View) countPasteRefused(why parts.PasteRefusal) {
+	if why == parts.PasteTooLong {
+		v.pasteRefused(v.ceilingSays())
+		return
+	}
+	v.pasteRefused(v.text.T(i18n.QuickRefusedCountShape))
+}
+
+// ceilingSays is the refusal of more values than this screen shows at once.
+//
+// The number is put into the sentence here rather than into the catalogue, the
+// same way the heading of the card carries its count: a translated sentence
+// must not have to be edited when a measurement moves the ceiling.
+func (v *View) ceilingSays() string {
+	return strconv.Itoa(mostShown) + " " + v.text.T(i18n.QuickRefusedCountMany)
 }
 
 // draw produces the value for whatever is chosen, and says why when it cannot.
@@ -523,82 +595,40 @@ func (v *View) draw() {
 	v.settle()
 }
 
-// produce works out the value and the line that would ask a terminal for it.
+// produce works out the values and the line that would ask a terminal for
+// them, or says why there are none.
 func (v *View) produce() {
 	v.told.SetText("")
-	v.unconfirm()
 	chosen := v.chooser.Selected
 	if chosen == "" {
-		v.values = nil
-		v.command.SetText("")
+		v.show(nil, quick.Request{}, "")
 		v.showRows("")
 		return
 	}
 	v.showRows(chosen)
+	// A press that met an empty field is refused, so the field says so too
+	// (UX-GUI-016). Typing turns the mark off again (countIsWrong).
+	v.howMany.SetInvalid(strings.TrimSpace(v.howMany.Text) == "" || v.countIsWrong(v.howMany.Text))
 
-	// What the field holds is the request, and it is read HERE rather than as
-	// somebody types (DEC-235). Trimmed, because a seed pasted out of a log
-	// carries the spaces around it and a person cannot see them.
-	v.seed = strings.TrimSpace(v.seedBox.Text)
-
-	if v.seed == "" {
-		drawn, err := quick.NewSeed()
-		if err != nil {
-			v.values = nil
-			v.told.SetText(err.Error())
-			return
-		}
-		v.seed = drawn
-	}
-	// The field shows whichever seed produced what is on screen, whether the
-	// person typed it or the screen drew it. SetText is guarded by the callback
-	// above rather than here, so this cannot start drawing again.
-	if v.seedBox.Text != v.seed {
-		v.seedBox.SetText(v.seed)
-	}
-
-	// Set before the request is judged, and on purpose. A refusal is still
-	// something a person may want to reproduce in a terminal, and a line that
-	// appears only when everything worked would be missing exactly when
-	// somebody wants to show it to somebody else.
-	v.command.SetText(v.commandFor(chosen))
-
-	// 🔴 Asked BEFORE the request is built, because a request carries an int
-	// and the field carries text. The two questions - is this a number, and is
-	// this a number of values - keep their two answers: the first is the mode's
-	// CountFrom, the second is the mode's Check in ask below, and only the
-	// ceiling in between belongs to this screen.
-	wanted, saidAboutCount := v.countAsked(v.howMany.Text)
-	if saidAboutCount != "" {
-		v.values = nil
-		v.told.SetText(saidAboutCount)
-		return
-	}
-	v.ask(chosen, wanted)
-}
-
-// ask hands the mode the request and puts what came back on the screen: the
-// values, or the sentence saying why there are none.
-//
-// Apart from produce because that function passed the limit on the length of a
-// function. The seam is where everything this screen decides on its own is
-// done and only the mode's answer is left.
-func (v *View) ask(chosen string, wanted int) {
-	asked := v.request(chosen, wanted)
-	if refusal := quick.Check(asked); refusal.Refused() {
-		v.values = nil
-		v.told.SetText(v.text.T(refusedSays[refusal.Kind]))
+	asked, said, carried := v.judge(chosen)
+	if said != "" {
+		v.refuse(said, carried)
 		return
 	}
 	produced, err := quick.Run(asked)
 	if err != nil {
-		v.values = nil
-		v.told.SetText(err.Error())
+		v.refuse(err.Error(), "")
 		return
+	}
+	// The field shows whichever seed produced what is on screen, whether the
+	// person typed it or the screen drew it. SetText is guarded by the callback
+	// above rather than here, so this cannot start drawing again.
+	if v.seedBox.Text != asked.Seed {
+		v.seedBox.SetText(asked.Seed)
 	}
 	// One to a row, which is the same order the command line writes them in, so
 	// a person comparing the two surfaces sees one answer rather than two.
-	v.values = produced
+	v.show(produced, asked, v.commandFor(asked))
 	// Said only where it can happen. One value cannot repeat, and a warning
 	// standing beside a screen it does not apply to is how a person learns to
 	// stop reading warnings.
@@ -607,10 +637,94 @@ func (v *View) ask(chosen string, wanted int) {
 	}
 }
 
+// judge builds the request the fields make and says whether it is carried out:
+// the request, or the sentence saying why not, with the line a terminal would
+// still carry out where there is one.
+//
+// 🔴 The text of the count is read BEFORE the request is built, because a
+// request carries an int and the field carries text. The two questions - is
+// this a number, and is this a number of values - keep their two answers: the
+// first is the mode's CountFrom, the second is the mode's Check. Only the
+// ceiling belongs to this screen, so it is asked last, and it is the one
+// refusal that comes with a line: the command line takes any number, and the
+// sentence says so.
+func (v *View) judge(chosen string) (quick.Request, string, string) {
+	wanted, refused := quick.CountFrom(strings.TrimSpace(v.howMany.Text))
+	if refused.Refused() {
+		return quick.Request{}, v.text.T(refusedSays[refused.Kind]), ""
+	}
+	// What the field holds is the request, and it is read HERE rather than as
+	// somebody types (DEC-235). Trimmed, because a seed pasted out of a log
+	// carries the spaces around it and a person cannot see them.
+	seedAsked := strings.TrimSpace(v.seedBox.Text)
+	if seedAsked == "" {
+		drawn, err := quick.NewSeed()
+		if err != nil {
+			return quick.Request{}, err.Error(), ""
+		}
+		seedAsked = drawn
+	}
+	asked := v.request(chosen, wanted, seedAsked)
+	if refusal := quick.Check(asked); refusal.Refused() {
+		return asked, v.text.T(refusedSays[refusal.Kind]), ""
+	}
+	if wanted > mostShown {
+		return asked, v.ceilingSays(), v.commandFor(asked)
+	}
+	return asked, "", ""
+}
+
+// refuse says why nothing new was produced, and puts the line at the foot.
+//
+// # Why the values on screen may stay (UX-GUI-016)
+//
+// Every refusal took them away until 2026-12-07, so a nought typed by mistake
+// cost the set somebody was reading. They stay while they are still of the
+// kind, the locale and the gender chosen, and the sentence says they are from
+// before. A refusal that came with another choice takes them away, because
+// values of one kind under the name of another would be a wrong answer rather
+// than an old one.
+//
+// # Why the line follows the values rather than the request (B-267)
+//
+// The line was set before the request was judged, so after a refusal it offered
+// a command the command line refuses too. It is now the line given, which only
+// a request turned down by this screen's ceiling has, or else the line of the
+// values on screen, or none.
+func (v *View) refuse(said, line string) {
+	if v.keepsValues() {
+		said += " " + v.text.T(i18n.QuickRefusedKept)
+	} else {
+		v.show(nil, quick.Request{}, "")
+	}
+	v.told.SetText(said)
+	if line == "" {
+		line = v.shownLine
+	}
+	v.command.SetText(line)
+}
+
+// keepsValues reports whether the values on screen are of what is chosen now:
+// the same kind, and the same locale and gender where the screen asks for them.
+func (v *View) keepsValues() bool {
+	return len(v.values) > 0 && v.shown.Generator == v.chooser.Selected &&
+		v.shown.Locale == v.localeAsked() &&
+		v.shown.Agrees[quick.RoleGender] == v.bindings()[quick.RoleGender]
+}
+
+// show puts a set of values on screen with the request they came from and the
+// line that reproduces them, or takes them away given none. New values mean the
+// clipboard no longer holds what is on screen, so nothing says it does.
+func (v *View) show(values []string, asked quick.Request, line string) {
+	v.values, v.shown, v.shownLine = values, asked, line
+	v.command.SetText(line)
+	v.unconfirm()
+}
+
 // request is what the person on this screen asked for.
-func (v *View) request(generator string, count int) quick.Request {
+func (v *View) request(generator string, count int, seed string) quick.Request {
 	return quick.Request{
-		Generator: generator, Locale: v.localeAsked(), Seed: v.seed, Agrees: v.bindings(),
+		Generator: generator, Locale: v.localeAsked(), Seed: seed, Agrees: v.bindings(),
 		Count: count,
 	}
 }
@@ -629,52 +743,26 @@ func (v *View) localeAsked() string {
 	return v.locale
 }
 
-// countAsked is how many values were asked for, or the sentence saying why the
-// screen will not ask for them. An empty sentence means the number is good.
-//
-// # What is decided here and what is not
-//
-// Only the CEILING, which is a limit of this screen and of nothing else. Whether
-// the text is a number at all is quick.CountFrom, so the field and the flag read
-// 010 the same way. Whether the number is a number of VALUES - at least one - is
-// quick.Check further down, so a nought is refused by the same rule on both
-// surfaces. Writing either of those here would be a second answer to a question
-// that already has one.
-func (v *View) countAsked(typed string) (int, string) {
-	// Trimmed, because a field is pasted into and a person cannot see the
-	// spaces they brought with them. The flag is NOT trimmed, and the reason is
-	// written beside CountFrom.
-	wanted, refused := quick.CountFrom(strings.TrimSpace(typed))
-	if refused.Refused() {
-		return 0, v.text.T(refusedSays[refused.Kind])
-	}
-	if wanted > mostShown {
-		// The number is put into the sentence here rather than into the
-		// catalogue, the same way the heading of the card carries its count:
-		// a translated sentence must not have to be edited when a measurement
-		// moves the ceiling.
-		return 0, strconv.Itoa(mostShown) + " " + v.text.T(i18n.QuickRefusedCountMany)
-	}
-	return wanted, ""
-}
-
 // countIsWrong reports whether a press of Generate would refuse the count
 // field as it now stands, asked while somebody types so that the field can say
 // so at once (B-363).
 //
-// It asks what the press asks, in the same order: countAsked for the shape and
-// the ceiling, then the mode's own rule that a count is at least one. The guard
-// beside this file types numbers, presses, and holds the two answers equal.
+// It asks what the press asks: the shape (quick.CountFrom, trimmed as the
+// press trims it, because a field is pasted into and the flag is not), the
+// mode's own rule that a count is at least one, and this screen's ceiling. The
+// guard beside this file types numbers, presses, and holds the two answers
+// equal.
 //
-// An empty field is not wrong here, although the press refuses it. Somebody
-// who has just deleted the old number is half way to typing the new one, and a
-// field turning red under a deleted digit argues with them mid sentence.
+// An empty field is not wrong here, although the press refuses it and then
+// marks it (produce). Somebody who has just deleted the old number is half way
+// to typing the new one, and a field turning red under a deleted digit argues
+// with them mid sentence.
 func (v *View) countIsWrong(typed string) bool {
 	if strings.TrimSpace(typed) == "" {
 		return false
 	}
-	wanted, said := v.countAsked(typed)
-	return said != "" || quick.CheckCount(wanted).Refused()
+	wanted, refused := quick.CountFrom(strings.TrimSpace(typed))
+	return refused.Refused() || quick.CheckCount(wanted).Refused() || wanted > mostShown
 }
 
 // bindings are the values the two fields carry, with an unchosen gender
@@ -764,121 +852,93 @@ func (v *View) showRows(generator string) {
 	v.placeSettings(v.settingsRow(showing))
 }
 
-// settingsRow is the row of settings for the fields the chosen kind reads, the
-// seed last and given whatever room the others leave.
+// settingsRow is the row of settings: the three every kind reads, the one
+// action of the screen, and after it the settings only the chosen kind reads.
 //
-// It and placeSettings are apart from showRows because that function passed
-// the limit on the length of a function. The seam is the early return in
-// showRows: everything after it builds, and runs only when the fields on screen
-// have to change.
+// It is apart from showRows because that function passed the limit on the
+// length of a function. The seam is the early return in showRows: everything
+// after it builds, and runs only when the fields on screen have to change.
+//
+// # 🔴 Why the settings of a kind stand AFTER Generate (UX-GUI-019)
+//
+// They stood between how many and the seed until 2026-12-07, so choosing an
+// email put a locale into the middle of the row and the seed and Generate
+// jumped about 130 units to the right. What every kind reads now keeps its
+// place, and what comes and goes does so at the end, where nothing stands after
+// it to be pushed. A locale and a gender are lists, and choosing from a list
+// produces at once, so neither needs the button before it. A date of birth is
+// typed and is applied by Enter as well as by the button.
+//
+// The objects are handed over in the order the keyboard should walk them, which
+// is the order they are read in (shape says why that matters).
 func (v *View) settingsRow(showing map[string]bool) fyne.CanvasObject {
-	fixed := []fyne.CanvasObject{
+	steady := paint.Row(palette.NameStepRelated,
 		labelled(v.text.T(i18n.QuickLabelValue), v.chooser.OnScreen()),
-		// Second, and above the settings that only some generators read,
-		// because how many is asked of every generator alike. The fields below
-		// it come and go with what was chosen, so a field that never leaves
-		// belongs before the ones that do.
-		// The note under it says the ceiling from the start and turns red with
+		// The note under it says the range from the start and turns red with
 		// the field, so the limit is known before Generate is pressed (DEC-335).
 		labelled(v.text.T(i18n.QuickLabelCount),
 			paint.AtLeast(paint.FieldWidth(countSample), 0, parts.Noted(v.howMany, CountNote(v.text)))),
-	}
+		// As wide as the wider of a seed somebody types and one the screen
+		// draws, so the seed on screen is read whole (UX-GUI-020). Measured from
+		// the face rather than written down, so it follows the type ladder, and
+		// as wide as the value it takes rather than as the room left over,
+		// which the owner asked for on 2026-10-21 (DEC-261).
+		labelled(v.text.T(i18n.QuickLabelSeed),
+			paint.AtLeast(seedWidth(), 0, parts.Standing(parts.Field(v.seedBox)))))
+	// The button stands beside the fields rather than under a label of its
+	// own, so it drops by the height of the label it does not have, measured on
+	// the label itself (B-310).
+	row := []fyne.CanvasObject{steady, paint.PadLeft(palette.NameStepGroup, paint.Unlabelled(v.generate))}
+
+	var chosen []fyne.CanvasObject
 	// Before the gender, because the locale decides whether a surname reads one.
 	if showing[settingLocale] {
-		fixed = append(fixed, labelled(v.text.T(i18n.QuickLabelLocale), v.locales.OnScreen()))
+		chosen = append(chosen, labelled(v.text.T(i18n.QuickLabelLocale), v.locales.OnScreen()))
 	}
 	if showing[quick.RoleGender] {
-		fixed = append(fixed, labelled(v.text.T(i18n.QuickLabelGender), v.gender.OnScreen()))
+		chosen = append(chosen, labelled(v.text.T(i18n.QuickLabelGender), v.gender.OnScreen()))
 	}
 	if showing[quick.RoleBirthDate] {
-		fixed = append(fixed, labelled(v.text.T(i18n.QuickLabelBorn), dated(parts.Field(v.born))))
+		chosen = append(chosen, labelled(v.text.T(i18n.QuickLabelBorn), dated(parts.Field(v.born))))
 	}
-	// 🔴 The seed takes the room the fixed fields did not, and the objects are
-	// handed to the layout in the order the keyboard should walk them.
-	//
-	// This was container.NewBorder for as long as it took to walk the screen
-	// once, and that helper appends the CENTRE first: the keyboard reached the
-	// seed at stop six and the list of kinds at stop seven, so the first thing
-	// a person tabbed into was the last field on the row. The comment beside
-	// shape() in this package warns about exactly that, and it was written one
-	// function before this one was got wrong, which is the whole argument for
-	// deriving these numbers from tools/klawiatura rather than from reading.
-	// 🔴 The seed stands IN the row with the others and is as wide as a seed,
-	// not as wide as whatever is left over.
-	//
-	// It was the CENTRE of a border layout until 2026-09-09, and a centre is
-	// handed every pixel the edges did not want - so the field ran to the edge
-	// of the window and the owner called it giga long. He was describing
-	// arithmetic: its width was the window minus four controls, whatever that
-	// happened to be. Measured from the face rather than written down, so it
-	// follows the type ladder.
-	// 🔴 The seed is as wide as a seed, the fourth arrangement this row has had,
-	// and the history is the reason for the sample it is measured from.
-	//
-	// It was the centre of a border with nothing on its right, so it ran to the
-	// edge of the window: giga long, said the owner. Given the width of a thirty
-	// two character seed, the row asked for 98 px more than the button left it
-	// in the states showing a gender and a date of birth, and Fyne does not clip,
-	// so the field drew under Generate (found by tools/wylewa.py --poziom). It
-	// was then the space between the fields and the button, which cannot
-	// overflow and was again as long as the window allowed - and on 2026-10-21
-	// the owner said the fields are of different lengths and each should fit
-	// the value it takes (DEC-261). paint.SeedSample is fourteen characters,
-	// eighteen fewer than the sample that overflowed, and the button now
-	// follows the seed rather than standing at the edge of the window, so the
-	// room after it is empty rather than lent to the field.
-	seed := labelled(v.text.T(i18n.QuickLabelSeed),
-		paint.AtLeast(paint.FieldWidth(paint.SeedSample), 0, parts.Standing(parts.Field(v.seedBox))))
-	return paint.Row(palette.NameStepRelated, append(fixed, seed)...)
+	if len(chosen) > 0 {
+		row = append(row, paint.PadLeft(palette.NameStepSection, paint.Row(palette.NameStepRelated, chosen...)))
+	}
+	return container.NewHBox(row...)
 }
 
-// placeSettings puts the row of settings in the band with the one action of
-// the screen beside it.
-func (v *View) placeSettings(withSeed fyne.CanvasObject) {
-	// The button stands beside the fields rather than under a label of its own,
-	// so it has to drop by the height of the label it does not have. The drop
-	// is measured on the label itself, not read off the type ladder: a line of
-	// text is taller than its type size, and the ladder left the button four
-	// units above the fields (B-310).
-	action := paint.Unlabelled(v.generate)
+// seedWidth is how wide the seed field is: the wider of a seed somebody types
+// (paint.SeedSample) and a seed the screen draws for itself.
+func seedWidth() float32 {
+	return max(paint.FieldWidth(paint.SeedSample), paint.FieldWidth(quick.DrawnSeedShape))
+}
 
-	// 🔴 Objects in READING order, which is not the order container.NewBorder
-	// would produce. That helper appends the centre first, so the keyboard
-	// would reach Generate before the settings it acts on. This package has
-	// been caught by that once already, one function above.
-	// 🔴 ONE object, named, and given to the layout twice.
-	//
-	// It was built twice for as long as it took to look at the window: the edge
-	// the layout was told about and the object in the list were two different
-	// containers holding the same button. A border layout finds its edges by
-	// COMPARING the objects it was given, so it recognised neither as the right
-	// edge, laid the button out as a second centre, and it drew across the whole
-	// band over the four fields. Nothing fell over, because Fyne does not clip.
-	//
-	// Neither the gap probe nor the overflow probe saw it: overlapping siblings
-	// stop being adjacent, so the gap count went DOWN, and a child drawing over
-	// its siblings is still inside its parent. The stored tree blessed it,
-	// because a pattern records what happened. The owner saw it.
-	//
-	// The button follows the seed since 2026-10-21 and the room after it is
-	// left empty, so that no field is handed width it has no value for.
-	padded := paint.PadLeft(palette.NameStepGroup, action)
-	v.settings.Objects = []fyne.CanvasObject{
-		paint.Lead(container.NewHBox(withSeed, padded), paint.Spacer()),
-	}
+// placeSettings puts the row of settings in the band.
+//
+// 🔴 ONE object for the button, handed to the layout once. It was once built
+// twice, as the edge a border layout was told about and as the object in its
+// list, and a border layout finds its edges by COMPARING objects: the button
+// was laid out as a second centre and drew across the whole band over the
+// fields. Nothing fell over, because Fyne does not clip, and neither the gap
+// probe nor the overflow probe saw it. The owner saw it.
+//
+// The room after the row is left empty, so that no field is handed width it
+// has no value for.
+func (v *View) placeSettings(row fyne.CanvasObject) {
+	v.settings.Objects = []fyne.CanvasObject{paint.Lead(row, paint.Spacer())}
 	v.settings.Refresh()
 }
 
-// CountNote is the line under the count field saying the most values this
-// screen draws at once, exported so that the catalogue of controls shows the
-// very words the screen does.
+// CountNote is the line under the count field saying the range of values this
+// screen draws at once, the fewest and the most, exported so that the catalogue
+// of controls shows the very words the screen does.
 //
-// The number is put beside the words here rather than into the catalogue, for
-// the reason the refusal of a count over the ceiling carries its own: a
-// translated sentence must not have to be edited when a measurement moves the
-// ceiling.
+// The numbers are put into the words here rather than written in the
+// catalogue, for the reason the refusal of a count over the ceiling carries its
+// own: a translated sentence must not have to be edited when a measurement
+// moves the ceiling.
 func CountNote(text i18n.Catalogue) string {
-	return text.T(i18n.QuickCountNote) + " " + strconv.Itoa(mostShown)
+	return fmt.Sprintf(text.T(i18n.QuickCountNote), quick.FewestAtOnce, mostShown)
 }
 
 // countDigits is how many digits the count field takes: ONE MORE than the
@@ -951,22 +1011,21 @@ func (v *View) putInClipboard() {
 // than a detail of it. Without one the command line draws a fresh seed and
 // says so, so a line copied without it would produce a different value from
 // the one on screen, which is the one thing this bridge must not do.
-func (v *View) commandFor(generator string) string {
-	bound := v.bindings()
+func (v *View) commandFor(asked quick.Request) string {
 	// The count is written only where it differs from what the verb does
 	// without it. A line carrying --count 1 would say something the verb
 	// already does, and every flag on this line is one more thing to read.
-	asked := ""
-	if strings.TrimSpace(v.howMany.Text) != commandDefault {
-		asked = strings.TrimSpace(v.howMany.Text)
+	count := strconv.Itoa(asked.Count)
+	if count == commandDefault {
+		count = ""
 	}
 	return commandline.New(commandline.Quick).
-		Flag(commandline.Count, asked).
-		Flag(commandline.Locale, v.localeAsked()).
-		Flag(commandline.Gender, bound[quick.RoleGender]).
-		Flag(commandline.BirthDate, bound[quick.RoleBirthDate]).
-		Flag(commandline.Seed, v.seed).
-		Argument(generator).
+		Flag(commandline.Count, count).
+		Flag(commandline.Locale, asked.Locale).
+		Flag(commandline.Gender, asked.Agrees[quick.RoleGender]).
+		Flag(commandline.BirthDate, asked.Agrees[quick.RoleBirthDate]).
+		Flag(commandline.Seed, asked.Seed).
+		Argument(asked.Generator).
 		String()
 }
 

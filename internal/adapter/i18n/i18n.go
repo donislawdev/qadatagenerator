@@ -709,10 +709,27 @@ const (
 	// QuickRefusedCount is a nought or less typed into the field saying how
 	// many values to produce.
 	QuickRefusedCount Key = "quick.refused.count"
-	// QuickCountNote stands under that field before the ceiling, which the
-	// screen puts after it, so that the limit is read before it is reached and
-	// turns red with the field when it is passed (DEC-335).
+	// QuickCountNote stands under that field and says the range it takes, the
+	// fewest and the most in order, so that the limit is read before it is
+	// reached and turns red with the field when it is passed (DEC-335). Both
+	// ends since 2026-12-07: a nought turned the field red under a note naming
+	// only the ceiling, which is not what was wrong (UX-GUI-016).
 	QuickCountNote Key = "quick.note.count"
+	// QuickRefusedSeedLong is a seed pasted longer than a seed may be, put
+	// after the number the way QuickRefusedCountMany is.
+	QuickRefusedSeedLong Key = "quick.refused.seed-long"
+	// QuickRefusedKept follows a refusal while the values of the last request
+	// that worked stay on screen, so that nobody reads them as the answer to
+	// the request that was turned down (UX-GUI-016).
+	QuickRefusedKept Key = "quick.refused.kept"
+	// QuickPastedNone opens what the screen says when a field left out a paste
+	// whole, and the rule of that field follows it (UX-GUI-007).
+	QuickPastedNone Key = "quick.pasted.none"
+	// QuickSameValues answers Generate pressed when nothing changed, which
+	// gives the same values and would otherwise look like a button that did
+	// nothing (UX-GUI-018). It is kept to one line of the column at the size
+	// the window opens at, because a second line pushes the list down by one.
+	QuickSameValues Key = "quick.same-values"
 
 	// The refusals this mode can produce, in the words of this surface.
 	//
@@ -834,6 +851,7 @@ var windowKeys = []Key{
 	QuickLabelCount, QuickCountNote, QuickMayRepeat,
 	QuickRefusedGenerator, QuickRefusedRole, QuickRefusedGender, QuickRefusedDate,
 	QuickRefusedUnavailable, QuickRefusedCount, QuickRefusedCountShape, QuickRefusedCountMany,
+	QuickRefusedSeedLong, QuickRefusedKept, QuickPastedNone, QuickSameValues,
 	QuickGroupInternational, QuickGroupPeople, QuickGroupPlaces, QuickGroupAccounts, CountryPL, CountryUS,
 	QuickPickPrompt, QuickPickKinds, QuickPickMatches, QuickPickEnter, QuickPickNothing,
 	KindAba, KindBirthDate, KindCard, KindCity, KindEan, KindEmail, KindFirstName, KindGender, KindIban, KindImei,

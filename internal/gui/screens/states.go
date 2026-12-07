@@ -122,17 +122,17 @@ func quickStatesOfAValue() []State {
 			Quick: Quick{Generator: "ssn", Seed: "for-the-picture"},
 		},
 		{
-			// 🔴 Every other state here names a short seed, so that a picture
-			// is the same picture tomorrow, and none of them showed what the
-			// window opens with: a seed the screen drew itself, thirty two
-			// characters in a field as wide as fourteen. The scroll bar the
-			// toolkit drew under it stood in no stored picture until the owner
-			// saw it in the window (DEC-335).
-			Name: "quick-seed-drawn",
-			Purpose: "a seed of the length the screen draws for itself, longer than its field, " +
-				"which shows the start of the seed and no scroll bar",
-			Screen: screenQuick,
-			Quick:  Quick{Generator: "ssn", Seed: "5e7932cfa01177e56a8b6793b30b156a"},
+			// 🔴 Every other state here names a seed somebody types, so that a
+			// picture is the same picture tomorrow, and none of them showed
+			// what the window opens with: a seed the screen drew itself. It was
+			// thirty two characters in a field showing about seventeen until
+			// 2026-12-07 (UX-GUI-020), and sixteen now, shown whole. A seed
+			// longer than its field draws no scroll bar, which the guard beside
+			// parts.Field holds (DEC-335).
+			Name:    "quick-seed-drawn",
+			Purpose: "a seed of the length the screen draws for itself, which its field shows whole",
+			Screen:  screenQuick,
+			Quick:   Quick{Generator: "ssn", Seed: "5e7932cfa01177e5"},
 		},
 		{
 			Name: "quick-country",
@@ -169,8 +169,8 @@ func quickStatesOfARefusal() []State {
 		},
 		{
 			Name: "quick-refused",
-			Purpose: "a date of birth nobody can read, which is the one refusal this " +
-				"screen can produce",
+			Purpose: "a date of birth nobody can read, refused beside the values of the " +
+				"request before it, which stay and are said to be from before",
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "pesel", Born: "05-05-1980", Seed: "for-the-picture"},
 		},
@@ -243,10 +243,12 @@ func quickStatesOfTheKeyboard() []State {
 			// the reason every other primary action on this window has one: a
 			// filled button marks focus with a ring drawn INSIDE it, and that
 			// ring is a thing only a picture can check.
-			Purpose:  "the keyboard on the button that produces, which is the one action this screen is for",
-			Screen:   screenQuick,
-			Quick:    Quick{Generator: "pesel", Seed: "for-the-picture"},
-			Keyboard: Keyboard{Tabs: 11},
+			Purpose: "the keyboard on the button that produces, which is the one action this screen is for",
+			Screen:  screenQuick,
+			Quick:   Quick{Generator: "pesel", Seed: "for-the-picture"},
+			// Stop 9 from tools/klawiatura: Generate follows the seed, and the
+			// gender and the date of birth stand after it (UX-GUI-019).
+			Keyboard: Keyboard{Tabs: 9},
 		},
 	}
 }
@@ -304,8 +306,10 @@ func quickStatesOfThePanel() []State {
 			Screen:  screenQuick,
 			// A first name rather than the PESEL of the states above, because
 			// the choice of locale stands only beside a kind it changes (B-367).
+			// Stop 10, from tools/klawiatura: the locale stands after Generate
+			// (UX-GUI-019), and at 8 Enter lands on the seed field instead.
 			Quick:    Quick{Generator: "first_name", Seed: "for-the-picture"},
-			Keyboard: Keyboard{Tabs: 8, Keys: []fyne.KeyName{fyne.KeyReturn}},
+			Keyboard: Keyboard{Tabs: 10, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
 	}
 }

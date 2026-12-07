@@ -235,8 +235,8 @@
 								<text color="disabled" size="1058x16">Make test values to copy into a form or a test. Nothing on this screen is written to a file.</text>
 								<container pos="0,32" size="1058x70">
 									<container size="1058x70">
-										<container size="703x70">
-											<container size="599x70">
+										<container size="730x70">
+											<container size="370x70">
 												<container size="118x70">
 													<text color="disabled" size="118x14" textSize="11">Kind</text>
 													<widget pos="0,18" size="118x34" type="*parts.Select">
@@ -292,78 +292,25 @@
 																	</container>
 																</container>
 															</container>
-															<text color="disabled" pos="0,38" size="79x14" textSize="11">Up to 100000</text>
+															<text color="disabled" pos="0,38" size="79x14" textSize="11">1 to 100000</text>
 														</container>
 													</container>
 												</container>
-												<container pos="221,0" size="117x70">
-													<text color="disabled" size="117x14" textSize="11">Gender</text>
-													<widget pos="0,18" size="117x34" type="*parts.Select">
-														<container size="117x34">
-															<container size="117x34">
-																<rectangle size="117x34"/>
-																<container size="117x34">
-																	<container size="117x34">
-																		<rectangle fillColor="button" pos="1,1" radius="6" size="115x32" strokeColor="inputBorder" strokeWidth="2"/>
-																	</container>
-																	<container size="117x34">
-																		<container pos="12,4" size="97x26">
-																			<container size="70x26">
-																				<spacer size="70x4"/>
-																				<text pos="0,4" size="70x16">any</text>
-																				<spacer pos="0,21" size="70x4"/>
-																			</container>
-																			<container pos="70,0" size="27x26">
-																				<container pos="8,4" size="15x18">
-																					<spacer size="15x1"/>
-																					<image fillMode="contain" pos="0,1" rsc="chevron-down-acb4bd-15.svg" size="15x15"/>
-																					<spacer pos="0,16" size="15x1"/>
-																				</container>
-																			</container>
-																		</container>
-																	</container>
+												<container pos="221,0" size="149x70">
+													<text color="disabled" size="149x14" textSize="11">Seed</text>
+													<container pos="0,18" size="149x34">
+														<rectangle size="149x34"/>
+														<container size="149x34">
+															<rectangle size="149x34"/>
+															<container size="149x34">
+																<container size="149x34">
+																	<rectangle fillColor="button" pos="1,1" radius="6" size="147x32" strokeColor="inputBorder" strokeWidth="2"/>
 																</container>
-															</container>
-														</container>
-													</widget>
-												</container>
-												<container pos="350,0" size="103x70">
-													<text color="disabled" size="103x14" textSize="11">Born</text>
-													<container pos="0,18" size="103x34">
-														<rectangle size="103x34"/>
-														<container size="103x34">
-															<container size="103x34">
-																<rectangle fillColor="button" pos="1,1" radius="6" size="101x32" strokeColor="inputBorder" strokeWidth="2"/>
-															</container>
-															<container size="103x34">
-																<widget pos="8,8" size="87x26" type="*parts.FieldEntry">
-																	<widget pos="0,2" size="87x22" type="*widget.Scroll">
-																		<widget size="87x22" type="*widget.entryContent">
-																			<widget size="87x22" type="*widget.RichText">
-																				<text pos="4,2" size="72x16">05-05-1980</text>
-																			</widget>
-																		</widget>
-																	</widget>
-																</widget>
-															</container>
-														</container>
-													</container>
-												</container>
-												<container pos="465,0" size="134x70">
-													<text color="disabled" size="134x14" textSize="11">Seed</text>
-													<container pos="0,18" size="134x34">
-														<rectangle size="134x34"/>
-														<container size="134x34">
-															<rectangle size="134x34"/>
-															<container size="134x34">
-																<container size="134x34">
-																	<rectangle fillColor="button" pos="1,1" radius="6" size="132x32" strokeColor="inputBorder" strokeWidth="2"/>
-																</container>
-																<container size="134x34">
-																	<widget pos="8,8" size="118x26" type="*parts.FieldEntry">
-																		<widget pos="0,2" size="118x22" type="*widget.Scroll">
-																			<widget size="118x22" type="*widget.entryContent">
-																				<widget size="118x22" type="*widget.RichText">
+																<container size="149x34">
+																	<widget pos="8,8" size="133x26" type="*parts.FieldEntry">
+																		<widget pos="0,2" size="133x22" type="*widget.Scroll">
+																			<widget size="133x22" type="*widget.entryContent">
+																				<widget size="133x22" type="*widget.RichText">
 																					<text pos="4,2" size="86x16">for-the-picture</text>
 																				</widget>
 																			</widget>
@@ -375,7 +322,7 @@
 													</container>
 												</container>
 											</container>
-											<container pos="599,0" size="103x70">
+											<container pos="370,0" size="103x70">
 												<container pos="16,0" size="87x70">
 													<container size="87x14">
 														<rectangle size="87x14"/>
@@ -404,8 +351,65 @@
 													</widget>
 												</container>
 											</container>
+											<container pos="473,0" size="256x70">
+												<container pos="24,0" size="232x70">
+													<container size="117x70">
+														<text color="disabled" size="117x14" textSize="11">Gender</text>
+														<widget pos="0,18" size="117x34" type="*parts.Select">
+															<container size="117x34">
+																<container size="117x34">
+																	<rectangle size="117x34"/>
+																	<container size="117x34">
+																		<container size="117x34">
+																			<rectangle fillColor="button" pos="1,1" radius="6" size="115x32" strokeColor="inputBorder" strokeWidth="2"/>
+																		</container>
+																		<container size="117x34">
+																			<container pos="12,4" size="97x26">
+																				<container size="70x26">
+																					<spacer size="70x4"/>
+																					<text pos="0,4" size="70x16">any</text>
+																					<spacer pos="0,21" size="70x4"/>
+																				</container>
+																				<container pos="70,0" size="27x26">
+																					<container pos="8,4" size="15x18">
+																						<spacer size="15x1"/>
+																						<image fillMode="contain" pos="0,1" rsc="chevron-down-acb4bd-15.svg" size="15x15"/>
+																						<spacer pos="0,16" size="15x1"/>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</widget>
+													</container>
+													<container pos="129,0" size="103x70">
+														<text color="disabled" size="103x14" textSize="11">Born</text>
+														<container pos="0,18" size="103x34">
+															<rectangle size="103x34"/>
+															<container size="103x34">
+																<container size="103x34">
+																	<rectangle fillColor="button" pos="1,1" radius="6" size="101x32" strokeColor="inputBorder" strokeWidth="2"/>
+																</container>
+																<container size="103x34">
+																	<widget pos="8,8" size="87x26" type="*parts.FieldEntry">
+																		<widget pos="0,2" size="87x22" type="*widget.Scroll">
+																			<widget size="87x22" type="*widget.entryContent">
+																				<widget size="87x22" type="*widget.RichText">
+																					<text pos="4,2" size="72x16">05-05-1980</text>
+																				</widget>
+																			</widget>
+																		</widget>
+																	</widget>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+											</container>
 										</container>
-										<spacer pos="703,0" size="354x70"/>
+										<spacer pos="730,0" size="327x70"/>
 									</container>
 								</container>
 							</container>
@@ -414,11 +418,329 @@
 							<container pos="32,24" size="1058x603">
 								<container size="700x603">
 									<container size="700x603">
-										<widget size="700x24" type="*widget.Label">
-											<widget size="700x24" type="*widget.RichText">
-												<text color="disabled" pos="4,4" size="241x16">A date of birth is written as YYYY-MM-DD.</text>
+										<container size="700x82">
+											<container pos="4,4" size="692x66">
+												<container size="692x34">
+													<spacer pos="62,0" size="432x34"/>
+													<container size="62x34">
+														<spacer size="62x7"/>
+														<text bold pos="0,7" size="62x18" textSize="14">10 values</text>
+														<spacer pos="0,26" size="62x7"/>
+													</container>
+													<container pos="494,0" size="197x34">
+														<widget size="101x34" type="*parts.Button">
+															<container size="101x34">
+																<container size="101x34">
+																	<rectangle size="101x34"/>
+																	<container size="101x34">
+																		<container size="101x34">
+																			<rectangle pos="1,1" radius="6" size="99x32" strokeColor="inputBorder" strokeWidth="2"/>
+																		</container>
+																		<container size="101x34">
+																			<container pos="16,4" size="69x26">
+																				<container pos="0,4" size="69x16">
+																					<container size="15x16">
+																						<spacer size="15x0"/>
+																						<image fillMode="contain" rsc="copy-72abff-15.svg" size="15x15"/>
+																						<spacer pos="0,15" size="15x0"/>
+																					</container>
+																					<container pos="23,0" size="46x16">
+																						<spacer size="46x0"/>
+																						<text size="46x16">Copy all</text>
+																						<spacer pos="0,16" size="46x0"/>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</widget>
+														<widget pos="109,0" size="87x34" type="*parts.Button">
+															<container size="87x34">
+																<container size="87x34">
+																	<rectangle size="87x34"/>
+																	<container size="87x34">
+																		<container size="87x34">
+																			<rectangle pos="1,1" radius="6" size="85x32" strokeColor="inputBorder" strokeWidth="2"/>
+																		</container>
+																		<container size="87x34">
+																			<container pos="16,4" size="55x26">
+																				<container pos="0,4" size="55x16">
+																					<container size="15x16">
+																						<spacer size="15x0"/>
+																						<image fillMode="contain" rsc="refresh-cw-72abff-15.svg" size="15x15"/>
+																						<spacer pos="0,15" size="15x0"/>
+																					</container>
+																					<container pos="23,0" size="32x16">
+																						<spacer size="32x0"/>
+																						<text size="32x16">Again</text>
+																						<spacer pos="0,16" size="32x0"/>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</widget>
+													</container>
+												</container>
+												<widget pos="0,42" size="692x24" type="*widget.Label">
+													<widget size="692x24" type="*widget.RichText">
+														<text color="disabled" pos="4,4" size="439x16">A date of birth is written as YYYY-MM-DD. These are the values from before.</text>
+													</widget>
+												</widget>
+											</container>
+										</container>
+										<container pos="0,82" size="700x520">
+											<widget size="700x520" type="*parts.ScrolledRows">
+												<container size="700x520">
+													<rectangle fillColor="menuBackground" radius="10" size="700x520"/>
+													<widget pos="8,8" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 1</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">63051025079</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+													<widget pos="8,58" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle fillColor="button" size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 2</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">59040488071</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+													<widget pos="8,108" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 3</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">59080866648</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+													<widget pos="8,159" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle fillColor="button" size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 4</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">09282050932</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+													<widget pos="8,209" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 5</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">04262750378</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+													<widget pos="8,260" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle fillColor="button" size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 6</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">66081862269</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+													<widget pos="8,310" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 7</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">45011356621</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+													<widget pos="8,360" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle fillColor="button" size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 8</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">93032244881</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+													<widget pos="8,411" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 9</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">42102204924</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+													<widget pos="8,461" size="684x50" type="*parts.TapRow">
+														<container size="684x50">
+															<container size="684x50">
+																<rectangle fillColor="button" size="684x50"/>
+																<container size="684x50">
+																	<container pos="16,4" size="652x42">
+																		<container size="134x42">
+																			<container size="13x42">
+																				<spacer size="13x14"/>
+																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11">10</text>
+																				<spacer pos="0,28" size="13x14"/>
+																			</container>
+																			<container pos="29,0" size="105x42">
+																				<spacer size="105x10"/>
+																				<text monospace pos="0,10" size="105x20" textSize="16">64012248081</text>
+																				<spacer pos="0,31" size="105x10"/>
+																			</container>
+																		</container>
+																		<rectangle pos="651,0" size="1x42"/>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</widget>
+												</container>
 											</widget>
-										</widget>
+											<rectangle radius="10" size="700x520" strokeWidth="2"/>
+										</container>
 									</container>
 								</container>
 								<container pos="700,0" size="358x603">
@@ -507,7 +829,7 @@
 										<spacer size="904x4"/>
 										<widget pos="0,4" size="904x24" type="*widget.Label">
 											<widget size="904x24" type="*widget.RichText">
-												<text monospace pos="4,4" size="576x16">qadg quick --count 10 --birth-date 05-05-1980 --seed for-the-picture pesel</text>
+												<text monospace pos="4,4" size="389x16">qadg quick --count 10 --seed for-the-picture pesel</text>
 											</widget>
 										</widget>
 										<spacer pos="0,29" size="904x4"/>
