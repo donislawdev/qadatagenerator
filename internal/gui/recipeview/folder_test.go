@@ -165,6 +165,36 @@ func TestTheFilesAlreadyInTheFolderAreSaidBeforeTheRun(t *testing.T) {
 	}
 }
 
+// 🔴 A folder typed without its whole path goes inside the home folder the
+// window hands in: the card names the whole path and says why, and the run
+// writes there rather than into whatever directory the program was started in
+// (UX-GUI-006). The canary is the same screen before the home folder is handed
+// in, which takes the folder as typed, as a picture of the screen does, so a
+// card that showed some whole path whatever it was told fails it.
+func TestAFolderWithoutItsWholePathIsWrittenInsideTheHomeFolder(t *testing.T) {
+	home := t.TempDir()
+	whole := filepath.Join(home, "out")
+	atHome := i18n.English.T(i18n.RecipeOutAtHome)
+	view := recipeview.New(i18n.English, real(t), recipeview.Writer(),
+		background.Work{Read: background.ReadHere, Produce: produceHere}, nowhere, nil)
+	view.SetRecipe(screens.RelatedRecipe)
+	view.SetOut("out")
+	if said := sentencesOn(t, view); strings.Contains(said, whole) || strings.Contains(said, atHome) {
+		t.Fatalf("with no home folder handed in the card already names one:\n%s", said)
+	}
+
+	view.CountFrom(home)
+	said := sentencesOn(t, view)
+	if !strings.Contains(said, " "+i18n.English.T(i18n.RecipeIn)+" "+whole) || !strings.Contains(said, atHome) {
+		t.Errorf("the card does not name %s and say why:\n%s", whole, said)
+	}
+	view.Start()
+	if _, failed, _ := view.Written(); failed != nil {
+		t.Fatalf("the run failed: %v", failed)
+	}
+	noteIn(t, whole)
+}
+
 // sentencesOn is every sentence on the screen whole, however it wraps.
 func sentencesOn(t *testing.T, view *recipeview.View) string {
 	t.Helper()

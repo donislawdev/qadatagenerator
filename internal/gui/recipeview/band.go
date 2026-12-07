@@ -6,6 +6,7 @@ import (
 	"fyne.io/fyne/v2/layout"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
@@ -160,6 +161,46 @@ func (v *View) chooseDirectory() {
 // types into is what keeps those pictures pictures of a state somebody can get
 // to.
 func (v *View) SetOut(into string) { v.out.SetText(into) }
+
+// CountFrom names the folder a folder typed without its root goes inside: the
+// home folder of the person at the window, handed in by the window. Until it
+// is called such a folder is taken as typed, which is what a test and a
+// picture of this screen want, since a real home folder in a stored tree
+// would differ between two machines and put somebody's name in the
+// repository.
+func (v *View) CountFrom(home string) {
+	v.home = home
+	v.settingChanged()
+}
+
+// into is the directory a run writes to: nothing while the field is empty,
+// the field as typed when it says where it starts, and otherwise the folder
+// it names inside the home folder (store.Under, UX-GUI-006).
+//
+// # Why the home folder and not the folder of the recipe
+//
+// The screen across the sidebar counts from the folder of the file it
+// damages, because the copy belongs beside it. A recipe describes data rather
+// than holding it, and is often in no file at all while somebody writes it,
+// so counting from its folder would move the target the moment it was saved.
+// The home folder is the one place every person at the window knows and that
+// stays put. The card shows the whole path either way.
+//
+// The preview, the button, the run, the folder the result opens and the line
+// for a terminal all ask here and never read the field, so the screen cannot
+// promise one folder and write into another.
+func (v *View) into() string {
+	if v.out.Text == "" {
+		return ""
+	}
+	return store.Under(v.home, v.out.Text)
+}
+
+// countedAtHome says whether into put the folder inside the home folder,
+// which the card then says in a sentence of its own.
+func (v *View) countedAtHome() bool {
+	return v.home != "" && v.out.Text != "" && !store.Rooted(v.out.Text)
+}
 
 // ChooseForm picks an extra form of the manifest, the way a person picking it
 // from the list would, for the same callers and the same reason as SetOut.

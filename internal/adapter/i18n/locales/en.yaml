@@ -721,6 +721,7 @@ recipe.stop-run: Stop this run
 recipe.plan.writes: Files this would write
 recipe.dir-hint: Choose or paste a path
 recipe.need-directory: Choose a directory first. This window writes nowhere until you say where.
+recipe.out.at-home: A folder named without its whole path goes inside your home folder.
 recipe.writing: Writing this dataset. Nothing appears under its own name until the whole run has succeeded, so stopping now leaves nothing behind.
 # tekst-ok: the same promise on the take screen in take.running.stopping, and both runs keep it
 recipe.stopping: Stopping. The run ends after the record it is on, and leaves nothing behind.

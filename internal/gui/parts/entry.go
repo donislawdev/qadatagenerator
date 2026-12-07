@@ -1,6 +1,7 @@
 package parts
 
 import (
+	"runtime"
 	"slices"
 
 	"fyne.io/fyne/v2"
@@ -375,7 +376,8 @@ func (e *Editor) TypedRune(r rune) {
 }
 
 // TypedShortcut disarms the way out, for the same reason typing does, opens
-// the list of suggestions on Ctrl+Space, and lets the toolkit copy, paste and
+// the list of suggestions on Ctrl+Space, goes to either end of the recipe on
+// Ctrl+Home and Ctrl+End (toAnEnd), and lets the toolkit copy, paste and
 // undo. Any other shortcut closes the list, because what it was about may no
 // longer be in the text.
 func (e *Editor) TypedShortcut(shortcut fyne.Shortcut) {
@@ -390,6 +392,12 @@ func (e *Editor) TypedShortcut(shortcut fyne.Shortcut) {
 		e.closeSuggestions()
 		e.OnSave()
 		return
+	}
+	if custom, ok := shortcut.(*desktop.CustomShortcut); ok {
+		if last, end := endKeys(custom, runtime.GOOS == "darwin"); end {
+			e.toAnEnd(last)
+			return
+		}
 	}
 	e.closeSuggestions()
 	e.Entry.TypedShortcut(shortcut)

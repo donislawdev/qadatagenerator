@@ -210,12 +210,15 @@ type View struct {
 	halt    *background.Stopper
 	written produce.Written
 	failed  error
-	// ranInto is the directory the last run was handed, as typed, and
-	// openFolder the button that shows it once the run has ended (DEC-336).
+	// ranInto is the directory the last run was handed, as into counted it,
+	// and openFolder the button that shows it once the run has ended (DEC-336).
 	// The directory is kept rather than read from the field at the press, so
 	// the button names the folder of the run whatever the field says by then.
 	ranInto    string
 	openFolder *outward.Opener
+	// home is the folder a folder typed without its root goes inside (into),
+	// or nothing, when such a folder is taken as typed.
+	home string
 	// inTheWay is what already stands in the folder the next run would write
 	// to, which the files a run would write are followed by (UX-GUI-014).
 	inTheWay *outward.InTheWay
@@ -301,24 +304,45 @@ func (v *View) lay() {
 	v.cardBox = paint.Column(palette.NameStepGroup)
 	v.card = parts.NewKeyScroll(container.NewVBox(paint.Card(palette.NameStepGroup, v.cardBox)))
 
-	// The recipe is the first step and where it goes the second, under it, so
-	// the column reads from the top down and ends on the button (DEC-261). The
-	// editor takes what the two leave.
+	// The recipe is the first step and fills the left column. Where it goes is
+	// the second, at the top of the right one beside the first and ending on
+	// the button (DEC-261), and what the recipe describes, and later what the
+	// run did, is the card under the button.
+	//
+	// # Why the second step left the editor's column
+	//
+	// Under the editor it took about a third of the column, and at the size
+	// the window opens in the editor showed ten lines of a recipe that runs to
+	// dozens, three at the smallest window (UX-GUI-011). The card it now
+	// stands over scrolls anyway. The keyboard walks the screen in the order
+	// it did before: the buttons of the file, the editor, the step, the card.
+	//
+	// # Why over the card and not under it
+	//
+	// The card holds tables in areas of their own, and the drawing the
+	// pictures of the site are made with lets such an area stretch the
+	// clipping of the card it stands in rather than narrow it, so a step
+	// under the card was drawn over by the rows of the preview (internal/
+	// driver/util.go, walkObjectTree, of v2.8.3). The window itself narrows
+	// it and showed no such thing, but the site shows the picture.
 	steps := paint.StepHeadings(v.text.T(i18n.RecipeHeadingRecipe), v.text.T(i18n.RecipeStepGenerate))
 	recipeHeading := paint.Pad(palette.NameStepHairline, palette.NameStepRelated,
 		palette.NameStepHairline, palette.NameStepHairline, v.fileHeading(steps[0]))
-	generate := paint.Pad(palette.NameStepSection, palette.NameStepHairline,
-		palette.NameStepHairline, palette.NameStepHairline, v.generateStep(steps[1]))
+	// The heading of the step is as tall as the buttons of the file beside
+	// the first one, asked of the very button, so that the two headings stand
+	// on one line whichever of them changes.
+	level := paint.AtLeast(0, v.saveFile.MinSize().Height, paint.Middle(steps[1]))
+	generate := paint.Pad(palette.NameStepHairline, palette.NameStepHairline,
+		palette.NameStepHairline, palette.NameStepHairline, v.generateStep(level))
 	// What Tab does in the field and how the keyboard leaves it, right under
 	// the field, where the person typing looks (DEC-275). A column, because a
 	// paragraph folds only inside one.
 	keys := paint.Pad(palette.NameStepTight, palette.NameStepHairline,
 		palette.NameStepHairline, palette.NameStepHairline, paint.Paragraph(v.text.T(i18n.RecipeEditorKeys)))
-	under := container.NewVBox(keys, generate)
-	left := container.New(layout.NewBorderLayout(recipeHeading, under, nil, nil),
-		recipeHeading, v.editor.Framed(), under)
-	right := container.New(layout.NewBorderLayout(v.cardHeading, nil, nil, nil),
-		v.cardHeading, v.card.Framed())
+	left := container.New(layout.NewBorderLayout(recipeHeading, keys, nil, nil),
+		recipeHeading, v.editor.Framed(), keys)
+	over := container.NewVBox(generate, v.cardHeading)
+	right := container.New(layout.NewBorderLayout(over, nil, nil, nil), over, v.card.Framed())
 	// Two equal columns: as many columns as halves, so the count is read from
 	// the slice rather than written as a bare number the theme has no name for.
 	// The gap between them is one step of the scale, taken half from each cell,
@@ -339,24 +363,12 @@ func (v *View) lay() {
 		band, body, v.command)
 }
 
-// heading is the title of the right column, standing level with the heading of
-// the left one and taking the same height, so that the card under it starts
-// where the editor does.
-//
-// # Why the height is taken from the controls of the left column
-//
-// The left heading carries the buttons of the file at its far end and the name
-// of the file under it (file.go), so it is the height of a button plus a line.
-// A heading here without them stood its words a few units higher and its card
-// a line higher than the editor, seen on the render of 2026-11-25. The height
-// is asked of the very button and line the left column draws rather than of a
-// number, so the two cannot drift apart when either changes.
+// heading is the title of the card, under the second step and set apart from
+// it by the step of the scale between sections.
 func (v *View) heading(key i18n.Key) fyne.CanvasObject {
-	row := paint.AtLeast(0, v.saveFile.MinSize().Height,
-		paint.Middle(paint.SectionHeading(v.text.T(key), paint.Spacer())))
-	return paint.Pad(palette.NameStepHairline, palette.NameStepRelated,
+	return paint.Pad(palette.NameStepSection, palette.NameStepRelated,
 		palette.NameStepHairline, palette.NameStepHairline,
-		container.NewVBox(row, paint.Space(0, v.fileName.MinSize().Height)))
+		paint.SectionHeading(v.text.T(key), paint.Spacer()))
 }
 
 // SetRecipe puts a recipe on the screen and judges it, without anybody typing.
@@ -783,14 +795,18 @@ func (v *View) wouldWrite() fyne.CanvasObject {
 	// run names them with, so that this list and the one after the run are one
 	// sentence rather than two that agree today.
 	names := produce.Writes(data, v.answer.Damaged, v.form)
-	if v.out.Text == "" {
+	into := v.into()
+	if into == "" {
 		return paint.Column(palette.NameStepHairline,
 			paint.Caption(v.text.T(i18n.RecipePlanWrites)),
 			v.paragraph(listOf(names)),
 			v.paragraph(v.text.T(i18n.RecipeNeedDirectory)))
 	}
-	writes := v.fact(i18n.RecipePlanWrites, listOf(names)+" "+v.text.T(i18n.RecipeIn)+" "+v.out.Text)
-	there := v.inTheWay.Look(v.out.Text, names, v.draw)
+	writes := v.fact(i18n.RecipePlanWrites, listOf(names)+" "+v.text.T(i18n.RecipeIn)+" "+into)
+	if v.countedAtHome() {
+		writes = paint.Column(palette.NameStepTight, writes, v.paragraph(v.text.T(i18n.RecipeOutAtHome)))
+	}
+	there := v.inTheWay.Look(into, names, v.draw)
 	if len(there) == 0 {
 		return writes
 	}

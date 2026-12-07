@@ -181,25 +181,11 @@ func Defaults() Settings {
 // window knows, so the window counts from it, and the command line keeps what
 // "." has always meant in a terminal.
 //
-// A path rooted without being whole, which on Windows is one starting at a
-// separator or naming a drive and nothing after it, is left as it was typed.
-// Taken inside the folder it would become a path nobody wrote, and as typed it
-// still names the drive somebody meant.
+// How a directory is counted from the folder, a path rooted without being
+// whole included, is store.Under.
 func (s Settings) Beside(source string) Settings {
-	folder := filepath.Dir(source)
-	switch {
-	case s.Out == "":
-		s.Out = folder
-	case !rooted(s.Out):
-		s.Out = filepath.Join(folder, s.Out)
-	}
+	s.Out = store.Under(filepath.Dir(source), s.Out)
 	return s
-}
-
-// rooted reports whether a path says where it starts, whole or not.
-func rooted(path string) bool {
-	return path != "" &&
-		(filepath.IsAbs(path) || filepath.VolumeName(path) != "" || os.IsPathSeparator(path[0]))
 }
 
 // Policy turns the settings into the policy the engine takes.

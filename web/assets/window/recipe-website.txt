@@ -31,6 +31,19 @@ Not saved to a file yet
 13
 14
 15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
 version: "0.1"
 seed: "readme"
 locale: en-US

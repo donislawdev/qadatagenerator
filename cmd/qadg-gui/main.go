@@ -311,6 +311,12 @@ func assemble(text i18n.Catalogue, window fyne.Window, clipboard quickview.Clipb
 	editor.OfferLayersOf(described)
 	// The line for a terminal can be copied once the recipe is in a file.
 	editor.CopyCommandTo(clipboard)
+	// A folder typed without its whole path goes inside the home folder, which
+	// the window knows and a picture of the screen must not. A system that
+	// cannot say where home is leaves such a folder as it was typed.
+	if home, err := os.UserHomeDir(); err == nil {
+		editor.CountFrom(home)
+	}
 
 	// The one screen that reaches outside this tool's own files and channels,
 	// and the way out is handed in rather than reached for, like every other

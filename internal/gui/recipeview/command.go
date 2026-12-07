@@ -105,7 +105,7 @@ func (v *View) drawCommand() {
 		file, note = v.kept.Path, i18n.RecipeCommandSaved
 	}
 	v.commandText.SetText(commandline.New(commandline.Generate).
-		Flag(commandline.Out, v.out.Text).
+		Flag(commandline.Out, v.into()).
 		Switch(commandline.Overwrite, v.replace.Checked).
 		Flag(commandline.Manifest, v.form).
 		Argument(file).

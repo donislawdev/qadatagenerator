@@ -355,14 +355,14 @@
 												</container>
 											</container>
 										</container>
-										<container pos="0,74" size="513x302">
-											<container size="513x302">
-												<rectangle fillColor="button" pos="1,1" radius="6" size="511x300" strokeColor="inputBorder" strokeWidth="2"/>
+										<container pos="0,74" size="513x526">
+											<container size="513x526">
+												<rectangle fillColor="button" pos="1,1" radius="6" size="511x524" strokeColor="inputBorder" strokeWidth="2"/>
 											</container>
-											<container size="513x302">
-												<container pos="8,8" size="497x286">
-													<widget size="497x286" type="*parts.lineMarks">
-														<container size="497x286">
+											<container size="513x526">
+												<container pos="8,8" size="497x510">
+													<widget size="497x510" type="*parts.lineMarks">
+														<container size="497x510">
 															<text color="disabled" monospace pos="34,4" size="7x16">1</text>
 															<text color="disabled" monospace pos="34,20" size="7x16">2</text>
 															<text color="disabled" monospace pos="34,37" size="7x16">3</text>
@@ -374,12 +374,12 @@
 															<text color="disabled" monospace pos="34,139" size="7x16">9</text>
 														</container>
 													</widget>
-													<container size="497x286">
-														<rectangle size="54x286"/>
-														<widget pos="54,0" size="442x286" type="*parts.Editor">
-															<widget pos="0,2" size="442x282" type="*widget.Scroll">
-																<widget size="442x282" type="*widget.entryContent">
-																	<widget size="442x282" type="*widget.RichText">
+													<container size="497x510">
+														<rectangle size="54x510"/>
+														<widget pos="54,0" size="442x510" type="*parts.Editor">
+															<widget pos="0,2" size="442x506" type="*widget.Scroll">
+																<widget size="442x506" type="*widget.entryContent">
+																	<widget size="442x506" type="*widget.RichText">
 																		<text monospace pos="4,2" size="109x16">version: "0.1"</text>
 																		<text monospace pos="4,18" size="109x16">seed: "sample"</text>
 																		<text monospace pos="4,35" size="70x16">entities:</text>
@@ -392,51 +392,62 @@
 																	</widget>
 																</widget>
 															</widget>
-															<widget size="442x286" type="*parts.wheelLayer">
-																<container size="442x286">
+															<widget size="442x510" type="*parts.wheelLayer">
+																<container size="442x510">
 																</container>
 															</widget>
-															<container size="442x286">
+															<container size="442x510">
 															</container>
 														</widget>
 													</container>
 												</container>
 											</container>
 										</container>
-										<container pos="0,376" size="513x278">
-											<container size="513x53">
-												<container pos="4,8" size="505x41">
-													<widget size="505x41" type="*widget.Label">
-														<widget size="505x41" type="*widget.RichText">
-															<text color="disabled" pos="4,4" size="470x16">Tab indents by two spaces. Ctrl+Space shows what can be written. Esc, then Tab,</text>
-															<text color="disabled" pos="4,20" size="91x16">leaves the field.</text>
-														</widget>
+										<container pos="0,601" size="513x53">
+											<container pos="4,8" size="505x41">
+												<widget size="505x41" type="*widget.Label">
+													<widget size="505x41" type="*widget.RichText">
+														<text color="disabled" pos="4,4" size="470x16">Tab indents by two spaces. Ctrl+Space shows what can be written. Esc, then Tab,</text>
+														<text color="disabled" pos="4,20" size="91x16">leaves the field.</text>
 													</widget>
-												</container>
+												</widget>
 											</container>
-											<container pos="0,53" size="513x224">
-												<container pos="4,24" size="505x196">
-													<container size="505x22">
-														<container size="22x22">
-															<spacer size="22x0"/>
-															<container size="22x22">
-																<rectangle size="22x22"/>
+										</container>
+									</container>
+								</container>
+								<container pos="529,0" size="529x663">
+									<container pos="12,4" size="513x655">
+										<container size="513x270">
+											<container size="513x216">
+												<container pos="4,4" size="505x208">
+													<container size="505x34">
+														<rectangle size="505x34"/>
+														<container size="505x34">
+															<spacer size="505x6"/>
+															<container pos="0,6" size="505x22">
 																<container size="22x22">
-																	<rectangle fillColor="rgba(37,51,72,255)" radius="999" size="22x22"/>
+																	<spacer size="22x0"/>
 																	<container size="22x22">
-																		<text bold color="focus" pos="7,3" size="6x14" textSize="11">2</text>
+																		<rectangle size="22x22"/>
+																		<container size="22x22">
+																			<rectangle fillColor="rgba(37,51,72,255)" radius="999" size="22x22"/>
+																			<container size="22x22">
+																				<text bold color="focus" pos="7,3" size="6x14" textSize="11">2</text>
+																			</container>
+																		</container>
 																	</container>
+																	<spacer pos="0,22" size="22x0"/>
+																</container>
+																<container pos="30,0" size="112x22">
+																	<spacer size="112x1"/>
+																	<text bold pos="0,1" size="112x18" textSize="14">Write the dataset</text>
+																	<spacer pos="0,20" size="112x1"/>
 																</container>
 															</container>
-															<spacer pos="0,22" size="22x0"/>
-														</container>
-														<container pos="30,0" size="112x22">
-															<spacer size="112x1"/>
-															<text bold pos="0,1" size="112x18" textSize="14">Write the dataset</text>
-															<spacer pos="0,20" size="112x1"/>
+															<spacer pos="0,28" size="505x6"/>
 														</container>
 													</container>
-													<container pos="0,34" size="505x52">
+													<container pos="0,46" size="505x52">
 														<container size="384x52">
 															<text color="disabled" size="384x14" textSize="11">Write to</text>
 															<container pos="0,18" size="384x34">
@@ -496,7 +507,7 @@
 															</container>
 														</container>
 													</container>
-													<container pos="0,98" size="505x52">
+													<container pos="0,110" size="505x52">
 														<container size="180x52">
 															<container size="180x14">
 																<rectangle size="180x14"/>
@@ -562,7 +573,7 @@
 															</widget>
 														</container>
 													</container>
-													<container pos="0,162" size="505x34">
+													<container pos="0,174" size="505x34">
 														<container size="162x34">
 															<widget size="162x34" type="*parts.Button">
 																<container size="162x34">
@@ -589,40 +600,23 @@
 													</container>
 												</container>
 											</container>
-										</container>
-									</container>
-								</container>
-								<container pos="529,0" size="529x663">
-									<container pos="12,4" size="513x655">
-										<container size="513x74">
-											<container size="513x74">
-												<container pos="4,4" size="505x58">
-													<container size="505x34">
-														<rectangle size="505x34"/>
-														<container size="505x34">
-															<spacer size="505x7"/>
-															<container pos="0,7" size="505x18">
-																<spacer pos="113,0" size="391x18"/>
-																<container size="113x18">
-																	<spacer size="113x0"/>
-																	<text bold size="113x18" textSize="14">What it describes</text>
-																	<spacer pos="0,18" size="113x0"/>
-																</container>
-																<spacer pos="505,0" size="0x18"/>
-															</container>
-															<spacer pos="0,26" size="505x7"/>
+											<container pos="0,216" size="513x54">
+												<container size="513x54">
+													<container pos="4,24" size="505x18">
+														<spacer pos="113,0" size="391x18"/>
+														<container size="113x18">
+															<spacer size="113x0"/>
+															<text bold size="113x18" textSize="14">What it describes</text>
+															<spacer pos="0,18" size="113x0"/>
 														</container>
-													</container>
-													<container pos="0,34" size="505x24">
-														<rectangle size="505x24"/>
-														<rectangle size="505x24"/>
+														<spacer pos="505,0" size="0x18"/>
 													</container>
 												</container>
 											</container>
 										</container>
-										<container pos="0,74" size="513x580">
-											<widget size="513x580" type="*parts.KeyScroll">
-												<container size="513x580">
+										<container pos="0,270" size="513x384">
+											<widget size="513x384" type="*parts.KeyScroll">
+												<container size="513x445">
 													<container size="513x445">
 														<rectangle fillColor="menuBackground" radius="10" size="513x445"/>
 														<container size="513x445">
@@ -761,8 +755,16 @@
 														</container>
 													</container>
 												</container>
+												<widget pos="0,384" size="513x0" type="*widget.Shadow">
+													<linearGradient pos="0,-8" size="513x8"/>
+												</widget>
+												<widget pos="507,0" size="6x384" type="*widget.scrollBarArea">
+													<widget pos="3,0" size="3x331" type="*widget.scrollBar">
+														<rectangle fillColor="scrollbar" radius="3" size="3x331"/>
+													</widget>
+												</widget>
 											</widget>
-											<rectangle radius="10" size="513x580" strokeWidth="2"/>
+											<rectangle radius="10" size="513x384" strokeWidth="2"/>
 										</container>
 									</container>
 								</container>

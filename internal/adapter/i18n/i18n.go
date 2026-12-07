@@ -573,6 +573,9 @@ const (
 	// what it left behind after one.
 	RecipePlanWrites    Key = "recipe.plan.writes"
 	RecipeNeedDirectory Key = "recipe.need-directory"
+	// RecipeOutAtHome says that a folder typed without its whole path went
+	// inside the home folder, under the whole path it became.
+	RecipeOutAtHome     Key = "recipe.out.at-home"
 	RecipeDirHint       Key = "recipe.dir-hint"
 	RecipeWriting       Key = "recipe.writing"
 	RecipeStopping      Key = "recipe.stopping"
@@ -965,7 +968,7 @@ var windowKeys = []Key{
 	RecipeOpen, RecipeSave, RecipeSaveAs, RecipeFileOpening, RecipeFileSaving, RecipeFileNone,
 	RecipeFileChanged, RecipeNotOpened, RecipeNotSaved, RecipeKeepTitle, RecipeKeepUntitled,
 	RecipeKeepChanged, RecipeKeepDiscard, RecipeChangedTitle, RecipeChangedOnDisk, RecipeReplaceFile,
-	RecipePlanWrites, RecipeNeedDirectory, RecipeDirHint, RecipeWriting, RecipeStopping,
+	RecipePlanWrites, RecipeNeedDirectory, RecipeOutAtHome, RecipeDirHint, RecipeWriting, RecipeStopping,
 	RecipeResultWritten, RecipeResultRows, RecipeIn, RecipeRunStopped, RecipeRunFailed,
 	RecipeResultNone,
 	RecipeSampleBeforeDamage, RecipeFormUnused,

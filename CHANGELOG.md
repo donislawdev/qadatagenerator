@@ -46,6 +46,8 @@ repository once they are released.
   apply. Each choice says how many entries it lists.
 - On the Check results screen, the card about an entry marks the part of the value that damage
   changed, in bold and underlined, in both the value before and the value after.
+- In the recipe editor Ctrl+Home and Ctrl+End go to the start and the end of the recipe, and on
+  macOS Cmd+Up and Cmd+Down do. They used to do nothing.
 
 ### Changed
 
@@ -83,6 +85,13 @@ repository once they are released.
   Damage a file screen as not comma separated text, with what to give instead. It used to be
   refused with the words of the parser about a quotation mark on some line. A CSV file with broken
   quoting or a row of the wrong length is refused in plain words, with the line and the column.
+- On the Recipe screen the recipe editor takes the whole left column. Write the dataset, with the
+  folder, the two settings and the button, moved to the top of the right column, above What it
+  describes. The editor shows about twice as many lines as before.
+- On the Recipe screen a folder typed without its whole path, such as `out`, goes inside your home
+  folder. The card names the whole path the files will be written to, and so do the result of the
+  run and the line for a terminal. It used to go inside whatever folder the program was started
+  in, which the window did not show.
 
 ### Fixed
 

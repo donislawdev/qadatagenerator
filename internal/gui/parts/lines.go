@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -294,11 +295,7 @@ func (e *Editor) Marked() []int {
 func (e *Editor) GoToLine(line int) {
 	lines := e.lineMap()
 	line = min(max(line, 1), lines.count())
-	if e.SelectedText() != "" {
-		// Left with no Shift ends the selection, as in outdent.
-		e.Entry.KeyUp(&fyne.KeyEvent{Name: desktop.KeyShiftLeft})
-		e.Entry.TypedKey(&fyne.KeyEvent{Name: fyne.KeyLeft})
-	}
+	e.endSelection()
 	e.caretTo(lines.textStart(line))
 	app := fyne.CurrentApp()
 	if app == nil {
@@ -307,6 +304,59 @@ func (e *Editor) GoToLine(line int) {
 	if canvas := app.Driver().CanvasForObject(e); canvas != nil {
 		canvas.Focus(e)
 	}
+}
+
+// endSelection stops selecting before the caret is put somewhere else. Left
+// with no Shift ends a selection, as in outdent, and the toolkit offers no
+// other way in from outside.
+func (e *Editor) endSelection() {
+	if e.SelectedText() != "" {
+		e.Entry.KeyUp(&fyne.KeyEvent{Name: desktop.KeyShiftLeft})
+		e.Entry.TypedKey(&fyne.KeyEvent{Name: fyne.KeyLeft})
+	}
+}
+
+// toAnEnd puts the caret on the first character of the recipe or past its
+// last one, and the toolkit brings it into sight as it does after any move.
+//
+// # Why the field has to be taught this
+//
+// Ctrl with Home or End reaches the field as a shortcut, because the driver
+// turns every key held with Ctrl into one (internal/driver/glfw/window.go of
+// v2.8.3), and the toolkit's entry knows no such shortcut. So the keys did
+// nothing and the next character went where the caret already was
+// (UX-GUI-024). A Mac has no Home or End on most of its keyboards and goes
+// to the ends with Cmd and the arrows up and down, so the field answers those
+// there.
+func (e *Editor) toAnEnd(last bool) {
+	e.closeSuggestions()
+	e.endSelection()
+	place := 0
+	if last {
+		place = utf8.RuneCountInString(e.Text)
+	}
+	e.caretTo(place)
+}
+
+// endKeys says which end of the recipe a shortcut goes to, and false for a
+// shortcut that goes to neither. The key held is the one a system uses for its
+// shortcuts, Ctrl or Cmd, and the arrows count only on a Mac, where Ctrl with
+// an arrow is taken by the system and Cmd with one is how a person gets there.
+func endKeys(shortcut *desktop.CustomShortcut, mac bool) (last, ok bool) {
+	if shortcut.Modifier != fyne.KeyModifierShortcutDefault {
+		return false, false
+	}
+	switch shortcut.KeyName {
+	case fyne.KeyHome:
+		return false, true
+	case fyne.KeyEnd:
+		return true, true
+	case fyne.KeyUp:
+		return false, mac
+	case fyne.KeyDown:
+		return true, mac
+	}
+	return false, false
 }
 
 // LineOfCaret is the line the caret is on, counted from one.

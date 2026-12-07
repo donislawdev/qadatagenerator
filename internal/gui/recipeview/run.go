@@ -93,7 +93,7 @@ func (v *View) Start() {
 
 // runSettings is what the band says about the next run, as the run takes it.
 func (v *View) runSettings() produce.Settings {
-	return produce.Settings{Into: v.out.Text, Replace: v.replace.Checked, Manifest: v.form}
+	return produce.Settings{Into: v.into(), Replace: v.replace.Checked, Manifest: v.form}
 }
 
 // Stop asks a run in flight to end, which is what the other button does.
