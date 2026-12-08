@@ -162,6 +162,9 @@ repository once they are released.
   used to keep its old place and show empty space, with the start of the new content above its
   top edge until the wheel moved it. On the Recipe screen, a problem in a recipe pasted while What
   it describes was scrolled down a long preview could not be seen.
+- On Windows, the window asks Windows for a dark title bar also when apps are set to light in
+  Settings, Personalization, Colors. It used to ask for a light one then, which put a white bar
+  over the dark window.
 
 ## [0.2.0] - 2026-11-28
 

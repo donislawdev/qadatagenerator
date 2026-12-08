@@ -77,9 +77,6 @@ func main() {
 	// What the window keeps between runs, read before anything is laid out
 	// because the size the window opens at comes from it (kept.go).
 	remembered := keptBy(application)
-	// Nothing else in this program sets this, and a second setter would
-	// replace this one and keep the console attached for good.
-	application.Lifecycle().SetOnStarted(release)
 	// The picture on the window, in the window switcher and on the taskbar
 	// button while the window is open. File Explorer reads another copy of the
 	// same drawing out of the .exe, and internal/gui/appicon says why there
@@ -140,6 +137,15 @@ func main() {
 	// Once the window stands, because only then is the scale it is drawn at
 	// known (screen.go).
 	fitToScreen(window, opening)
+	// Nothing else in this program sets what runs once the toolkit has
+	// started, and a second setter would replace this one and keep the console
+	// attached for good. The title bar is kept dark from there because only
+	// there does a listener for the system's settings come after the toolkit's
+	// own (titlebar.go).
+	application.Lifecycle().SetOnStarted(func() {
+		release()
+		keepTitleBarDark(application.Settings(), window, systemTitleBarDark)
+	})
 	application.Run()
 	stopTidying()
 }

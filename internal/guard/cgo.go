@@ -53,6 +53,13 @@ var CgoAllowed = map[string][]string{
 	"cmd/qadg-gui/wheel_windows.go": {
 		"SystemParametersInfoW", "SPI_GETWHEELSCROLLLINES", "WHEEL_PAGESCROLL", "PVOID", "UINT",
 	},
+	// Asking for a dark title bar over the dark window, whatever Windows is
+	// set to for apps (B-422, DEC-357). Allowed by the owner on 2026-12-08.
+	// The function is its own C, held by CgoOwnC, and the type is the number
+	// the handle is handed to it as.
+	"cmd/qadg-gui/titlebar_windows.go": {
+		"titleBarDark", "UINT_PTR",
+	},
 	// Showing the folder a run wrote into in File Explorer, when a person
 	// presses Open folder, with COM set up around the call as its
 	// documentation asks (DEC-336). Allowed by the owner on 2026-11-24. The
@@ -118,6 +125,19 @@ var CgoAllowed = map[string][]string{
 // reads the entry, and the entry is short enough to read, which is why every
 // function stands in C on its own and the logic around them is Go.
 var CgoOwnC = map[string][]string{
+	// One function that asks the window manager of Windows for a dark title
+	// bar (DEC-357). Allowed by the owner on 2026-12-08. It is C so that the
+	// handle becomes a pointer there rather than through unsafe in Go.
+	"cmd/qadg-gui/titlebar_windows.go": {
+		// C itself.
+		"static", "int", "return", "sizeof",
+		// The function, its argument and the value it hands Windows.
+		"titleBarDark", "window", "dark",
+		// The types of Windows it takes and gives, and its truth.
+		"UINT_PTR", "HWND", "BOOL", "TRUE",
+		// The one call, the one attribute, and what a call that worked answers.
+		"DwmSetWindowAttribute", "DWMWA_USE_IMMERSIVE_DARK_MODE", "S_OK",
+	},
 	// One function for each method of the file chooser of Windows it calls
 	// (DEC-351). Allowed by the owner on 2026-12-01.
 	"internal/adapter/chooser/dialog_windows.go": {
@@ -200,6 +220,9 @@ var CgoLinkerFlags = map[string]bool{
 	// item, which its headers only declare (DEC-351). The library holds
 	// identifiers and no code.
 	"-luuid": true,
+	// Joins the library of the window manager, asked for a dark title bar
+	// (DEC-357). MinGW does not join it by itself.
+	"-ldwmapi": true,
 	// Join the open and save panels of macOS and the names of the kinds of
 	// file they filter by (DEC-351). The toolkit joins neither by itself, and
 	// a program built without the second does not link.

@@ -27,6 +27,7 @@
 
 version windows/amd64 mingw-w64 13.0.0
 link windows/amd64 crt2.o mingw-w64
+link windows/amd64 libdwmapi.a mingw-w64
 link windows/amd64 libgdi32.a mingw-w64
 link windows/amd64 libkernel32.a mingw-w64
 link windows/amd64 libmingw32.a mingw-w64
