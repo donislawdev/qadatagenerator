@@ -642,11 +642,15 @@ const (
 	// could check it.
 	QuickAboutFormat          Key = "quick.about.format"
 	QuickAboutDigits          Key = "quick.about.digits"
+	QuickAboutLetters         Key = "quick.about.letters"
 	QuickAboutLettersOrDigits Key = "quick.about.letters-or-digits"
 	// QuickAboutOr joins the counts of a scheme with more than one form, as
 	// in "15 or 16 digits". A word rather than a sentence, for the reason
-	// the two above give.
+	// the ones above give.
 	QuickAboutOr Key = "quick.about.or"
+	// QuickAboutAnd joins the counts of one form whose places hold different
+	// things, as in "3 letters and 6 digits".
+	QuickAboutAnd Key = "quick.about.and"
 	// 🔴 The four sentences below are the only place this window tells
 	// somebody whether a value it just produced could belong to a real
 	// person, and both halves of that are said out loud.
@@ -797,6 +801,7 @@ const (
 	KindLastName   Key = "kind.last_name"
 	KindNip        Key = "kind.nip"
 	KindPesel      Key = "kind.pesel"
+	KindPLIDCard   Key = "kind.pl_id_card"
 	KindPassword   Key = "kind.password"
 	KindPostalCode Key = "kind.postal_code"
 	KindRegion     Key = "kind.region"
@@ -847,7 +852,8 @@ var windowKeys = []Key{
 
 	QuickNothingWritten, QuickLabelValue, QuickValueHeading, QuickValuesCounted,
 	QuickAboutProduces, QuickAboutCheckDigit, QuickAboutRange,
-	QuickAboutFormat, QuickAboutCountries, QuickAboutDigits, QuickAboutLettersOrDigits, QuickAboutOr,
+	QuickAboutFormat, QuickAboutCountries, QuickAboutDigits, QuickAboutLetters, QuickAboutLettersOrDigits,
+	QuickAboutOr, QuickAboutAnd,
 	QuickAboutCheckDigitCarried, QuickAboutCheckDigitNone,
 	QuickAboutRangeReserved, QuickAboutRangeNone,
 	QuickAboutHarbour, QuickAboutUnissued, QuickAboutRangeUnissued, QuickAboutUnavailable,
@@ -861,8 +867,8 @@ var windowKeys = []Key{
 	QuickGroupInternational, QuickGroupPeople, QuickGroupPlaces, QuickGroupAccounts, CountryPL, CountryUS,
 	QuickPickPrompt, QuickPickKinds, QuickPickMatches, QuickPickEnter, QuickPickNothing,
 	KindAba, KindBirthDate, KindCard, KindCity, KindEan, KindEmail, KindFirstName, KindGender, KindIban, KindImei,
-	KindIsbn, KindLastName, KindNip, KindPassword, KindPesel, KindPostalCode, KindRegion, KindRegon, KindSsn, KindUUID,
-	KindVin,
+	KindIsbn, KindLastName, KindNip, KindPassword, KindPesel, KindPLIDCard, KindPostalCode, KindRegion, KindRegon,
+	KindSsn, KindUUID, KindVin,
 	CommandHeading, CommandCopy, CommandCopied,
 	PurposeTake, PurposeRecipe, PurposeManifest, PurposeAbout, AboutSaveJSON,
 

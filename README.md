@@ -404,7 +404,7 @@ any computer. Where the driver works, the folder is never used.
 | `uuid` | random unique IDs in the form `919108f7-52d1-4320-9bac-f847db4148a8` (UUID version 4) |
 | `password` | passwords in plain text, 12 to 16 characters with a lowercase and an uppercase letter, a digit and one of `! # $ % & * + - = ? @ ^ _`. They come from the seed, so use them for tests only |
 | `ssn`, `aba` | US social security numbers and bank routing numbers |
-| `pesel`, `nip`, `regon`, `iban` | Polish national ID, tax and business numbers, and Polish bank account numbers |
+| `pesel`, `nip`, `regon`, `pl_id_card`, `iban` | Polish national ID, tax and business numbers, identity card numbers and Polish bank account numbers |
 
 Every identifier comes with a correct check digit. Names, cities and regions come from word lists for
 `en-US` and `pl-PL`, and `--locale` or `locale:` in a recipe picks one. `qadg help generators` prints

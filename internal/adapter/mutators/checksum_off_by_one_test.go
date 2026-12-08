@@ -29,19 +29,20 @@ const checksumOffByOne catalog.ID = "L3.checksum.off_by_one"
 // a list somebody eventually forgets to extend, and this project has already
 // replaced one of those.
 var schemesThisBuildHas = map[string]provider.Provider{
-	"PL.pesel":  pl.PESEL{},
-	"PL.nip":    pl.NIP{},
-	"PL.regon":  pl.REGON{},
-	"US.ssn":    us.SSN{},
-	"US.aba":    us.ABA{},
-	"US.postal": us.Postal{},
-	"iban":      intl.IBAN{},
-	"vin":       intl.VIN{},
-	"ean":       intl.EAN{},
-	"imei":      intl.IMEI{},
-	"isbn":      intl.ISBN{},
-	"card":      intl.Card{},
-	"uuid":      intl.UUID{},
+	"PL.pesel":   pl.PESEL{},
+	"PL.nip":     pl.NIP{},
+	"PL.regon":   pl.REGON{},
+	"PL.id_card": pl.IDCard{},
+	"US.ssn":     us.SSN{},
+	"US.aba":     us.ABA{},
+	"US.postal":  us.Postal{},
+	"iban":       intl.IBAN{},
+	"vin":        intl.VIN{},
+	"ean":        intl.EAN{},
+	"imei":       intl.IMEI{},
+	"isbn":       intl.ISBN{},
+	"card":       intl.Card{},
+	"uuid":       intl.UUID{},
 }
 
 func TestTheSchemesCheckedHereAreTheSchemesThisBuildCarries(t *testing.T) {

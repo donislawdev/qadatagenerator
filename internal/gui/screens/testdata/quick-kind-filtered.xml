@@ -977,11 +977,11 @@
 				</container>
 			</widget>
 			<container size="1342x900">
-				<widget pos="252,160" size="480x306" type="*parts.picker">
-					<container size="480x306">
-						<rectangle fillColor="menuBackground" radius="10" shadowBlurRadius="26" shadowColor="rgba(0,0,0,156)" shadowOffset="0,10" shadowSpread="2" shadowVariant="1" size="480x306" strokeColor="separator" strokeWidth="2"/>
-						<container size="480x306">
-							<container pos="12,12" size="456x282">
+				<widget pos="252,160" size="480x350" type="*parts.picker">
+					<container size="480x350">
+						<rectangle fillColor="menuBackground" radius="10" shadowBlurRadius="26" shadowColor="rgba(0,0,0,156)" shadowOffset="0,10" shadowSpread="2" shadowVariant="1" size="480x350" strokeColor="separator" strokeWidth="2"/>
+						<container size="480x350">
+							<container pos="12,12" size="456x326">
 								<container size="456x44">
 									<container pos="4,4" size="448x32">
 										<container size="448x32">
@@ -1010,18 +1010,18 @@
 										</container>
 									</container>
 								</container>
-								<container pos="0,255" size="456x27">
+								<container pos="0,299" size="456x27">
 									<rectangle fillColor="separator" size="456x1"/>
 									<container pos="0,1" size="456x26">
 										<container pos="12,8" size="432x14">
-											<text color="disabled" size="42x14" textSize="11">4 of 21 match</text>
+											<text color="disabled" size="42x14" textSize="11">5 of 22 match</text>
 											<text color="disabled" pos="369,0" size="62x14" textSize="11">Enter to pick</text>
 										</container>
 									</container>
 								</container>
-								<container pos="0,44" size="456x210">
-									<widget size="456x210" type="*parts.rowScroll">
-										<container size="456x210">
+								<container pos="0,44" size="456x254">
+									<widget size="456x254" type="*parts.rowScroll">
+										<container size="456x254">
 											<container size="456x34">
 												<text bold color="focus" pos="12,16" size="440x14" textSize="11">POLAND</text>
 											</container>
@@ -1147,6 +1147,46 @@
 												</container>
 											</widget>
 											<widget pos="0,170" size="456x40" type="*parts.TapRow">
+												<container size="456x40">
+													<container size="456x40">
+														<rectangle size="456x40"/>
+														<container size="456x40">
+															<rectangle size="456x40"/>
+															<container size="456x40">
+																<container pos="12,4" size="432x32">
+																	<container size="304x32">
+																		<container size="71x32">
+																			<rectangle size="71x32"/>
+																			<container size="71x32">
+																				<spacer size="71x7"/>
+																				<text pos="0,7" size="71x16">pl_id_card</text>
+																				<spacer pos="0,24" size="71x7"/>
+																			</container>
+																		</container>
+																		<container pos="83,0" size="123x32">
+																			<spacer size="123x7"/>
+																			<text color="disabled" pos="0,7" size="123x16">Identity card number</text>
+																			<spacer pos="0,24" size="123x7"/>
+																		</container>
+																	</container>
+																	<container pos="304,0" size="128x32">
+																		<container size="101x32">
+																			<spacer size="101x8"/>
+																			<text color="disabled" pos="0,8" size="101x14" textSize="11">3 letters and 6 digits</text>
+																			<spacer pos="0,23" size="101x8"/>
+																		</container>
+																		<container pos="113,0" size="15x32">
+																			<rectangle size="15x32"/>
+																			<rectangle size="15x32"/>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+											</widget>
+											<widget pos="0,214" size="456x40" type="*parts.TapRow">
 												<container size="456x40">
 													<container size="456x40">
 														<rectangle size="456x40"/>

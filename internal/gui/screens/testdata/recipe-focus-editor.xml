@@ -625,10 +625,10 @@
 										<container pos="0,270" size="513x384">
 											<widget size="513x384" type="*parts.KeyScroll">
 												<container size="513x384">
-													<container size="513x295">
-														<rectangle fillColor="menuBackground" radius="10" size="513x295"/>
-														<container size="513x295">
-															<container pos="16,16" size="481x263">
+													<container size="513x312">
+														<rectangle fillColor="menuBackground" radius="10" size="513x312"/>
+														<container size="513x312">
+															<container pos="16,16" size="481x280">
 																<container size="481x23">
 																	<container size="27x23">
 																		<container size="27x23">
@@ -644,9 +644,9 @@
 																		</widget>
 																	</widget>
 																</container>
-																<widget pos="0,79" size="481x116" type="*parts.TapRow">
-																	<container size="481x116">
-																		<container size="481x116">
+																<widget pos="0,79" size="481x133" type="*parts.TapRow">
+																	<container size="481x133">
+																		<container size="481x133">
 																			<container size="481x41">
 																				<widget size="481x41" type="*widget.Label">
 																					<widget size="481x41" type="*widget.RichText">
@@ -655,15 +655,16 @@
 																					</widget>
 																				</widget>
 																			</container>
-																			<container pos="0,45" size="481x41">
-																				<widget size="481x41" type="*widget.Label">
-																					<widget size="481x41" type="*widget.RichText">
+																			<container pos="0,45" size="481x58">
+																				<widget size="481x58" type="*widget.Label">
+																					<widget size="481x58" type="*widget.RichText">
 																						<text color="disabled" pos="4,4" size="449x16">allowed: aba, birth_date, card, city, ean, email, first_name, gender, iban, imei,</text>
-																						<text color="disabled" pos="4,20" size="461x16">isbn, last_name, nip, password, pesel, postal_code, region, regon, ssn, uuid, vin</text>
+																						<text color="disabled" pos="4,20" size="450x16">isbn, last_name, nip, password, pesel, pl_id_card, postal_code, region, regon,</text>
+																						<text color="disabled" pos="4,37" size="75x16">ssn, uuid, vin</text>
 																					</widget>
 																				</widget>
 																			</container>
-																			<container pos="0,91" size="481x24">
+																			<container pos="0,108" size="481x24">
 																				<widget size="481x24" type="*widget.Label">
 																					<widget size="481x24" type="*widget.RichText">
 																						<text color="disabled" pos="4,4" size="460x16">try: pick one of the names above, or drop the generator and give the field a type</text>
@@ -673,8 +674,8 @@
 																		</container>
 																	</container>
 																</widget>
-																<rectangle fillColor="separator" pos="0,212" size="481x1"/>
-																<container pos="0,229" size="481x34">
+																<rectangle fillColor="separator" pos="0,229" size="481x1"/>
+																<container pos="0,246" size="481x34">
 																	<widget size="481x34" type="*parts.Button">
 																		<container size="481x34">
 																			<container size="481x34">
@@ -691,7 +692,7 @@
 																								</container>
 																								<container pos="23,0" size="254x26">
 																									<spacer size="254x4"/>
-																									<text pos="0,4" size="254x16">What this build can generate, 21 generators</text>
+																									<text pos="0,4" size="254x16">What this build can generate, 22 generators</text>
 																									<spacer pos="0,21" size="254x4"/>
 																								</container>
 																							</container>

@@ -28,7 +28,7 @@ The facts on this page are from version 40.54.0, published on 10 November 2026, 
 
 ## When is Faker enough?
 
-When your test builds its data in code, one object at a time, and needs only valid values. Faker lives inside the test, knows many more locales and kinds of data, and has more Polish identifiers than QA Data Generator: besides PESEL, NIP, REGON and IBAN, also the number of an identity card. QA Data Generator is a program, not a library, so your test reads the files it writes.
+When your test builds its data in code, one object at a time, and needs only valid values. Faker lives inside the test and knows many more locales and kinds of data. QA Data Generator is a program, not a library, so your test reads the files it writes.
 
 ## How do they compare?
 
@@ -37,7 +37,7 @@ When your test builds its data in code, one object at a time, and needs only val
 | What it is | a Python package your code calls | a program: the `qadg` command line and a desktop window |
 | How you describe the data | Python code, one call for each value | a YAML recipe with tables, rows and keys |
 | Locales | 110 entries in its list | {{< count "locales" >}} |
-| Polish identifiers | PESEL, NIP, REGON, identity card number, IBAN | PESEL, NIP, REGON, IBAN |
+| Polish identifiers | PESEL, NIP, REGON, identity card number, IBAN | PESEL, NIP, REGON, identity card number, IBAN |
 | SSN | in areas that are issued | always in area 666, never issued |
 | Card numbers | "a valid credit card number" | only published test numbers |
 | Values made to test validation | for example `invalid_ssn()` | {{< count "damage" >}}, and the expected result for each damaged value |

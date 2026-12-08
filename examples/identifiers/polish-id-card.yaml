@@ -1,0 +1,26 @@
+# Polish identity card numbers for testing, with one broken value asked for in
+# a fifth of the rows.
+#
+# A number can match a real card, so keep the file in test systems. The damage
+# changes a digit or swaps two, and the manifest says your application should
+# reject each one. It also lists the damage this build could not carry out, with
+# the reason.
+#
+#   qadg generate polish-id-card.yaml
+#
+# writes person.csv, expectation-manifest.json and run-note.json. The same seed
+# breaks the same values on every machine.
+version: "0.1"
+seed: "polish-id-card"
+locale: pl-PL
+entities:
+  person:
+    count: 100
+    fields:
+      id_card: { generator: pl_id_card }
+policy:
+  layers: [L3]
+  rows: 20%
+  per_row: exactly_one
+output:
+  format: csv

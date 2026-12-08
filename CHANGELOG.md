@@ -26,6 +26,11 @@ repository once they are released.
 
 ### Added
 
+- Polish identity card numbers: `generator: pl_id_card` in a recipe, `qadg quick pl_id_card` and the
+  Quick value screen. A number is three letters and six digits with a correct check digit, and damage
+  aimed at check digits breaks it. `qadg corrupt` recognises a column of them, written with or
+  without the space the card prints after the letters. No series is set aside for testing, so a
+  generated number can match a real card.
 - Before a run, the Damage a file screen and `qadg corrupt --dry-run` say how many records of the
   file the run would damage and how many defects it would order. The run then reports the same
   number of defects ordered.
@@ -64,6 +69,9 @@ repository once they are released.
 
 ### Changed
 
+- The Format line on the Quick value screen writes `A` for a letter, `0` for a digit and `X` for a
+  letter or a digit. A Polish identity card number reads `AAA000000`, 3 letters and 6 digits. The
+  formats of a VIN and a UUID now show `X` where they showed `A`, and still mean a letter or a digit.
 - The Damage a file screen shows the share of records as 5% in its field. The field used to be
   empty, and empty meant 5%.
 - The Damage a file screen picks the data locale from a list, as the Quick value screen does.

@@ -1,9 +1,9 @@
 ---
-translatedFrom: 376f76a2e21f762f4119abba6223ad7572332db0
+translatedFrom: d95c3a77172c1c73af61227c580bc5bf3ec5ce6f
 title: Identyfikatory
 seoTitle: "Poprawne identyfikatory do testów i ich cyfry kontrolne"
-description: "Numery kart, ISBN, EAN, IMEI, VIN, SSN, ABA, PESEL, NIP, REGON i IBAN: jak działa cyfra kontrolna każdego z nich i skąd wziąć poprawne i zepsute do testów."
-lead: "Jedenaście rodzajów numerów, które sprawdza formularz albo import. Każda strona mówi, jak numer jest zbudowany, jak działa jego cyfra kontrolna i skąd wziąć poprawne i zepsute do testów."
+description: "Numery kart, ISBN, EAN, IMEI, VIN, SSN, ABA, PESEL, NIP, REGON, numer dowodu osobistego i IBAN: jak działa cyfra kontrolna każdego z nich i skąd wziąć poprawne i zepsute do testów."
+lead: "Dwanaście rodzajów numerów, które sprawdza formularz albo import. Każda strona mówi, jak numer jest zbudowany, jak działa jego cyfra kontrolna i skąd wziąć poprawne i zepsute do testów."
 ---
 
 Każdy numer z programu ma poprawną cyfrę kontrolną, a część rodzajów powstaje w puli wydzielonej tak, żeby nie mógł pokryć się z prawdziwym. Tabela mówi, które.
@@ -20,6 +20,7 @@ Każdy numer z programu ma poprawną cyfrę kontrolną, a część rodzajów pow
 | [Numer ABA routing](/identifiers/routing-number/) | wagi 3, 7, 1 | Tak |
 | [NIP](/identifiers/nip/) | ostatnia cyfra, reszta z dzielenia przez 11 | Tak |
 | [REGON](/identifiers/regon/) | ostatnia cyfra, reszta z dzielenia przez 11 | Tak |
+| [Dowód osobisty](/identifiers/polish-id-card/) | czwarty znak, wagi 7, 3, 1 | Tak |
 | [IBAN (Polska)](/identifiers/polish-iban/) | dwie cyfry, reszta z dzielenia przez 97 | Tak |
 
 Gdzie wygenerowany numer może pokryć się z prawdziwym, trzymaj dane w systemach testowych. Więcej mówi strona [Każda wartość jest zmyślona](/security/).

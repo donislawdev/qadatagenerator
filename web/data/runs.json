@@ -76,6 +76,11 @@
       "printed": "       account: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 6 applied, manifest in expectation-manifest.json\n14 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
     },
     {
+      "command": "qadg generate polish-id-card.yaml",
+      "exit": 0,
+      "printed": "       person: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 6 applied, manifest in expectation-manifest.json\n14 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
+    },
+    {
       "command": "qadg generate regon.yaml",
       "exit": 0,
       "printed": "       company: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 6 applied, manifest in expectation-manifest.json\n14 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
@@ -154,6 +159,11 @@
       "command": "qadg quick pesel --count 5 --gender female --birth-date 1990-04-12 --seed example",
       "exit": 0,
       "printed": "90041247762\n90041225382\n90041249887\n90041275981\n90041285083\n"
+    },
+    {
+      "command": "qadg quick pl_id_card --count 5 --seed example",
+      "exit": 0,
+      "printed": "JWE473115\nVON869836\nZUT497954\nQLS604823\nKZZ599588\n"
     },
     {
       "command": "qadg quick regon --count 5 --seed example",

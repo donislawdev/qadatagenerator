@@ -103,6 +103,14 @@ func TestAKindWithAMaskSaysHowLongItIs(t *testing.T) {
 		if len(about.Masks) > 0 && choice.Note == "" {
 			t.Errorf("%s has the masks %q and says nothing about its length", choice.Value, about.Masks)
 		}
+		for _, mask := range about.Masks {
+			for _, count := range quick.Places(mask) {
+				if count.Places < 2 {
+					t.Errorf("%s has the mask %q with a single place of one kind, which reads %q. "+
+						"Give the window singular nouns before such a mask", choice.Value, mask, choice.Note)
+				}
+			}
+		}
 	}
 }
 
@@ -115,6 +123,7 @@ func TestAKindWithAMaskSaysHowLongItIs(t *testing.T) {
 func TestAKindWithSeveralFormsSaysEachLengthOnce(t *testing.T) {
 	view := New(i18n.English, &heldClipboard{})
 	digits := func(n int) string { return strings.Repeat(string(provider.MaskDigit), n) }
+	letters := func(n int) string { return strings.Repeat(string(provider.MaskLetter), n) }
 	either := func(n int) string { return strings.Repeat(string(provider.MaskAlnum), n) }
 	for _, each := range []struct {
 		why   string
@@ -124,8 +133,18 @@ func TestAKindWithSeveralFormsSaysEachLengthOnce(t *testing.T) {
 		{"one form", []string{digits(11)}, "11 digits"},
 		{"two lengths of digits", []string{digits(15), digits(16)}, "15 or 16 digits"},
 		{"one length written two ways", []string{digits(4) + "-" + digits(4), digits(8)}, "8 digits"},
+		{"one length written two ways, not one after the other",
+			[]string{digits(8), digits(9), digits(4) + "-" + digits(4)}, "8 or 9 digits"},
 		{"forms holding different things", []string{digits(9), either(17)},
 			"9 digits or 17 letters or digits"},
+		{"letters that are always letters", []string{letters(3) + digits(6)}, "3 letters and 6 digits"},
+		{"kinds in the order the value has them", []string{digits(4) + letters(2)}, "4 digits and 2 letters"},
+		{"kinds that take turns, counted once each",
+			[]string{letters(1) + digits(1) + letters(1) + " " + digits(1) + letters(1) + digits(1)},
+			"3 letters and 3 digits"},
+		{"two forms holding more than one thing", []string{letters(2) + digits(6), letters(3) + digits(6)},
+			"2 letters and 6 digits or 3 letters and 6 digits"},
+		{"a form with nothing that varies says nothing", []string{"PL"}, ""},
 		{"no form at all", nil, ""},
 	} {
 		if got := view.length(each.masks); got != each.said {

@@ -34,6 +34,8 @@ func taxGoldenPath() string { return filepath.Join("testdata", "nip.json") }
 
 func statisticalGoldenPath() string { return filepath.Join("testdata", "regon.json") }
 
+func idCardGoldenPath() string { return filepath.Join("testdata", "id_card.json") }
+
 // writeOrCompare is the whole of what a golden test does, and both providers do
 // it the same way. Keeping one copy means a change to how the file is written
 // cannot reach one identifier and miss the other.
@@ -135,6 +137,39 @@ func TestTheGeneratedStatisticalNumbersHaveNotMoved(t *testing.T) {
 	}
 
 	writeOrCompare(t, statisticalGoldenPath(), produced, "tools/wyrocznia_regon.py")
+}
+
+// The identity card numbers are frozen for the same reason as the other three.
+// Nothing in the number is bound to another column, so the cases vary only the
+// address the value is derived from.
+func TestTheGeneratedIDCardNumbersHaveNotMoved(t *testing.T) {
+	cases := []struct {
+		seed string
+		row  int64
+	}{
+		{"release-2026-12", 0},
+		{"release-2026-12", 1},
+		{"release-2026-12", 2},
+		{"release-2026-12", 999},
+		{"release-2026-12", 123456},
+		{"another-seed", 0},
+		{"another-seed", 1},
+	}
+
+	produced := make([]sample, 0, len(cases))
+	for _, test := range cases {
+		at := seed.Coordinate{Entity: "customer", Row: test.row, Field: "id_card", Purpose: "value"}
+		value, err := pl.IDCard{}.Generate(provider.Request{Source: seed.New(test.seed), At: at})
+		if err != nil {
+			t.Fatalf("seed %q row %d: %v", test.seed, test.row, err)
+		}
+		produced = append(produced, sample{
+			Seed: test.seed, Entity: at.Entity, Row: at.Row, Field: at.Field,
+			Purpose: at.Purpose, Value: value,
+		})
+	}
+
+	writeOrCompare(t, idCardGoldenPath(), produced, "tools/wyrocznia_dowod.py")
 }
 
 // The values this provider produces are a promise to everybody holding a

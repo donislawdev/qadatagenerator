@@ -2,7 +2,7 @@
 title: Identifiers
 seoTitle: "Valid identifiers for testing, check digits explained"
 description: "Card numbers, ISBN, EAN, IMEI, VIN, SSN, routing numbers and Polish national numbers: how each check digit works, and how to get valid and broken ones."
-lead: "Eleven kinds of number a form or an import has to check. Each page says how the number is built, how its check digit works, and how to get valid and broken ones for your tests."
+lead: "Twelve kinds of number a form or an import has to check. Each page says how the number is built, how its check digit works, and how to get valid and broken ones for your tests."
 ---
 
 Every number the program makes has a correct check digit, and some kinds are made in a block set aside so that no real number can match. The table says which.
@@ -19,6 +19,7 @@ Every number the program makes has a correct check digit, and some kinds are mad
 | [Routing number](/identifiers/routing-number/) | weights 3, 7, 1 | Yes |
 | [NIP](/identifiers/nip/) | last digit, remainder after dividing by 11 | Yes |
 | [REGON](/identifiers/regon/) | last digit, remainder after dividing by 11 | Yes |
+| [Polish ID card](/identifiers/polish-id-card/) | fourth character, weights 7, 3, 1 | Yes |
 | [Polish IBAN](/identifiers/polish-iban/) | two digits, remainder after dividing by 97 | Yes |
 
 Where a generated number can match a real one, keep the data in test systems. [Every value is made up](/security/) says more.

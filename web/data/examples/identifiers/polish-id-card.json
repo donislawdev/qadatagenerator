@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "name": "expectation-manifest.json",
+      "kind": "manifest"
+    },
+    {
+      "name": "person.csv",
+      "kind": "table",
+      "header": [
+        "id_card"
+      ],
+      "rows": [
+        [
+          "SON570670"
+        ],
+        [
+          "OAN265916"
+        ],
+        [
+          "XVE451763"
+        ],
+        [
+          "YIR263417"
+        ],
+        [
+          "MJD600347"
+        ]
+      ],
+      "total": 100
+    },
+    {
+      "name": "run-note.json",
+      "kind": "note"
+    }
+  ],
+  "tables": [
+    {
+      "entity": "person",
+      "rows": 100,
+      "columns": 1
+    }
+  ]
+}

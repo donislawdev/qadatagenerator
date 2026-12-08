@@ -172,6 +172,7 @@ func TestAMaskRefusesTheThingsItIsMeantTo(t *testing.T) {
 	// with the OLD character and still passing would have been a guard over a
 	// mask language nothing else speaks.
 	digit := string(provider.MaskDigit)
+	letter := string(provider.MaskLetter)
 	either := string(provider.MaskAlnum)
 	for _, each := range []struct {
 		why, mask, value string
@@ -184,6 +185,9 @@ func TestAMaskRefusesTheThingsItIsMeantTo(t *testing.T) {
 		{"a literal that is there", digit + digit + "-" + digit + digit, "12-34", true},
 		{"a literal that is missing", digit + digit + "-" + digit + digit, "12345", false},
 		{"a literal in the wrong place", digit + digit + "-" + digit + digit, "1-234", false},
+		{"letters of either case where letters belong", letter + letter + letter, "AbC", true},
+		{"a digit where a letter belongs", letter + letter + letter, "AB1", false},
+		{"punctuation where a letter belongs", letter + letter + letter, "A-C", false},
 		{"a letter where either is allowed", either + either + either, "1a2", true},
 		{"punctuation where either is allowed", either + either + either, "1-2", false},
 		{"nothing at all against an empty mask", "", "", true},

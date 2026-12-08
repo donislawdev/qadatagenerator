@@ -43,17 +43,21 @@ const (
 	Pesel      = "pesel"
 	Nip        = "nip"
 	Regon      = "regon"
-	SSN        = "ssn"
-	ABA        = "aba"
-	IBAN       = "iban"
-	VIN        = "vin"
-	EAN        = "ean"
-	IMEI       = "imei"
-	ISBN       = "isbn"
-	Card       = "card"
-	UUID       = "uuid"
-	Password   = "password"
-	Email      = "email"
+	// PLIDCard carries the country in its name, unlike pesel or nip, because
+	// an identity card is a kind many countries have and a bare id_card would
+	// one day have to mean two numbers.
+	PLIDCard = "pl_id_card"
+	SSN      = "ssn"
+	ABA      = "aba"
+	IBAN     = "iban"
+	VIN      = "vin"
+	EAN      = "ean"
+	IMEI     = "imei"
+	ISBN     = "isbn"
+	Card     = "card"
+	UUID     = "uuid"
+	Password = "password"
+	Email    = "email"
 )
 
 // roles maps a generator onto the role it plays in a consistency rule.
@@ -134,6 +138,7 @@ var types = map[string]string{
 	Pesel:      TypeIdentifier,
 	Nip:        TypeIdentifier,
 	Regon:      TypeIdentifier,
+	PLIDCard:   TypeIdentifier,
 	SSN:        TypeIdentifier,
 	ABA:        TypeIdentifier,
 	IBAN:       TypeIdentifier,
@@ -697,15 +702,16 @@ var producers = map[string]generator{
 		reads: wherePostalCodesFollowPlaces, byLocale: true},
 	Pesel: {produce: fromProvider(pl.PESEL{}), behind: pl.PESEL{},
 		reads: everywhere(provider.RoleBirthDate, provider.RoleGender)},
-	Nip:   {produce: fromProvider(pl.NIP{}), behind: pl.NIP{}},
-	Regon: {produce: fromProvider(pl.REGON{}), behind: pl.REGON{}},
-	SSN:   {produce: fromProvider(us.SSN{}), behind: us.SSN{}},
-	ABA:   {produce: fromProvider(us.ABA{}), behind: us.ABA{}},
-	IBAN:  {produce: fromProvider(intl.IBAN{}), behind: intl.IBAN{}},
-	VIN:   {produce: fromProvider(intl.VIN{}), behind: intl.VIN{}},
-	EAN:   {produce: fromProvider(intl.EAN{}), behind: intl.EAN{}},
-	IMEI:  {produce: fromProvider(intl.IMEI{}), behind: intl.IMEI{}},
-	ISBN:  {produce: fromProvider(intl.ISBN{}), behind: intl.ISBN{}},
+	Nip:      {produce: fromProvider(pl.NIP{}), behind: pl.NIP{}},
+	Regon:    {produce: fromProvider(pl.REGON{}), behind: pl.REGON{}},
+	PLIDCard: {produce: fromProvider(pl.IDCard{}), behind: pl.IDCard{}},
+	SSN:      {produce: fromProvider(us.SSN{}), behind: us.SSN{}},
+	ABA:      {produce: fromProvider(us.ABA{}), behind: us.ABA{}},
+	IBAN:     {produce: fromProvider(intl.IBAN{}), behind: intl.IBAN{}},
+	VIN:      {produce: fromProvider(intl.VIN{}), behind: intl.VIN{}},
+	EAN:      {produce: fromProvider(intl.EAN{}), behind: intl.EAN{}},
+	IMEI:     {produce: fromProvider(intl.IMEI{}), behind: intl.IMEI{}},
+	ISBN:     {produce: fromProvider(intl.ISBN{}), behind: intl.ISBN{}},
 	// The one scheme drawn from a list rather than computed, so it names its
 	// entries as a word list does and a unique column can count them.
 	Card: {entries: cardNumbers, behind: intl.Card{}},

@@ -1,6 +1,7 @@
 package quickview
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -128,11 +129,12 @@ func kindKey(generator string) i18n.Key {
 	return i18n.Key("kind." + generator)
 }
 
-// length is how long a value written in these masks is, in words: eleven
-// digits, twenty eight letters or digits, or 15 or 16 digits. Nothing for a
-// kind with no mask, such as a name, whose length is not a fact about the kind.
+// length is how long a value written in these masks is, in words: 11 digits,
+// 17 letters or digits, 3 letters and 6 digits, or 15 or 16 digits. Nothing
+// for a kind with no mask, such as a name, whose length is not a fact about
+// the kind.
 //
-// The count comes from quick.Places, so the mode reads the mask and this file
+// The counts come from quick.Places, so the mode reads the mask and this file
 // only chooses words for what it read. The panel and the card beside the
 // values say it with this one function, so the two cannot disagree.
 //
@@ -140,39 +142,77 @@ func kindKey(generator string) i18n.Key {
 //
 // Because "15 digits or 16 digits" says digits twice for no reason, and the
 // payment card is the scheme that has two forms. Forms that differ in what
-// their places hold are said one after another instead. No scheme here needs
-// that, and it is written so that the first one to need it is not said wrong.
+// their places hold, or hold more than one thing, are said one after another
+// instead, each in full. No scheme here has two such forms, and it is written
+// so that the first one to need it is not said wrong.
+//
+// 🔴 Every noun is plural, and no mask of this build has a single place of
+// one kind. The first that does, such as a scheme ending in one check letter,
+// would read "1 letters", so it has to bring singular nouns with it. The test
+// over every kind's length goes red on that mask rather than letting it
+// through.
 func (v *View) length(masks []string) string {
-	if len(masks) == 0 {
+	var forms [][]quick.Count
+	for _, mask := range masks {
+		if counts := quick.Places(mask); len(counts) > 0 {
+			forms = append(forms, counts)
+		}
+	}
+	if len(forms) == 0 {
 		return ""
 	}
 	or := " " + v.text.T(i18n.QuickAboutOr) + " "
-	var counts, phrases []string
-	shared := true
-	_, firstLetters := quick.Places(masks[0])
-	for _, mask := range masks {
-		places, letters := quick.Places(mask)
-		shared = shared && letters == firstLetters
-		count := strconv.Itoa(places)
-		phrases = append(phrases, count+" "+v.text.T(heldIn(letters)))
-		// Two forms of one length, such as one with separators and one
-		// without, are one count rather than "11 or 11".
-		if len(counts) == 0 || counts[len(counts)-1] != count {
-			counts = append(counts, count)
+	if holds, alike := oneThing(forms); alike {
+		var lengths []string
+		for _, counts := range forms {
+			lengths = appendNew(lengths, strconv.Itoa(counts[0].Places))
 		}
+		return strings.Join(lengths, or) + " " + v.text.T(heldIn(holds))
 	}
-	if shared {
-		return strings.Join(counts, or) + " " + v.text.T(heldIn(firstLetters))
+	and := " " + v.text.T(i18n.QuickAboutAnd) + " "
+	var phrases []string
+	for _, counts := range forms {
+		held := make([]string, 0, len(counts))
+		for _, count := range counts {
+			held = append(held, strconv.Itoa(count.Places)+" "+v.text.T(heldIn(count.Holds)))
+		}
+		phrases = appendNew(phrases, strings.Join(held, and))
 	}
 	return strings.Join(phrases, or)
 }
 
-// heldIn is the noun for what the places of a mask may hold.
-func heldIn(letters bool) i18n.Key {
-	if letters {
-		return i18n.QuickAboutLettersOrDigits
+// oneThing says whether every form holds one thing and the same thing, which
+// is when their lengths can share one noun.
+func oneThing(forms [][]quick.Count) (quick.Holds, bool) {
+	holds := forms[0][0].Holds
+	for _, counts := range forms {
+		if len(counts) != 1 || counts[0].Holds != holds {
+			return holds, false
+		}
 	}
-	return i18n.QuickAboutDigits
+	return holds, true
+}
+
+// appendNew adds a phrase the list does not have yet. Two forms of one length,
+// such as one with separators and one without, are one count rather than
+// "11 or 11".
+func appendNew(said []string, phrase string) []string {
+	if slices.Contains(said, phrase) {
+		return said
+	}
+	return append(said, phrase)
+}
+
+// heldIn is the noun for what the places of a mask may hold.
+func heldIn(holds quick.Holds) i18n.Key {
+	switch holds {
+	case quick.HoldsLetter:
+		return i18n.QuickAboutLetters
+	case quick.HoldsEither:
+		return i18n.QuickAboutLettersOrDigits
+	default:
+		return i18n.QuickAboutDigits
+	}
 }
 
 // panelWords are what the panel says, in the language of this screen.

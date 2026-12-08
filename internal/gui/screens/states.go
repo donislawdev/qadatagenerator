@@ -152,6 +152,16 @@ func quickStatesOfAValue() []State {
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "uuid", Seed: "for-the-picture"},
 		},
+		{
+			// The first scheme whose places hold two different things. Its
+			// series is always letters, and until 2026-12-09 the panel could
+			// only call the nine places letters or digits (B-456).
+			Name: "quick-id-card",
+			Purpose: "a mask of letters and then digits, which the panel says as " +
+				"3 letters and 6 digits rather than as one count",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "pl_id_card", Seed: "for-the-picture"},
+		},
 	}
 }
 

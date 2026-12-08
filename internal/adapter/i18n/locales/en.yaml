@@ -781,8 +781,10 @@ quick.about.range: Reserved range
 quick.about.format: Format
 quick.about.countries: Generated for
 quick.about.digits: digits
+quick.about.letters: letters
 quick.about.letters-or-digits: letters or digits
 quick.about.or: or
+quick.about.and: and
 quick.about.check-digit.carried: Yes. One wrong character can be caught by the number itself, so an import that checks it can reject the value.
 quick.about.check-digit.none: None. One wrong character cannot be caught by the number itself, so an import has no way to tell a damaged value from a good one.
 quick.about.range.reserved: Values come from a block the issuer never assigns, so none of them can belong to anybody.
@@ -848,6 +850,7 @@ kind.last_name: Family name
 kind.nip: Tax identification number
 kind.password: Password in plain text
 kind.pesel: National ID number
+kind.pl_id_card: Identity card number
 kind.postal_code: ZIP code
 kind.region: Province (voivodeship)
 kind.regon: Business register number

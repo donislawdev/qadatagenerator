@@ -1,5 +1,5 @@
 ---
-translatedFrom: 22676e6828f6b28ff5c5bd5cbc5c7db5f74582a0
+translatedFrom: 69b807e10416ec5e91b825fd74d8b59d77b1f0ae
 title: Faker i QA Data Generator
 linkTitle: Faker
 seoTitle: "Faker czy QA Data Generator: dane testowe"
@@ -29,7 +29,7 @@ Fakty na tej stronie pochodzą z wersji 40.54.0, wydanej 10 listopada 2026, i z 
 
 ## Kiedy Faker wystarczy?
 
-Gdy test buduje dane w kodzie, obiekt po obiekcie, i potrzebuje tylko poprawnych wartości. Faker żyje w teście, zna dużo więcej locale i rodzajów danych i ma więcej polskich identyfikatorów niż QA Data Generator: poza PESEL, NIP, REGON i IBAN także numer dowodu osobistego. QA Data Generator jest programem, a nie biblioteką, więc twój test czyta pliki, które on zapisuje.
+Gdy test buduje dane w kodzie, obiekt po obiekcie, i potrzebuje tylko poprawnych wartości. Faker żyje w teście i zna dużo więcej locale i rodzajów danych. QA Data Generator jest programem, a nie biblioteką, więc twój test czyta pliki, które on zapisuje.
 
 ## Jak wypadają obok siebie?
 
@@ -38,7 +38,7 @@ Gdy test buduje dane w kodzie, obiekt po obiekcie, i potrzebuje tylko poprawnych
 | Czym jest | pakietem Pythona, który woła twój kod | programem: wiersz poleceń `qadg` i okno na pulpicie |
 | Jak opisujesz dane | kodem w Pythonie, jedno wywołanie na wartość | przepisem YAML z tabelami, wierszami i kluczami |
 | Locale | 110 pozycji na liście | {{< count "locales" >}} |
-| Polskie identyfikatory | PESEL, NIP, REGON, numer dowodu osobistego, IBAN | PESEL, NIP, REGON, IBAN |
+| Polskie identyfikatory | PESEL, NIP, REGON, numer dowodu osobistego, IBAN | PESEL, NIP, REGON, numer dowodu osobistego, IBAN |
 | SSN | z obszarów, które są przydzielane | zawsze z obszaru 666, nigdy nieprzydzielanego |
 | Numery kart | według dokumentacji poprawne numery kart | tylko opublikowane numery testowe |
 | Wartości do testu walidacji | na przykład `invalid_ssn()` | {{< count "damage" >}} i oczekiwany wynik dla każdej popsutej wartości |

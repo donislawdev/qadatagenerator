@@ -468,6 +468,31 @@ var Anchors = []Anchor{
 			"The numbers were not kept. Uniqueness of the weights was not established, so a " +
 			"different vector closing the same sample has not been ruled out",
 	},
+
+	// --- PL.id_card --------------------------------------------------------
+	{
+		Rule:     "three capital letters of the series and six digits, the first of the digits being the check digit",
+		Provider: "PL.id_card",
+		Source: "the specimen cards the state publishes, one on the gov.pl pages about the e-dowód and two in the " +
+			"PRADO register of the Council of the European Union, entries POL-BO-03001 and POL-BO-04001. The act " +
+			"on identity cards and the two regulations under it name a series and a number and do not describe either",
+		State: ByMeasurement,
+		Detail: "3 specimen numbers read on 2026-12-08, all of them three letters and six digits and all printed " +
+			"with a space after the letters. Only the gov.pl one is kept, because the PRADO terms forbid copying " +
+			"material from that register, and TestTheOfficialSpecimenIsReproduced holds it",
+	},
+	{
+		Rule:     "the check digit weights 7 3 1 7 3 1 7 3 over letters counted from ten for A",
+		Provider: "PL.id_card",
+		Source: "no official document states the arithmetic. The act on identity cards, the regulation on the " +
+			"pattern of the card and the regulation on its electronic layer were read and none carries it. The " +
+			"weights come from secondary descriptions that agree with each other",
+		State: ByMeasurement,
+		Detail: "3 of 3 specimen numbers close under the weights, which a random check digit does for all three " +
+			"1 time in 1000, and the machine readable zone of each carries a second check digit by ICAO Doc 9303 " +
+			"that closes as well, measured 2026-12-08. TestTheOfficialSpecimenIsReproduced repeats it for the " +
+			"gov.pl one on every build. Uniqueness of the weights was not established",
+	},
 }
 
 // CountByAnchor counts the register by state.

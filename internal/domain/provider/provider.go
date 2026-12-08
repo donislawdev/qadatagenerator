@@ -327,6 +327,7 @@ type Provider interface {
 // One character of the mask per character of the value:
 //
 //   - MaskDigit stands for a character that is always a digit.
+//   - MaskLetter stands for one that is always a letter.
 //   - MaskAlnum stands for one that may be a digit or a letter.
 //   - anything else stands for itself, and is written in every value.
 //
@@ -372,8 +373,8 @@ type CountryScoped interface {
 	Countries() []string
 }
 
-// The two characters a mask uses for a place that varies. Everything else in a
-// mask stands for itself.
+// The three characters a mask uses for a place that varies. Everything else in
+// a mask stands for itself.
 //
 // They are single characters rather than words so that a mask is the same
 // LENGTH as the value it describes, which is what makes it checkable one
@@ -392,15 +393,31 @@ const (
 	// into its form, so nothing is lost today, and the first one that does
 	// will have to move this character rather than work around it.
 	MaskDigit = '0'
-	// MaskAlnum is a place holding a digit or a letter, which is what the
-	// vehicle identifier needs and what no purely numeric scheme uses.
+	// MaskLetter is a place holding one letter, as the series of a Polish
+	// identity card does.
 	//
-	// It collides with a real character in the way MaskDigit no longer does -
-	// a vehicle identifier may genuinely contain an A - and that is harmless
-	// for the same reason it would not be for a digit: no scheme here writes a
-	// fixed LETTER into its form either, so a mask is never ambiguous about
-	// whether a place varies.
-	MaskAlnum = 'A'
+	// An A because the panel shows the mask as it is, and "AAA000000" reads
+	// as three letters and six digits before anybody reads the sentence under
+	// it. It is what the vehicle identifier used for a letter OR a digit until
+	// 2026-12-09, when the identity card became the first scheme whose letters
+	// are always letters and "9 letters or digits" was true but said less than
+	// the card does.
+	//
+	// The cost is the one MaskDigit names: an A can no longer be a LITERAL in
+	// a mask. A fixed letter elsewhere is fine, which matters because the
+	// account number writes its country, "PL", into every value. That is also
+	// why this is not an L.
+	MaskLetter = 'A'
+	// MaskAlnum is a place holding a digit or a letter, which is what the
+	// vehicle identifier and the UUID need.
+	//
+	// An X because that is how a place taking any character is usually
+	// written, as in "XXXX-XXXX", and because it is not an A: a mask in which
+	// one character meant both "a letter" and "a letter or a digit" could not
+	// say the difference this one exists to say. No scheme here writes a fixed
+	// X into its form, so a mask is never ambiguous about whether a place
+	// varies.
+	MaskAlnum = 'X'
 )
 
 // FitsMask says whether a value is written the way a mask says.
@@ -417,13 +434,15 @@ func FitsMask(mask, value string) bool {
 		got := value[i]
 		switch mask[i] {
 		case MaskDigit:
-			if got < '0' || got > '9' {
+			if !isDigit(got) {
+				return false
+			}
+		case MaskLetter:
+			if !isLetter(got) {
 				return false
 			}
 		case MaskAlnum:
-			digit := got >= '0' && got <= '9'
-			letter := (got >= 'A' && got <= 'Z') || (got >= 'a' && got <= 'z')
-			if !digit && !letter {
+			if !isDigit(got) && !isLetter(got) {
 				return false
 			}
 		default:
@@ -437,6 +456,12 @@ func FitsMask(mask, value string) bool {
 	}
 	return true
 }
+
+// isDigit and isLetter are the two halves of a varying place. Either case of
+// letter fits, because a mask says where letters go and not how they are
+// written: the identity card writes capitals and the UUID small ones.
+func isDigit(b byte) bool  { return b >= '0' && b <= '9' }
+func isLetter(b byte) bool { return (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') }
 
 // CheckDigited is required of a provider declaring identifier.check-digit.
 //

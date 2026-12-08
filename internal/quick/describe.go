@@ -1,6 +1,7 @@
 package quick
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
@@ -209,8 +210,41 @@ func Describe(generator, locale string) Description {
 	return about
 }
 
+// Holds is what one varying place of a mask may hold.
+type Holds int
+
+const (
+	// HoldsDigit is a place that is always a digit.
+	HoldsDigit Holds = iota
+	// HoldsLetter is a place that is always a letter.
+	HoldsLetter
+	// HoldsEither is a place that may be a letter or a digit.
+	HoldsEither
+)
+
+// Count is how many places of one mask hold one thing.
+type Count struct {
+	Holds  Holds
+	Places int
+}
+
 // Places counts what varies in a mask: how many characters a person would have
-// to fill in, and whether any of them may be a letter.
+// to fill in, one count for each thing a place may hold, in the order each
+// first appears. "AAA000000" is three letters and then six digits, and a mask
+// with no varying place at all has no counts.
+//
+// # Why a count per kind and not one count with a flag
+//
+// Because the identity card is three letters and six digits, and a total with
+// a flag for "some may be letters" could only call it nine letters or digits.
+// That is true and says less than the card does (B-456).
+//
+// # Why in the order of the mask
+//
+// So that the words follow the value as a person reads it, series first. A
+// mask whose kinds take turns, as a Canadian postal code would, is still one
+// count per kind: the sentence says how many of each, and the mask above it
+// shows where they go.
 //
 // # Why the mode counts this and not the window
 //
@@ -220,16 +254,34 @@ func Describe(generator, locale string) Description {
 // separator - one of them would call it a place to fill in and the other would
 // not, and both would look right.
 //
-// The window turns the pair into words, which is the half that depends on the
+// The window turns the counts into words, which is the half that depends on the
 // language somebody reads.
-func Places(mask string) (count int, letters bool) {
+func Places(mask string) []Count {
+	var counts []Count
 	for i := 0; i < len(mask); i++ {
-		switch mask[i] {
-		case provider.MaskDigit:
-			count++
-		case provider.MaskAlnum:
-			count, letters = count+1, true
+		holds, varies := holdsOf(mask[i])
+		if !varies {
+			continue
 		}
+		at := slices.IndexFunc(counts, func(c Count) bool { return c.Holds == holds })
+		if at < 0 {
+			counts = append(counts, Count{Holds: holds})
+			at = len(counts) - 1
+		}
+		counts[at].Places++
 	}
-	return count, letters
+	return counts
+}
+
+// holdsOf reads one character of a mask, and says false for a literal.
+func holdsOf(place byte) (Holds, bool) {
+	switch place {
+	case provider.MaskDigit:
+		return HoldsDigit, true
+	case provider.MaskLetter:
+		return HoldsLetter, true
+	case provider.MaskAlnum:
+		return HoldsEither, true
+	}
+	return 0, false
 }

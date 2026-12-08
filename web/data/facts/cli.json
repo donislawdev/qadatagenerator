@@ -288,6 +288,10 @@
       "produces": "identifier (PL.pesel)"
     },
     {
+      "name": "pl_id_card",
+      "produces": "identifier (PL.id_card)"
+    },
+    {
       "name": "postal_code",
       "produces": "postal_code (US.postal)",
       "missing": {

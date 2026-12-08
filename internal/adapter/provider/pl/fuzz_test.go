@@ -202,6 +202,74 @@ func FuzzTheTaxReadersNeverPanic(f *testing.F) {
 	})
 }
 
+// idCardSeeds are the shapes worth starting the identity card number from. The
+// one correct value written down is the specimen the state published, which is
+// a pattern of the document and nobody's card. Other correct values are
+// generated, for the reason given at correctSeeds.
+var idCardSeeds = []string{
+	"ZZC108201",
+	"ZZC 108201",
+	"ZZC108200",
+	"",
+	"AAA000001", // the first series, one digit away from a valid number in it
+	"zzc108201",
+	"ZZC-108201",
+	"ZZC  108201",
+	"ZZC10820",
+	"ZZC1082011",
+	"Z1C108201",
+	"ZZCA08201",
+	"ZZÇ108201",
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00",
+	"         ",
+}
+
+// The same differential question as for the other numbers. The independent
+// validator states the rule in its other shape, all nine characters weighed and
+// the total a multiple of ten, so the two meet only if both readings are right.
+//
+// Rebuilding a valid value with its own check digit is asked here as well,
+// because the reader and the writer of the spaced form are separate code.
+func FuzzIDCardValidateAgreesWithTheIndependentValidator(f *testing.F) {
+	for _, value := range idCardSeeds {
+		f.Add(value)
+	}
+	source := seed.New("fuzz corpus")
+	for row := int64(0); row < 4; row++ {
+		value, err := pl.IDCard{}.Generate(provider.Request{
+			Source: source,
+			At:     seed.Coordinate{Entity: "fuzz", Row: row, Field: "id_card", Purpose: "value"},
+		})
+		if err != nil {
+			f.Fatalf("row %d: the generator refused to produce a seed: %v", row, err)
+		}
+		f.Add(value)
+	}
+
+	f.Fuzz(func(t *testing.T, value string) {
+		subject := pl.IDCard{}
+		ours := subject.Validate(value)
+		theirs := oracle.CheckIDCard(value)
+
+		if ours.Valid != (len(theirs) == 0) {
+			t.Fatalf("the two validators disagree about %q: ours says valid=%v (%s), the independent one says %v",
+				value, ours.Valid, ours.Reason, theirs)
+		}
+		if !ours.Valid && ours.Reason == "" {
+			t.Fatalf("%q was refused without a reason, which is the silence this tool argues against", value)
+		}
+
+		_, _ = subject.CheckDigits(value)
+		rebuilt, err := subject.WithCheckDigits(value)
+		if !ours.Valid {
+			return
+		}
+		if err != nil || rebuilt != value {
+			t.Fatalf("%q is valid and rebuilt with its own check digit gave %q, %v", value, rebuilt, err)
+		}
+	})
+}
+
 // Nothing a person can put in a file may take the process down. A recipe comes
 // from somebody else's repository, so the values it names are untrusted input
 // rather than our own data.

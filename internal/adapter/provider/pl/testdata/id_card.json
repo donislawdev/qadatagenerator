@@ -1,0 +1,58 @@
+[
+  {
+    "seed": "release-2026-12",
+    "entity": "customer",
+    "row": 0,
+    "field": "id_card",
+    "purpose": "value",
+    "value": "PAT108414"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "customer",
+    "row": 1,
+    "field": "id_card",
+    "purpose": "value",
+    "value": "HJX112438"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "customer",
+    "row": 2,
+    "field": "id_card",
+    "purpose": "value",
+    "value": "REQ401307"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "customer",
+    "row": 999,
+    "field": "id_card",
+    "purpose": "value",
+    "value": "JAJ253334"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "customer",
+    "row": 123456,
+    "field": "id_card",
+    "purpose": "value",
+    "value": "IJU776456"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "customer",
+    "row": 0,
+    "field": "id_card",
+    "purpose": "value",
+    "value": "LWT939922"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "customer",
+    "row": 1,
+    "field": "id_card",
+    "purpose": "value",
+    "value": "UZF446888"
+  }
+]

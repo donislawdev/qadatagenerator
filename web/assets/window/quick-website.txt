@@ -46,7 +46,7 @@ vin
 PRODUCES
 identifier (vin)
 FORMAT
-AAAAAAAAAAAAAAAAA
+XXXXXXXXXXXXXXXXX
 17 letters or digits
 CHECK DIGIT
 Yes. One wrong character can be caught by the

@@ -702,8 +702,8 @@
 															</container>
 															<container pos="0,85" size="298x92">
 																<text bold color="focus" size="298x14" textSize="11">FORMAT</text>
-																<text monospace pos="0,18" size="298x20" textSize="16">AAAAAAAA-AAAA-AAAA-AAAA-</text>
-																<text monospace pos="0,43" size="298x20" textSize="16">AAAAAAAAAAAA</text>
+																<text monospace pos="0,18" size="298x20" textSize="16">XXXXXXXX-XXXX-XXXX-XXXX-</text>
+																<text monospace pos="0,43" size="298x20" textSize="16">XXXXXXXXXXXX</text>
 																<container pos="0,67" size="298x24">
 																	<widget size="298x24" type="*widget.Label">
 																		<widget size="298x24" type="*widget.RichText">

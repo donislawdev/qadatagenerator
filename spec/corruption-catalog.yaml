@@ -554,6 +554,7 @@ mutators:
         - PL.pesel
         - PL.nip
         - PL.regon
+        - PL.id_card
         - US.aba
         - iban
         - vin
@@ -590,6 +591,7 @@ mutators:
         - PL.pesel
         - PL.nip
         - PL.regon
+        - PL.id_card
         - US.aba
         - iban
         - vin
