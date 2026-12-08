@@ -61,8 +61,11 @@ repository once they are released.
 - The Damage a file screen picks the data locale from a list, as the Quick value screen does.
 - The heading over the per kind counts in the preview of a run reads "Defects this build can make,
   of those described", so that "3 of 9" no longer reads as a number of damaged values.
-- The window is built on version 2.8.3 of the Fyne toolkit. The scroll bar beside a list can now be
+- The window is built on version 2.8.4 of the Fyne toolkit. The scroll bar beside a list can now be
   dragged anywhere along its track, not only by the bar itself.
+- On Windows, the software renderer the window uses when the graphics driver gives it no OpenGL is
+  Mesa 26.3.1. Its `opengl` folder now also carries the licence of zlib, which part of it is built
+  from.
 - In the window, a run refused because a file is already there now ends with the name of the box
   that allows replacing it, Replace files already there. On the command line the same refusal names
   `--out` and `--overwrite`.

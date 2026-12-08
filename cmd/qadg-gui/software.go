@@ -42,8 +42,8 @@ const softwareFlag = "software-gl"
 // The renderer's files and what it is told before it loads.
 //
 // The order is not a preference. Mesa's opengl32.dll imports
-// libgallium_wgl.dll by name (its import table, read on 2026-11-17 in Mesa
-// 26.2.5 from pal1000/mesa-dist-win), and a library loaded by path has its own
+// libgallium_wgl.dll by name (its import table, read on 2026-12-08 in Mesa
+// 26.3.1 from pal1000/mesa-dist-win), and a library loaded by path has its own
 // dependencies searched for the ordinary way rather than beside it, so loaded
 // first it fails with "module not found". Loaded second, it finds the renderer
 // already loaded under that name.

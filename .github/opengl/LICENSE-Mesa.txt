@@ -1,13 +1,13 @@
-Mesa 3D 26.2.5: the notices of what is compiled into libgallium_wgl.dll and
-opengl32.dll other than LLVM, the C11 threads library and the Direct3D 12
-headers, which have files of their own beside this one.
+Mesa 3D 26.3.1: the notices of what is compiled into libgallium_wgl.dll and
+opengl32.dll other than LLVM, the C11 threads library, the Direct3D 12 headers
+and zlib, which have files of their own beside this one.
 
 Mesa is several thousand source files. Most are under the MIT licence, and each
 states the copyright of whoever wrote it. What follows is the notice of the
 core library, the notice of each driver these two files contain, and every
 other text in them that is not the MIT licence of the core. The source at the
 tag these files were built from is
-https://gitlab.freedesktop.org/mesa/mesa/-/tree/mesa-26.2.5
+https://gitlab.freedesktop.org/mesa/mesa/-/tree/mesa-26.3.1
 
 
 == Mesa, the core library ==

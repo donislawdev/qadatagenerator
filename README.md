@@ -379,8 +379,8 @@ the window yourself, run this in Git Bash from the root of the repository after
 bash .github/scripts/fetch_software_renderer.sh .
 ```
 
-It downloads Mesa 26.2.5 from the releases of pal1000/mesa-dist-win, about 70 MB, and refuses it
-unless its checksum is the one written in `.github/mesa-dist-win`. Then it puts two files of it and
+It downloads the release of Mesa named in `.github/mesa-dist-win` from the releases of
+pal1000/mesa-dist-win, about 70 MB, and refuses it unless its checksum is the one written there. Then it puts two files of it and
 their licences in `opengl`. It unpacks with 7-Zip when that is installed, and otherwise with the
 `tar` that comes with Windows 10 and later.
 

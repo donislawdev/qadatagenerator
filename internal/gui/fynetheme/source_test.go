@@ -23,6 +23,7 @@ import (
 var leftOut = map[string]string{
 	"Advanced": "the colour picker, which this window never opens",
 	"Confirm":  "the colour picker, which this window never opens",
+	"Untitled": "the name the toolkit's save dialog offers only in a web page, which this window is not",
 }
 
 // unreadable are the files of the toolkit that ask for a word by a key their

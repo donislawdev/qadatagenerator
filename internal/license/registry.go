@@ -341,10 +341,10 @@ type Component struct {
 var ThirdParty = []Component{
 	{
 		Module:  "fyne.io/fyne/v2",
-		Version: "v2.8.3",
+		Version: "v2.8.4",
 		License: "BSD-3-Clause",
 		Source:  "https://fyne.io/fyne/v2",
-		Checked: "2026-11-30",
+		Checked: "2026-12-08",
 	},
 	{
 		Module:  "fyne.io/systray",
@@ -390,10 +390,10 @@ var ThirdParty = []Component{
 	},
 	{
 		Module:  "github.com/fyne-io/gl-js",
-		Version: "v0.2.1-0.20260315212741-029c47fd27e8",
+		Version: "v0.2.1-0.20261121122654-840fe93a293a",
 		License: "BSD-3-Clause",
 		Source:  "https://github.com/fyne-io/gl-js",
-		Checked: "2026-08-12",
+		Checked: "2026-12-08",
 	},
 	{
 		Module:  "github.com/fyne-io/glfw-js",
