@@ -73,6 +73,58 @@ func (s *Scroll) setUp(content fyne.CanvasObject) {
 	s.Content = content
 }
 
+// MinSize is the toolkit's, asked after the offset is brought back inside
+// content that grew shorter (B-451).
+//
+// # Why here
+//
+// The toolkit keeps the offset inside the content when the area itself is
+// refreshed or resized, and when the wheel or the bar moves it. Content that
+// shrinks on its own, such as a panel whose long preview gives way to a short
+// message, is laid out again by its area without either: the area keeps an
+// offset past the new end and shows the empty space under it, and the start of
+// the message sits above the top edge until the wheel moves the area.
+//
+// After a frame finds that the content's minimum size changed, the toolkit
+// lays the area out, which gives the content its new size, and then asks the
+// area for its minimum size, before anything is drawn (EnsureMinSize in
+// internal/driver/common/canvas.go of v2.8.4). That question is the one this
+// type is asked at that moment, so the offset is put right in it, and the frame
+// is drawn with the content where it belongs.
+func (s *Scroll) MinSize() fyne.Size {
+	s.keepInside()
+	return s.Scroll.MinSize()
+}
+
+// keepInside moves the area back to the last offset the content allows, and
+// tells OnScrolled, as a move by the keys does (KeyScroll.to), so content that
+// builds only what is in view builds the rows now in view.
+func (s *Scroll) keepInside() {
+	if s.Content == nil {
+		return
+	}
+	inside, laidOut := offsetInside(s.Offset, s.Content.Size(), s.Size())
+	if !laidOut || inside == s.Offset {
+		return
+	}
+	s.ScrollToOffset(inside)
+	if s.OnScrolled != nil {
+		s.OnScrolled(s.Offset)
+	}
+}
+
+// offsetInside is the offset that keeps content of that size filling a view of
+// that size, and whether the content was laid out for the view at all. The
+// toolkit makes content at least as large as its view whenever it lays it out,
+// so content smaller than the view has not been laid out yet and says nothing
+// about where it ends, and an offset set before then is left alone.
+func offsetInside(offset fyne.Position, content, view fyne.Size) (fyne.Position, bool) {
+	if view.IsZero() || content.Width < view.Width || content.Height < view.Height {
+		return offset, false
+	}
+	return fyne.NewPos(min(offset.X, content.Width-view.Width), min(offset.Y, content.Height-view.Height)), true
+}
+
 // Scrolled moves the area by the system's distance for the notches turned.
 func (s *Scroll) Scrolled(event *fyne.ScrollEvent) {
 	// A whole view at a time is a whole width for an area that moves sideways.

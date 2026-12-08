@@ -157,6 +157,11 @@ repository once they are released.
   and takes its place in one step, so a save that fails leaves the file you had as it was.
 - On the Check results screen, a response file the file chooser could not hand over is said at the
   step of the response rather than at the step of the manifest.
+- A panel scrolled down whose content then grows shorter now moves up with it. Content that still
+  does not fit is shown down to its end, and content that fits is shown from its top. The panel
+  used to keep its old place and show empty space, with the start of the new content above its
+  top edge until the wheel moved it. On the Recipe screen, a problem in a recipe pasted while What
+  it describes was scrolled down a long preview could not be seen.
 
 ## [0.2.0] - 2026-11-28
 
