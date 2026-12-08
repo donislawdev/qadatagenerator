@@ -457,7 +457,7 @@ func TestProblems(t *testing.T) {
 			name:  "a file that is not YAML at all",
 			yaml:  "version: \"0.1\"\n  bad indentation\n",
 			where: "",
-			what:  "not valid YAML",
+			what:  "line 2 is not valid YAML",
 		},
 		{
 			name:  "an empty file",

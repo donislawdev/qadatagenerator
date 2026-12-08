@@ -609,8 +609,8 @@ func takeStatesOfTheKeyboard() []State {
 		{
 			Name: "take-focus-pane",
 			Purpose: "the keyboard on the panel that says what the file holds, which the " +
-				"toolkit's own scrolling area never lets it reach, and which is the " +
-				"last stop of the screen before the command",
+				"toolkit's own scrolling area never lets it reach, and which comes " +
+				"after the button that damages the file",
 			Screen:      screenTake,
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},

@@ -140,6 +140,7 @@ catalogue.page.lines: Several lines
 catalogue.page.lists: Lists
 catalogue.page.values: Values
 catalogue.page.areas: Areas
+catalogue.page.commands: Commands
 catalogue.page.questions: Questions
 catalogue.control.button: Button
 catalogue.control.select: Chooser
@@ -152,6 +153,7 @@ catalogue.control.table: Table
 catalogue.control.scroll: Scrolling area
 catalogue.control.disclosure: Section that opens
 catalogue.control.question: Question in a dialog
+catalogue.control.command: Command for a terminal
 catalogue.state.rest: At rest
 catalogue.state.pointer: Pointer on it
 catalogue.state.pressed: Pressed
@@ -184,6 +186,7 @@ catalogue.variant.opened: Open
 catalogue.variant.overflowed: More lines than it shows
 catalogue.variant.three.answers: Three answers, the main one last
 catalogue.variant.one.answer: One answer, while another window is open
+catalogue.variant.with.sentence: With a sentence under it
 
 about.heading.versions: Versions
 about.heading.licenses: Licenses
@@ -282,9 +285,9 @@ manifest.detail.select: Move the keyboard onto an entry, or click one, and it is
 # tekst-ok: the word before "3 of 6" in the card under the table
 manifest.detail.entry: entry
 # tekst-ok: the second half of a sentence, after the expectation the entry carries
-manifest.detail.hard: and the certainty is hard. The answer does not depend on the rules of your application.
+manifest.detail.hard: and that holds for every application, whatever its own rules.
 # tekst-ok: the second half of a sentence, after the expectation the entry carries
-manifest.detail.soft: and the certainty is soft. The right answer depends on the rules of your application, so a disagreement is reported and never failed on.
+manifest.detail.soft: and whether it should depends on the rules of your application, so a disagreement is reported and never failed on.
 # tekst-ok: the words before the kind of failure and the reason the run recorded, the same words as the count manifest.count.not-applied labels
 manifest.detail.not-applied: Not applied
 # tekst-ok: the word joining the kind of failure to the reason the run recorded, which is written to follow a word rather than to open a sentence, the same word take.file.because joins a basis the take screen was handed with
@@ -402,7 +405,7 @@ take.file.reading: being read
 # tekst-ok: the same words manifest.facts.unreadable puts beside a file, because the two bands say the same thing about a file
 take.file.unreadable: could not be read
 take.drop: You can also drop a file onto this window.
-take.file.wait: Its records, its columns, and what each column was taken for by looking at the values, since nothing declares it.
+take.file.wait: Once a file is chosen, this shows its records and columns, and what each column holds, worked out from its values.
 take.plan.wait: Choose a file, and this says what a run would do with it before anything is written.
 take.unreadable: This file could not be read.
 take.reading: This file is being read, which means walking all of it. Nothing is written while that goes on, and the screen answers again as soon as it knows what the file holds.
@@ -424,16 +427,23 @@ take.count.record: record
 take.count.records: records
 take.count.column: column
 take.count.columns: columns
-take.file.nothing-declared: Nothing declared what these columns hold, so it was worked out by looking at the values.
-take.file.taken-for: taken for
+take.file.nothing-declared: A CSV file does not say what its columns hold, so this was worked out from the values.
+# tekst-ok: the words between a column and what it was read as, "id read as plain text" or "pesel read as PL.pesel"
+take.file.taken-for: read as
 # tekst-ok: the word joining a basis the take screen was handed to what it explains, the same word manifest.detail.because joins the reason a run recorded with
 take.file.because: because
 take.file.agrees-with: taken to agree with
 take.file.byte-order-mark: This file begins with a byte order mark. The damaged file is written without one.
-take.file.not-worked-out: Not worked out
-take.file.not-inferred: Looking at values cannot establish these. Damage that needs them is still ordered, and the manifest carries the reason it could not be applied.
+# The heading of a section closed until somebody opens it, over the list of
+# what the values alone cannot tell (UX-GUI-021).
+take.file.not-worked-out: What the values cannot tell
+take.file.not-inferred: The values alone cannot tell these. Damage that needs them is still ordered, and the manifest says why it could not be done.
 take.file.one-column: This file was read as a single column. A file written by a European spreadsheet separates its fields with a semicolon rather than a comma, so check the field separator before damaging it.
 take.file.nothing-recognised: No column was recognised as carrying a numbering scheme, so damage aimed at one has nothing to work with in this file.
+# tekst-ok: what a column with no numbering scheme is read as, after take.file.taken-for
+take.file.plain-text: plain text
+# tekst-ok: the mark before each item of a list read one item at a time
+take.file.point: "•"
 
 # The kinds of damage. The name says what a person would see in the data, and
 # the code beside it is the one the --layers flag takes and the manifest
@@ -516,7 +526,7 @@ take.result.stopped.why: Nothing was written. Every file gets its real name only
 take.result.failed: This run did not finish
 take.result.failed.why: Every file gets its real name only once a whole run has succeeded, so nothing that looks complete was left behind.
 
-take.refusal.allowed: What would be taken
+take.refusal.allowed: What can be chosen
 take.refusal.instead: What to do
 
 # tekst-ok: the kinds this build carries come from the catalogue at run time, take.Check fills Allowed and the screen shows them
@@ -627,7 +637,9 @@ recipe.value.consistency.matches: Agrees with the fields named after it
 recipe.value.consistency.derived_from: Is built from the fields named after it
 recipe.checking: Checking this recipe.
 recipe.name: this recipe
-recipe.example: Start from an example
+# The heading over the examples the empty screen offers, one button for each
+# recipe of the examples folder, with what it makes beside it (UX-GUI-025).
+recipe.example: Or start from an example
 recipe.can-generate: What this build can generate
 recipe.generator: generator
 recipe.generators: generators
@@ -725,6 +737,8 @@ recipe.out.at-home: A folder named without its whole path goes inside your home 
 recipe.writing: Writing this dataset. Nothing appears under its own name until the whole run has succeeded, so stopping now leaves nothing behind.
 # tekst-ok: the same promise on the take screen in take.running.stopping, and both runs keep it
 recipe.stopping: Stopping. The run ends after the record it is on, and leaves nothing behind.
+run.written: Records written so far
+run.written.count: "%d of %d"
 # tekst-ok: the same heading over the same fact on the take screen in take.result.written, one wording
 recipe.result.written: Files written
 recipe.result.rows: Rows written
@@ -790,7 +804,7 @@ quick.again: Again
 # tekst-ok: the word every Copy command button says once it has filled the clipboard, in command.copied, with one meaning
 quick.copied: Copied
 quick.generate: Generate
-quick.may-repeat: Values are drawn rather than dealt, so some may repeat.
+quick.may-repeat: Each value is drawn on its own, so some may repeat.
 quick.refused.generator: This build cannot produce that value.
 quick.refused.role: That value takes no account of what was chosen beside it.
 quick.refused.gender: That is not a gender this screen takes.

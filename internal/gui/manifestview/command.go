@@ -2,8 +2,6 @@ package manifestview
 
 import (
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
@@ -32,37 +30,20 @@ import (
 // 2026-09-08 and for the same reason: a command carrying an example name fails
 // when pasted, and saying which part is the example turns a line nobody can
 // run into a line somebody can finish.
+//
+// The band is parts.CommandLine, with the line whole in it rather than cut
+// (UX-GUI-028), and the sentence is its note.
 func (v *View) buildCommand() {
-	v.command = widget.NewLabelWithStyle("", fyne.TextAlignLeading,
-		fyne.TextStyle{Monospace: true})
-	// Cut with an ellipsis rather than wrapped or left to run. A command is one
-	// long line by nature, and a label reports the width of its whole text as
-	// the least it can be, so an uncut one drags the band holding it along.
-	// Nothing here asks anybody to READ the line: the button beside it carries
-	// the whole of it to the clipboard.
-	v.command.Wrapping = fyne.TextWrapOff
-	v.command.Truncation = fyne.TextTruncateEllipsis
-	v.copyCommand = parts.NewButton(v.text.T(i18n.CommandCopy), v.putCommandInClipboard)
-	v.copyCommand.ShowIcon(paint.IconCopy)
-	v.copyCommand.Confirmed = v.text.T(i18n.CommandCopied)
-	v.commandNote = paint.Text(v.text.T(i18n.ManifestCommandExample), palette.TypeLabel, palette.TextSecondary)
+	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
+		v.putCommandInClipboard,
+		paint.Text(v.text.T(i18n.ManifestCommandExample), palette.TypeLabel, palette.TextSecondary))
+	v.command, v.copyCommand, v.commandNote = v.commandBar.Line, v.commandBar.Copy, v.commandBar.Note
 }
 
 // commandBand is the band at the foot holding the line and the button that
 // copies it, the same band the other screens carry: chrome touching the edge
 // of the window, symmetrical to the band at the top.
-func (v *View) commandBand() fyne.CanvasObject {
-	line := container.NewBorder(nil, nil,
-		paint.Middle(paint.Mono(commandPrompt, palette.TypeBody, palette.TextAccent)),
-		paint.Middle(v.copyCommand.OnScreen()),
-		paint.Middle(v.command))
-	return paint.Band(paint.BandAbove, palette.NameStepRelated, palette.NameStepMajor,
-		paint.Column(palette.NameStepHairline, line, v.commandNote))
-}
-
-// commandPrompt is what a terminal shows before a line, so that the line reads
-// as one and is not mistaken for a sentence about it.
-const commandPrompt = "$"
+func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() }
 
 // drawCommand writes the line out again, and hides the band while there is
 // no manifest to write it about.
@@ -75,7 +56,7 @@ func (v *View) drawCommand() {
 		return
 	}
 	if !v.hasPromise {
-		v.command.SetText("")
+		v.commandBar.SetText("")
 		v.terminal.Hide()
 		return
 	}
@@ -87,7 +68,7 @@ func (v *View) drawCommand() {
 	if !v.hasResponse || responseName == "" {
 		responseName = v.text.T(i18n.ManifestCommandResponse)
 	}
-	v.command.SetText(commandline.New(commandline.Verify).
+	v.commandBar.SetText(commandline.New(commandline.Verify).
 		Argument(manifestName).
 		Argument(responseName).
 		String())

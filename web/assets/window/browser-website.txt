@@ -91,7 +91,7 @@ What this comparison could not see (3)
 About this run
 L3.checksum.transposed_digits
  · customers   row 135   card · entry 4 of 46
-should be rejected, and the certainty is hard. The answer does not depend on the rules of your application.
+should be rejected, and that holds for every application, whatever its own rules.
 was "60111111111111
 17
 "   now "60111111111111

@@ -1,0 +1,76 @@
+package parts
+
+import (
+	"strings"
+	"testing"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/test"
+)
+
+// commandOnScreen is a band holding line, in a window narrower than the line.
+func commandOnScreen(t *testing.T, line string) *CommandLine {
+	t.Helper()
+	command := NewCommandLine("Copy", "Copied", func() {}, nil)
+	command.SetText(line)
+	window := test.NewWindow(command.OnScreen())
+	t.Cleanup(window.Close)
+	window.Resize(fyne.NewSize(400, 120))
+	return command
+}
+
+// longCommand is a command far wider than the window of these tests, with the
+// part a person most needs to read at its end, as Damage a file has it.
+func longCommand(end string) string {
+	return "qadg corrupt " + strings.Repeat("--layers L0,L1,L2 ", 12) + "--out " + end
+}
+
+// A command wider than the window stands whole, and the band holding it still
+// fits the window (UX-GUI-028).
+//
+// The line ended in an ellipsis until 2026-12-07, so the folder a run of Damage
+// a file writes to, at the end of its line, could not be read at all. The
+// ellipsis was there because a label asks for the width of its whole text, and
+// a line that asked for it would have made the window as wide as the command.
+// Both halves are asked of what the toolkit lays out, not of a setting.
+func TestACommandWiderThanTheWindowStandsWholeInABandThatFits(t *testing.T) {
+	command := commandOnScreen(t, longCommand("C:/the/folder/at/the/end"))
+
+	whole := command.Line.MinSize().Width
+	if whole <= 400 {
+		t.Fatalf("the line asks for %v, no wider than the window of 400, so it is cut rather than whole", whole)
+	}
+	if laid := command.scroll.Content.Size().Width; laid < whole {
+		t.Errorf("the line is laid out %v wide, less than the %v it needs, so its end is cut", laid, whole)
+	}
+	if band := command.OnScreen().MinSize().Width; band >= whole {
+		t.Errorf("the band asks for %v, as wide as the line %v, so a long command would widen the window",
+			band, whole)
+	}
+}
+
+// A new command is shown from its start, and the same command written again
+// stays where the person moved it to.
+//
+// The start, because a new line read from its middle would hide the verb. And
+// not again for the same line, because a screen writes its line on every draw:
+// a person reading the end of the line would be thrown back to its start by
+// anything else on the screen changing.
+func TestANewCommandIsShownFromItsStartAndTheSameOneStaysWhereItWasMoved(t *testing.T) {
+	line := longCommand("C:/one")
+	command := commandOnScreen(t, line)
+	moved := fyne.NewPos(120, 0)
+	command.scroll.Offset = moved
+	command.scroll.Refresh()
+
+	command.SetText(line)
+	if command.scroll.Offset != moved {
+		t.Errorf("the same line written again moved the line to %v, want it left at %v",
+			command.scroll.Offset, moved)
+	}
+
+	command.SetText(longCommand("C:/two"))
+	if command.scroll.Offset != (fyne.Position{}) {
+		t.Errorf("a new line is shown from %v, want its start", command.scroll.Offset)
+	}
+}

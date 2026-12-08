@@ -21,7 +21,7 @@ Generate
 10 values
 Copy all
 Again
-Values are drawn rather than dealt, so some may repeat.
+Each value is drawn on its own, so some may repeat.
  1
 1BYT5FU9749011245
  2

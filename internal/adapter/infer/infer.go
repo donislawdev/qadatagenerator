@@ -86,6 +86,11 @@ type Finding struct {
 	NamePart recipe.NamePart
 }
 
+// Text reports whether the column was taken for text with nothing more known
+// about it, which a window says in words rather than by the name of the type
+// (UX-GUI-021).
+func (f Finding) Text() bool { return f.Type == typeString && f.Scheme == "" }
+
 // Schema is a shape worked out by looking, and the evidence for it.
 type Schema struct {
 	entity    string
@@ -170,9 +175,12 @@ func look(sample dataset.Sample, schemes []provider.Provider) Finding {
 		return Finding{Type: typeString, Basis: "the column holds no value at all, so nothing " +
 			"in it could confirm a numbering scheme"}
 	case tested < MinimumEvidence:
-		return Finding{Type: typeString, Basis: counted(tested, "value") + " to look at, and " +
-			strconv.Itoa(MinimumEvidence) + " are needed before a check digit tells a numbering " +
-			"scheme from a coincidence"}
+		// Said for somebody who has never heard of a check digit's odds: what
+		// was too few, how many it takes, and why a few are not enough
+		// (UX-GUI-021).
+		return Finding{Type: typeString, Basis: "it holds only " + counted(tested, "value") +
+			", and recognising a numbering scheme takes at least " + strconv.Itoa(MinimumEvidence) +
+			", since a few values can pass a check digit by chance"}
 	}
 
 	accepted := acceptedBy(sample.Values, schemes)

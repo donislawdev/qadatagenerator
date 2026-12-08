@@ -592,6 +592,12 @@ const (
 	// manifest has nothing to export when the recipe orders none.
 	RecipeSampleBeforeDamage Key = "recipe.sample-before-damage"
 	RecipeFormUnused         Key = "recipe.form-unused"
+	// RunWritten and RunWrittenCount are the line under a run in flight on
+	// both screens that run, this one and Damage a file, saying how many
+	// records it has written so far of how many it writes (UX-GUI-005). The
+	// count takes the two numbers in that order.
+	RunWritten      Key = "run.written"
+	RunWrittenCount Key = "run.written.count"
 )
 
 // The keys of the Quick value screen.
@@ -920,7 +926,7 @@ var windowKeys = []Key{
 	TakeFileRows, TakeFileColumns, TakeFileNothingDeclared,
 	TakeFileTakenFor, TakeFileBecause, TakeFileAgreesWith,
 	TakeFileByteOrderMark, TakeFileNotWorkedOut, TakeFileNotInferred,
-	TakeFileOneColumn, TakeFileNothingRecognised,
+	TakeFileOneColumn, TakeFileNothingRecognised, TakeFilePlainText, TakeFilePoint,
 	TakeCountRecord, TakeCountRecords, TakeCountColumn, TakeCountColumns,
 	TakeLayerBytes, TakeLayerStructure, TakeLayerFormat, TakeLayerMeaning,
 	TakeLayerBetween, TakeLayerAcross, TakeLayerUnicode, TakeLayerUnusual,
@@ -987,6 +993,7 @@ var windowKeys = []Key{
 	RecipeFileChanged, RecipeNotOpened, RecipeNotSaved, RecipeKeepTitle, RecipeKeepUntitled,
 	RecipeKeepChanged, RecipeKeepDiscard, RecipeChangedTitle, RecipeChangedOnDisk, RecipeReplaceFile,
 	RecipePlanWrites, RecipeNeedDirectory, RecipeOutAtHome, RecipeDirHint, RecipeWriting, RecipeStopping,
+	RunWritten, RunWrittenCount,
 	RecipeResultWritten, RecipeResultRows, RecipeIn, RecipeRunStopped, RecipeRunFailed,
 	RecipeResultNone,
 	RecipeSampleBeforeDamage, RecipeFormUnused,

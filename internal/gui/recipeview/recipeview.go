@@ -171,10 +171,11 @@ type View struct {
 	card        *parts.KeyScroll
 	content     fyne.CanvasObject
 
-	// The two controls that answer what can be written here rather than what is
-	// written. They belong to the build and not to the recipe, so neither is
-	// rebuilt when the answer changes.
-	example    *parts.Button
+	// The controls that answer what can be written here rather than what is
+	// written: the examples to start from and the list of generators. They
+	// belong to the build and not to the recipe, so none is rebuilt when the
+	// answer changes.
+	examples   []example
 	generators *parts.Disclosure
 	// vocabulary is what the list under the caret offers from the build rather
 	// than from the recipe (suggest.go).
@@ -197,10 +198,12 @@ type View struct {
 	// the run ends, the same way the take screen does.
 	keys parts.Handover
 
-	// The band at the foot: the line that would do this in a terminal, and the
-	// button beside it, which cannot be pressed because this window writes no
-	// recipe file.
+	// The band at the foot: the line that would do this in a terminal, the
+	// button beside it, which can be pressed once the recipe is in a file, and
+	// the sentence under them (command.go). commandText, copyCommand and
+	// commandNote are the parts of commandBar.
 	command     fyne.CanvasObject
+	commandBar  *parts.CommandLine
 	commandText *widget.Label
 	copyCommand *parts.Button
 
@@ -210,6 +213,11 @@ type View struct {
 	halt    *background.Stopper
 	written produce.Written
 	failed  error
+	// progress is the count of the run in flight, and looking stops it being
+	// looked at when the run answers (UX-GUI-005). Both are nothing outside a
+	// run.
+	progress *damageparts.Progress
+	looking  func()
 	// ranInto is the directory the last run was handed, as into counted it,
 	// and openFolder the button that shows it once the run has ended (DEC-336).
 	// The directory is kept rather than read from the field at the press, so
@@ -581,19 +589,21 @@ func (v *View) answerContent() []fyne.CanvasObject {
 }
 
 // empty is what the card says to somebody who has written nothing yet: what to
-// do, and the one control that does it for them.
+// do, and the examples that do it for them.
 //
-// 🔴 The offer of an example belongs to the empty screen and to no other
+// 🔴 The offer of the examples belongs to the empty screen and to no other
 // state. A control offering to replace what somebody has written is a control
 // that has to ask first, and one sitting there disabled in every other state is
-// a line of furniture. It stands beside the sentence that explains it rather
-// than in the heading of the column (DEC-246), and pressing it is one of the
+// a line of furniture. They stand under the sentence that explains them rather
+// than in the heading of the column (DEC-246), and pressing one is one of the
 // ways the screen stops being empty, which is why it puts the keyboard in the
 // field afterwards.
 func (v *View) empty() []fyne.CanvasObject {
 	return []fyne.CanvasObject{
 		v.paragraph(v.text.T(i18n.RecipeEmpty)),
-		paint.Lead(v.example.OnScreen(), paint.Spacer()),
+		paint.Column(palette.NameStepTight,
+			paint.Caption(v.text.T(i18n.RecipeExample)),
+			v.exampleRows()),
 	}
 }
 

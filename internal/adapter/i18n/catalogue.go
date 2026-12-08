@@ -31,6 +31,7 @@ const (
 	CataloguePageLists     Key = "catalogue.page.lists"
 	CataloguePageValues    Key = "catalogue.page.values"
 	CataloguePageAreas     Key = "catalogue.page.areas"
+	CataloguePageCommands  Key = "catalogue.page.commands"
 	CataloguePageQuestions Key = "catalogue.page.questions"
 
 	// The controls, one per type of internal/gui/parts a screen builds.
@@ -45,6 +46,7 @@ const (
 	CatalogueScroll     Key = "catalogue.control.scroll"
 	CatalogueDisclosure Key = "catalogue.control.disclosure"
 	CatalogueQuestion   Key = "catalogue.control.question"
+	CatalogueCommand    Key = "catalogue.control.command"
 
 	// The states a control is shown in, one per column.
 	CatalogueStateRest     Key = "catalogue.state.rest"
@@ -80,22 +82,24 @@ const (
 	CatalogueOverflowed   Key = "catalogue.variant.overflowed"
 	CatalogueThreeAnswers Key = "catalogue.variant.three.answers"
 	CatalogueOneAnswer    Key = "catalogue.variant.one.answer"
+	CatalogueWithSentence Key = "catalogue.variant.with.sentence"
 )
 
 // catalogueKeys is every key the catalogue of controls may ask for.
 var catalogueKeys = []Key{
 	CataloguePromise, CatalogueGroup,
 	CataloguePageButtons, CataloguePageChoosers, CataloguePageChecks, CataloguePageText,
-	CataloguePageLines, CataloguePageLists, CataloguePageValues, CataloguePageAreas, CataloguePageQuestions,
+	CataloguePageLines, CataloguePageLists, CataloguePageValues, CataloguePageAreas, CataloguePageCommands,
+	CataloguePageQuestions,
 	CatalogueButton, CatalogueSelect, CatalogueCheck, CatalogueTapRow, CatalogueValueList, CatalogueField,
-	CatalogueEditor, CatalogueTable, CatalogueScroll, CatalogueDisclosure, CatalogueQuestion,
+	CatalogueEditor, CatalogueTable, CatalogueScroll, CatalogueDisclosure, CatalogueQuestion, CatalogueCommand,
 	CatalogueStateRest, CatalogueStatePointer, CatalogueStatePressed, CatalogueStateFocus,
 	CatalogueStateDisabled,
 	CatalogueOutlined, CatalogueIcon, CatalogueFilled, CataloguePlace, CatalogueCurrent,
 	CatalogueLongLabel, CatalogueNothing, CatalogueChosen, CatalogueLongValue, CatalogueOff,
 	CatalogueOn, CatalogueUnbanded, CatalogueBanded, CatalogueEmpty, CatalogueHinted, CatalogueNoted, CatalogueRefused,
 	CatalogueExtreme, CatalogueLines, CatalogueMarkedLine, CatalogueRows, CatalogueClosed, CatalogueOpened,
-	CatalogueOverflowed, CatalogueThreeAnswers, CatalogueOneAnswer,
+	CatalogueOverflowed, CatalogueThreeAnswers, CatalogueOneAnswer, CatalogueWithSentence,
 }
 
 // Keys is every key the window may ask for, the screens and the catalogue of

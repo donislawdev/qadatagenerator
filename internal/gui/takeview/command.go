@@ -4,14 +4,10 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
-	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
-	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
 // buildCommand makes the line that would do this in a terminal, once.
@@ -27,40 +23,19 @@ import (
 // This screen is the one where it matters most. It carries ten settings, and
 // somebody who has just worked out the ten they want is exactly the person who
 // then has to put them into a pipeline.
+//
+// The band is parts.CommandLine, the one every screen with a command carries,
+// and the line stands whole in it rather than cut (UX-GUI-028). This screen
+// has the longest line of them, with ten settings and two paths.
 func (v *View) buildCommand() {
-	v.command = widget.NewLabelWithStyle("", fyne.TextAlignLeading,
-		fyne.TextStyle{Monospace: true})
-	// Cut with an ellipsis rather than wrapped or left to run. A command is one
-	// long line by nature, and a label reports the width of its whole text as
-	// the least it can be, so an uncut one drags the band holding it along.
-	//
-	// A cut line is honest here in a way it would not be elsewhere, because
-	// nothing on this screen asks anybody to READ this line. The button beside
-	// it carries the whole of it to the clipboard, and what stays visible is
-	// the verb and the first flags, which is what tells a person whether the
-	// line is the one they wanted.
-	v.command.Wrapping = fyne.TextWrapOff
-	v.command.Truncation = fyne.TextTruncateEllipsis
-	v.copyCommand = parts.NewButton(v.text.T(i18n.CommandCopy), v.putCommandInClipboard)
-	v.copyCommand.ShowIcon(paint.IconCopy)
-	v.copyCommand.Confirmed = v.text.T(i18n.CommandCopied)
+	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
+		v.putCommandInClipboard, nil)
+	v.command, v.copyCommand = v.commandBar.Line, v.commandBar.Copy
 }
 
 // commandBand is the band at the foot of the screen holding the line and the
-// button that copies it, the same band the Quick screen has and for the same
-// reason: the command is not a box floating over nothing, it is chrome
-// touching the edge of the window, symmetrical to the band at the top.
-func (v *View) commandBand() fyne.CanvasObject {
-	return paint.Band(paint.BandAbove, palette.NameStepRelated, palette.NameStepMajor,
-		container.NewBorder(nil, nil,
-			paint.Middle(paint.Mono(commandPrompt, palette.TypeBody, palette.TextAccent)),
-			paint.Middle(v.copyCommand.OnScreen()),
-			paint.Middle(v.command)))
-}
-
-// commandPrompt is what a terminal shows before a line, so that the line reads
-// as one and is not mistaken for a sentence about it.
-const commandPrompt = "$"
+// button that copies it.
+func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() }
 
 // drawCommand writes the line out again, and hides the band while there is
 // no file to write it about.
@@ -75,11 +50,11 @@ func (v *View) drawCommand() {
 		return
 	}
 	if v.path == "" {
-		v.command.SetText("")
+		v.commandBar.SetText("")
 		v.terminal.Hide()
 		return
 	}
-	v.command.SetText(v.commandLine())
+	v.commandBar.SetText(v.commandLine())
 	v.terminal.Show()
 }
 

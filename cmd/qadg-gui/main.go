@@ -345,6 +345,7 @@ func placesOfWork(window background.Window) background.Work {
 		Read:     background.ReadInBackground,
 		Hold:     closing.Hold,
 		AskFirst: closing.AskFirst,
+		Every:    background.EveryMoment,
 	}
 }
 

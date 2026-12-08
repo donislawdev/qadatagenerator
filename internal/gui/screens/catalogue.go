@@ -66,6 +66,12 @@ func catalogueStates() []State {
 			Catalogue: true,
 		},
 		{
+			Name:      "catalogue-commands",
+			Purpose:   "the command at the foot of a screen, longer than the window with the way to move along it, and with a sentence under it",
+			Screen:    catalogue.PageCommands,
+			Catalogue: true,
+		},
+		{
 			Name:      "catalogue-questions",
 			Purpose:   "the question a dialog asks, with the way out first and the main answer last and filled",
 			Screen:    catalogue.PageQuestions,

@@ -105,6 +105,10 @@ type Sample struct {
 	// that shows an empty column without saying why is the silence this product
 	// exists to end.
 	Notes []generate.Note
+	// Total is how many records a real run writes across every table, from the
+	// same plan, so a screen can say how far a run has got in any form,
+	// including the forms that have no Tables above.
+	Total int
 }
 
 // Preview produces the first rows of every table a recipe describes.
@@ -136,7 +140,7 @@ func Preview(rec recipe.Recipe, values generate.Values, rows int, stop generate.
 		return Sample{}, err
 	}
 
-	sample := Sample{Files: held.files(), Notes: plan.Notes}
+	sample := Sample{Files: held.files(), Notes: plan.Notes, Total: plan.TotalRows()}
 	sample.Tables, err = tablesOf(plan, held, rec)
 	if err != nil {
 		return Sample{}, err

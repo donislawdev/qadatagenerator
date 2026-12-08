@@ -76,21 +76,7 @@ func (v *View) settingsBand(fields fyne.CanvasObject) fyne.CanvasObject {
 // must not compete with the values for the middle of the screen. A band at the
 // foot is also symmetrical with the settings at the head, which is what makes
 // the two read as chrome and the card between them as content.
-func (v *View) commandBand() fyne.CanvasObject {
-	return paint.Band(paint.BandAbove, palette.NameStepRelated, palette.NameStepMajor,
-		container.NewBorder(nil, nil,
-			paint.Middle(paint.Mono(commandPrompt, palette.TypeBody, palette.TextAccent)),
-			// The button says itself that the line was copied, for a moment.
-			paint.Middle(v.copyCommand.OnScreen()),
-			paint.Middle(v.command)))
-}
-
-// commandPrompt is the mark a terminal writes before a line somebody types.
-//
-// It is not translated and it is not a word: it is the one character that says
-// the monospace line beside it is a command rather than a value, which is the
-// only thing on this screen that could be mistaken for one.
-const commandPrompt = "$"
+func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() }
 
 // valuesCard is the one framed thing on this screen.
 //

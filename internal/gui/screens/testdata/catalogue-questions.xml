@@ -308,6 +308,40 @@
 					<container pos="0,366" size="220x42">
 						<container size="3x42">
 							<rectangle size="3x42"/>
+							<rectangle size="3x42"/>
+						</container>
+						<container pos="3,0" size="217x42">
+							<widget pos="8,4" size="201x34" type="*parts.Button">
+								<container size="201x34">
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<rectangle size="201x34"/>
+											<container size="201x34">
+												<container pos="12,4" size="177x26">
+													<container size="89x26">
+														<container size="15x26">
+															<spacer size="15x5"/>
+															<image fillMode="contain" pos="0,5" rsc="code-xml-72abff-15.svg" size="15x15"/>
+															<spacer pos="0,20" size="15x5"/>
+														</container>
+														<container pos="23,0" size="66x26">
+															<spacer size="66x4"/>
+															<text pos="0,4" size="66x16">Commands</text>
+															<spacer pos="0,21" size="66x4"/>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</widget>
+						</container>
+					</container>
+					<container pos="0,408" size="220x42">
+						<container size="3x42">
+							<rectangle size="3x42"/>
 							<rectangle fillColor="focus" size="3x42"/>
 						</container>
 						<container pos="3,0" size="217x42">

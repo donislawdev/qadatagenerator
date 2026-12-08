@@ -136,7 +136,9 @@ type View struct {
 	//
 	// It is shown rather than run. A window able to run the command line would
 	// be a second way to do everything on this screen, and the two would
-	// answer differently the first time one of them changed.
+	// answer differently the first time one of them changed. The band holding
+	// both is commandBar, and command and copyCommand are its two parts.
+	commandBar  *parts.CommandLine
 	command     *widget.Label
 	copyCommand *parts.Button
 
@@ -261,27 +263,12 @@ func (v *View) buildActions() {
 	v.again = parts.NewButton(v.text.T(i18n.QuickAgain), v.drawAgain)
 	v.again.ShowIcon(paint.IconAgain)
 
-	// Monospace, because this is a line to be read character by character and
-	// then typed or pasted.
-	//
-	// 🔴 Cut rather than wrapped, changed on 2026-09-08. It wrapped until then,
-	// on the argument that a command ending in an ellipsis is not a command.
-	// That argument was answered by the render on the day the line was put in a
-	// box of its own: a wrapping label asks for a height of several lines
-	// before anything has given it a width, so the box stood about a hundred
-	// pixels tall around a line of nineteen. A box mostly full of nothing reads
-	// as a box somebody forgot to fill.
-	//
-	// The ellipsis costs nothing here for the reason it costs nothing on the
-	// take screen: the button beside it carries the whole line to the
-	// clipboard, and what stays visible is the verb and the first flags, which
-	// is what tells somebody whether this is the line they wanted.
-	v.command = widget.NewLabelWithStyle("", fyne.TextAlignLeading,
-		fyne.TextStyle{Monospace: true})
-	v.command.Wrapping = fyne.TextWrapOff
-	v.command.Truncation = fyne.TextTruncateEllipsis
-	v.copyCommand = parts.NewButton(v.text.T(i18n.CommandCopy), v.putCommandInClipboard)
-	v.copyCommand.ShowIcon(paint.IconCopy)
+	// The band every screen with a command carries, with the line whole in it
+	// rather than cut (UX-GUI-028). parts.CommandLine says why it is neither
+	// cut nor wrapped.
+	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
+		v.putCommandInClipboard, nil)
+	v.command, v.copyCommand = v.commandBar.Line, v.commandBar.Copy
 
 	// 🔴 The button that filled the clipboard says so itself, for a moment
 	// (parts.Button.Confirm). A clipboard cannot be seen, so a person who finds
@@ -293,7 +280,6 @@ func (v *View) buildActions() {
 	// message went into the sentence above the card, seven hundred pixels from
 	// the button, and replaced the warning that values may repeat.
 	v.copy.Confirmed = v.text.T(i18n.QuickCopied)
-	v.copyCommand.Confirmed = v.text.T(i18n.CommandCopied)
 }
 
 // build makes the controls, lays them out and opens the screen on a value. The
@@ -701,7 +687,7 @@ func (v *View) refuse(said, line string) {
 	if line == "" {
 		line = v.shownLine
 	}
-	v.command.SetText(line)
+	v.commandBar.SetText(line)
 }
 
 // keepsValues reports whether the values on screen are of what is chosen now:
@@ -717,7 +703,7 @@ func (v *View) keepsValues() bool {
 // clipboard no longer holds what is on screen, so nothing says it does.
 func (v *View) show(values []string, asked quick.Request, line string) {
 	v.values, v.shown, v.shownLine = values, asked, line
-	v.command.SetText(line)
+	v.commandBar.SetText(line)
 	v.unconfirm()
 }
 

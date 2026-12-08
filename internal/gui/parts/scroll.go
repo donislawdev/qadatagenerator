@@ -55,6 +55,17 @@ func NewScroll(content fyne.CanvasObject) *Scroll {
 	return scroll
 }
 
+// NewSideScroll makes content scrollable from side to side, for the one line in
+// this window that is wider than any window: the command at the foot of a
+// screen (CommandLine). The wheel moves it as it moves every other area, since
+// the toolkit turns a wheel into a move to the side when the content is wider
+// than the area and no taller.
+func NewSideScroll(content fyne.CanvasObject) *Scroll {
+	scroll := NewScroll(content)
+	scroll.Direction = container.ScrollHorizontalOnly
+	return scroll
+}
+
 // setUp is the area before the toolkit is told what object it is, so that a
 // type built on this one is the same area and extends the base widget itself.
 func (s *Scroll) setUp(content fyne.CanvasObject) {
@@ -64,7 +75,12 @@ func (s *Scroll) setUp(content fyne.CanvasObject) {
 
 // Scrolled moves the area by the system's distance for the notches turned.
 func (s *Scroll) Scrolled(event *fyne.ScrollEvent) {
-	s.Scroll.Scrolled(wheelTurned(event, s.Size().Height))
+	// A whole view at a time is a whole width for an area that moves sideways.
+	view := s.Size().Height
+	if s.Direction == container.ScrollHorizontalOnly {
+		view = s.Size().Width
+	}
+	s.Scroll.Scrolled(wheelTurned(event, view))
 }
 
 // WheelLines is how many lines one notch of the wheel moves, as the system is
@@ -78,8 +94,7 @@ var WheelLines = func() int { return palette.WheelLinesDefault }
 // wheelTurned is the event a wheel turned by event asks of an area showing view
 // units: the same event, with the distance up and down answered here. A turn to
 // the side, which a touchpad or Shift with the wheel makes, keeps the
-// toolkit's distance, because no scrolling area of this window moves sideways
-// and the system's setting is about lines.
+// toolkit's distance, because the system's setting is about lines.
 func wheelTurned(event *fyne.ScrollEvent, view float32) *fyne.ScrollEvent {
 	moved := *event
 	moved.Scrolled.DY = wheelDistance(event.Scrolled.DY, view)

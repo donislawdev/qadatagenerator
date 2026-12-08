@@ -771,9 +771,9 @@
 																		<container pos="0,34" size="298x58">
 																			<widget size="298x58" type="*widget.Label">
 																				<widget size="298x58" type="*widget.RichText">
-																					<text color="disabled" pos="4,4" size="274x16">Its records, its columns, and what each column</text>
-																					<text color="disabled" pos="4,20" size="255x16">was taken for by looking at the values, since</text>
-																					<text color="disabled" pos="4,37" size="111x16">nothing declares it.</text>
+																					<text color="disabled" pos="4,4" size="276x16">Once a file is chosen, this shows its records and</text>
+																					<text color="disabled" pos="4,20" size="272x16">columns, and what each column holds, worked</text>
+																					<text color="disabled" pos="4,37" size="111x16">out from its values.</text>
 																				</widget>
 																			</widget>
 																		</container>

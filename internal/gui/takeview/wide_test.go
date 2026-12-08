@@ -140,5 +140,5 @@ func TestThePanelAccountsForAsManyColumnsAsThisBuildListsAndCountsTheRest(t *tes
 // reads rather than the shape of the tree behind them.
 const (
 	moreColumns = "More columns than are accounted for here"
-	takenFor    = "taken for"
+	takenFor    = "read as"
 )

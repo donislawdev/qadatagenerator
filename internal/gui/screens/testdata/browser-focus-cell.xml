@@ -666,7 +666,7 @@
 																<container pos="0,20" size="1026x24">
 																	<widget size="1026x24" type="*widget.Label">
 																		<widget size="1026x24" type="*widget.RichText">
-																			<text color="disabled" pos="4,4" size="979x16">~ should be accepted and marked, and the certainty is soft. The right answer depends on the rules of your application, so a disagreement is reported and never failed on.</text>
+																			<text color="disabled" pos="4,4" size="865x16">~ should be accepted and marked, and whether it should depends on the rules of your application, so a disagreement is reported and never failed on.</text>
 																		</widget>
 																	</widget>
 																</container>
@@ -696,13 +696,19 @@
 								<container pos="32,12" size="1058x52">
 									<container size="1058x34">
 										<container pos="7,0" size="904x34">
-											<spacer size="904x4"/>
-											<widget pos="0,4" size="904x24" type="*widget.Label">
-												<widget size="904x24" type="*widget.RichText">
-													<text monospace pos="4,4" size="436x16">qadg verify expectation-manifest.json your-response.json</text>
-												</widget>
+											<spacer size="904x1"/>
+											<widget pos="0,1" size="904x32" type="*parts.Scroll">
+												<container size="904x32">
+													<spacer size="904x3"/>
+													<widget pos="0,3" size="904x24" type="*widget.Label">
+														<widget size="904x24" type="*widget.RichText">
+															<text monospace pos="4,4" size="436x16">qadg verify expectation-manifest.json your-response.json</text>
+														</widget>
+													</widget>
+													<spacer pos="0,28" size="904x3"/>
+												</container>
 											</widget>
-											<spacer pos="0,29" size="904x4"/>
+											<spacer pos="0,33" size="904x1"/>
 										</container>
 										<container size="7x34">
 											<spacer size="7x8"/>

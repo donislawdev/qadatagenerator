@@ -1,6 +1,7 @@
 // Package damageparts is what a screen says about damage it orders: what each
 // kind of damage is called, which extra form of the manifest a run exports, how
-// much of an order this build carries out, and what a finished run did with it.
+// much of an order this build carries out, how far a run in flight has got, and
+// what a finished run did with it.
 //
 // # Why a package of its own rather than a part of either screen
 //
@@ -30,6 +31,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
+	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
@@ -261,9 +263,72 @@ func listOf(names []string) string {
 // interface text, so they are not keys. Exported so that a count shown before a
 // run looks the way the same count looks after one.
 func Pair(text i18n.Catalogue, label i18n.Key, value string) fyne.CanvasObject {
+	pair, _ := pairKeeping(text, label, value)
+	return pair
+}
+
+// pairKeeping is Pair with the text of its value handed back, for a pair whose
+// value changes in place.
+func pairKeeping(text i18n.Catalogue, label i18n.Key, value string) (fyne.CanvasObject, *canvas.Text) {
+	shown := paint.Text(value, palette.TypeBody, palette.TextSecondary)
 	return paint.Row(palette.NameStepTight,
-		paint.Strong(text.T(label), palette.TypeBody, palette.TextPrimary),
-		paint.Text(value, palette.TypeBody, palette.TextSecondary))
+		paint.Strong(text.T(label), palette.TypeBody, palette.TextPrimary), shown), shown
+}
+
+// Progress says how many records a run in flight has written so far, of how
+// many it writes (UX-GUI-005). Both screens that run show it under the
+// sentence saying the run is going on.
+//
+// # Why a count rather than a bar that moves
+//
+// The toolkit's endless indicators move on a clock of their own from the moment
+// they are shown, so a stored picture of a run would differ from one moment to
+// the next and the guard comparing stored trees would fail at random (DEC-184).
+// A count moves only when records are written, and a run that a stored state
+// never carries out stays at nought in every picture.
+//
+// It is kept by the screen and changed in place by Show, so a count four times a
+// second changes one line rather than drawing the screen anew.
+type Progress struct {
+	text  i18n.Catalogue
+	total int
+	line  fyne.CanvasObject
+	value *canvas.Text
+}
+
+// NewProgress is the count of a run that writes total records, at nought.
+func NewProgress(text i18n.Catalogue, total int) *Progress {
+	p := &Progress{text: text, total: total}
+	p.line, p.value = pairKeeping(text, i18n.RunWritten, p.says(0))
+	return p
+}
+
+// OnScreen is the line of the count.
+func (p *Progress) OnScreen() fyne.CanvasObject { return p.line }
+
+// Show sets the count to written records, and draws the line again only when
+// the number changed.
+func (p *Progress) Show(written int) {
+	if says := p.says(written); says != p.value.Text {
+		p.value.Text = says
+		p.value.Refresh()
+	}
+}
+
+// Follow shows the count of the run behind halt on every look that every
+// makes, and gives back the way to stop looking, which the screen calls when the
+// run answers. A screen assembled with no way to look, as every stored state
+// is, keeps the count at nought.
+func (p *Progress) Follow(every background.Every, halt *background.Stopper) (stop func()) {
+	if every == nil {
+		return func() {}
+	}
+	return every(func() { p.Show(halt.Written()) })
+}
+
+// says is the value of the line for written records.
+func (p *Progress) says(written int) string {
+	return fmt.Sprintf(p.text.T(i18n.RunWrittenCount), written, p.total)
 }
 
 // Warning is sentences with the mark of a warning before them, as one

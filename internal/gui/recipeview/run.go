@@ -78,6 +78,10 @@ func (v *View) Start() {
 	v.openFolder.Forget()
 	halt := background.NewStopper()
 	v.halt = halt
+	// The total is the one the preview of this same recipe worked out from the
+	// same plan, which the button is only offered beside.
+	v.progress = damageparts.NewProgress(v.text, v.answer.Sample.Total)
+	v.looking = v.progress.Follow(v.work.Every, halt)
 	v.stage = stageRunning
 	v.freeze()
 	v.draw()
@@ -111,6 +115,10 @@ func (v *View) Stop() {
 
 // finished is what a run answers with, back on the thread that draws.
 func (v *View) finished(written produce.Written, err error) {
+	if v.looking != nil {
+		v.looking()
+	}
+	v.looking, v.progress = nil, nil
 	v.halt = nil
 	v.written, v.failed = written, err
 	switch {
@@ -226,8 +234,14 @@ func (v *View) runningContent() []fyne.CanvasObject {
 	if v.stage == stageStopping {
 		said = i18n.RecipeStopping
 	}
+	running := []fyne.CanvasObject{v.paragraph(v.text.T(said))}
+	if v.progress != nil {
+		running = append(running, v.progress.OnScreen())
+	}
+	// One column under the mark, so the count stands where the sentence
+	// starts, as it does on the screen that damages a file.
 	return []fyne.CanvasObject{
-		paint.Marked(paint.IconInfo, palette.TextAccent, v.paragraph(v.text.T(said)))}
+		paint.Marked(paint.IconInfo, palette.TextAccent, paint.Column(palette.NameStepTight, running...))}
 }
 
 // outcome is what the last run left behind.

@@ -27,58 +27,20 @@ import (
 // # Why this is not the form DEC-13 refused
 //
 // Nothing here composes a recipe out of controls. The field stays the document:
-// one button types a whole example into it once, and the list beside it types
+// a button types a whole example into it once, and the list beside it types
 // nothing ever. A form would have to grow a control per key of the format and
 // would start quietly simplifying it the day the format grew, which is what
 // that decision was about.
 
-// exampleRecipe is what the button puts in an empty field.
+// buildHints makes the controls that answer what can be written here: a button
+// for each example (examples.go) and the list of generators.
 //
-// # Why these five fields and not two
-//
-// Every line of it answers a question somebody meeting this screen cannot
-// answer by guessing: the shape of the document, that an entity is a key rather
-// than a list item, where the row count goes, what a generator is called, and
-// that identifiers can be made to agree with the columns beside them. The last
-// one is the whole product, so leaving it out of the first thing anybody sees
-// would sell the tool short.
-//
-// Ten rows because the preview shows the first ten, so the sample under it is
-// full rather than half empty. Measured with the real binary on 2026-09-03:
-// validate answers that it can be used and would write 10 rows in 1 table, and
-// a run of it writes ten rows of five columns.
-//
-// The output section names the form and nothing more. file_per_entity changes
-// nothing in the comma separated form, and an example carrying it invites
-// somebody to turn it off, see nothing change and conclude it is broken.
-const exampleRecipe = `version: "0.1"
-seed: "example"
-locale: pl-PL
-entities:
-  customer:
-    count: 10
-    primary_key: [pesel]
-    fields:
-      first_name: { generator: first_name }
-      last_name:  { generator: last_name }
-      gender:     { generator: gender }
-      birth_date: { generator: birth_date }
-      pesel:      { generator: pesel }
-    consistency:
-      - pesel matches: [birth_date, gender]
-output:
-  format: csv
-`
-
-// buildHints makes the two controls that answer what can be written here.
-//
-// Built once, like the card above them and for the same reason: both can take
+// Built once, like the card above them and for the same reason: they can take
 // the keyboard, and the list remembers whether somebody opened it. Rebuilding
 // it on every answer would shut it again on the next key press, which is the
 // kind of defect that only shows up when a person is actually using the thing.
 func (v *View) buildHints() {
-	v.example = parts.NewButton(v.text.T(i18n.RecipeExample), v.startFromExample)
-	v.example.ShowIcon(paint.IconRecipe)
+	v.buildExamples()
 	v.generators = parts.NewDisclosure(v.generatorsTitle(), v.generatorsList())
 }
 
@@ -89,16 +51,6 @@ func (v *View) buildHints() {
 // have to reach a state, and a list nobody can photograph is a list nobody
 // reviews.
 func (v *View) ShowGenerators() { v.generators.Open() }
-
-// startFromExample fills an empty field with a recipe that runs.
-//
-// The keyboard is put in the field afterwards, because the button it was on is
-// no longer on the screen and because editing what just arrived is the only
-// thing anybody wants to do next.
-func (v *View) startFromExample() {
-	v.SetRecipe(exampleRecipe)
-	v.focusEditor()
-}
 
 // generatorsTitle names the list and says how many are in it.
 //

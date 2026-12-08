@@ -121,8 +121,10 @@ type View struct {
 
 	// The band at the foot: the terminal line, the button that copies it and
 	// says for a moment that it did, and the sentence saying which part of the
-	// line is an example.
+	// line is an example. command, copyCommand and commandNote are the parts
+	// of commandBar.
 	terminal    fyne.CanvasObject
+	commandBar  *parts.CommandLine
 	command     *widget.Label
 	copyCommand *parts.Button
 	commandNote fyne.CanvasObject

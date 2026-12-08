@@ -8,6 +8,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
+	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
 
@@ -207,6 +208,10 @@ func (p Prepared) Write(settings Settings, stop generate.Halt, at time.Time) (Wr
 	if err != nil {
 		return Written{}, err
 	}
+	// Counted outside the damage, so the count is of the records the run made
+	// rather than of whatever the damage hands on, and it ends at the number
+	// the result reports (UX-GUI-005).
+	writer = dataset.CountedBy(writer, stop)
 	if err := generate.Run(plan, rec, source, writer, stop); err != nil {
 		return Written{}, err
 	}

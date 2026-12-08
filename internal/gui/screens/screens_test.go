@@ -380,6 +380,7 @@ func TestEveryStateOpensTheScreenItsNameSays(t *testing.T) {
 		"catalogue-lists":     catalogue.PageLists,
 		"catalogue-values":    catalogue.PageValues,
 		"catalogue-areas":     catalogue.PageAreas,
+		"catalogue-commands":  catalogue.PageCommands,
 		"catalogue-questions": catalogue.PageQuestions,
 	}
 	for _, state := range All() {

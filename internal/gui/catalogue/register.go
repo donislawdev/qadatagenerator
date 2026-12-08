@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
@@ -372,6 +373,38 @@ func areas() []control {
 			{name: i18n.CatalogueOpened, alone: true, build: disclosure(true)},
 		},
 	}}
+}
+
+// commands is the page of the band at the foot of a screen that gives the
+// command doing what the screen does.
+func commands() []control {
+	return []control{{
+		// Its button is the button of the first page, so its states are shown
+		// there. Across the whole row, because a screen gives the band the
+		// whole width of the window.
+		kind: "CommandLine", name: i18n.CatalogueCommand, states: still,
+		variants: []variant{
+			{name: i18n.CatalogueLongValue, alone: true, fills: true, build: command(false)},
+			{name: i18n.CatalogueWithSentence, alone: true, fills: true, build: command(true)},
+		},
+	}}
+}
+
+// command is the band holding a command wider than the row, which moves
+// sideways, or a word with a sentence under it, the way the recipe screen says
+// which part of its line is an example.
+func command(noted bool) builder {
+	return func(text i18n.Catalogue, samples Samples) (any, fyne.CanvasObject) {
+		line := samples.Long + " " + samples.Extreme
+		var note *canvas.Text
+		if noted {
+			line = samples.Word
+			note = paint.Text(samples.Word, palette.TypeLabel, palette.TextSecondary)
+		}
+		made := parts.NewCommandLine(text.T(i18n.CommandCopy), text.T(i18n.CommandCopied), func() {}, note)
+		made.SetText(line)
+		return made, made.OnScreen()
+	}
 }
 
 // questions is the page of what the window asks in a dialog.

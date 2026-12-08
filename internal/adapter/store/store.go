@@ -106,7 +106,7 @@ func (s *Set) Create(name string) (*File, error) {
 		return nil, err
 	}
 	if err := os.MkdirAll(s.dir, 0o755); err != nil {
-		return nil, fault.Wrap(fault.IO, err, "cannot make the output directory "+s.dir)
+		return nil, refusedHere(err, s.dir, "cannot make the output directory "+s.dir)
 	}
 	if err := s.claim(name, final); err != nil {
 		return nil, err
@@ -117,7 +117,7 @@ func (s *Set) Create(name string) (*File, error) {
 		// The claim has to go back, or a run that failed to open its own
 		// temporary file would leave a marker blocking every later run.
 		s.release(s.marker(name))
-		return nil, fault.Wrap(fault.IO, err, "cannot open a temporary file in "+s.dir)
+		return nil, refusedHere(err, s.dir, "cannot open a temporary file in "+s.dir)
 	}
 	s.destined[final] = true
 	s.pending[temporary.Name()] = final

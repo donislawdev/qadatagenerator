@@ -176,3 +176,19 @@ func SetTableCell(cell fyne.CanvasObject, words string) {
 	text.Segments = []widget.RichTextSegment{&widget.TextSegment{Text: words}}
 	text.Refresh()
 }
+
+// Points is a list read one item at a time: each item after a mark, level with
+// its first line, and wrapping under its own start rather than under the mark,
+// the way Marked keeps an icon beside a sentence. The mark is text, so it is
+// handed in from the translations rather than written here.
+func Points(mark string, items ...fyne.CanvasObject) *fyne.Container {
+	rows := make([]fyne.CanvasObject, 0, len(items))
+	for _, item := range items {
+		rows = append(rows, Lead(
+			container.NewVBox(Pad(theme.NameStepHairline, theme.NameStepHairline,
+				theme.NameStepHairline, theme.NameStepTight,
+				Text(mark, theme.TypeBody, theme.TextSecondary))),
+			item))
+	}
+	return Column(theme.NameStepHairline, rows...)
+}

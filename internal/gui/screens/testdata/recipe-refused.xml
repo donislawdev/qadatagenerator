@@ -699,13 +699,19 @@
 								<container pos="32,12" size="1058x52">
 									<container size="1058x34">
 										<container pos="7,0" size="904x34">
-											<spacer size="904x4"/>
-											<widget pos="0,4" size="904x24" type="*widget.Label">
-												<widget size="904x24" type="*widget.RichText">
-													<text monospace pos="4,4" size="233x16">qadg generate your-recipe.yaml</text>
-												</widget>
+											<spacer size="904x1"/>
+											<widget pos="0,1" size="904x32" type="*parts.Scroll">
+												<container size="904x32">
+													<spacer size="904x3"/>
+													<widget pos="0,3" size="904x24" type="*widget.Label">
+														<widget size="904x24" type="*widget.RichText">
+															<text monospace pos="4,4" size="233x16">qadg generate your-recipe.yaml</text>
+														</widget>
+													</widget>
+													<spacer pos="0,28" size="904x3"/>
+												</container>
 											</widget>
-											<spacer pos="0,29" size="904x4"/>
+											<spacer pos="0,33" size="904x1"/>
 										</container>
 										<container size="7x34">
 											<spacer size="7x8"/>

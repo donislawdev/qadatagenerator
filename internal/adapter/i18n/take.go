@@ -66,6 +66,8 @@ const (
 	TakeFileNotInferred       Key = "take.file.not-inferred"
 	TakeFileOneColumn         Key = "take.file.one-column"
 	TakeFileNothingRecognised Key = "take.file.nothing-recognised"
+	TakeFilePlainText         Key = "take.file.plain-text"
+	TakeFilePoint             Key = "take.file.point"
 
 	// How many records and columns a file holds, beside its name in the band
 	// and at the head of the panel. Both forms of each word, for the reason the

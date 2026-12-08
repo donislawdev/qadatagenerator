@@ -393,7 +393,7 @@ var toolGuards = []Guard{
 	{"a preview is the first rows of what a run writes to a disk", "TestWhatIsWrittenBeginsWithTheRowsThePreviewShowed", "internal/produce", ByMutation},
 
 	// --- what the recipe editor says to somebody who has never seen a recipe --
-	{"the example this screen offers is a recipe that runs and produces rows", "TestTheExampleThisScreenOffersIsARecipeThatRuns", "internal/gui/recipeview", ByMutation},
+	{"every example this screen offers is a recipe that runs and produces rows", "TestEveryExampleThisScreenOffersIsARecipeThatRuns", "internal/gui/recipeview", ByMutation},
 	{"the offer of an example belongs to the empty screen, so nothing offers to replace what somebody wrote", "TestTheOfferOfAnExampleIsOnTheEmptyScreenAndNowhereElse", "internal/gui/recipeview", ByMutation},
 	{"the list of what this build can generate is the register, all of it", "TestTheListNamesEveryGeneratorThisBuildHas", "internal/gui/recipeview", ByMutation},
 	{"a generator that cannot be filled in a locale says why on this screen too", "TestTheListSaysWhereAGeneratorCannotBeFilled", "internal/gui/recipeview", ByMutation},

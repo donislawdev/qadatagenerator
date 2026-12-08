@@ -440,7 +440,10 @@ func (o *Opened) Corrupt(settings Settings, described catalog.Catalog,
 	if err != nil {
 		return Result{}, err
 	}
-	if err := corrupt.Run(o.file, run.Writer(), stop); err != nil {
+	// Counted outside the damage, for the reason produce gives at its own run:
+	// the count is of the records of the file, and the screen sets it against
+	// how many the file holds (UX-GUI-005).
+	if err := corrupt.Run(o.file, dataset.CountedBy(run.Writer(), stop), stop); err != nil {
 		return Result{}, err
 	}
 	if err := run.Finish(o.envelope(settings, run, at)); err != nil {

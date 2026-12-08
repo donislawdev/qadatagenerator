@@ -72,6 +72,7 @@ import (
 	"os/signal"
 	"runtime/debug"
 	"runtime/metrics"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -114,6 +115,59 @@ type Work struct {
 	// or is nothing for a caller with no window behind the screen. It is the
 	// second port of the same Closing.
 	AskFirst AskFirst
+	// Every looks again and again while a run goes on, or is nil for a caller
+	// whose screens must stay as they were drawn, which is every stored state.
+	Every Every
+}
+
+// Every calls look on the thread that draws, again and again, until the stop it
+// returns is called. A screen uses it to say how far a run has got while the run
+// goes on (UX-GUI-005).
+//
+// It is a port rather than a clock a screen reaches for, for the reason Work
+// is: a screen that started its own clock could only be photographed at
+// whichever moment the clock had reached.
+type Every func(look func()) (stop func())
+
+// progressLook is how often a run in flight is looked at: four times a second,
+// often enough that a count a person watches moves, and rare enough that the
+// one line it changes costs the window nothing a person could notice.
+const progressLook = 250 * time.Millisecond
+
+// EveryMoment is Every for a real window.
+func EveryMoment(look func()) (stop func()) {
+	return every(progressLook, look, fyne.Do)
+}
+
+// every is the whole of EveryMoment, with the interval and the way to the thread
+// that draws handed in, so that a test can run it without a toolkit.
+//
+// The stop may be called more than once and from the thread that draws only,
+// which is what lets a plain flag guard it, the way the release of the watch
+// below is guarded. A look already handed to the thread that draws when stop is
+// called still arrives, so a look has to ask whether there is still a run.
+func every(interval time.Duration, look func(), onTheDrawingThread func(func())) (stop func()) {
+	ticker := time.NewTicker(interval)
+	done := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				onTheDrawingThread(look)
+			}
+		}
+	}()
+	stopped := false
+	return func() {
+		if stopped {
+			return
+		}
+		stopped = true
+		ticker.Stop()
+		close(done)
+	}
 }
 
 // Run is where the work of a run happens and how its answer comes back.
@@ -384,7 +438,19 @@ type Stopper struct {
 	// is what makes the answer repeatable: a send can be taken once, and the
 	// run would then be told on its next record that it may carry on.
 	stopping chan struct{}
+	// written is how many records the run has handed on, counted on the
+	// goroutine doing the work and read on the thread that draws, which is why
+	// it is atomic and why it lives in this file (UX-GUI-005).
+	written atomic.Int64
 }
+
+// Wrote counts one more record handed on. The run calls it through
+// dataset.CountedBy, on the goroutine doing the work.
+func (s *Stopper) Wrote() { s.written.Add(1) }
+
+// Written is how many records the run has handed on so far, read on the thread
+// that draws.
+func (s *Stopper) Written() int { return int(s.written.Load()) }
 
 // NewStopper makes the way to end one run.
 func NewStopper() *Stopper { return &Stopper{stopping: make(chan struct{})} }

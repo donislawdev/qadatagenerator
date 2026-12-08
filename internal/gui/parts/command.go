@@ -1,0 +1,89 @@
+package parts
+
+import (
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/widget"
+
+	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
+	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
+)
+
+// CommandLine is the band at the foot of a screen: the mark of a terminal, the
+// command a terminal would run for what the screen shows, the button that
+// copies it, and on some screens a sentence under them.
+//
+// Four screens carry it. Until 2026-12-07 each built its own copy, so a change
+// to how the line looks was four changes, and this type is the one place now.
+//
+// # Why the whole line, and why it moves sideways rather than wraps
+//
+// The line was cut with an ellipsis at the width of the window, so the end of a
+// long command, the output folder of Damage a file for one, could not be read
+// at all (UX-GUI-028). The copy button carried the whole of it, but a person
+// deciding whether to paste a line wants to read it first.
+//
+// It stands whole now in an area that moves sideways, under the wheel or a
+// drag, with a shadow at the edge where the line goes on. A wrapping line was
+// turned down: the band would grow by a line for every eighty characters, and
+// two of the screens above it fit the window they open in by little (DEC-346,
+// DEC-352).
+type CommandLine struct {
+	// Line is the command. Screens read it, and write it through SetText.
+	Line *widget.Label
+	// Copy is the button that puts the line in the clipboard.
+	Copy *Button
+	// Note is the sentence under the line, or nil on a screen that has none.
+	Note *canvas.Text
+
+	scroll *Scroll
+	band   fyne.CanvasObject
+}
+
+// commandPrompt is what a terminal shows before a line, so that the line reads
+// as one and is not mistaken for a sentence about it.
+const commandPrompt = "$"
+
+// NewCommandLine is the band with an empty line. copy and copied are the words
+// of the button before and after it copied, tapped is what it does, and note is
+// the sentence under the line or nil.
+func NewCommandLine(copy, copied string, tapped func(), note *canvas.Text) *CommandLine {
+	c := &CommandLine{Note: note}
+	c.Line = widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Monospace: true})
+	c.Line.Wrapping = fyne.TextWrapOff
+	// Centred inside the area as well as the area in the band: the area is
+	// taller than the line, and a line laid at its top stands off the middle of
+	// the mark and the button beside it.
+	c.scroll = NewSideScroll(paint.Middle(c.Line))
+	c.Copy = NewButton(copy, tapped)
+	c.Copy.ShowIcon(paint.IconCopy)
+	c.Copy.Confirmed = copied
+
+	var line fyne.CanvasObject = container.NewBorder(nil, nil,
+		paint.Middle(paint.Mono(commandPrompt, palette.TypeBody, palette.TextAccent)),
+		paint.Middle(c.Copy.OnScreen()),
+		paint.Middle(c.scroll))
+	if note != nil {
+		line = paint.Column(palette.NameStepHairline, line, note)
+	}
+	c.band = paint.Band(paint.BandAbove, palette.NameStepRelated, palette.NameStepMajor, line)
+	return c
+}
+
+// SetText writes the line, shown from its start: a new line read from the
+// middle would hide the verb, which is what says whether it is the line wanted.
+// The same line written again stays where it was moved to, because screens
+// write their line on every draw, and a person reading its end would otherwise
+// be thrown back to its start by anything else on the screen changing.
+func (c *CommandLine) SetText(line string) {
+	if line == c.Line.Text {
+		return
+	}
+	c.Line.SetText(line)
+	c.scroll.Offset = fyne.Position{}
+	c.scroll.Refresh()
+}
+
+// OnScreen is the band.
+func (c *CommandLine) OnScreen() fyne.CanvasObject { return c.band }

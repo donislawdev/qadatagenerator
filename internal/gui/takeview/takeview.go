@@ -48,6 +48,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
+	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
@@ -90,9 +91,11 @@ type View struct {
 	// moment, that it did.
 	command     *widget.Label
 	copyCommand *parts.Button
-	terminal    fyne.CanvasObject
-	opened      *take.Opened
-	path        string
+	// commandBar is the band the two above belong to (UX-GUI-028).
+	commandBar *parts.CommandLine
+	terminal   fyne.CanvasObject
+	opened     *take.Opened
+	path       string
 
 	// reading is the file being read right now, and nothing while none is.
 	//
@@ -138,6 +141,11 @@ type View struct {
 	// halt is how the run in flight is asked to end, and nothing while there is
 	// none.
 	halt *background.Stopper
+	// progress is the count of the run in flight, and looking stops it being
+	// looked at when the run answers (UX-GUI-005). Both are nothing outside a
+	// run.
+	progress *damageparts.Progress
+	looking  func()
 	// letGo gives back the window held for the run in flight, and is nothing
 	// outside a run. It covers the same stretch as the halt above, because the
 	// window and the system ask the same question as the person at the
@@ -187,6 +195,9 @@ type View struct {
 	overwrite *parts.Check
 	// options folds away the settings a first run does not need (DEC-261).
 	options *parts.Disclosure
+	// notWorkedOut is the section on what the values alone cannot tell, made
+	// the first time a file is shown and kept (notTold).
+	notWorkedOut *parts.Disclosure
 
 	chooseFile *parts.Button
 	// chooseOut asks the system for the directory the copy goes to, beside the

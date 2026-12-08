@@ -6,6 +6,7 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
@@ -28,6 +29,10 @@ type refusalWords struct {
 	// command. That is the part that cannot be shared with the other surface:
 	// there the answer is a command to type, here it is a control to click.
 	instead i18n.Key
+	// layers says the list the refusal carries is of kinds of damage, which
+	// are named the way the tick boxes name them. The codes alone told a person
+	// seeing them for the first time nothing (UX-GUI-021).
+	layers bool
 }
 
 // refusalSays is every refusal the mode can produce, in the words this screen
@@ -48,11 +53,11 @@ type refusalWords struct {
 var refusalSays = map[take.RefusalKind]refusalWords{
 	take.NoLayers: {
 		what: i18n.TakeRefusalNoLayers, why: i18n.TakeRefusalNoLayersWhy,
-		instead: i18n.TakeRefusalNoLayersDo,
+		instead: i18n.TakeRefusalNoLayersDo, layers: true,
 	},
 	take.UnknownLayer: {
 		what: i18n.TakeRefusalUnknownLayer, why: i18n.TakeRefusalUnknownLayerWhy,
-		instead: i18n.TakeRefusalUnknownLayerDo,
+		instead: i18n.TakeRefusalUnknownLayerDo, layers: true,
 	},
 	take.UnreadableDelimiter: {
 		what: i18n.TakeRefusalDelimiter, why: i18n.TakeRefusalDelimiterWhy,
@@ -123,6 +128,13 @@ func (v *View) refusal(refused take.Refusal) fyne.CanvasObject {
 // different refusals, and a refusal answering with neither is a refusal that
 // sends its reader to the source code.
 func (v *View) allowedIn(refused take.Refusal, words refusalWords) string {
+	if len(refused.Allowed) > 0 && words.layers {
+		named := make([]string, 0, len(refused.Allowed))
+		for _, code := range refused.Allowed {
+			named = append(named, damageparts.LayerLabel(v.text, code))
+		}
+		return strings.Join(named, ", ")
+	}
 	if len(refused.Allowed) > 0 {
 		return strings.Join(refused.Allowed, ", ")
 	}

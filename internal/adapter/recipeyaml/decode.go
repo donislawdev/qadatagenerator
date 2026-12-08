@@ -285,8 +285,7 @@ func Decode(data []byte) Result {
 
 	var root any
 	if err := yaml.NodeToValue(body, &root, yaml.UseOrderedMap()); err != nil {
-		reader.report("", "the file is not valid YAML: "+firstLine(err.Error()), "",
-			"check the indentation and that every key ends with a colon")
+		reader.reportSyntax(err)
 		return reader.result(recipe.Recipe{})
 	}
 	if root == nil {
@@ -321,8 +320,7 @@ func parsed(reader *reader, data []byte) (*ast.File, bool) {
 	}
 	file, err := parser.Parse(tokens, 0)
 	if err != nil {
-		reader.report("", "the file is not valid YAML: "+firstLine(err.Error()), "",
-			"check the indentation and that every key ends with a colon")
+		reader.reportSyntax(err)
 		return nil, false
 	}
 	return file, true
@@ -387,15 +385,22 @@ type reader struct {
 // one of them without anybody having to remember at the dozen places that
 // build one.
 func (r *reader) report(where, what, allowed, hint string) {
+	// The line is resolved here rather than by whoever shows the problem,
+	// because this is the one place a place gets its name. A caller joining
+	// paths to lines afterwards would be spelling those paths a second time.
+	r.reportOn(where, r.lines[where], what, allowed, hint)
+}
+
+// reportOn records one problem on a line known without a place, which is a
+// file the YAML reader refused: there is no tree to look a place up in, and the
+// reader names the line itself (reportSyntax).
+func (r *reader) reportOn(where string, line int, what, allowed, hint string) {
 	r.problems = append(r.problems, recipe.Problem{
 		Where:   shorten(where),
 		What:    shorten(what),
 		Allowed: shorten(allowed),
 		Hint:    shorten(hint),
-		// Resolved here rather than by whoever shows the problem, because this
-		// is the one place a place gets its name. A caller joining paths to
-		// lines afterwards would be spelling those paths a second time.
-		Line: r.lines[where],
+		Line:    line,
 	})
 }
 

@@ -1,9 +1,11 @@
 package recipeview_test
 
 import (
+	"io/fs"
 	"strings"
 	"testing"
 
+	"github.com/donislawdev/qadatagenerator/examples"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
@@ -12,15 +14,32 @@ import (
 // The offer belongs to the empty screen. Anywhere else it would be a control
 // asking to replace what somebody has written, which is a question this screen
 // has no reason to ask.
+//
+// Both the heading of the offer and the name of every example are looked for,
+// so neither can be left behind on its own.
 func TestTheOfferOfAnExampleIsOnTheEmptyScreenAndNowhereElse(t *testing.T) {
+	// The offer is headed by a caption, and a caption is drawn in capitals.
+	offer := []string{strings.ToUpper(i18n.English.T(i18n.RecipeExample))}
+	names, err := fs.Glob(examples.Recipes, "*.yaml")
+	if err != nil || len(names) == 0 {
+		t.Fatalf("this build carries no example to look for: %v", err)
+	}
+	offer = append(offer, names...)
+
 	view := here(t, real(t))
-	if !strings.Contains(rendered(t, view), i18n.English.T(i18n.RecipeExample)) {
-		t.Error("the empty screen does not offer an example")
+	drawn := rendered(t, view)
+	for _, each := range offer {
+		if !strings.Contains(drawn, each) {
+			t.Errorf("the empty screen does not offer %q", each)
+		}
 	}
 
 	view.SetRecipe("version: \"0.1\"\n")
-	if drawn := rendered(t, view); strings.Contains(drawn, i18n.English.T(i18n.RecipeExample)) {
-		t.Errorf("the offer of an example is still on a screen with a recipe on it:\n%s", drawn)
+	drawn = rendered(t, view)
+	for _, each := range offer {
+		if strings.Contains(drawn, each) {
+			t.Errorf("%q is still offered on a screen with a recipe on it", each)
+		}
 	}
 }
 

@@ -279,7 +279,7 @@ func recipeStatesOfTheKeyboard() []State {
 		},
 		{
 			Name: "recipe-focus-example",
-			Purpose: "the keyboard on the offer of a recipe that runs, which is in the card " +
+			Purpose: "the keyboard on the first of the examples to start from, which are in the card " +
 				"on the empty screen and nowhere else",
 			Screen:   screenRecipe,
 			Keyboard: Keyboard{Tabs: 15},
@@ -287,9 +287,10 @@ func recipeStatesOfTheKeyboard() []State {
 		{
 			Name: "recipe-focus-generators",
 			Purpose: "the keyboard on the list of what this build can generate, which is a " +
-				"heading somebody opens rather than a wall of names nobody asked for",
+				"heading somebody opens rather than a wall of names nobody asked for, after " +
+				"one stop for every example above it",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 16},
+			Keyboard: Keyboard{Tabs: 23},
 		},
 		{
 			Name:     "recipe-focus-editor",

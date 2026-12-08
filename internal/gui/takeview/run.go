@@ -90,6 +90,8 @@ func (v *View) Start() {
 	v.openFolder.Forget()
 	halt := background.NewStopper()
 	v.halt = halt
+	v.progress = damageparts.NewProgress(v.text, opened.Table().Rows)
+	v.looking = v.progress.Follow(v.work.Every, halt)
 	v.stage = stageRunning
 	v.freeze()
 	v.drawRun()
@@ -116,6 +118,14 @@ func (v *View) Stop() {
 	v.drawRun()
 }
 
+// stopLooking ends the count of the run that answered.
+func (v *View) stopLooking() {
+	if v.looking != nil {
+		v.looking()
+	}
+	v.looking, v.progress = nil, nil
+}
+
 // busy reports whether a run is going on.
 func (v *View) busy() bool {
 	return v.stage == stageRunning || v.stage == stageStopping
@@ -129,6 +139,7 @@ func (v *View) busy() bool {
 // part of it that was left. That is a property of the mode rather than of this
 // screen, so it lives there and is guarded there.
 func (v *View) finished(result take.Result, err error) {
+	v.stopLooking()
 	v.halt = nil
 	v.result, v.failed = result, err
 	switch {
@@ -310,15 +321,24 @@ func (v *View) refusedNow() bool {
 // fails at random is a guard somebody turns off.
 //
 // What a person actually needs is here in words: that the file is being damaged,
-// that nothing is on the disk yet under its own name, and the way to stop, which
-// stands in the band where the button that started it stood.
+// that nothing is on the disk yet under its own name, how many records are
+// written so far, and the way to stop, which stands in the band where the button
+// that started it stood. The count is what moves instead of a bar, and it moves
+// only when records are written (damageparts.Progress, UX-GUI-005).
 func (v *View) runningContent() []fyne.CanvasObject {
 	said := i18n.TakeRunning
 	if v.stage == stageStopping {
 		said = i18n.TakeRunStopping
 	}
+	running := []fyne.CanvasObject{v.paragraph(v.text.T(said))}
+	if v.progress != nil {
+		running = append(running, v.progress.OnScreen())
+	}
+	// One column under the mark, so the count stands where the sentence
+	// starts. The box the card holds this in stacks what it is given, and a
+	// count handed to it beside the sentence was drawn over it.
 	return []fyne.CanvasObject{
-		v.marked(paint.IconInfo, palette.TextAccent, v.paragraph(v.text.T(said)))}
+		v.marked(paint.IconInfo, palette.TextAccent, paint.Column(palette.NameStepTight, running...))}
 }
 
 // outcome is what the last run left behind, or nothing when there has not been

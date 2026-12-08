@@ -39,13 +39,13 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/app/verify"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/response"
+	"github.com/donislawdev/qadatagenerator/internal/gui/prose"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -835,8 +835,8 @@ func limitLines(report verify.Report) []Line {
 	return lines
 }
 
-// sentence is a phrase of the comparison made to stand on its own line: a
-// capital at the front and a full stop at the end.
+// sentence is a phrase of the comparison made to stand on its own line
+// (prose.Standalone).
 //
 // # Why here and not where the phrase is written
 //
@@ -853,17 +853,4 @@ func limitLines(report verify.Report) []Line {
 // record") or with a phrase of the catalogue, never with a value or a name from
 // somebody's data. The reason an entry was not applied is the counter-example,
 // and that one is joined by a word instead (failureOf).
-func sentence(words string) string {
-	if words == "" {
-		return words
-	}
-	first, size := utf8.DecodeRuneInString(words)
-	if unicode.IsLower(first) {
-		words = string(unicode.ToUpper(first)) + words[size:]
-	}
-	last, _ := utf8.DecodeLastRuneInString(words)
-	if !strings.ContainsRune(".!?", last) {
-		words += "."
-	}
-	return words
-}
+func sentence(words string) string { return prose.Standalone(words) }

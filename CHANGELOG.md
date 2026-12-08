@@ -48,6 +48,11 @@ repository once they are released.
   changed, in bold and underlined, in both the value before and the value after.
 - In the recipe editor Ctrl+Home and Ctrl+End go to the start and the end of the recipe, and on
   macOS Cmd+Up and Cmd+Down do. They used to do nothing.
+- While a run goes on, the Recipe and Damage a file screens say how many records have been written
+  so far, out of how many the run writes.
+- The Recipe screen with nothing in the editor offers every recipe of the examples folder, each
+  with a sentence saying what it makes. Pressing one puts it in the editor. The screen used to offer
+  one recipe of its own.
 
 ### Changed
 
@@ -103,6 +108,21 @@ repository once they are released.
   values used to disappear at every refusal. Generate with an empty How many marks the field.
 - On the Quick value screen, Generate pressed with nothing changed says that the same seed gives
   the same values and that Again draws new ones. It used to look as if it did nothing.
+- A recipe that is not valid YAML is refused with the number of the line, a sentence saying what is
+  wrong there and what to do, and then the words of the YAML reader. In the window the line is
+  marked in the editor. Both used to show only the words of the YAML reader.
+- A folder a run cannot write to is refused with the reason in plain words: the account may not
+  write there, or a part of the path is a file, which the message names. The words of the system
+  follow.
+- The command at the foot of every screen is shown whole. A command longer than the window moves
+  sideways with the mouse wheel or the scroll bar under it. It used to be cut off, so the end of the
+  line, often the path of the file, could not be seen.
+- Words for somebody who sees a screen for the first time. The Quick value screen says that values
+  may repeat. The Check results screen says in a sentence whether what an entry expects holds for
+  every application or depends on the rules of yours. On the Damage a file screen a column of text
+  reads "read as plain text",
+  the things the values cannot tell are a list under a heading that opens, and a refusal names the
+  kinds of damage the way the tick boxes do.
 
 ### Fixed
 

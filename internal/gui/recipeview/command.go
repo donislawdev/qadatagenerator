@@ -2,8 +2,6 @@ package recipeview
 
 import (
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
@@ -33,21 +31,14 @@ import (
 // line names the real file once there is one and the copy can be pressed. The
 // sentence under it says which of the three it is: an example, the file as it
 // is on the screen, or the file without the changes not saved yet.
+//
+// The band is parts.CommandLine, with the line whole in it rather than cut
+// (UX-GUI-028), and the sentence is its note.
 func (v *View) buildCommand() {
-	v.commandText = widget.NewLabelWithStyle("", fyne.TextAlignLeading,
-		fyne.TextStyle{Monospace: true})
-	// Cut rather than wrapped, for the reason the take screen measured: a label
-	// reports the width of its whole text as the least it can be, so an uncut
-	// command drags the band holding it wider than the window. Nothing here
-	// asks anybody to read the line to its end - the button carries the whole of
-	// it and what stays visible is the verb and the first flags.
-	v.commandText.Wrapping = fyne.TextWrapOff
-	v.commandText.Truncation = fyne.TextTruncateEllipsis
-	v.copyCommand = parts.NewButton(v.text.T(i18n.CommandCopy), v.putCommandInClipboard)
-	v.copyCommand.ShowIcon(paint.IconCopy)
-	v.copyCommand.Confirmed = v.text.T(i18n.CommandCopied)
+	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
+		v.putCommandInClipboard, paint.Text("", palette.TypeLabel, palette.TextSecondary))
+	v.commandText, v.copyCommand, v.commandNote = v.commandBar.Line, v.commandBar.Copy, v.commandBar.Note
 	v.copyCommand.Disable()
-	v.commandNote = paint.Text("", palette.TypeLabel, palette.TextSecondary)
 }
 
 // CopyCommandTo is where the copy button puts the line, handed in after the
@@ -74,18 +65,7 @@ func (v *View) putCommandInClipboard() {
 // at the top. The sentence is not an apology. A command carrying an example
 // file name is a command that fails when pasted, and saying which part is the
 // example is what turns a line nobody can run into a line somebody can finish.
-func (v *View) commandBand() fyne.CanvasObject {
-	line := container.NewBorder(nil, nil,
-		paint.Middle(paint.Mono(commandPrompt, palette.TypeBody, palette.TextAccent)),
-		paint.Middle(v.copyCommand.OnScreen()),
-		paint.Middle(v.commandText))
-	return paint.Band(paint.BandAbove, palette.NameStepRelated, palette.NameStepMajor,
-		paint.Column(palette.NameStepHairline, line, v.commandNote))
-}
-
-// commandPrompt is the mark a terminal writes before a line, so that the
-// monospace line beside it reads as a command rather than a value.
-const commandPrompt = "$"
+func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() }
 
 // drawCommand writes the terminal line out again.
 //
@@ -104,7 +84,7 @@ func (v *View) drawCommand() {
 	case v.kept.Path != "":
 		file, note = v.kept.Path, i18n.RecipeCommandSaved
 	}
-	v.commandText.SetText(commandline.New(commandline.Generate).
+	v.commandBar.SetText(commandline.New(commandline.Generate).
 		Flag(commandline.Out, v.into()).
 		Switch(commandline.Overwrite, v.replace.Checked).
 		Flag(commandline.Manifest, v.form).

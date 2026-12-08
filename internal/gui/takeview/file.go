@@ -9,6 +9,8 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/infer"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
+	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/prose"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
@@ -88,13 +90,36 @@ func (v *View) account() []fyne.CanvasObject {
 		// them rather than before, since it explains what was just read.
 		v.paragraph(v.text.T(i18n.TakeFileNothingDeclared)),
 		paint.Hairline(palette.LineQuiet),
-		// What looking at values cannot establish, said in full. Every item is
-		// a kind of damage the manifest will carry the reason for.
-		paint.Column(palette.NameStepTight,
-			paint.Caption(v.text.T(i18n.TakeFileNotWorkedOut)),
-			v.paragraph(v.text.T(i18n.TakeFileNotInferred)),
-			v.paragraph(listOf(v.opened.NotInferred()))))
+		v.notTold())
 	return blocks
+}
+
+// notTold is the section that opens on what the values alone cannot tell, said
+// in full. Every item is a kind of damage the manifest will carry the reason
+// for.
+//
+// # Why a section that opens, and a list
+//
+// It was one sentence of about a hundred and fifty words under the columns,
+// which a person reading the card for the first time does not get through
+// (UX-GUI-021). One item a line reads one item at a time, and the section is
+// closed until asked for, because what the card is for is the columns above it.
+//
+// Made once and kept, so that a section somebody opened is still open when the
+// panel is drawn again. The list is the same for every file.
+func (v *View) notTold() fyne.CanvasObject {
+	if v.notWorkedOut == nil {
+		items := v.opened.NotInferred()
+		points := make([]fyne.CanvasObject, 0, len(items))
+		for _, item := range items {
+			points = append(points, v.paragraph(prose.Standalone(item)))
+		}
+		v.notWorkedOut = parts.NewDisclosure(v.text.T(i18n.TakeFileNotWorkedOut),
+			paint.Column(palette.NameStepTight,
+				v.paragraph(v.text.T(i18n.TakeFileNotInferred)),
+				paint.Points(v.text.T(i18n.TakeFilePoint), points...)))
+	}
+	return v.notWorkedOut.OnScreen()
 }
 
 // warnings are the things worth saying before somebody damages this file.
@@ -211,13 +236,19 @@ func (v *View) grouped(findings []infer.Finding) []fyne.CanvasObject {
 
 // column is one column and what it was taken to hold.
 //
-// The name of the column and the name of what it holds are data rather than
-// interface text, so neither is a key. They are what somebody pastes into a
-// report and they read the same in every language.
+// The name of the column and the name of a numbering scheme are data rather
+// than interface text, so neither is a key. They are what somebody pastes into
+// a report and they read the same in every language. A column with no scheme
+// is said to hold plain text, in words, rather than by the name of the type a
+// recipe would give it, which told a person seeing the screen for the first
+// time nothing (UX-GUI-021).
 func (v *View) column(finding infer.Finding) fyne.CanvasObject {
 	held := finding.Type
-	if finding.Scheme != "" {
+	switch {
+	case finding.Scheme != "":
 		held = finding.Scheme
+	case finding.Text():
+		held = v.text.T(i18n.TakeFilePlainText)
 	}
 	return paint.Row(palette.NameStepTight,
 		paint.Strong(finding.Field, palette.TypeBody, palette.TextPrimary),
