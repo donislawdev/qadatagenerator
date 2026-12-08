@@ -291,25 +291,15 @@ func (s *Selector) Unpartnered() int { return s.unpartnered }
 
 // chosen says whether this row is damaged.
 //
-// The draw has its own address, so changing what a field draws from does not
-// move which rows are damaged. That is the same reason the share of empty values
-// is drawn at its own address in the generator.
+// The share is spread over the rows at an address of its own, so changing what
+// a field draws from does not move which rows are damaged, and a larger table
+// damages the same first rows. The generator leaves the rows of a share of empty
+// values empty the same way.
 func (s *Selector) chosen(entity string, row int) bool {
 	if s.share.all {
 		return true
 	}
-	return s.share.takes(rowDraw(s.source, entity, row))
-}
-
-// rowParts is how finely the draw choosing a row is cut: a share is held against
-// a draw from nought to this, so it is honoured to a hundredth of a percent.
-const rowParts = 10000
-
-// rowDraw is the draw that decides whether one row is damaged.
-func rowDraw(source seed.Source, entity string, row int) int64 {
-	return source.IntN(seed.Coordinate{
-		Entity: entity, Row: int64(row), Purpose: "corrupt:row",
-	}, rowParts)
+	return s.share.over(s.source, entity).Takes(int64(row))
 }
 
 // fieldFor picks the column an entry is aimed at in one row, and the other

@@ -3,7 +3,7 @@
     {
       "command": "qadg generate bad-check-digits.yaml",
       "exit": 0,
-      "printed": "       number: 100 rows, 7 columns\n1 table, 100 rows written\n17 defects ordered, 8 applied, manifest in expectation-manifest.json\n9 defects could not be applied, and the manifest carries the reason for each one\n  9 because this build has no implementation of them yet\n"
+      "printed": "       number: 100 rows, 7 columns\n1 table, 100 rows written\n20 defects ordered, 9 applied, manifest in expectation-manifest.json\n11 defects could not be applied, and the manifest carries the reason for each one\n  11 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate companies-pl.yaml",
@@ -13,37 +13,37 @@
     {
       "command": "qadg generate ean.yaml",
       "exit": 0,
-      "printed": "       product: 100 rows, 1 column\n1 table, 100 rows written\n25 defects ordered, 6 applied, manifest in expectation-manifest.json\n19 defects could not be applied, and the manifest carries the reason for each one\n  4 because this run lacks something they need, and the manifest says what for each one\n  15 because this build has no implementation of them yet\n"
+      "printed": "       product: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 5 applied, manifest in expectation-manifest.json\n15 defects could not be applied, and the manifest carries the reason for each one\n  1 because the values in those rows did not suit them\n  3 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate form-validation.yaml",
       "exit": 0,
-      "printed": "       signup: 100 rows, 5 columns\n       signup: last_name follows gender, though no rule says so\n1 table, 100 rows written\n12 defects ordered, 3 applied, manifest in expectation-manifest.json\n9 defects could not be applied, and the manifest carries the reason for each one\n  1 because the dataset has no column of the kind they apply to\n  8 because this build has no implementation of them yet\n"
+      "printed": "       signup: 100 rows, 5 columns\n       signup: last_name follows gender, though no rule says so\n1 table, 100 rows written\n20 defects ordered, 5 applied, manifest in expectation-manifest.json\n15 defects could not be applied, and the manifest carries the reason for each one\n  2 because the dataset has no column of the kind they apply to\n  13 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate imei.yaml",
       "exit": 0,
-      "printed": "       device: 100 rows, 1 column\n1 table, 100 rows written\n22 defects ordered, 6 applied, manifest in expectation-manifest.json\n16 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  13 because this build has no implementation of them yet\n"
+      "printed": "       device: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 5 applied, manifest in expectation-manifest.json\n15 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  12 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate isbn.yaml",
       "exit": 0,
-      "printed": "       book: 100 rows, 1 column\n1 table, 100 rows written\n29 defects ordered, 8 applied, manifest in expectation-manifest.json\n21 defects could not be applied, and the manifest carries the reason for each one\n  4 because this run lacks something they need, and the manifest says what for each one\n  17 because this build has no implementation of them yet\n"
+      "printed": "       book: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 6 applied, manifest in expectation-manifest.json\n14 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate names-and-unicode.yaml",
       "exit": 0,
-      "printed": "       person: 100 rows, 3 columns\n1 table, 100 rows written\n26 defects ordered, 17 applied, manifest in expectation-manifest.json\n9 defects could not be applied, and the manifest carries the reason for each one\n  3 because the values in those rows did not suit them\n  6 because this build has no implementation of them yet\n"
+      "printed": "       person: 100 rows, 3 columns\n1 table, 100 rows written\n20 defects ordered, 15 applied, manifest in expectation-manifest.json\n5 defects could not be applied, and the manifest carries the reason for each one\n  1 because the values in those rows did not suit them\n  4 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate names-your-form-should-accept.yaml",
       "exit": 0,
-      "printed": "       signup: 100 rows, 2 columns\n1 table, 100 rows written\n19 defects ordered, 12 applied, manifest in expectation-manifest.json\n7 defects could not be applied, and the manifest carries the reason for each one\n  7 because this build has no implementation of them yet\n"
+      "printed": "       signup: 100 rows, 2 columns\n1 table, 100 rows written\n20 defects ordered, 12 applied, manifest in expectation-manifest.json\n8 defects could not be applied, and the manifest carries the reason for each one\n  8 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate negative-test-data.yaml",
       "exit": 0,
-      "printed": "       customer: 100 rows, 4 columns\n1 table, 100 rows written\n42 defects ordered, 16 applied, manifest in expectation-manifest.json\n26 defects could not be applied, and the manifest carries the reason for each one\n  1 because the dataset has no column of the kind they apply to\n  25 because this build has no implementation of them yet\n"
+      "printed": "       customer: 100 rows, 4 columns\n1 table, 100 rows written\n40 defects ordered, 14 applied, manifest in expectation-manifest.json\n26 defects could not be applied, and the manifest carries the reason for each one\n  1 because the dataset has no column of the kind they apply to\n  25 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate nip.yaml",
@@ -68,17 +68,17 @@
     {
       "command": "qadg generate pesel.yaml",
       "exit": 0,
-      "printed": "       person: 100 rows, 3 columns\n1 table, 100 rows written\n23 defects ordered, 5 applied, manifest in expectation-manifest.json\n18 defects could not be applied, and the manifest carries the reason for each one\n  2 because this run lacks something they need, and the manifest says what for each one\n  16 because this build has no implementation of them yet\n"
+      "printed": "       person: 100 rows, 3 columns\n1 table, 100 rows written\n20 defects ordered, 4 applied, manifest in expectation-manifest.json\n16 defects could not be applied, and the manifest carries the reason for each one\n  2 because this run lacks something they need, and the manifest says what for each one\n  14 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate polish-iban.yaml",
       "exit": 0,
-      "printed": "       account: 100 rows, 1 column\n1 table, 100 rows written\n18 defects ordered, 6 applied, manifest in expectation-manifest.json\n12 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  9 because this build has no implementation of them yet\n"
+      "printed": "       account: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 6 applied, manifest in expectation-manifest.json\n14 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate regon.yaml",
       "exit": 0,
-      "printed": "       company: 100 rows, 1 column\n1 table, 100 rows written\n21 defects ordered, 6 applied, manifest in expectation-manifest.json\n15 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  12 because this build has no implementation of them yet\n"
+      "printed": "       company: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 6 applied, manifest in expectation-manifest.json\n14 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate related-test-data.yaml",
@@ -88,17 +88,17 @@
     {
       "command": "qadg generate routing-number.yaml",
       "exit": 0,
-      "printed": "       bank: 100 rows, 1 column\n1 table, 100 rows written\n19 defects ordered, 7 applied, manifest in expectation-manifest.json\n12 defects could not be applied, and the manifest carries the reason for each one\n  1 because the values in those rows did not suit them\n  11 because this build has no implementation of them yet\n"
+      "printed": "       bank: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 8 applied, manifest in expectation-manifest.json\n12 defects could not be applied, and the manifest carries the reason for each one\n  12 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate ssn.yaml",
       "exit": 0,
-      "printed": "       person: 100 rows, 1 column\n1 table, 100 rows written\n14 defects ordered, 2 applied, manifest in expectation-manifest.json\n12 defects could not be applied, and the manifest carries the reason for each one\n  4 because this run lacks something they need, and the manifest says what for each one\n  8 because this build has no implementation of them yet\n"
+      "printed": "       person: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 3 applied, manifest in expectation-manifest.json\n17 defects could not be applied, and the manifest carries the reason for each one\n  6 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate test-card-numbers.yaml",
       "exit": 0,
-      "printed": "       payment: 100 rows, 1 column\n1 table, 100 rows written\n18 defects ordered, 5 applied, manifest in expectation-manifest.json\n13 defects could not be applied, and the manifest carries the reason for each one\n  2 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
+      "printed": "       payment: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 5 applied, manifest in expectation-manifest.json\n15 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  12 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate test-numbers.yaml",
@@ -108,12 +108,12 @@
     {
       "command": "qadg generate unicode-test-data.yaml",
       "exit": 0,
-      "printed": "       person: 100 rows, 3 columns\n1 table, 100 rows written\n24 defects ordered, 22 applied, manifest in expectation-manifest.json\n2 defects could not be applied, and the manifest carries the reason for each one\n  2 because the values in those rows did not suit them\n"
+      "printed": "       person: 100 rows, 3 columns\n1 table, 100 rows written\n30 defects ordered, 28 applied, manifest in expectation-manifest.json\n2 defects could not be applied, and the manifest carries the reason for each one\n  2 because the values in those rows did not suit them\n"
     },
     {
       "command": "qadg generate vin.yaml",
       "exit": 0,
-      "printed": "       vehicle: 100 rows, 1 column\n1 table, 100 rows written\n17 defects ordered, 5 applied, manifest in expectation-manifest.json\n12 defects could not be applied, and the manifest carries the reason for each one\n  1 because the values in those rows did not suit them\n  2 because this run lacks something they need, and the manifest says what for each one\n  9 because this build has no implementation of them yet\n"
+      "printed": "       vehicle: 100 rows, 1 column\n1 table, 100 rows written\n20 defects ordered, 6 applied, manifest in expectation-manifest.json\n14 defects could not be applied, and the manifest carries the reason for each one\n  3 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg quick aba --count 5 --seed example",

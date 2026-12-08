@@ -269,10 +269,6 @@ type Opened struct {
 	shape infer.Schema
 	from  values.Source
 	path  string
-	// tally is how the draws choosing records fell over this file, for the seed
-	// it was opened with, which Plan counts the records a share chooses from.
-	tally corrupt.Tally
-	seed  string
 }
 
 // Open reads the file and works out what its columns hold.
@@ -313,15 +309,7 @@ func Open(path string, settings Settings, stop corrupt.Halt) (*Opened, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The draws are counted here, where the file is already being walked and a
-	// screen is already waiting, rather than at the first question about them.
-	// They cost one hash a record (internal/domain/seed), and asked from a
-	// screen that would be the screen not answering the keyboard.
-	tally, err := corrupt.TallyOf(seed.New(settings.Seed), file.Table().Entity, file.Table().Rows, stop)
-	if err != nil {
-		return nil, err
-	}
-	return &Opened{file: file, shape: shape, from: from, path: path, tally: tally, seed: settings.Seed}, nil
+	return &Opened{file: file, shape: shape, from: from, path: path}, nil
 }
 
 // Close releases the file.
@@ -355,7 +343,7 @@ func (o *Opened) NotInferred() []string { return infer.NotInferred() }
 type Plan struct {
 	damage.Planned
 	// Expected is how many records the run chooses in this file and how many
-	// defects it orders in them, counted from the draws the run makes (DEC-345).
+	// defects it orders in them, by the rules the run follows (DEC-345, DEC-362).
 	Expected corrupt.Expected
 	// Writes are the files the run would leave behind.
 	Writes []string
@@ -364,22 +352,9 @@ type Plan struct {
 }
 
 // Plan says what the policy asks for and writes nothing.
-//
-// A seed other than the one the file was opened with is counted here, which
-// costs a pass of draws over the records. A screen avoids it by reading the
-// file again when the seed changes, the way it does for the separator, and the
-// command line never changes a seed between the two.
 func (o *Opened) Plan(settings Settings, described catalog.Catalog) (Plan, error) {
-	tally := o.tally
-	if settings.Seed != o.seed {
-		counted, err := corrupt.TallyOf(seed.New(settings.Seed), o.file.Table().Entity,
-			o.file.Table().Rows, corrupt.NeverStops{})
-		if err != nil {
-			return Plan{}, err
-		}
-		tally = counted
-	}
-	expected, err := corrupt.Expect(settings.Policy(), described, seed.New(settings.Seed), tally)
+	expected, err := corrupt.Expect(settings.Policy(), described, seed.New(settings.Seed),
+		o.file.Table().Entity, o.file.Table().Rows)
 	if err != nil {
 		return Plan{}, err
 	}

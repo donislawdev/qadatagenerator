@@ -2,7 +2,7 @@
 title: A sign-up form
 seoTitle: "Form validation test data: PESEL and required fields"
 description: "A recipe for Polish sign-ups where some rows break a rule a form should enforce: a name too long, or a PESEL that disagrees with the birth date or gender."
-lead: "A hundred sign-ups for a Polish form, with one thing the form should catch ordered in about a fifth of them."
+lead: "A hundred sign-ups for a Polish form, with one thing the form should catch ordered in a fifth of them."
 weight: 8
 ---
 

@@ -18,7 +18,7 @@ Zaimportuj popsuty plik do aplikacji i zapisz, co zrobiła z każdym wierszem, j
 
 {{< readme marker="run exit=4" kind="run" output="output" outputNth="3" exit="4" >}}
 
-Kończy się kodem wyjścia 4. Wiersz 135 to numer karty z dwiema zamienionymi cyframi, który przeszedł, a wiersz 432 to O'Brien, którego odrzucono. Pipeline może paść na tym kodzie. [Użycie w CI](/docs/ci/) opisuje każdy kod wyjścia.
+Kończy się kodem wyjścia 4. Wiersz 61 to numer karty z dwiema zamienionymi cyframi, który przeszedł, a wiersz 846 to O'Brien, którego odrzucono. Pipeline może paść na tym kodzie. [Użycie w CI](/docs/ci/) opisuje każdy kod wyjścia.
 
 Odpowiedź oznaczona w manifeście `~` zależy od reguł twojej aplikacji, więc `verify` zgłasza przy niej rozbieżność, ale nie kończy się z jej powodu błędem.
 

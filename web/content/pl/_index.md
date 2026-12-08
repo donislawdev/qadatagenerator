@@ -130,7 +130,7 @@ window:
       text: Otwórz manifest, przejdź przez każde zamówione uszkodzenie i porównaj je z tym, co zrobiła twoja aplikacja.
       command: "`qadg verify`"
       shot: browser-website
-      alt: Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 135
+      alt: Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 61
   link:
     text: Okno
     page: /docs/window

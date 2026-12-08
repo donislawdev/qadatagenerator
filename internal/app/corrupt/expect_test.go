@@ -40,11 +40,7 @@ func replayed(t *testing.T, described catalog.Catalog, policy recipe.Policy, fro
 func expected(t *testing.T, described catalog.Catalog, policy recipe.Policy, from string,
 	rows int) corrupt.Expected {
 	t.Helper()
-	tally, err := corrupt.TallyOf(seed.New(from), "customer", rows, corrupt.NeverStops{})
-	if err != nil {
-		t.Fatalf("the draws could not be counted: %v", err)
-	}
-	said, err := corrupt.Expect(policy, described, seed.New(from), tally)
+	said, err := corrupt.Expect(policy, described, seed.New(from), "customer", rows)
 	if err != nil {
 		t.Fatalf("Expect refused a policy the selector took: %v", err)
 	}
@@ -108,20 +104,71 @@ func TestTheCountBeforeARunIsWhatTheRunOrders(t *testing.T) {
 	}
 }
 
+// byChance counts the rows a chance for each row chooses, which is the rule a
+// share of rows followed until 2026-12-08.
+func byChance(from string, rows int, percent float64) int {
+	chosen := 0
+	for row := range rows {
+		drawn := seed.New(from).IntN(seed.Coordinate{Entity: "customer", Row: int64(row),
+			Purpose: "corrupt:row"}, 10000)
+		if float64(drawn) < percent*100 {
+			chosen++
+		}
+	}
+	return chosen
+}
+
+// 🔴 A share of rows damages the share of the table, rounded down or up, and
+// exactly the share where that is a whole number of rows.
+//
+// The same rule as a share of empty values, found by the owner on 2026-12-08:
+// a chance for each row met a share only on average, so half of ten rows was
+// five only one time in four. Each share is replayed through the selector a run
+// uses under twenty seeds. The spread itself is held to every table of up to a
+// thousand rows in internal/domain/seed, and this is the selector using it.
+//
+// The canary counts the rows that chance chooses under the same seeds and
+// requires some of them to miss, which is the proof that this test tells the
+// two rules apart.
+func TestAShareOfRowsDamagesThatShareOfTheRows(t *testing.T) {
+	described, _, _ := realLayers(t)
+	cases := []struct {
+		rows      int
+		percent   float64
+		low, high int
+	}{{10, 90, 9, 9}, {10, 50, 5, 5}, {10, 15, 1, 2}, {9, 5, 0, 1}, {20, 5, 1, 1}, {10, 99, 9, 10},
+		{40, 33.3, 13, 14}, {1, 50, 0, 1}}
+	missed := false
+	for _, each := range cases {
+		policy := recipe.Policy{Layers: []string{"L2"}, Rows: fmt.Sprintf("%v%%", each.percent)}
+		for index := range 20 {
+			from := fmt.Sprint(index)
+			if got := replayed(t, described, policy, from, each.rows).Chosen; got < each.low || got > each.high {
+				t.Errorf("%s of %d rows under seed %s damaged %d rows, and %d to %d was asked for",
+					policy.Rows, each.rows, from, got, each.low, each.high)
+			}
+			if got := byChance(from, each.rows, each.percent); got < each.low || got > each.high {
+				missed = true
+			}
+		}
+	}
+	if !missed {
+		t.Error("a chance for each row met every count under every seed, so this would not notice it")
+	}
+}
+
 // A small share of a small file can choose nothing, and the count says so.
 //
 // This is the run the audit of 2026-11-25 made from the window: a file of two
 // records, the share left at five percent and seed nought, ordered no defect
-// and reported success. The count has to say nought for it, from the same
-// entity name the run draws under.
+// and reported success. Five percent of two records is a tenth of a record, so
+// the share chooses one of them under a few seeds and none under most, and the
+// count has to say nought for this one, from the same entity name the run
+// draws under.
 func TestASmallShareOfASmallFileChoosesNothing(t *testing.T) {
 	described, _, _ := realLayers(t)
-	tally, err := corrupt.TallyOf(seed.New("0"), "kontakty", 2, corrupt.NeverStops{})
-	if err != nil {
-		t.Fatalf("the draws could not be counted: %v", err)
-	}
 	policy := recipe.Policy{Layers: []string{"L2", "L3"}, Rows: corrupt.DefaultShare()}
-	said, err := corrupt.Expect(policy, described, seed.New("0"), tally)
+	said, err := corrupt.Expect(policy, described, seed.New("0"), "kontakty", 2)
 	if err != nil {
 		t.Fatalf("Expect refused the default share: %v", err)
 	}
@@ -129,7 +176,7 @@ func TestASmallShareOfASmallFileChoosesNothing(t *testing.T) {
 		t.Errorf("five percent of two records with seed nought should choose none of two, and it said %+v", said)
 	}
 	every, err := corrupt.Expect(recipe.Policy{Layers: policy.Layers, Rows: "100%"},
-		described, seed.New("0"), tally)
+		described, seed.New("0"), "kontakty", 2)
 	if err != nil || every.Chosen != 2 || every.Defects != 2 {
 		t.Errorf("a hundred percent of two records should choose both and order two, and it said %+v, %v", every, err)
 	}
@@ -139,14 +186,10 @@ func TestASmallShareOfASmallFileChoosesNothing(t *testing.T) {
 // read as.
 func TestTheDefaultShareIsWhatNothingMeans(t *testing.T) {
 	described, _, _ := realLayers(t)
-	tally, err := corrupt.TallyOf(seed.New("0"), "customer", 2000, corrupt.NeverStops{})
-	if err != nil {
-		t.Fatalf("the draws could not be counted: %v", err)
-	}
 	layers := []string{"L2"}
-	empty, _ := corrupt.Expect(recipe.Policy{Layers: layers}, described, seed.New("0"), tally)
+	empty, _ := corrupt.Expect(recipe.Policy{Layers: layers}, described, seed.New("0"), "customer", 2000)
 	named, err := corrupt.Expect(recipe.Policy{Layers: layers, Rows: corrupt.DefaultShare()},
-		described, seed.New("0"), tally)
+		described, seed.New("0"), "customer", 2000)
 	if err != nil {
 		t.Fatalf("the default share %q is refused: %v", corrupt.DefaultShare(), err)
 	}
@@ -155,25 +198,12 @@ func TestTheDefaultShareIsWhatNothingMeans(t *testing.T) {
 	}
 }
 
-// Counting the draws over somebody else's file can be stopped, as reading it
-// can, and a stopped count says why rather than answering with a partial one.
-func TestCountingTheDrawsCanBeStopped(t *testing.T) {
-	halt := &stopsAfter{after: 1}
-	_, err := corrupt.TallyOf(seed.New("0"), "customer", 1<<20, halt)
-	if fault.KindOf(err) != fault.Interrupted {
-		t.Fatalf("a stopped count answered %v", err)
-	}
-	if halt.asks != 2 {
-		t.Errorf("the count asked whether to stop %d times before stopping, and two was expected", halt.asks)
-	}
-}
-
 // A share that cannot be read is refused here as well, rather than counted as
 // nought.
 func TestAnUnreadableShareIsRefusedByTheCount(t *testing.T) {
 	described, _, _ := realLayers(t)
 	if _, err := corrupt.Expect(recipe.Policy{Layers: []string{"L2"}, Rows: "banana"},
-		described, seed.New("0"), corrupt.Tally{}); fault.KindOf(err) != fault.Config {
+		described, seed.New("0"), "customer", 0); fault.KindOf(err) != fault.Config {
 		t.Errorf("an unreadable share was answered with %v", err)
 	}
 }

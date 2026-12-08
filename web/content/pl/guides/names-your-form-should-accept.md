@@ -24,7 +24,7 @@ sources:
 
 ## Dane testowe z takimi nazwiskami
 
-Przepis niżej tworzy sto rejestracji i w mniej więcej co piątej wstawia jedno z takich imion albo nazwisk. Każde pochodzi z krótkiej listy prawdziwych, więc w raporcie stoi imię, które ktoś nosi, a nie literówka.
+Przepis niżej tworzy sto rejestracji i w jednej na pięć wstawia jedno z takich imion albo nazwisk. Każde pochodzi z krótkiej listy prawdziwych, więc w raporcie stoi imię, które ktoś nosi, a nie literówka.
 
 {{< example "recipe" >}}
 

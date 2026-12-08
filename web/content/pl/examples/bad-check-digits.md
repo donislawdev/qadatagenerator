@@ -3,7 +3,7 @@ translatedFrom: cc14f9a5e14c6503ae237d59b4f68bd5076a8297
 title: Numery do odrzucenia
 seoTitle: "Błędna cyfra kontrolna: numery testowe do odrzucenia"
 description: "Przepis, który miesza zepsute numery kart, IBAN, ISBN, EAN, IMEI, VIN i ABA z poprawnymi, oraz manifest, który wskazuje każdą zepsutą wartość."
-lead: "Tabela [numerów testowych](/examples/test-numbers/) z zamówionym zepsuciem w mniej więcej co piątym wierszu. Twoja aplikacja ma odrzucić każdą zepsutą wartość, a manifest mówi, które to są."
+lead: "Tabela [numerów testowych](/examples/test-numbers/) z zamówionym zepsuciem w jednym wierszu na pięć. Twoja aplikacja ma odrzucić każdą zepsutą wartość, a manifest mówi, które to są."
 weight: 6
 ---
 

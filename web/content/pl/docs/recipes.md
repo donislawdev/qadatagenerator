@@ -121,8 +121,8 @@ output:
 
 ```sql
 SET client_encoding = 'UTF8';
-INSERT INTO "customer" ("customer_id", "last_name", "coupon") VALUES ('746861', 'Michael', NULL);
-INSERT INTO "customer" ("customer_id", "last_name", "coupon") VALUES ('516920', 'Lara', 'WELCOME');
+INSERT INTO "customer" ("customer_id", "last_name", "coupon") VALUES ('746861', 'Michael', 'WELCOME');
+INSERT INTO "customer" ("customer_id", "last_name", "coupon") VALUES ('516920', 'Lara', NULL);
 
 INSERT INTO "order" ("total", "customer") VALUES ('230.73', '746861');
 INSERT INTO "order" ("total", "customer") VALUES ('85.20', '516920');

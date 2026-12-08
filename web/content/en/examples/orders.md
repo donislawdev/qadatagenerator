@@ -8,4 +8,4 @@ weight: 5
 
 `belongs_to: { customer: 0-5 }` gives every customer up to five orders, some none at all, and `belongs_to: { order: 1-4 }` gives every order one to four lines. In JSON every order stands inside its customer and every line inside its order, and each still names its parent in a field of its own.
 
-Statuses, plans and quantities come from lists in the recipe, so they are values your application knows. Totals and prices are decimal numbers, and about seven coupons in ten are empty, to show how your code treats a missing value. Change `format: json` to `csv` for a file per table.
+Statuses, plans and quantities come from lists in the recipe, so they are values your application knows. Totals and prices are decimal numbers, and seven coupons in ten are empty, to show how your code treats a missing value. Change `format: json` to `csv` for a file per table.

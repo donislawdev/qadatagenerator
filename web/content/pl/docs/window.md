@@ -38,8 +38,8 @@ Otwórz plik CSV, zobacz, co zawiera każda kolumna i dlaczego, wybierz, co pops
 
 Otwórz manifest, przejdź przez każde zamówione uszkodzenie i porównaj je z tym, co zrobiła twoja aplikacja. Ekran robi to samo co `qadg verify`.
 
-{{< window name="browser-website" alt="Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 135" >}}
-Manifest tamtego przebiegu obok tego, co aplikacja zrobiła z każdym wierszem. Wiersz 135 to numer karty z dwiema zamienionymi cyframi, który aplikacja przyjęła, choć powinna go odrzucić. Wpisy oznaczone `not built yet` to rodzaje uszkodzeń, które ta wersja opisuje, ale jeszcze ich nie wykonuje.
+{{< window name="browser-website" alt="Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 61" >}}
+Manifest tamtego przebiegu obok tego, co aplikacja zrobiła z każdym wierszem. Wiersz 61 to numer karty z dwiema zamienionymi cyframi, który aplikacja przyjęła, choć powinna go odrzucić. Wpisy oznaczone `not built yet` to rodzaje uszkodzeń, które ta wersja opisuje, ale jeszcze ich nie wykonuje.
 {{< /window >}}
 
 ## About

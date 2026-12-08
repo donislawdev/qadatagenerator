@@ -200,14 +200,14 @@ The data comes out as before, with damage in 5% of the rows, and beside it is
 <!-- readme-check: defects data/expectation-manifest.json -->
 | Record | Column | Before | After | Your app should |
 |---|---|---|---|---|
-| payment 233 | card | `6011111111111117` | `6011111111111118` | reject |
-| payment 276 | card | `4242424242424242` | `4244224242424242` | reject |
-| customer 256 | last_name | `Nash` | `Nashhhhhhhhhhhhhhhhhhhhhhhhhhhh` | reject |
-| customer 247 | ssn | `666-81-7154` | `000-81-7154` | ~ reject |
-| customer 229 | last_name | `Walker` | empty | ~ reject |
-| customer 151 | last_name | `Dunlap` | `D'Arcy` | accept |
-| customer 226 | first_name | `Howard` | `翔太` | accept |
-| customer 330 | last_name | `Phelps` | `Null` | accept |
+| payment 264 | card | `5555555555554444` | `5555555555554445` | reject |
+| payment 333 | card | `3530111333300000` | `3530113133300000` | reject |
+| customer 236 | last_name | `Coffey` | `Coffeyyyyyyyyyyyyyyyyyyyyyyyyyy` | reject |
+| customer 216 | ssn | `666-96-4729` | `000-96-4729` | ~ reject |
+| customer 189 | first_name | `Thomas` | empty | ~ reject |
+| customer 103 | last_name | `Gordon` | `D'Arcy` | accept |
+| customer 624 | first_name | `Wesley` | `美咲` | accept |
+| customer 308 | last_name | `May` | `Null` | accept |
 
 `~` marks an answer that depends on the rules of your own application. `qadg verify` reports a
 disagreement on one of those and does not fail on it.
@@ -228,7 +228,7 @@ customers: 1000 rows, 6 columns, nothing declared what any of them holds
        card taken for a column of card values, because every one of 1000 values of this column was accepted by the card validator, and by no other scheme carrying a check digit
 ...
 customers.corrupted.csv and expectation-manifest.json written to .
-46 defects ordered, 15 applied, manifest in expectation-manifest.json
+50 defects ordered, 18 applied, manifest in expectation-manifest.json
 ...
 ```
 
@@ -247,9 +247,9 @@ one entry per row. A few lines at the end of your test can write it. Three of th
 {
   "spec_version": "0.2",
   "rows": [
-    { "row": 134, "verdict": "accepted" },
-    { "row": 135, "verdict": "accepted" },
-    { "row": 432, "verdict": "rejected", "code": "INVALID_NAME" }
+    { "row": 60, "verdict": "accepted" },
+    { "row": 61, "verdict": "accepted" },
+    { "row": 846, "verdict": "rejected", "code": "INVALID_NAME" }
   ]
 }
 ```
@@ -261,13 +261,14 @@ qadg verify expectation-manifest.json response.json
 
 <!-- readme-check: output -->
 ```
-compared 15 entries against what the application did
-warning: row 135, card: accepted although it should have been rejected. The value was taken. ...
-warning: row 432, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
+compared 18 entries against what the application did
+warning: row 61, card: accepted although it should have been rejected. The value was taken. ...
+...
+warning: row 846, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
 ...
 ```
 
-It ends with exit code 4. Row 135 is a card number with two digits swapped that got in, and row 432
+It ends with exit code 4. Row 61 is a card number with two digits swapped that got in, and row 846
 is O'Brien, who was turned away. The whole format of that record is in
 [spec/application-response.md](spec/application-response.md).
 

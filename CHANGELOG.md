@@ -12,6 +12,14 @@ repository once they are released.
 
 ### BREAKING
 
+- A share of rows is now that share of the rows. `empty: 90%` over 10 rows leaves 9 of them empty,
+  and `rows: 50%` in a policy, `--rows 50%` or 50% on the Damage a file screen damages 5 of 10 rows.
+  Each row used to get that chance on its own, so 90% of 10 rows left all 10 empty about one time in
+  three, and 50% of 10 damaged exactly 5 only one time in four. A share that is not a whole number of
+  rows, such as 15% of 10, gives one of the two nearest counts, 1 or 2, as the seed decides. The
+  chosen rows are spread over the whole table. Because of this, the same recipe and seed leave other
+  cells empty and damage other rows than 0.2.0 did. A larger `count` still adds rows at the end and
+  leaves the first ones, with their empty cells and their damage, as they were.
 - `qadg corrupt` refuses a `--locale` this build has no data for. It ends with exit code 2 and
   names the locales it has, `en-US` and `pl-PL`. It used to accept any value and write it into the
   manifest as the locale of the data.

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
@@ -88,12 +89,18 @@ const defaultShare = 5
 // an empty field meaning a number nobody sees.
 func DefaultShare() string { return strconv.Itoa(defaultShare) + "%" }
 
-// takes reports whether a row whose draw came out at drawn is chosen.
+// over is the share spread over the rows of one table.
 //
 // One rule for the run and for the count a surface shows before it, so that the
-// two cannot disagree about a single row.
-func (p share) takes(drawn int64) bool {
-	return p.all || float64(drawn) < p.percent*rowParts/100
+// two cannot disagree about a single row. Of the first n rows it chooses the
+// share of n rounded down or up, exactly the share where that is whole, and a
+// larger table chooses the same first rows (seed.Share, DEC-362).
+func (p share) over(source seed.Source, entity string) seed.Share {
+	percent := p.percent
+	if p.all {
+		percent = 100
+	}
+	return source.Share(seed.Coordinate{Entity: entity, Purpose: "corrupt:block"}, percent)
 }
 
 // shareOf reads the portion of rows a policy asks for.

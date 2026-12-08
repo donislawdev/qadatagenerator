@@ -37,8 +37,8 @@ Open a CSV file, see what each column holds and why, pick what to damage, see wh
 
 Open a manifest, go through every ordered defect, and compare it with what your application did. It does what `qadg verify` does.
 
-{{< window name="browser-website" alt="The Check results screen comparing a manifest with what an application did, with row 135 read out in full" >}}
-The manifest of that run beside what an application did with every row. Row 135 is a card number with two digits swapped that the application took, though it should have been rejected. Entries marked not built yet are kinds of damage this build describes and does not carry out yet.
+{{< window name="browser-website" alt="The Check results screen comparing a manifest with what an application did, with row 61 read out in full" >}}
+The manifest of that run beside what an application did with every row. Row 61 is a card number with two digits swapped that the application took, though it should have been rejected. Entries marked not built yet are kinds of damage this build describes and does not carry out yet.
 {{< /window >}}
 
 ## About

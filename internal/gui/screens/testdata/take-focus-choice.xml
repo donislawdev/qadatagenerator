@@ -949,11 +949,11 @@
 																			<text bold color="focus" size="306x14" textSize="11">IN THIS FILE</text>
 																			<container pos="0,22" size="306x16">
 																				<text bold size="166x16">Records chosen for damage</text>
-																				<text color="disabled" pos="174,0" size="40x16">2 of 12</text>
+																				<text color="disabled" pos="174,0" size="40x16">1 of 12</text>
 																			</container>
 																			<container pos="0,47" size="306x16">
 																				<text bold size="96x16">Defects ordered</text>
-																				<text color="disabled" pos="104,0" size="7x16">2</text>
+																				<text color="disabled" pos="104,0" size="7x16">1</text>
 																			</container>
 																		</container>
 																		<rectangle fillColor="separator" pos="0,76" size="306x1"/>

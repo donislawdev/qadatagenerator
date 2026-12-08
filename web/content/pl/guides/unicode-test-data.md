@@ -29,7 +29,7 @@ sources:
 
 ## Dane testowe ze wszystkimi sześcioma
 
-Przepis niżej korzysta z polskich imion, nazwisk i miejscowości, bo zapis tego samego tekstu w innej postaci wymaga liter ze znakami diakrytycznymi, a polski ma ich dużo. Prosi o Unicode characters (`UNI`) w mniej więcej trzech wierszach na dziesięć.
+Przepis niżej korzysta z polskich imion, nazwisk i miejscowości, bo zapis tego samego tekstu w innej postaci wymaga liter ze znakami diakrytycznymi, a polski ma ich dużo. Prosi o Unicode characters (`UNI`) w trzech wierszach na dziesięć.
 
 {{< example "recipe" >}}
 

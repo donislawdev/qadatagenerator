@@ -37,9 +37,9 @@ Damage this file
 What would happen
 IN THIS FILE
 Records chosen for damage
-47 of 1000
+50 of 1000
 Defects ordered
-47
+50
 DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED
 Field format (L2)
 3 of 9

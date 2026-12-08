@@ -2,7 +2,7 @@
 title: Numbers that should be refused
 seoTitle: "Invalid check digits: test numbers to reject"
 description: "A recipe that mixes broken card, IBAN, ISBN, EAN, IMEI, VIN and routing numbers in with valid ones, and a manifest that names every broken value."
-lead: "The table of [test numbers](/examples/test-numbers/), with a broken value ordered in about a fifth of the rows. Your application should reject each one, and the manifest says which they are."
+lead: "The table of [test numbers](/examples/test-numbers/), with a broken value ordered in a fifth of the rows. Your application should reject each one, and the manifest says which they are."
 weight: 6
 ---
 

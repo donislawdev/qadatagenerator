@@ -17,7 +17,7 @@ Import the damaged file into your application and write down what it did with ea
 
 {{< readme marker="run exit=4" kind="run" output="output" outputNth="3" exit="4" >}}
 
-It ends with exit code 4. Row 135 is a card number with two digits swapped that got in, and row 432 is O'Brien, who was turned away. Your pipeline can fail on that code. [Using it in CI](/docs/ci/) has every exit code.
+It ends with exit code 4. Row 61 is a card number with two digits swapped that got in, and row 846 is O'Brien, who was turned away. Your pipeline can fail on that code. [Using it in CI](/docs/ci/) has every exit code.
 
 An answer marked `~` in the manifest depends on the rules of your own application, so `verify` reports a disagreement on it and does not fail on it.
 

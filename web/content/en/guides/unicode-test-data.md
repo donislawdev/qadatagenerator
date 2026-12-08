@@ -28,7 +28,7 @@ sources:
 
 ## Test data with all six
 
-The recipe below uses Polish names and towns, because writing the same text in another form needs letters with marks, and Polish has plenty. It asks for Unicode characters (`UNI`) in about three rows in ten.
+The recipe below uses Polish names and towns, because writing the same text in another form needs letters with marks, and Polish has plenty. It asks for Unicode characters (`UNI`) in three rows in ten.
 
 {{< example "recipe" >}}
 

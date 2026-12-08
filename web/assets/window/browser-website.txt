@@ -13,15 +13,15 @@ A manifest says what to expect from every record a run damaged. Add the answer y
 1
 Open manifest...
 expectation-manifest.json
-· 46 entries · seed readme · en-US
+· 50 entries · seed readme · en-US
 2
 Open application response...
 application-response.json
 · 1000 of 1000 rows answered
 Ordered damage
-15 of 46 compared
+18 of 50 compared
 ·
-6 disagree
+7 disagree
 ·
 0 not settled
 Show
@@ -31,72 +31,72 @@ Where
 Expected
 Outcome
 UNI.case.turkish_dotless_i
-customers   row 52   city
+customers   row 12   first_na…
 ~ should be accepted
 accepted
 REV.amount.negative_legal
-customers   row 66   first_na…
+customers   row 30   first_na…
 ~ should be accepted
 not built yet
 L2.coercion.text_to_number
-customers   row 105   last_n…
+customers   row 49   zip
 ~ should be accepted
 not built yet
 L3.checksum.transposed_digits
-customers   row 135   card
+customers   row 61   card
 should be rejected
 accepted
 L2.date.impossible
-customers   row 146   first_…
+customers   row 97   first_na…
 should be rejected
 not built yet
 REV.email.plus_addressing
-customers   row 150   first_…
+customers   row 117   first_…
 should be accepted
 not built yet
 UNI.emoji.basic
-customers   row 175   city
+customers   row 135   city
 ~ should be accepted
 accepted
 L3.currency.wrong_scale
-customers   row 194   first_…
+customers   row 146   first_…
 should be rejected
 not built yet
 L2.date.wrong_format
-customers   row 233   first_…
+customers   row 167   first_…
 should be rejected
 not built yet
 REV.identifier.reserved_range
-customers   row 326   card
+customers   row 193   card
 ~ should be accepted
 not built yet
 UNI.emoji.zwj_sequence
-customers   row 330   city
+customers   row 204   first_…
 ~ should be accepted
 accepted
 L2.enum.outside_set
-customers   row 335   first_…
+customers   row 228   first_…
 should be rejected
 not built yet
 L3.date.future_birthdate
-customers   row 406   first_…
+customers   row 252   first_…
 ~ should be rejected
 not built yet
 REV.name.apostrophe
-customers   row 432   last_n…
+customers   row 277   last_n…
 should be accepted
-rejected
+accepted
 Chosen entry
 What this comparison could not see (3)
 About this run
 L3.checksum.transposed_digits
- · customers   row 135   card · entry 4 of 46
+ · customers   row 61   card · entry 4 of 50
 should be rejected, and that holds for every application, whatever its own rules.
-was "60111111111111
-17
-"   now "60111111111111
-71
-"
+was "3714496353
+98
+431"   now "3714496353
+89
+431"
 the application accepted this row   accepted although the manifest expected a rejection   the value was taken. The response record does not say what is held now, so
 whether it survived as sent or was quietly changed is not settled here
 qadg verify expectation-manifest.json application-response.json

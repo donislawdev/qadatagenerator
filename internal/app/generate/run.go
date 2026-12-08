@@ -415,15 +415,15 @@ func (t *tableRun) drawnPlace(at seed.Coordinate, purpose string, size int64) in
 
 // leftEmpty decides whether this row leaves the field blank.
 //
-// The share is drawn at its own address rather than from the value itself, so
-// that changing what a field draws from does not move which rows are empty.
+// The share is spread over the rows of the column (seed.Share), so ninety
+// percent of ten rows leaves nine of them empty, and a larger count leaves the
+// first rows as they were. It is drawn at an address of its own rather than from
+// the value itself, so that changing what a field draws from does not move which
+// rows are empty.
 func leftEmpty(field recipe.Field, at seed.Coordinate, source seed.Source) bool {
 	if !field.HasEmptyShare || field.EmptyShare <= 0 || field.Required {
 		return false
 	}
-	const parts = 10000
-	drawn := source.IntN(seed.Coordinate{
-		Entity: at.Entity, Row: at.Row, Field: at.Field, Purpose: "empty",
-	}, parts)
-	return float64(drawn) < field.EmptyShare*parts/100
+	return source.Share(seed.Coordinate{Entity: at.Entity, Field: at.Field, Purpose: "empty:block"},
+		field.EmptyShare).Takes(at.Row)
 }

@@ -20,7 +20,7 @@ QA Data Generator writes the answers itself. Every value it damages gets an entr
 
 ## A recipe that asks for all three
 
-The recipe below describes a table of customers: names that are required and have a longest length, an SSN and a card number. Its `policy` asks for damage from three groups, Field format (`L2`), Value meaning (`L3`) and Valid but unusual values (`REV`), in about two rows in five, one value in each, so every refused row has a single cause.
+The recipe below describes a table of customers: names that are required and have a longest length, an SSN and a card number. Its `policy` asks for damage from three groups, Field format (`L2`), Value meaning (`L3`) and Valid but unusual values (`REV`), in two rows in five, one value in each, so every refused row has a single cause.
 
 {{< example "recipe" >}}
 

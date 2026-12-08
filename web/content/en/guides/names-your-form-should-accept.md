@@ -23,7 +23,7 @@ sources:
 
 ## Test data with these names
 
-The recipe below makes a hundred sign-ups and puts one of these names in about a fifth of them. Every name comes from a short list of real ones, so the value in your report is a name somebody has, not a misspelt one.
+The recipe below makes a hundred sign-ups and puts one of these names in a fifth of them. Every name comes from a short list of real ones, so the value in your report is a name somebody has, not a misspelt one.
 
 {{< example "recipe" >}}
 

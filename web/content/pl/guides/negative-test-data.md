@@ -21,7 +21,7 @@ QA Data Generator zapisuje odpowiedzi sam. Każda popsuta wartość dostaje wpis
 
 ## Przepis, który prosi o wszystkie trzy
 
-Przepis niżej opisuje tabelę klientów: imię i nazwisko wymagane i z najdłuższą długością, SSN i numer karty. Jego `policy` prosi o uszkodzenia z trzech grup, Field format (`L2`), Value meaning (`L3`) i Valid but unusual values (`REV`), w mniej więcej dwóch wierszach na pięć, po jednej wartości w każdym, więc każdy odrzucony wiersz ma jedną przyczynę.
+Przepis niżej opisuje tabelę klientów: imię i nazwisko wymagane i z najdłuższą długością, SSN i numer karty. Jego `policy` prosi o uszkodzenia z trzech grup, Field format (`L2`), Value meaning (`L3`) i Valid but unusual values (`REV`), w dwóch wierszach na pięć, po jednej wartości w każdym, więc każdy odrzucony wiersz ma jedną przyczynę.
 
 {{< example "recipe" >}}
 
