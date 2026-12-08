@@ -153,6 +153,26 @@ entities:
         generator: birth_date
 `
 
+	// WrittenRecipe writes SQL, which the preview shows as the file rather than
+	// as a table, and a line of which holds a whole row: wider than the card
+	// whenever a row holds a UUID and an email.
+	WrittenRecipe = `version: "0.1"
+seed: "sample"
+entities:
+  customer:
+    count: 3
+    fields:
+      customer_id:
+        generator: uuid
+      first_name:
+        generator: first_name
+      email:
+        generator: email
+output:
+  format: sql
+  dialect: sqlite
+`
+
 	// EmptyRecipe asks for no rows, which is legal and ordinary while somebody
 	// is writing a test, and is the one case where a table has to be a sentence
 	// rather than a heading with nothing under it.

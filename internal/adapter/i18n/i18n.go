@@ -920,7 +920,7 @@ var windowKeys = []Key{
 	ManifestFailureSchemeNotCovered, ManifestFailureDeclinedByMutator,
 
 	TakeChoose, TakeChooseNote, TakeFileNone, TakeFileReading, TakeFileUnreadable, TakeFileWait, TakePlanWait,
-	TakeDrop, TakeUnreadable, TakeReading,
+	TakeDrop, TakeUnreadable, TakeReading, TakeDropNotOpened, TakeDropKept,
 	TakeHeadingFile, TakeHeadingSettings, TakeHeadingPlan, TakeHeadingResult,
 	TakeStepFile, TakeStepWrite, TakeMoreOptions,
 	TakeFileRows, TakeFileColumns, TakeFileNothingDeclared,

@@ -181,6 +181,30 @@ func TestADroppedFileAsksBeforeItTakesTheField(t *testing.T) {
 	}
 }
 
+// A folder dropped onto a recipe nobody saved is only told about. Nothing asks
+// whether to save the recipe, and the recipe stays.
+//
+// Reported by the owner on 2026-12-08: the window asked whether to lose the
+// recipe for a folder, and only then said it was a folder.
+func TestADroppedFolderIsToldAboutWithoutAskingAboutTheRecipe(t *testing.T) {
+	view, _ := filed(t)
+	folder := t.TempDir()
+	view.SetRecipe("mine: 1\n")
+
+	view.Dropped([]fyne.URI{storage.NewFileURI(folder)})
+	if view.Asked() == nil {
+		t.Fatal("the drop of a folder was not answered at all")
+	}
+	if says := view.Asked().Says(); !strings.Contains(says, "is a folder") {
+		t.Fatalf("the first thing the screen says about a dropped folder is %q", says)
+	}
+	answer(t, view, 0)
+	if view.editor.Text != "mine: 1\n" || view.File() != "" || view.Asked() != nil {
+		t.Errorf("after the folder the field holds %q from %q, and the screen asks %v",
+			view.editor.Text, view.File(), view.Asked() != nil)
+	}
+}
+
 // 🔴 A file changed by another program after it was opened here is asked about
 // before a save throws that change away.
 func TestAFileChangedBehindTheWindowIsAskedAboutBeforeASave(t *testing.T) {

@@ -124,11 +124,12 @@ type View struct {
 	check Check
 	write Write
 	work  background.Work
-	// window is what a question is asked over and what a run takes over
-	// while it is going on, and nothing else. A screen that reaches further
-	// into the window than that is a screen that cannot be built without one,
-	// and every stored state of this one is built without.
-	window fyne.Window
+	// asking holds the question asked over the window, and the window is
+	// reached for that and for what a run takes over while it is going on,
+	// and nothing else. A screen that reaches further into the window than
+	// that is a screen that cannot be built without one, and every stored
+	// state of this one is built without.
+	asking parts.Asking
 	// picker asks for the folder to write into and the file of the recipe.
 	picker pick.Picker
 
@@ -239,12 +240,10 @@ type View struct {
 	// anything is unsaved (file.go). Empty for a recipe never saved.
 	kept recipefile.Opened
 	// opening is the file being read, saving says a save is going on and
-	// savingText is what it writes, and question is what the screen waits for
-	// an answer to.
+	// savingText is what it writes.
 	opening    string
 	saving     bool
 	savingText string
-	question   *parts.Question
 	// files is the queue the reads of files go through, apart from the
 	// checks, so that a file chosen twice in a row is read once.
 	files                          *background.Latest
@@ -266,7 +265,7 @@ type Clipboard interface{ SetContent(string) }
 func New(text i18n.Catalogue, check Check, write Write, work background.Work,
 	folders outward.Folders, window fyne.Window) *View {
 	view := &View{
-		text: text, check: check, write: write, work: work, window: window,
+		text: text, check: check, write: write, work: work, asking: parts.AskingOver(window),
 		picker:      pick.On(text, window),
 		cardHeading: container.NewStack(), action: container.NewStack(),
 		checks: background.NewLatest(work.Read),

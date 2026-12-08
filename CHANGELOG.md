@@ -170,6 +170,16 @@ repository once they are released.
   unticked it. A button that moves the keyboard elsewhere used to pass the press on: the space bar
   on an example typed a space in front of the recipe, and on Open with an unsaved recipe it
   answered Save to the question before it could be read.
+- On the Recipe screen, a folder or a file that cannot be opened, dropped onto the window, only
+  gets a message saying why, and the recipe on the screen stays. The window used to ask first
+  whether to save the recipe, and only then say that the dropped item could not be opened.
+- On the Damage a file screen, a folder or a file that cannot be read, dropped onto the window
+  while another file is open, leaves that file and the result of its last run on the screen. A
+  message names the file that stays open and says why the dropped one was not opened. The screen
+  used to close the open file and show only that the dropped one could not be read.
+- On the Recipe screen, What it describes folds the long lines of a file it shows as it would be
+  written, such as SQL. A long line used to make the window wider than it opens, so the editor and
+  the card no longer shared it as before.
 
 ## [0.2.0] - 2026-11-28
 

@@ -137,18 +137,23 @@ func (v *View) Unsaved() bool { return v.unsaved() }
 // that a test can answer it the way a person would. A screen with no window
 // behind it asks without showing anything, which is how its questions are
 // answered in a test.
-func (v *View) Asked() *parts.Question { return v.question }
+func (v *View) Asked() *parts.Question { return v.asking.Open() }
 
 // OpenFile reads a recipe file into the field, off the thread that draws.
 //
-// It does not ask about the recipe on the screen, which the button and a drop
-// both do before calling this. Exported for the reason SetRecipe is: a test
-// and a picture reach the state a person reaches by choosing a file.
+// It does not ask about the recipe on the screen, which the button does before
+// calling this and a drop does once its file is read (Dropped). Exported for
+// the reason SetRecipe is: a test and a picture reach the state a person
+// reaches by choosing a file.
 //
 // 🔴 The read goes to a place of work for the reason the check does: a file can
 // be on a share that answers slowly or a pipe that never answers, and the
 // window has to go on answering meanwhile.
-func (v *View) OpenFile(path string) {
+func (v *View) OpenFile(path string) { v.read(path, v.Took) }
+
+// read reads a recipe file off the thread that draws and hands what it read to
+// then, or says why it could not be read and changes nothing else.
+func (v *View) read(path string, then func(recipefile.Opened)) {
 	v.opening = path
 	v.drawFile()
 	v.files.Ask(func(*background.Stopper) func() {
@@ -160,7 +165,7 @@ func (v *View) OpenFile(path string) {
 				v.tell(i18n.RecipeNotOpened, fault.Says(err))
 				return
 			}
-			v.Took(opened)
+			then(opened)
 		}
 	}, func(err error) func() {
 		return func() {
@@ -188,21 +193,37 @@ func (v *View) Took(opened recipefile.Opened) {
 
 // Dropped takes a file dropped onto the window while this screen is open.
 //
-// Only the first, as on the take screen, and only after asking about a recipe
-// on the screen that no file holds. Any file is taken, whatever its name ends
-// in, because the command line reads a recipe from any path and a file that
-// is not a recipe is said so by the check, in the card, as for one typed.
+// Only the first, as on the take screen. Any file is taken, whatever its name
+// ends in, because the command line reads a recipe from any path and a file
+// that is not a recipe is said so by the check, in the card, as for one typed.
+//
+// # Why the file is read before the recipe on the screen is asked about
+//
+// The whole window takes a drop, so a folder or a file dropped on the way to
+// another program lands here as easily as a recipe. Asked about first, the
+// person was asked whether to save the recipe or lose it for a drop that could
+// never be opened, and then told it was a folder. Read first, a drop that
+// cannot be opened is only told about, and the question comes only for a file
+// that would take the field.
+//
+// A question still open when the read answers is one the person is answering,
+// about closing the window or about a save, and the drop gives way to it.
 func (v *View) Dropped(dropped []fyne.URI) {
-	if len(dropped) == 0 || v.question != nil {
+	if len(dropped) == 0 || v.Asked() != nil || v.saving {
 		return
 	}
-	path := dropped[0].Path()
-	v.keepFirst(func() { v.OpenFile(path) }, func() {})
+	v.read(dropped[0].Path(), func(opened recipefile.Opened) {
+		if v.Asked() != nil || v.saving {
+			v.drawFile()
+			return
+		}
+		v.keepFirst(func() { v.Took(opened) }, func() {})
+	})
 }
 
 // chooseToOpen asks about the recipe on the screen, then for a file.
 func (v *View) chooseToOpen() {
-	if v.question != nil {
+	if v.Asked() != nil {
 		return
 	}
 	v.keepFirst(func() {
@@ -229,7 +250,7 @@ func (v *View) chooseToOpen() {
 func (v *View) Save(done func(saved bool)) {
 	// A question answering with Save has already let go of itself, so a
 	// question still standing here is somebody pressing the button behind it.
-	if v.saving || v.question != nil {
+	if v.saving || v.Asked() != nil {
 		finish(done, false)
 		return
 	}
@@ -387,22 +408,9 @@ func (v *View) tell(title i18n.Key, why string) {
 }
 
 // ask puts a question over the window, or keeps it for a test to answer when
-// there is no window. Each answer lets go of the question before it is carried
-// out, because an answer may ask a question of its own.
+// there is no window.
 func (v *View) ask(title i18n.Key, sentence string, replies ...parts.Reply) {
-	for at, reply := range replies {
-		do := reply.Do
-		replies[at].Do = func() {
-			v.question = nil
-			if do != nil {
-				do()
-			}
-		}
-	}
-	v.question = parts.NewQuestion(sentence, replies...)
-	if v.window != nil {
-		v.question.Show(v.window, v.text.T(title))
-	}
+	v.asking.Ask(v.text.T(title), sentence, replies...)
 }
 
 // focusEditor puts the keyboard in the field, after starting from the example

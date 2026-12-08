@@ -139,6 +139,13 @@ func recipeStatesOfTheReading() []State {
 			Screen: screenRecipe,
 			Recipe: RelatedRecipe,
 		},
+		{
+			Name: "recipe-written",
+			Purpose: "a recipe writing SQL, shown as the file with each long line folded, " +
+				"so the card keeps its half of the window rather than widening it",
+			Screen: screenRecipe,
+			Recipe: WrittenRecipe,
+		},
 	}
 }
 

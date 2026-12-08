@@ -156,10 +156,20 @@ func (v *View) cellText(table produce.Table, row, column int) string {
 
 // written is a file shown as itself, in the one face that keeps columns of
 // characters under each other.
+//
+// # Why a long line is folded
+//
+// A label that does not fold asks for the width of its longest line, and the
+// card passes that up through its column to the window. A line of an SQL file
+// holds a whole row, and the window grew past the screen to show one: from 1684
+// pixels wide to 5230, the editor widened with it and the card went past the
+// edge of the screen (seen in the live window on 2026-12-08).
+// Folded, the card keeps its half of the window, and a line folded under itself
+// still shows all of it, which is the choice the editor made on 2026-10-21.
 func written(text string) fyne.CanvasObject {
 	label := widget.NewLabelWithStyle(text, fyne.TextAlignLeading,
 		fyne.TextStyle{Monospace: true})
-	label.Wrapping = fyne.TextWrapOff
+	label.Wrapping = fyne.TextWrapWord
 	return label
 }
 

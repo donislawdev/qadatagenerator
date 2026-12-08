@@ -124,6 +124,12 @@ type View struct {
 	// after the path has been let go of.
 	unread error
 	tried  string
+	// drop is the dropped file being read, and what it leaves on the screen
+	// if it cannot be read (drop.go).
+	drop dropping
+	// asking holds what the screen says over the window, which today is only
+	// why a dropped file was not opened.
+	asking parts.Asking
 
 	// What the screen is doing and what the last run left. The stage decides
 	// what is drawn and the two beside it carry what there is to say about it.
@@ -225,7 +231,8 @@ type Clipboard interface{ SetContent(string) }
 func New(text i18n.Catalogue, window fyne.Window, described catalog.Catalog,
 	openFile Opener, work background.Work, folders outward.Folders, clipboard Clipboard) *View {
 	view := &View{
-		text: text, picker: pick.On(text, window), described: described, openFile: openFile,
+		text: text, picker: pick.On(text, window), asking: parts.AskingOver(window),
+		described: described, openFile: openFile,
 		work: work, clipboard: clipboard, chosen: take.Defaults(),
 		facts: container.NewStack(), action: container.NewStack(),
 		cardHeading: container.NewStack(),
@@ -409,7 +416,13 @@ func (v *View) Open(path string) {
 		return
 	}
 	v.startReading(path, func(opened *take.Opened, err error) {
+		drop := v.drop
+		v.drop = dropping{}
 		if err != nil {
+			if drop.leavesInPlace(path, v) {
+				v.refuseDrop(drop, err)
+				return
+			}
 			v.opened, v.path = nil, ""
 			v.forgetLastRun()
 			v.showUnreadable(err)
@@ -533,19 +546,6 @@ const dot = "·"
 func (v *View) forgetLastRun() {
 	v.stage, v.result, v.failed = stageReady, take.Result{}, nil
 	v.openFolder.Forget()
-}
-
-// Dropped takes a file dropped onto the window.
-//
-// Only the first is taken, and a drop of several says so by acting on one
-// rather than by damaging whichever the system happened to list last. This mode
-// works on one file at a time, which is a property of the mode rather than of
-// the screen.
-func (v *View) Dropped(dropped []fyne.URI) {
-	if len(dropped) == 0 {
-		return
-	}
-	v.Open(dropped[0].Path())
 }
 
 func (v *View) choose() {

@@ -42,6 +42,11 @@ const (
 	TakeDrop       Key = "take.drop"
 	TakeUnreadable Key = "take.unreadable"
 	TakeReading    Key = "take.reading"
+	// TakeDropNotOpened is the title over why a dropped file was not opened
+	// while another was open, and TakeDropKept follows the name of the file
+	// that stays.
+	TakeDropNotOpened Key = "take.drop.not-opened"
+	TakeDropKept      Key = "take.drop.kept"
 
 	TakeHeadingFile     Key = "take.heading.file"
 	TakeHeadingSettings Key = "take.heading.settings"

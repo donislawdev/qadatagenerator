@@ -21,14 +21,19 @@ import (
 // nothing but tools/podglad noticed, because the stored trees are drawn on a
 // larger canvas and only the pages of the catalogue were held to this.
 //
+// A screen asking for more width makes the window itself grow, past the edge
+// of the screen if need be. The preview of an SQL file did that on 2026-12-08,
+// asking for the width of its longest line (recipe-written holds it).
+//
 // The canary asks the same question of a window shorter by a third and needs
 // some state to be over, which is the proof that the comparison compares.
 func TestEveryStateFitsTheWindowItOpensIn(t *testing.T) {
 	data := sampleWithSource(t)
 	opens := fyne.NewSize(palette.StartWidth, palette.StartHeight)
 	for _, over := range statesOver(data, opens) {
-		t.Errorf("%s at the size the window opens in, %v, so whatever takes the rest of the "+
-			"height is given less than nothing. Shorten what grew, or let it scroll", over, opens)
+		t.Errorf("%s at the size the window opens in, %v. Too tall, whatever takes the rest of "+
+			"the height is given less than nothing. Too wide, the window grows past it. "+
+			"Shorten or fold what grew, or let it scroll", over, opens)
 	}
 	if len(statesOver(data, fyne.NewSize(opens.Width, opens.Height*2/3))) == 0 {
 		t.Error("no state is over even in a window a third shorter, so this would not notice one over the real one")

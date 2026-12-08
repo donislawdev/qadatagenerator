@@ -409,6 +409,8 @@ take.file.wait: Once a file is chosen, this shows its records and columns, and w
 take.plan.wait: Choose a file, and this says what a run would do with it before anything is written.
 take.unreadable: This file could not be read.
 take.reading: This file is being read, which means walking all of it. Nothing is written while that goes on, and the screen answers again as soon as it knows what the file holds.
+take.drop.not-opened: The dropped file was not opened
+take.drop.kept: stays open.
 
 take.heading.file: What this file holds
 take.heading.settings: What to damage
@@ -672,7 +674,7 @@ recipe.row: row
 recipe.rows: rows
 recipe.no-rows: This table would have no rows, because the recipe asks for none.
 recipe.no-fields: This entity has no fields, so its file would have no columns.
-recipe.as-text: This recipe writes the object form, so the file is shown as it would be written rather than as a table.
+recipe.as-text: Only CSV is shown as a table, so this file is shown as it would be written.
 recipe.parent-outside: not in this preview
 recipe.refused: This recipe reads correctly and still cannot be run.
 recipe.crashed: This is a defect in this build rather than a problem with the recipe. Report it together with the recipe that produced it.
