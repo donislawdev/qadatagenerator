@@ -287,16 +287,26 @@ func (b *Button) FocusLost() {
 	b.Refresh()
 }
 
-// TypedRune presses on the space bar, which is what the toolkit's own button
-// answers to and therefore what a person arriving from any other control will
-// try first.
+// TypedRune presses on the space bar.
+//
+// # Why the space bar is read as a character and not as a key
+//
+// One press of the space bar reaches the control holding the keyboard twice:
+// first as the key and then as the character it types (processKeyPressed, then
+// processCharInput, in internal/driver/glfw/window.go of Fyne v2.8.4). The
+// character comes last, so a press that moves the keyboard elsewhere, into the
+// recipe editor or onto a question, leaves nothing of itself behind to arrive
+// there. Read as the key, the character that follows was typed into the editor
+// an example had just filled, and answered Save to the question Open had just
+// asked (seen in the live window on 2026-12-08).
 func (b *Button) TypedRune(r rune) {
 	if r == ' ' {
 		b.Tapped(nil)
 	}
 }
 
-// TypedKey presses on Enter as well as on the space bar.
+// TypedKey presses on Enter, which makes no character, so it is read as the
+// key. The space bar is read in TypedRune.
 //
 // # What the toolkit does, and why that is not enough here
 //
@@ -316,7 +326,7 @@ func (b *Button) TypedKey(event *fyne.KeyEvent) {
 	if event == nil {
 		return
 	}
-	if event.Name == fyne.KeyReturn || event.Name == fyne.KeyEnter || event.Name == fyne.KeySpace {
+	if event.Name == fyne.KeyReturn || event.Name == fyne.KeyEnter {
 		b.Tapped(nil)
 	}
 	if event.Name == fyne.KeyEscape && b.OnEscape != nil {

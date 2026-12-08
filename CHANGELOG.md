@@ -165,6 +165,11 @@ repository once they are released.
 - On Windows, the window asks Windows for a dark title bar also when apps are set to light in
   Settings, Personalization, Colors. It used to ask for a light one then, which put a white bar
   over the dark window.
+- One press of the space bar on a button, a check box or a list acts once. A check box such as
+  Replace files already there used to stay as it was, because the press ticked it and then
+  unticked it. A button that moves the keyboard elsewhere used to pass the press on: the space bar
+  on an example typed a space in front of the recipe, and on Open with an unsaved recipe it
+  answered Save to the question before it could be read.
 
 ## [0.2.0] - 2026-11-28
 

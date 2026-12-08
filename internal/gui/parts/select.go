@@ -228,15 +228,27 @@ func (s *Select) MouseUp(*desktop.MouseEvent) {
 // project did not write and must not quietly take away. Its Space, Up and
 // Down would open the toolkit's menu beside our panel, and the two would
 // answer the same keystroke twice.
+//
+// The space bar opens the panel in TypedRune, for the reason Button.TypedRune
+// gives: opened on the key, the panel took the keyboard and then the character
+// of the same press.
 func (s *Select) TypedKey(event *fyne.KeyEvent) {
 	if event == nil || s.Disabled() {
 		return
 	}
 	switch event.Name {
-	case fyne.KeyReturn, fyne.KeyEnter, fyne.KeySpace, fyne.KeyUp, fyne.KeyDown:
+	case fyne.KeyReturn, fyne.KeyEnter, fyne.KeyUp, fyne.KeyDown:
 		s.open()
 	case fyne.KeyLeft, fyne.KeyRight:
 		s.Select.TypedKey(event)
+	}
+}
+
+// TypedRune opens the panel on the space bar. The toolkit's chooser answers
+// no character, so nothing of its own is replaced.
+func (s *Select) TypedRune(r rune) {
+	if r == ' ' && !s.Disabled() {
+		s.open()
 	}
 }
 

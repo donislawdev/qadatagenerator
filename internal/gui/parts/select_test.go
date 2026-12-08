@@ -242,6 +242,9 @@ func TestTheChooserDoesNotChangeWidthWhenSomethingIsChosen(t *testing.T) {
 // overlay of the canvas the chooser is on. An overlay is public, so the
 // question "did the list open" has a public answer, and it does not depend on
 // anything about how the list is built.
+//
+// The space bar is pressed as the character it types, which is how the chooser
+// reads it (Select.TypedRune).
 func TestTheChooserOpensOnEnterAsWellAsOnSpace(t *testing.T) {
 	for _, key := range []fyne.KeyName{fyne.KeyReturn, fyne.KeyEnter, fyne.KeySpace} {
 		t.Run(string(key), func(t *testing.T) {
@@ -253,7 +256,11 @@ func TestTheChooserOpensOnEnterAsWellAsOnSpace(t *testing.T) {
 			if window.Canvas().Overlays().Top() != nil {
 				t.Fatal("something was already over the window, so this proves nothing")
 			}
-			chooser.TypedKey(&fyne.KeyEvent{Name: key})
+			if key == fyne.KeySpace {
+				chooser.TypedRune(' ')
+			} else {
+				chooser.TypedKey(&fyne.KeyEvent{Name: key})
+			}
 			if window.Canvas().Overlays().Top() == nil {
 				t.Errorf("%s left the chooser closed, so a person who pressed it got silence "+
 					"and no way to tell that from a program that had stopped answering", key)

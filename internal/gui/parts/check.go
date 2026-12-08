@@ -131,19 +131,21 @@ func (c *Check) FocusLost() {
 }
 
 // TypedRune toggles on the space bar, which is the key a check box answers to
-// in every toolkit.
+// in every toolkit. It is read as the character only, for the reason
+// Button.TypedRune gives: read as the key as well, one press toggled the box
+// twice and left it as it was (seen in the live window on 2026-12-08).
 func (c *Check) TypedRune(r rune) {
 	if r == ' ' {
 		c.Tapped(nil)
 	}
 }
 
-// TypedKey toggles on Space and Enter.
+// TypedKey toggles on Enter, which makes no character.
 func (c *Check) TypedKey(event *fyne.KeyEvent) {
 	if event == nil {
 		return
 	}
-	if event.Name == fyne.KeyReturn || event.Name == fyne.KeyEnter || event.Name == fyne.KeySpace {
+	if event.Name == fyne.KeyReturn || event.Name == fyne.KeyEnter {
 		c.Tapped(nil)
 	}
 }

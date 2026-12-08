@@ -117,7 +117,8 @@ func TestMain(m *testing.M) {
 	m.Run()
 }
 
-// A button is pressed by Enter as well as by the space bar.
+// A button is pressed by both Enter keys. The space bar is held by
+// TestOnePressOfTheSpaceBarActsOnce, which presses it as the driver does.
 //
 // 🔴 This is the guard for silence, seen on a real window on 2026-08-18: the
 // keyboard stood on the button that opens a manifest, Enter did nothing at all,
@@ -125,7 +126,7 @@ func TestMain(m *testing.M) {
 // and a control that ignores it is indistinguishable from a program that stopped
 // answering.
 func TestAButtonIsPressedByEnterAndBySpace(t *testing.T) {
-	for _, key := range []fyne.KeyName{fyne.KeyReturn, fyne.KeyEnter, fyne.KeySpace} {
+	for _, key := range []fyne.KeyName{fyne.KeyReturn, fyne.KeyEnter} {
 		presses := 0
 		button := NewButton("open manifest", func() { presses++ })
 		button.TypedKey(&fyne.KeyEvent{Name: key})
@@ -135,11 +136,7 @@ func TestAButtonIsPressedByEnterAndBySpace(t *testing.T) {
 	}
 }
 
-// The space bar arriving as a rune presses it too, and a letter does not.
-//
-// A focusable widget is handed the space bar through TypedRune as well as
-// through TypedKey depending on the driver, so a control answering only one of
-// them works on one machine and is silent on another.
+// The character of the space bar presses the button, and a letter does not.
 func TestAButtonIsPressedByTheSpaceRune(t *testing.T) {
 	presses := 0
 	button := NewPrimaryButton("generate this dataset", func() { presses++ })
