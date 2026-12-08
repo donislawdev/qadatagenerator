@@ -1,5 +1,4 @@
-# IMEIs for testing, with one broken value asked for in about a fifth of the
-# rows.
+# IMEIs for testing, with one broken value asked for in a fifth of the rows.
 #
 # Every IMEI starts with 00, the block for test equipment, which may not be
 # sold. The damage changes a digit or swaps two, and the manifest says your

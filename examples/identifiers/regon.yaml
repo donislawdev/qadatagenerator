@@ -1,5 +1,5 @@
-# Polish REGON numbers for testing, with one broken value asked for in about a
-# fifth of the rows.
+# Polish REGON numbers for testing, with one broken value asked for in a fifth
+# of the rows.
 #
 # A REGON can match a real one, so keep the file in test systems. The damage
 # changes a digit or swaps two, and the manifest says your application should

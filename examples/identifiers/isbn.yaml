@@ -1,5 +1,4 @@
-# ISBNs for testing, with one broken value asked for in about a fifth of the
-# rows.
+# ISBNs for testing, with one broken value asked for in a fifth of the rows.
 #
 # Every ISBN starts with 978-67, 978-68 or 978-69, a block no registration group
 # held when it was last checked. The damage changes a digit or swaps two, and

@@ -1,5 +1,5 @@
-# EAN-13 numbers for testing, with one broken value asked for in about a fifth
-# of the rows.
+# EAN-13 numbers for testing, with one broken value asked for in a fifth of
+# the rows.
 #
 # Every EAN starts with 952, which GS1 sets aside for examples. The damage
 # changes a digit or swaps two, and the manifest says your application should

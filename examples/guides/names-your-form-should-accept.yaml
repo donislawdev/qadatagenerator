@@ -1,4 +1,4 @@
-# Sign-ups with a real name careless validation refuses in about a fifth of the
+# Sign-ups with a real name careless validation refuses in a fifth of the
 # rows: an apostrophe as in O'Brien, a letter with a mark as in José, a name in
 # Chinese, Japanese or Korean writing, or the surname Null.
 #

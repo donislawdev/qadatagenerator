@@ -1,5 +1,5 @@
-# ABA routing numbers for testing, with one broken value asked for in about a
-# fifth of the rows.
+# ABA routing numbers for testing, with one broken value asked for in a fifth
+# of the rows.
 #
 # A routing number can match a real bank's, so keep the file in test systems.
 # The damage changes a digit, swaps two, or moves a number into a series

@@ -606,11 +606,11 @@
 										</container>
 										<container pos="0,270" size="513x384">
 											<widget size="513x384" type="*parts.KeyScroll">
-												<container size="513x638">
-													<container size="513x638">
-														<rectangle fillColor="menuBackground" radius="10" size="513x638"/>
-														<container size="513x638">
-															<container pos="16,16" size="481x606">
+												<container size="513x621">
+													<container size="513x621">
+														<rectangle fillColor="menuBackground" radius="10" size="513x621"/>
+														<container size="513x621">
+															<container pos="16,16" size="481x589">
 																<container size="481x41">
 																	<widget size="481x41" type="*widget.Label">
 																		<widget size="481x41" type="*widget.RichText">
@@ -619,9 +619,9 @@
 																		</widget>
 																	</widget>
 																</container>
-																<container pos="0,57" size="481x481">
+																<container pos="0,57" size="481x464">
 																	<text bold color="focus" size="481x14" textSize="11">OR START FROM AN EXAMPLE</text>
-																	<container pos="0,22" size="481x459">
+																	<container pos="0,22" size="481x442">
 																		<container size="481x41">
 																			<container size="203x41">
 																				<container size="203x34">
@@ -750,15 +750,15 @@
 																					<widget size="269x58" type="*widget.Label">
 																						<widget size="269x58" type="*widget.RichText">
 																							<text color="disabled" pos="4,4" size="261x16">Sign-ups for a Polish form, with one thing the</text>
-																							<text color="disabled" pos="4,20" size="249x16">form should catch asked for in about a fifth</text>
-																							<text color="disabled" pos="4,37" size="48x16">of them.</text>
+																							<text color="disabled" pos="4,20" size="226x16">form should catch asked for in a fifth of</text>
+																							<text color="disabled" pos="4,37" size="33x16">them.</text>
 																						</widget>
 																					</widget>
 																				</container>
 																			</container>
 																		</container>
-																		<container pos="0,158" size="481x58">
-																			<container size="203x58">
+																		<container pos="0,158" size="481x41">
+																			<container size="203x41">
 																				<container size="203x34">
 																					<rectangle size="203x34"/>
 																					<widget size="203x34" type="*parts.Button">
@@ -791,19 +791,18 @@
 																					</widget>
 																				</container>
 																			</container>
-																			<container pos="203,0" size="277x58">
-																				<container pos="8,0" size="269x58">
-																					<widget size="269x58" type="*widget.Label">
-																						<widget size="269x58" type="*widget.RichText">
+																			<container pos="203,0" size="277x41">
+																				<container pos="8,0" size="269x41">
+																					<widget size="269x41" type="*widget.Label">
+																						<widget size="269x41" type="*widget.RichText">
 																							<text color="disabled" pos="4,4" size="209x16">Names and cities that careless code</text>
-																							<text color="disabled" pos="4,20" size="251x16">mishandles, asked for in about a fifth of the</text>
-																							<text color="disabled" pos="4,37" size="31x16">rows.</text>
+																							<text color="disabled" pos="4,20" size="249x16">mishandles, asked for in a fifth of the rows.</text>
 																						</widget>
 																					</widget>
 																				</container>
 																			</container>
 																		</container>
-																		<container pos="0,225" size="481x92">
+																		<container pos="0,208" size="481x92">
 																			<container size="203x92">
 																				<container size="203x34">
 																					<rectangle size="203x34"/>
@@ -851,7 +850,7 @@
 																				</container>
 																			</container>
 																		</container>
-																		<container pos="0,325" size="481x34">
+																		<container pos="0,308" size="481x34">
 																			<container size="203x34">
 																				<container size="203x34">
 																					<rectangle size="203x34"/>
@@ -895,7 +894,7 @@
 																				</container>
 																			</container>
 																		</container>
-																		<container pos="0,367" size="481x41">
+																		<container pos="0,350" size="481x41">
 																			<container size="203x41">
 																				<container size="203x34">
 																					<rectangle size="203x34"/>
@@ -940,7 +939,7 @@
 																				</container>
 																			</container>
 																		</container>
-																		<container pos="0,417" size="481x41">
+																		<container pos="0,400" size="481x41">
 																			<container size="203x41">
 																				<container size="203x34">
 																					<rectangle size="203x34"/>
@@ -987,8 +986,8 @@
 																		</container>
 																	</container>
 																</container>
-																<rectangle fillColor="separator" pos="0,555" size="481x1"/>
-																<container pos="0,572" size="481x34">
+																<rectangle fillColor="separator" pos="0,538" size="481x1"/>
+																<container pos="0,555" size="481x34">
 																	<widget size="481x34" type="*parts.Button">
 																		<container size="481x34">
 																			<container size="481x34">
@@ -1026,8 +1025,8 @@
 													<linearGradient pos="0,-8" size="513x8"/>
 												</widget>
 												<widget pos="507,0" size="6x384" type="*widget.scrollBarArea">
-													<widget pos="3,0" size="3x231" type="*widget.scrollBar">
-														<rectangle fillColor="scrollbar" radius="3" size="3x231"/>
+													<widget pos="3,0" size="3x237" type="*widget.scrollBar">
+														<rectangle fillColor="scrollbar" radius="3" size="3x237"/>
 													</widget>
 												</widget>
 											</widget>

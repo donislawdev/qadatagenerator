@@ -1,5 +1,5 @@
-# Card numbers for a payment form, with one broken value asked for in about a
-# fifth of the rows.
+# Card numbers for a payment form, with one broken value asked for in a fifth
+# of the rows.
 #
 # Every card number is one of the test numbers payment providers publish, never
 # a number that only passes the check digit. The damage changes a digit or swaps

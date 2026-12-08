@@ -1,5 +1,5 @@
-# PESEL numbers for testing, with one broken value asked for in about a fifth
-# of the rows.
+# PESEL numbers for testing, with one broken value asked for in a fifth of the
+# rows.
 #
 # Every PESEL agrees with the birth date and the gender beside it. A PESEL can
 # belong to a real person, so keep the file in test systems. The damage breaks

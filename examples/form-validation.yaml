@@ -1,5 +1,5 @@
 # Sign-ups for a Polish form, with one thing the form should catch asked for in
-# about a fifth of them.
+# a fifth of them.
 #
 # Names are required and have a longest length, and the PESEL has to agree with
 # the birth date and the gender. The damage breaks rules like these, such as a

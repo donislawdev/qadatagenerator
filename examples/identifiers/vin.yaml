@@ -1,5 +1,4 @@
-# VINs for testing, with one broken value asked for in about a fifth of the
-# rows.
+# VINs for testing, with one broken value asked for in a fifth of the rows.
 #
 # Every VIN has a correct check digit in the ninth place and a model year in the
 # tenth. A VIN can match a real vehicle, so keep the file in test systems. The
