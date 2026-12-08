@@ -132,7 +132,41 @@ func (s *Scroll) Scrolled(event *fyne.ScrollEvent) {
 	if s.Direction == container.ScrollHorizontalOnly {
 		view = s.Size().Width
 	}
-	s.Scroll.Scrolled(wheelTurned(event, view))
+	s.turn(wheelTurned(event, view))
+}
+
+// turn hands the toolkit a wheel already turned into the window's distance,
+// and then draws the bars where the move left the area.
+//
+// # Why the bars are drawn again here
+//
+// Since v2.8.4 the toolkit moves an area on the wheel without refreshing it
+// (offsetUpdated in internal/widget/scroller.go). It asks the cache of
+// renderers for the renderer of the scroll this type embeds, and moves that
+// renderer's bars. This type is drawn by a renderer cached under itself, and
+// the cache does not get there from the embedded scroll: its isBaseWidget names
+// an unexported method, and a name that is not exported is a different name in
+// every other package. So the cache makes a second renderer that nothing draws.
+// The content moved, and the bar on the screen stayed until something else
+// refreshed the area. The owner reported the bar of the Recipe screen jumping a
+// while after the wheel. Measured on 2026-12-08 under Xvfb over the card of
+// that screen: forty notches left the thumb at the top, and with this method
+// each of twenty notches moved it two or three pixels down, 50 in all, and
+// twenty back up took it home. TestTheWheelMovesTheBarWithTheContent keeps the
+// bar where a refresh would put it, and its canary fails the day the toolkit
+// draws the bars of an extension itself.
+//
+// Moving the area again through ScrollToOffset refreshes it through this type,
+// as every move of the wheel did before v2.8.4, and costs the same: the content
+// is measured once more. Everything else the wheel does stays the toolkit's,
+// which is why it moves first.
+func (s *Scroll) turn(event *fyne.ScrollEvent) {
+	before := s.Offset
+	s.Scroll.Scrolled(event)
+	if moved := s.Offset; moved != before {
+		s.Offset = before
+		s.ScrollToOffset(moved)
+	}
 }
 
 // WheelLines is how many lines one notch of the wheel moves, as the system is

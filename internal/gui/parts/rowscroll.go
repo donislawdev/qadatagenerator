@@ -59,7 +59,7 @@ func (s *rowScroll) Scrolled(event *fyne.ScrollEvent) {
 	s.aim = min(max(s.aim-moved.Scrolled.DY, 0), s.end())
 	// The toolkit moves first, because it is what shows the bars while the
 	// wheel turns. Both moves are made before the next frame is drawn.
-	s.Scroll.Scroll.Scrolled(moved)
+	s.turn(moved)
 	s.ScrollToOffset(fyne.NewPos(s.Offset.X, s.StopNear(s.aim)))
 	s.stood = s.Offset.Y
 }

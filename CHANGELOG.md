@@ -180,6 +180,9 @@ repository once they are released.
 - On the Recipe screen, What it describes folds the long lines of a file it shows as it would be
   written, such as SQL. A long line used to make the window wider than it opens, so the editor and
   the card no longer shared it as before.
+- The scroll bar of a panel moves with the mouse wheel, as in What it describes on the Recipe
+  screen. It used to stay where it was while the wheel moved the text, and jump to its place a
+  moment later.
 
 ## [0.2.0] - 2026-11-28
 
