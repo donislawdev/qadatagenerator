@@ -101,6 +101,9 @@ func TestTheSiteRunsCheckGoesRedWhereTheSiteIsWrong(t *testing.T) {
 		{"examples at the top and in a folder", []string{"a.yaml", "g/b.yaml"}, []string{"a", "g/b"}, 0},
 		{"one file name twice", []string{"a.yaml", "g/a.yaml"}, []string{"a", "g/a"}, 1},
 		{"a folder in a folder", []string{"a.yaml", "g/h/b.yaml"}, []string{"a"}, 1},
+		{"the package that embeds them", []string{"a.yaml", "examples.go"}, []string{"a"}, 0},
+		{"Go in a folder", []string{"a.yaml", "g/b.go"}, []string{"a"}, 1},
+		{"another file at the top", []string{"a.yaml", "notes.txt"}, []string{"a"}, 1},
 	} {
 		dir := t.TempDir()
 		for _, file := range c.files {
@@ -241,6 +244,11 @@ func exampleNames(dir string) ([]string, []string) {
 	}
 	for _, entry := range entries {
 		if !entry.IsDir() {
+			// The Go package beside the recipes at the top carries them into
+			// the window (examples/examples.go). It is no recipe and no page.
+			if strings.HasSuffix(entry.Name(), ".go") {
+				continue
+			}
 			add("", entry)
 			continue
 		}
