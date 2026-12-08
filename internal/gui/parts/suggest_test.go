@@ -244,29 +244,6 @@ func TestAClickOnARowWritesIt(t *testing.T) {
 	}
 }
 
-// The pointer moving from the text onto a row of the list stays on the field,
-// so the field keeps the ground it wears under the pointer. The driver tells
-// the field the pointer left and then tells the row it arrived, in that order,
-// and the field went dark in the live window on 2026-11-24 until the row said
-// so to the field (DEC-338).
-func TestThePointerOnTheListStaysOnTheField(t *testing.T) {
-	editor, _ := suggestingEditor(t, "", fyne.NewSize(400, 300))
-	lit := false
-	editor.onHover = func(here bool) { lit = here }
-	typeInto(editor, "ge")
-	row := editor.hints.panel.rows[1].tap
-	editor.MouseIn(&desktop.MouseEvent{})
-	editor.MouseOut()
-	row.MouseIn(&desktop.MouseEvent{})
-	if !lit {
-		t.Error("the pointer went from the text onto the list and the field went dark")
-	}
-	row.MouseOut()
-	if lit {
-		t.Error("the pointer left the list and the field stayed lit")
-	}
-}
-
 // The list stands under the word it replaces, inside the field, and over the
 // word when the room below would cut it short. The names in it begin where the
 // word begins rather than where the caret is, the way a code editor lines them

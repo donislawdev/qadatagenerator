@@ -53,26 +53,34 @@ import (
 //
 // # 🔴 Why it wears the same ground and mark as the small fields
 //
-// On a screen built out of paint, a text field answers the pointer with a
-// ground and the keyboard with a ring in mark.focus, and a chooser or button
-// beside it does the same (DEC-215, DEC-237). A multi line field is a text
-// field too, so it wears the SAME grounds the single line one does, through the
-// same helper: the toolkit draws nothing a picture can see for a pointer on an
-// entry (B-282) and marks focus with an edge of its own, which would be a
-// second language of focus on a screen that has one. So the toolkit's chrome is
-// switched off with the same bare theme and this draws the ground itself.
+// On a screen built out of paint, a text field answers the keyboard with a ring
+// in mark.focus, and a chooser or button beside it does the same (DEC-215,
+// DEC-237). A multi line field is a text field too, so it wears the SAME
+// grounds the single line one does, through the same helper: the toolkit marks
+// focus with an edge of its own, which would be a second language of focus on
+// a screen that has one. So the toolkit's chrome is switched off with the same
+// bare theme and this draws the ground itself.
 //
-// # onFocus, onHover and onDisable
+// # 🔴 Why the pointer does not light it
 //
-// Told when the keyboard and the pointer arrive and leave and when the field
-// goes out of reach, so the grounds drawn around the field can answer. They are
-// the same three hooks the single line field carries, for the same reason. No
-// screen disables the editor today, and it answers anyway: a control is
-// expected to have all its states, and the catalogue of DEC-253 shows them.
+// The small fields light their ground under the pointer, and until 2026-12-08
+// this one did too. The owner found it tiring on the Recipe screen, where the
+// editor is the largest thing on the screen and the pointer crosses it on its
+// way to almost everything else, so the whole field flashed every time. A
+// writing surface says it takes text by the shape of the pointer over it,
+// which the toolkit gives every entry (Entry.Cursor), and it keeps the ring for
+// the keyboard. So the editor answers no pointer, and the catalogue shows it in
+// no pointer state (DEC-361).
+//
+// # onFocus and onDisable
+//
+// Told when the keyboard arrives and leaves and when the field goes out of
+// reach, so the grounds drawn around the field can answer. No screen disables
+// the editor today, and it answers anyway: a control is expected to have all
+// its states, and the catalogue of DEC-253 shows them.
 type Editor struct {
 	widget.Entry
 	onFocus   func(bool)
-	onHover   func(bool)
 	onDisable func(bool)
 	dressed   fyne.CanvasObject
 
@@ -99,9 +107,11 @@ type Editor struct {
 	// hints is the list under the caret saying what can be written there
 	// (suggest.go, DEC-338), and nil for an editor nobody turned it on for.
 	hints *suggestions
-	// pointerOnText and pointerOnRow are where the pointer is on the field:
-	// on the text, or on a row of the list, which takes it from the text.
-	pointerOnText, pointerOnRow bool
+
+	// pressedBefore and pressedLast are where the last two presses of the
+	// primary button landed on the window, so that a double press can be told
+	// from two clicks in two places (DoubleTapped).
+	pressedBefore, pressedLast fyne.Position
 
 	// OnSave is what Ctrl+S does in the field, Cmd+S on a Mac, and nothing
 	// when it is nil. The toolkit hands a shortcut to the field holding the
@@ -115,12 +125,13 @@ type Editor struct {
 // chooser once lost its hover. Tabbable is what makes the driver hand Tab to
 // this field at all, and Keyable is how it learns that Shift is held.
 var (
-	_ fyne.Widget       = (*Editor)(nil)
-	_ fyne.Focusable    = (*Editor)(nil)
-	_ fyne.Tabbable     = (*Editor)(nil)
-	_ desktop.Hoverable = (*Editor)(nil)
-	_ desktop.Keyable   = (*Editor)(nil)
-	_ desktop.Mouseable = (*Editor)(nil)
+	_ fyne.Widget         = (*Editor)(nil)
+	_ fyne.Focusable      = (*Editor)(nil)
+	_ fyne.Tabbable       = (*Editor)(nil)
+	_ fyne.DoubleTappable = (*Editor)(nil)
+	_ desktop.Keyable     = (*Editor)(nil)
+	_ desktop.Mouseable   = (*Editor)(nil)
+	_ desktop.Cursorable  = (*Editor)(nil)
 )
 
 // indent is what one press of Tab types, and Shift+Tab takes away up to as many
@@ -429,11 +440,44 @@ func (e *Editor) KeyUp(key *fyne.KeyEvent) {
 
 // MouseDown disarms the way out: a click in the field is a person going on
 // writing, not leaving. It closes the list of suggestions, because the caret
-// goes wherever the click was.
+// goes wherever the click was, and notes where a press of the primary button
+// landed, for DoubleTapped.
 func (e *Editor) MouseDown(event *desktop.MouseEvent) {
 	e.leaving = false
 	e.closeSuggestions()
+	if event != nil && event.Button == desktop.MouseButtonPrimary {
+		e.pressedBefore, e.pressedLast = e.pressedLast, event.AbsolutePosition
+	}
 	e.Entry.MouseDown(event)
+}
+
+// DoubleTapped selects the word under the caret, as the toolkit does, when the
+// two presses landed in one place, and leaves the caret where the second press
+// put it when they did not.
+//
+// # Why the toolkit is not left to decide
+//
+// The driver counts any two presses on the field inside the system's double
+// press time as a double press, wherever each one landed (window.go of its glfw
+// driver, mouseClickedHandleTapDoubleTap, v2.8.4). Windows counts them only
+// near each other (palette.DoublePressReach). So two quick clicks in two places
+// of a recipe, which is a person moving the caret and moving it again, selected
+// a word, and a third click inside the same time selected the whole line,
+// whatever it landed on. The owner met both on 2026-12-08 as the editor
+// selecting a piece of a line or all of it on a click. Turned down here, the
+// double press never reaches the toolkit, so the third click is a click too.
+//
+// The two presses are the ones MouseDown noted, the driver's own event being
+// where the first one was let go. A genuine double press followed at once by a
+// click far from it still selects the line of the double press, because the
+// toolkit decides that in its own MouseDown from a time it keeps to itself
+// (B-455).
+func (e *Editor) DoubleTapped(event *fyne.PointEvent) {
+	first, second := e.pressedBefore, e.pressedLast
+	if distance(first.X, second.X) > palette.DoublePressReach || distance(first.Y, second.Y) > palette.DoublePressReach {
+		return
+	}
+	e.Entry.DoubleTapped(event)
 }
 
 // Framed is the editor dressed in the grounds and the mark every text control
@@ -457,7 +501,7 @@ func (e *Editor) Framed() fyne.CanvasObject {
 	// Never refused: what is wrong with a recipe is said line by line under the
 	// editor, and an edge in red would point at the whole document.
 	grounds, look := textGrounds(e.Disabled(), false)
-	e.onFocus, e.onHover, e.onDisable = look.focus, look.hover, look.disable
+	e.onFocus, e.onDisable = look.focus, look.disable
 	e.marks = newLineMarks(e)
 	lined := container.New(layout.NewBorderLayout(nil, nil, e.marks.room, nil), e.marks.room, e)
 	step := palette.StepOf(palette.NameStepTight)
@@ -574,41 +618,6 @@ func (e *Editor) FocusLost() {
 	}
 	e.Entry.FocusLost()
 	e.redrawLines()
-}
-
-// MouseIn tells the grounds the pointer is on the field, which the toolkit's
-// entry does not (B-282): it answers a pointer with the shape of the cursor and
-// nothing a picture can see.
-func (e *Editor) MouseIn(*desktop.MouseEvent) {
-	e.pointerOnText = true
-	e.showPointer()
-}
-
-// pointerOnList is the pointer arriving on a row of the list of suggestions
-// and leaving it. The row takes the pointer from the field it stands in, and
-// the field would go dark under a pointer that never left it (DEC-338), the
-// way it would under the column of numbers without lineMarks passing it on.
-func (e *Editor) pointerOnList(here bool) {
-	e.pointerOnRow = here
-	e.showPointer()
-}
-
-// showPointer tells the grounds whether the pointer is anywhere on the field:
-// on its text or on a row of its list.
-func (e *Editor) showPointer() {
-	if e.onHover != nil {
-		e.onHover(e.pointerOnText || e.pointerOnRow)
-	}
-}
-
-// MouseMoved is a pointer moving over the field, which changes nothing the
-// ground shows.
-func (e *Editor) MouseMoved(*desktop.MouseEvent) {}
-
-// MouseOut tells them the pointer left, unless it went onto the list.
-func (e *Editor) MouseOut() {
-	e.pointerOnText = false
-	e.showPointer()
 }
 
 // Disable puts the editor out of reach and tells the grounds, which the

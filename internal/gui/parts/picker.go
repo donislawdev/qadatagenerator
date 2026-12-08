@@ -157,16 +157,10 @@ const suggestionMargin = palette.NameStepTight
 // fewer in sight. Measured on the render of the recipe screen on 2026-11-24:
 // with the rows of a chooser the list under the fourth line of the field held
 // two rows.
-//
-// pointer is told when the pointer arrives on a row and leaves it, because the
-// rows take the pointer from the field the panel stands in.
-func newSuggestionPanel(choices []Choice, pick func(string), dismiss func(), pointer func(bool)) *picker {
+func newSuggestionPanel(choices []Choice, pick func(string), dismiss func()) *picker {
 	p := &picker{choices: choices, onPick: pick, onClose: dismiss, compact: true}
 	p.ExtendBaseWidget(p)
 	p.buildRows()
-	for _, row := range p.rows {
-		row.tap.OnPointer = pointer
-	}
 	p.body = paint.On(paint.PanelGround(), paint.PadAll(suggestionMargin, p.scroll))
 	p.natural = p.body.MinSize().Width
 	return p

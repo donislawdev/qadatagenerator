@@ -10,7 +10,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
-	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
@@ -527,22 +526,5 @@ func BenchmarkTheToolkitTakingOneCharacter(b *testing.B) {
 	b.ResetTimer()
 	for range b.N {
 		editor.Entry.TypedRune('x')
-	}
-}
-
-// The mouse on the column lights the field as the mouse on its text does, so
-// that the ground does not go out while the pointer crosses into the column.
-func TestThePointerOnTheColumnLightsTheField(t *testing.T) {
-	editor := NewEditor(nil)
-	dressed := editor.Framed()
-	window := test.NewWindow(dressed)
-	t.Cleanup(window.Close)
-	editor.marks.MouseIn(&desktop.MouseEvent{})
-	if !showsFill(dressed, palette.Ink(palette.BgHover)) {
-		t.Error("the pointer on the column did not light the field")
-	}
-	editor.marks.MouseOut()
-	if showsFill(dressed, palette.Ink(palette.BgHover)) {
-		t.Error("the field stayed lit after the pointer left the column")
 	}
 }

@@ -57,6 +57,9 @@ type builder func(text i18n.Catalogue, samples Samples) (any, fyne.CanvasObject)
 var (
 	pressable = []state{rest, pointer, pressed, focus, disabled}
 	typeable  = []state{rest, pointer, focus, disabled}
+	// writable is a field a person writes in at length, which answers the
+	// keyboard and being out of reach but not the pointer (DEC-361).
+	writable  = []state{rest, focus, disabled}
 	hoverable = []state{rest, pointer}
 	focusable = []state{rest, focus}
 	still     = []state{rest}
@@ -349,7 +352,7 @@ func values() []control {
 // the pages are counted.
 func editors() []control {
 	return []control{{
-		kind: "Editor", name: i18n.CatalogueEditor, states: typeable,
+		kind: "Editor", name: i18n.CatalogueEditor, states: writable,
 		variants: []variant{
 			{name: i18n.CatalogueEmpty, build: editor(nothing)},
 			{name: i18n.CatalogueLines, build: editor(severalLines)},

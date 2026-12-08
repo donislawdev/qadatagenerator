@@ -105,28 +105,47 @@ func TestAFieldAnswersThePointerTheWayAQuietButtonDoes(t *testing.T) {
 type textControl interface {
 	fyne.Disableable
 	fyne.Focusable
-	desktop.Hoverable
 }
 
-// textControls are both text controls, each with the way it is dressed. The
-// dressing is handed back rather than done, so that a test can disable a
-// control before a screen has put it on itself.
+// textControls are both text controls, each with the way it is dressed and
+// whether it lights under the pointer. The dressing is handed back rather than
+// done, so that a test can disable a control before a screen has put it on
+// itself.
 func textControls() []struct {
-	name  string
-	build func() (textControl, func() fyne.CanvasObject)
+	name   string
+	lights bool
+	build  func() (textControl, func() fyne.CanvasObject)
 } {
 	return []struct {
-		name  string
-		build func() (textControl, func() fyne.CanvasObject)
+		name   string
+		lights bool
+		build  func() (textControl, func() fyne.CanvasObject)
 	}{
-		{"the field", func() (textControl, func() fyne.CanvasObject) {
+		{"the field", true, func() (textControl, func() fyne.CanvasObject) {
 			field := NewFieldEntry()
 			return field, func() fyne.CanvasObject { return Field(field) }
 		}},
-		{"the recipe editor", func() (textControl, func() fyne.CanvasObject) {
+		// The editor answers no pointer (DEC-361).
+		{"the recipe editor", false, func() (textControl, func() fyne.CanvasObject) {
 			editor := NewEditor(func(string) {})
 			return editor, editor.Framed
 		}},
+	}
+}
+
+// pointerArrives and pointerLeaves are the pointer on a text control, told to
+// a control that takes it. The steps that use them are walked for the editor
+// as well, which takes no pointer, so they show the pointer changing nothing on
+// it.
+func pointerArrives(control textControl) {
+	if hoverable, ok := control.(desktop.Hoverable); ok {
+		hoverable.MouseIn(&desktop.MouseEvent{})
+	}
+}
+
+func pointerLeaves(control textControl) {
+	if hoverable, ok := control.(desktop.Hoverable); ok {
+		hoverable.MouseOut()
 	}
 }
 
@@ -159,7 +178,7 @@ func TestATextControlOutOfReachLooksLikeAChooserOutOfReach(t *testing.T) {
 					each.name, got, want)
 			}
 
-			control.MouseIn(&desktop.MouseEvent{})
+			pointerArrives(control)
 			control.FocusGained()
 			if touched := shapesShownIn(dressed); touched != off {
 				t.Errorf("%s answered the pointer and the keyboard while out of reach:\n"+
@@ -173,12 +192,12 @@ func TestATextControlOutOfReachLooksLikeAChooserOutOfReach(t *testing.T) {
 				t.Errorf("%s came back with the keyboard in it and draws %d rings, want 1",
 					each.name, marks)
 			}
-			if !showsFill(dressed, palette.Ink(palette.BgHover)) {
-				t.Errorf("%s came back with the pointer on it and not on the ground of the pointer",
-					each.name)
+			if lit := showsFill(dressed, palette.Ink(palette.BgHover)); lit != each.lights {
+				t.Errorf("%s came back with the pointer on it, and on the ground of the pointer is %v, "+
+					"want %v", each.name, lit, each.lights)
 			}
 
-			control.MouseOut()
+			pointerLeaves(control)
 			control.FocusLost()
 			if back := shapesShownIn(dressed); back != resting {
 				t.Errorf("%s is not as it was before any of this:\n  before %s\n  after  %s",
@@ -251,7 +270,7 @@ func TestATextControlNeverShowsTheGroundOrEdgeOfTheToolkit(t *testing.T) {
 			}{
 				{"at rest", func() {}},
 				{"with the keyboard in it", func() { window.Canvas().Focus(control) }},
-				{"under the pointer", func() { control.MouseIn(&desktop.MouseEvent{}) }},
+				{"under the pointer", func() { pointerArrives(control) }},
 				{"holding more than it shows", func() {
 					if typed, ok := control.(interface{ SetText(string) }); ok {
 						typed.SetText(strings.Repeat("a value longer than the field ", 20))

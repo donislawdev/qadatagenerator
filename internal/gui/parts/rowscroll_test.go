@@ -32,7 +32,7 @@ func TestTheWheelStopsAPanelOnAWholeRow(t *testing.T) {
 		build func() *picker
 	}{
 		{"suggestions", func() *picker {
-			return newSuggestionPanel(manyChoices(false), func(string) {}, func() {}, func(bool) {})
+			return newSuggestionPanel(manyChoices(false), func(string) {}, func() {})
 		}},
 		{"chooser", func() *picker {
 			return newPicker(manyChoices(true), "", words(), func(string) {}, func() {})

@@ -126,6 +126,8 @@ repository once they are released.
   reads "read as plain text",
   the things the values cannot tell are a list under a heading that opens, and a refusal names the
   kinds of damage the way the tick boxes do.
+- The recipe editor no longer lights up when the mouse pointer passes over it. Over the editor the
+  pointer still turns into a text cursor, and a ring still shows when the keyboard is in it.
 
 ### Fixed
 
@@ -183,6 +185,8 @@ repository once they are released.
 - The scroll bar of a panel moves with the mouse wheel, as in What it describes on the Recipe
   screen. It used to stay where it was while the wheel moved the text, and jump to its place a
   moment later.
+- In the recipe editor, quick clicks in different places each move the cursor. Two of them used to
+  select a word, and a third one the whole line. A double click on one word still selects it.
 
 ## [0.2.0] - 2026-11-28
 

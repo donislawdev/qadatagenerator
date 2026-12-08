@@ -976,6 +976,18 @@ const WheelLinesDefault = 3
 // stands apart from the scale.
 const ToolkitWheelStep float32 = 25
 
+// DoublePressReach is how far, across and down, the second press of a double
+// press may land from the first and still be one double press, in units. The
+// toolkit counts any two presses on a control inside the double press time as
+// one, wherever they land, and Windows counts them only inside a small
+// rectangle around the first press: 4 pixels wide and high on this project's
+// machine (GetSystemMetrics, SM_CXDOUBLECLK and SM_CYDOUBLECLK, read on
+// 2026-12-08). Two units is that rectangle on a screen at scale 1 and a little
+// more at any larger scale, and it is how far the toolkit lets a press move
+// before it calls it a drag (dragMoveThreshold in its glfw driver, v2.8.4), so
+// a hand steady enough to click is held to the same distance between presses.
+const DoublePressReach float32 = 2
+
 // HairlineThickness is how thick a drawn line is, as opposed to a stroke
 // around a shape.
 //

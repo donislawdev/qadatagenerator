@@ -133,7 +133,7 @@ func (e *Editor) show(asked Completion, typed bool) {
 		if hints.panel == panel {
 			e.closeSuggestions()
 		}
-	}, e.pointerOnList)
+	})
 	hints.shown, hints.panel = asked, panel
 	hints.holder.Objects = []fyne.CanvasObject{panel}
 	e.placeSuggestions()

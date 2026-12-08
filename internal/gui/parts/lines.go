@@ -449,11 +449,9 @@ func (e *Editor) indentNewLine() {
 // showing through it. That keeps this to one entry in the register of what the
 // window builds for itself rather than three.
 //
-// It answers the pointer where the column is, the way the text beside it does,
-// so that the ground of the field stays lit while the pointer crosses into the
-// column, and it hands the wheel to the field's area there, so that the column
-// is not a strip of the field the wheel does nothing over. Over the text the
-// toolkit's field lies on top and answers first.
+// It hands the wheel to the field's area where the column is, so that the
+// column is not a strip of the field the wheel does nothing over. Over the text
+// the toolkit's field lies on top and answers first.
 type lineMarks struct {
 	widget.BaseWidget
 	editor *Editor
@@ -470,9 +468,8 @@ type lineMarks struct {
 }
 
 var (
-	_ fyne.Widget       = (*lineMarks)(nil)
-	_ fyne.Scrollable   = (*lineMarks)(nil)
-	_ desktop.Hoverable = (*lineMarks)(nil)
+	_ fyne.Widget     = (*lineMarks)(nil)
+	_ fyne.Scrollable = (*lineMarks)(nil)
 )
 
 func newLineMarks(editor *Editor) *lineMarks {
@@ -588,15 +585,6 @@ func (m *lineMarks) Scrolled(event *fyne.ScrollEvent) {
 		area.Scrolled(wheelTurned(event, area.Size().Height))
 	}
 }
-
-// MouseIn lights the field, as the pointer on its text does.
-func (m *lineMarks) MouseIn(event *desktop.MouseEvent) { m.editor.MouseIn(event) }
-
-// MouseMoved changes nothing the ground shows.
-func (m *lineMarks) MouseMoved(*desktop.MouseEvent) {}
-
-// MouseOut puts the ground back, as the pointer leaving the text does.
-func (m *lineMarks) MouseOut() { m.editor.MouseOut() }
 
 // CreateRenderer draws the holder, cut at the field's edges, and lays the band
 // across the width whenever that changes.
