@@ -61,6 +61,14 @@ const (
 	Seed          = "--seed"
 )
 
+// Setting is the flag of quick that gives a generator the setting of that name.
+//
+// A function rather than a constant per setting, because quick declares one
+// flag for every setting a generator declares, named after it, and a list of
+// constants here would be a second list to keep beside that one. The guard
+// beside the help holds every setting's flag to the help of quick.
+func Setting(name string) string { return "--" + name }
+
 // Verbs is every verb named above, so a test can close the register from the
 // side the constants are on.
 var Verbs = []string{Quick, Generate, Corrupt, Verify}

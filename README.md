@@ -407,6 +407,7 @@ any computer. Where the driver works, the folder is never used.
 | `pesel`, `nip`, `regon`, `pl_id_card`, `iban` | Polish national ID, tax and business numbers, identity card numbers and Polish bank account numbers |
 | `currency` | currency codes of ISO 4217, such as `PLN`, `USD` or `JPY`. Every one of the 155 currencies in circulation is equally likely in every locale, so a `pl-PL` dataset does not get `PLN` more often than any other. Funds, precious metals and the codes `XTS` and `XXX` are never drawn |
 | `bic` | bank codes (BIC, also called SWIFT code) of a bank in the country of the locale, such as `KJGBPLT0` or `BNODPLL0XXX`. Every one is a test address with a 0 in the eighth place, which SWIFT never uses for a live one, so an application that accepts only live codes will refuse them |
+| `sku` | stock codes (SKU) in a pattern you choose, or three letters, a dash and five digits such as `KXR-40213` when you choose none. In a pattern `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written, so the pattern `PL-??-####` gives values such as `PL-SV-5753`. Set it with `pattern:` in a recipe or `--pattern` with `qadg quick`, in quotes both times, because a shell reads `#` `?` and `*` and in YAML a `#` after a space starts a comment. It is not a regular expression |
 
 Every identifier that has a check digit comes with a correct one. Names, cities and regions come from word lists for
 `en-US` and `pl-PL`, and `--locale` or `locale:` in a recipe picks one. `qadg help generators` prints
@@ -446,6 +447,7 @@ once, and the Recipe screen checks it as you type.
 | `consistency` | entity | rules such as `first_name matches: [gender]` |
 | `generator` | field | what fills the column |
 | `values` | field | a list to draw from, such as `[free, pro, team]` |
+| `pattern` | field | for `generator: sku`, the shape of every value, such as `pattern: "PL-??-####"`, written as the generators table above says. A pattern the generator cannot draw from is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `type: integer` or `type: decimal` | field | a random number: a whole number from 0 to 999999, or one with two decimal places from 0.00 to 999.99 |
 | `type: uuid` | field | a random UUID, the same as `generator: uuid` |
 | `min_value` and `max_value` | field | the smallest and the largest number a `type: integer` or `type: decimal` field draws, both included, such as `min_value: 1` and `max_value: 10`. Either can be left out, and either can be negative |

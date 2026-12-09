@@ -154,6 +154,11 @@ var WindowReach = map[string]Claim{
 		Screen: "the date of birth, shown only beside a value that takes account of one",
 		Test:   "TestEveryControlOnTheQuickScreenReachesTheValue",
 	},
+	"quick --pattern": {
+		Screen: "the pattern, a field shown only beside a kind that takes one, with the " +
+			"default as its placeholder and the language of a pattern written under it",
+		Test: "TestAPatternIsTypedOnlyBesideAKindThatTakesOne",
+	},
 	"corrupt --seed": {
 		Screen: "the seed, which the screen fills with the one the mode uses when nobody says",
 		Test:   "TestEverySettingOnTheScreenReachesTheRun",

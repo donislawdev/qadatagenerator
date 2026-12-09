@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
@@ -45,7 +46,11 @@ func quickWith(out *streams, given parsed[*quickFlags]) int {
 		return usage(out, shape)
 	}
 
-	return writeValues(out, *own.locale, *own.seed, named, wanted, boundBy(given.set, *own.gender, *own.birthDate))
+	return writeValues(out, quick.Request{
+		Generator: named, Locale: *own.locale, Seed: *own.seed, Count: wanted,
+		Agrees:   boundBy(given.set, *own.gender, *own.birthDate),
+		Settings: settingsBy(given.set, own.settings),
+	})
 }
 
 // quickFlags are the flags quick takes beside the flags of the tool.
@@ -60,10 +65,13 @@ type quickFlags struct {
 	gender    *string
 	birthDate *string
 	count     *string
+	// settings holds one flag for every setting a generator of this build
+	// takes, keyed by its name (DEC-363).
+	settings map[string]*string
 }
 
 func declareQuick(set *flag.FlagSet) *quickFlags {
-	return &quickFlags{
+	own := &quickFlags{
 		locale:    set.String("locale", "", ""),
 		seed:      set.String("seed", "", ""),
 		gender:    set.String("gender", "", ""),
@@ -71,8 +79,18 @@ func declareQuick(set *flag.FlagSet) *quickFlags {
 		// A string rather than set.Int, as every other flag of this tool is,
 		// so that a number nobody could read is refused in the four parts this
 		// project writes rather than in the flag package's own one line.
-		count: set.String("count", "1", ""),
+		count:    set.String("count", "1", ""),
+		settings: map[string]*string{},
 	}
+	// Named after the settings the generators declare rather than written
+	// out here, so a setting a generator gains is a flag without a line of
+	// this file. The flag package refuses a name declared twice by stopping
+	// the program, and the guard beside this file declares the set to show
+	// no setting is named like a flag this command already has.
+	for _, name := range quick.SettingNames() {
+		own.settings[name] = set.String(name, "", "")
+	}
+	return own
 }
 
 // oneGenerator is the one generator the command line named, wherever it stood
@@ -149,6 +167,19 @@ func boundBy(set *flag.FlagSet, gender, birthDate string) map[string]string {
 	return agrees
 }
 
+// settingsBy is what the setting flags said, and nothing for the ones that were
+// left out, for the reason boundBy gives: a flag given empty is a value the
+// generator is asked about, and a flag left out is its default.
+func settingsBy(set *flag.FlagSet, flags map[string]*string) map[string]string {
+	settings := map[string]string{}
+	for name, given := range flags {
+		if isSet(set, name) {
+			settings[name] = *given
+		}
+	}
+	return settings
+}
+
 // quickRefusalSays is every refusal this mode can produce, in the words this
 // surface uses for it.
 //
@@ -190,6 +221,17 @@ var quickRefusalSays = map[quick.RefusalKind]refusalWords{
 		what: problemQuickUnavailable, why: problemQuickUnavailableWhy,
 		instead: problemQuickUnavailableDo,
 	},
+	quick.SettingNotRead: {
+		what: problemQuickSettingNotRead, why: problemQuickSettingNotReadWhy,
+		instead: problemQuickSettingNotReadDo,
+	},
+	// The generator's own reason is the heart of this one, so the words here
+	// join it to the flag and stand in for what to do only where the reason
+	// carries nothing.
+	quick.SettingRefused: {
+		what: problemQuickSettingRefused, why: problemQuickSettingRefusedWhy,
+		instead: problemQuickSettingRefusedDo,
+	},
 }
 
 // quickRefusalOf turns a refusal of the mode into the four parts a person reads.
@@ -206,11 +248,19 @@ func quickRefusalOf(refusal quick.Refusal) problem {
 		}
 	}
 	what := words.what + refusal.Value
+	instead := words.instead
 	switch refusal.Kind {
 	case quick.RoleNotRead:
 		what += problemQuickRoleNotReadJoin + refusal.Role + inLocale(refusal.Locale)
 	case quick.Unavailable:
 		what += inLocale(refusal.Locale)
+	case quick.SettingNotRead:
+		what = "--" + refusal.Setting + words.what + refusal.Value
+	case quick.SettingRefused:
+		what = "--" + refusal.Setting + words.what + refusal.Reason.Error()
+		if said := fault.InsteadOf(refusal.Reason); said != "" {
+			instead = said
+		}
 	}
 	// The register wins where it has an answer, because a refusal whose
 	// accepted values are a sentence rather than a list has no list to carry.
@@ -222,7 +272,7 @@ func quickRefusalOf(refusal quick.Refusal) problem {
 		what:    what,
 		why:     words.why,
 		allowed: allowed,
-		instead: words.instead,
+		instead: instead,
 	}
 }
 
@@ -252,19 +302,17 @@ func inLocale(locale string) string {
 // command catches the interrupt and exits with 130 runs on to its next round,
 // while a loop whose command dies of it ends. This is the verb people put in a
 // loop. A value is never cut in half by the kill either, see batchBytes.
-func writeValues(out *streams, locale, chosenSeed, generator string, count int, agrees map[string]string) int {
-	drawn := chosenSeed
-	if drawn == "" {
+func writeValues(out *streams, asked quick.Request) int {
+	chosenSeed := asked.Seed
+	if asked.Seed == "" {
 		fresh, err := quick.NewSeed()
 		if err != nil {
 			return fail(out, err)
 		}
-		drawn = fresh
+		asked.Seed = fresh
 	}
+	drawn := asked.Seed
 
-	asked := quick.Request{
-		Generator: generator, Locale: locale, Seed: drawn, Agrees: agrees, Count: count,
-	}
 	if refusal := quick.Check(asked); refusal.Refused() {
 		return usage(out, quickRefusalOf(refusal))
 	}

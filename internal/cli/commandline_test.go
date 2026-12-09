@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
+	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
 // The window writes command lines out of names, and these are those names.
@@ -48,6 +49,14 @@ func TestEveryNameTheWindowPrintsIsOneTheCommandLineTakes(t *testing.T) {
 		if !flags[flag] {
 			t.Errorf("the window writes %q into the lines it shows and no verb takes it, so the "+
 				"line looks right and is refused", flag)
+		}
+	}
+	// The settings of a generator are written as flags named after them rather
+	// than from the list above, so they are held here one by one.
+	for _, name := range quick.SettingNames() {
+		if !flags[commandline.Setting(name)] {
+			t.Errorf("the window writes %q for the setting %s and no verb takes it",
+				commandline.Setting(name), name)
 		}
 	}
 }

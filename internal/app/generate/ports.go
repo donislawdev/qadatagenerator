@@ -19,6 +19,7 @@ package generate
 import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
+	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 )
 
@@ -55,6 +56,26 @@ type Request struct {
 	// draws, as the recipe wrote them, and are empty when it wrote none.
 	MinValue string
 	MaxValue string
+	// Settings are what the recipe or the command line told the generator
+	// beyond the keys every field has, such as the pattern of a SKU, as they
+	// were written. A generator reads the ones it takes and uses its own
+	// default for one nobody gave. Empty when nothing was said.
+	//
+	// A list as the recipe carries it rather than a map, because the request
+	// is made once for every value and a map built each time would cost the
+	// run an allocation per value for the two or three settings a field has.
+	Settings []recipe.Parameter
+}
+
+// Setting is the value given for one setting, and whether one was given at
+// all.
+func (r Request) Setting(name string) (string, bool) {
+	for _, given := range r.Settings {
+		if given.Name == name {
+			return given.Value, true
+		}
+	}
+	return "", false
 }
 
 // Domain is every value a request can produce, when the source knows them all.

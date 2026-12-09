@@ -339,6 +339,7 @@ func FieldRequest(field recipe.Field) Request {
 		MaxLength: field.MaxLength, HasMaxLength: field.HasMaxLength,
 		Unit:     string(field.Unit()),
 		MinValue: field.MinValue, MaxValue: field.MaxValue,
+		Settings: field.Parameters,
 	}
 }
 

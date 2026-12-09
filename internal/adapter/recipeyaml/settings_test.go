@@ -1,0 +1,161 @@
+package recipeyaml
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+)
+
+// generatorsOfThisBuild is the registry the surfaces hand ReadBy.
+var generatorsOfThisBuild = values.New("", "")
+
+// decode reads a recipe written in a test, the first line of the text being
+// the empty one after the opening quote.
+func decode(t *testing.T, text string) Result {
+	t.Helper()
+	return Decode([]byte(text))
+}
+
+// noteAt is the unchecked note about one place, and whether there is one.
+func noteAt(result Result, place string) (string, bool) {
+	for _, note := range result.Unchecked {
+		if note.Where == place {
+			return note.Reason, true
+		}
+	}
+	return "", false
+}
+
+// A setting the generator takes is looked at, so it is no longer reported as
+// unchecked, in the result and in the recipe that travels on from it.
+func TestASettingTheGeneratorTakesIsNoLongerUnchecked(t *testing.T) {
+	read := decode(t, `
+version: "0.1"
+entities:
+  product:
+    fields:
+      sku: { generator: sku, pattern: "SKU-####" }
+`)
+	place := "entities.product.fields.sku.pattern"
+	if _, noted := noteAt(read, place); !noted {
+		t.Fatal("before ReadBy the setting is not noted as unchecked, so this test checks nothing")
+	}
+	checked := read.ReadBy(generatorsOfThisBuild)
+	if _, noted := noteAt(checked, place); noted {
+		t.Errorf("sku takes a pattern and it is still reported as unchecked: %+v", checked.Unchecked)
+	}
+	if len(checked.Recipe.Unchecked) != len(checked.Unchecked) {
+		t.Errorf("the recipe carries %d unchecked notes and the result %d", len(checked.Recipe.Unchecked), len(checked.Unchecked))
+	}
+	if !checked.Valid() {
+		t.Errorf("a pattern sku takes made the recipe unusable: %+v", checked.Problems)
+	}
+}
+
+// A value the generator refuses is a problem on the line it was written on,
+// with what to write instead, and the recipe cannot be used.
+func TestARefusedSettingIsAProblemOnItsLine(t *testing.T) {
+	read := decode(t, `
+version: "0.1"
+entities:
+  product:
+    fields:
+      name: { generator: first_name }
+      sku:
+        generator: sku
+        pattern: "SKU"
+`).ReadBy(generatorsOfThisBuild)
+	if read.Valid() || len(read.Problems) != 1 {
+		t.Fatalf("a pattern with nothing to draw gave %+v", read.Problems)
+	}
+	found := read.Problems[0]
+	if found.Where != "entities.product.fields.sku.pattern" || found.Line != 9 ||
+		!strings.Contains(found.What, `"SKU" has no #`) || found.Hint == "" {
+		t.Errorf("the refusal is %+v, and should name the place, line 9, the pattern and what to do", found)
+	}
+	if _, noted := noteAt(read, found.Where); noted {
+		t.Error("a refused setting is also reported as unchecked, which says nobody looked at it")
+	}
+}
+
+// A setting the generator does not take stays unchecked, and the reason says
+// what it does take, so a misspelling is one look away.
+func TestASettingTheGeneratorDoesNotTakeStaysUncheckedWithTheReason(t *testing.T) {
+	read := decode(t, `
+version: "0.1"
+entities:
+  product:
+    fields:
+      name: { generator: first_name, pattern: "###" }
+      sku: { generator: sku, patern: "###" }
+      code: { type: string, pattern: "###" }
+`).ReadBy(generatorsOfThisBuild)
+	for place, says := range map[string]string{
+		"entities.product.fields.name.pattern": "first_name takes no settings",
+		"entities.product.fields.sku.patern":   "sku takes only pattern",
+		"entities.product.fields.code.pattern": "a field without a generator takes no settings",
+	} {
+		reason, noted := noteAt(read, place)
+		if !noted || !strings.HasPrefix(reason, says) || !strings.Contains(reason, "misspelling") {
+			t.Errorf("%s is noted %v with %q, and should say %q", place, noted, reason, says)
+		}
+	}
+	if !read.Valid() {
+		t.Errorf("a setting nothing takes is a note, not a problem: %+v", read.Problems)
+	}
+}
+
+// ### after a space is a YAML comment, so an unquoted pattern arrives as null.
+// It is kept as nothing written, and refused as empty with the advice to quote
+// it, rather than quoted back as a value nobody wrote.
+func TestAnUnquotedPatternArrivesEmptyAndIsToldToBeQuoted(t *testing.T) {
+	read := decode(t, `
+version: "0.1"
+entities:
+  product:
+    fields:
+      sku:
+        generator: sku
+        pattern: ###-??
+`)
+	if got := read.Recipe.Entities[0].Fields[0].Parameters[0].Value; got != "" {
+		t.Fatalf("a null setting was carried as %q", got)
+	}
+	checked := read.ReadBy(generatorsOfThisBuild)
+	if len(checked.Problems) != 1 || !strings.Contains(checked.Problems[0].What, "empty") ||
+		!strings.Contains(checked.Problems[0].Hint, "in quotes") {
+		t.Fatalf("an unquoted pattern gave %+v", checked.Problems)
+	}
+}
+
+// ReadBy answers with a new result and leaves the one it was given alone, so a
+// surface keeping both cannot see the second through the first.
+func TestReadByLeavesTheResultItWasGivenAlone(t *testing.T) {
+	read := decode(t, `
+version: "0.1"
+entities:
+  product:
+    fields:
+      sku: { generator: sku, pattern: "SKU" }
+`)
+	problems, unchecked := len(read.Problems), len(read.Unchecked)
+	read.ReadBy(generatorsOfThisBuild)
+	if len(read.Problems) != problems || len(read.Unchecked) != unchecked || len(read.Recipe.Unchecked) != unchecked {
+		t.Fatalf("ReadBy changed the result it was given: %+v", read)
+	}
+}
+
+// A setting named like a key every field has would never reach its generator,
+// because the reader takes the key first.
+func TestNoSettingIsNamedLikeAKeyEveryFieldHas(t *testing.T) {
+	if !slices.Contains(fieldKeys, "unique") {
+		t.Fatal("the keys of a field are not where this test looks for them")
+	}
+	for _, name := range values.SettingNames() {
+		if slices.Contains(fieldKeys, name) {
+			t.Errorf("the setting %s is named like a key of every field, so no generator would ever receive it", name)
+		}
+	}
+}

@@ -133,6 +133,10 @@
         {
           "name": "--birth-date <YYYY-MM-DD>",
           "summary": "The date of birth the value has to agree with. Refused for a generator that takes no account of it."
+        },
+        {
+          "name": "--pattern <pattern>",
+          "summary": "The shape of a SKU: # for a digit, ? for a capital letter, * for either, anything else as written, such as \"PL-??-####\". Quote it, because a shell reads # ? and *. It is not a regular expression. Refused for a generator that takes no pattern."
         }
       ]
     },
@@ -313,6 +317,10 @@
     {
       "name": "regon",
       "produces": "identifier (PL.regon)"
+    },
+    {
+      "name": "sku",
+      "produces": "string"
     },
     {
       "name": "ssn",

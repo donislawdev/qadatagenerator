@@ -227,7 +227,9 @@ func recipeAt(out *streams, path string) (recipe.Recipe, int, bool) {
 		return recipe.Recipe{}, fail(out, fault.Wrap(fault.IO, err, "cannot read "+path)), false
 	}
 
-	decoded := recipeyaml.Decode(data)
+	// Read by the generators of this build as well, so a setting they refuse
+	// stops the run before the first row, as validate would refuse it.
+	decoded := recipeyaml.Decode(data).ReadBy(values.New("", ""))
 	if !decoded.Valid() {
 		for _, found := range decoded.Problems {
 			what := found.What

@@ -60,6 +60,7 @@ const (
 	Password = "password"
 	Email    = "email"
 	Currency = "currency"
+	SKU      = "sku"
 )
 
 // roles maps a generator onto the role it plays in a consistency rule.
@@ -156,6 +157,9 @@ var types = map[string]string{
 	// A string and not an enum, for the reason gender is: the set lives in
 	// this build, not on the field of a recipe.
 	Currency: TypeString,
+	// A string rather than an identifier, because no scheme stands behind it
+	// and there is no check digit for damage to break.
+	SKU: TypeString,
 }
 
 // Source produces values for one locale.
@@ -694,6 +698,10 @@ type generator struct {
 	// beside this file holds that every generator stands on exactly one
 	// shelf: a scheme or a topic, never both and never neither.
 	topic string
+	// settings are what a recipe, a flag of quick or a field of the window
+	// may tell this generator beyond the keys every field has (settings.go).
+	// Nil for a generator that takes none, which is most of them.
+	settings []setting
 }
 
 // The shelves a generator without a scheme can stand on.
@@ -750,6 +758,9 @@ var producers = map[string]generator{
 	// A list held in this build rather than a word list of a locale, drawn
 	// evenly in every locale (currency.go).
 	Currency: {entries: currencies, topic: TopicCommerce},
+	// Drawn from a pattern the recipe or the command line may give, and from
+	// the default one when neither does (sku.go).
+	SKU: {produce: Source.sku, topic: TopicCommerce, settings: []setting{skuPattern}},
 }
 
 // nameLists answers whether a locale carries the lists an email address draws

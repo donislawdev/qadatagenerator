@@ -142,6 +142,13 @@ const (
 	problemQuickRoleNotReadWhy  = "one value is asked for here, so a value bound to something this generator ignores has no other column to be for. It is refused rather than accepted and forgotten"
 	problemQuickRoleNotReadDo   = "leave the flag out, or ask for a value that does take account of it"
 
+	problemQuickSettingNotRead    = " is not a setting of "
+	problemQuickSettingNotReadWhy = "one value is asked for here, so a setting this generator does not take would change nothing. It is refused rather than accepted and forgotten"
+	problemQuickSettingNotReadDo  = "leave the flag out, or ask for a value that takes it"
+	problemQuickSettingRefused    = " cannot be used: "
+	problemQuickSettingRefusedWhy = "a generator checks what it is told before it draws anything, so no value was written"
+	problemQuickSettingRefusedDo  = "change the value, or leave the flag out for the default"
+
 	problemQuickGender    = "not a gender this command takes: "
 	problemQuickGenderWhy = "a gender may be written several ways, including the digits a database export gives, and this is not one of them"
 	problemQuickGenderDo  = "qadg quick pesel --gender female"
@@ -638,6 +645,7 @@ var commandDocs = []commandDoc{
 			{"--seed <text>", []string{"--seed"}, "Draw from this seed. Without it a fresh one is drawn and named on the log channel."},
 			{"--gender <female|male>", []string{"--gender"}, "The gender the value has to agree with. Refused for a generator that takes no account of it."},
 			{"--birth-date <YYYY-MM-DD>", []string{"--birth-date"}, "The date of birth the value has to agree with. Refused for a generator that takes no account of it."},
+			{"--pattern <pattern>", []string{"--pattern"}, "The shape of a SKU: # for a digit, ? for a capital letter, * for either, anything else as written, such as \"PL-??-####\". Quote it, because a shell reads # ? and *. It is not a regular expression. Refused for a generator that takes no pattern."},
 		},
 	},
 	{

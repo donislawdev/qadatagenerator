@@ -1,0 +1,152 @@
+package quickview
+
+import (
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/quick"
+)
+
+// Every setting a generator declares has a field worded here, and nothing is
+// worded for a setting nobody declares, so a setting added tomorrow cannot
+// reach the window without its words.
+func TestEverySettingHasAFieldWorded(t *testing.T) {
+	for _, gap := range settingFieldGaps(settingFields) {
+		t.Error(gap)
+	}
+	// The canary: a register missing the one setting there is, and one holding
+	// a setting nobody declares, are both found.
+	planted := maps.Clone(settingFields)
+	delete(planted, quick.SettingPattern)
+	planted["no-such-setting"] = settingFields[quick.SettingPattern]
+	if gaps := settingFieldGaps(planted); len(gaps) != 2 {
+		t.Errorf("a register with one setting missing and one extra gave %d findings: %v", len(gaps), gaps)
+	}
+}
+
+// settingFieldGaps is every way the register fails the declared settings.
+func settingFieldGaps(register map[string]settingField) []string {
+	var gaps []string
+	declared := quick.SettingNames()
+	for _, name := range declared {
+		words, held := register[name]
+		switch {
+		case !held:
+			gaps = append(gaps, "the setting "+name+" has no field worded on the Quick value screen")
+		case words.label == "" || words.note == "" || words.refused == "" ||
+			words.longest <= 0 || words.takes == nil || words.sample == "":
+			gaps = append(gaps, "the field of the setting "+name+" is worded only in part")
+		}
+		// showing holds the settings beside the roles and the locale, so a
+		// setting named like one of them would show or hide the wrong field.
+		if name == settingLocale || name == quick.RoleGender || name == quick.RoleBirthDate {
+			gaps = append(gaps, "the setting "+name+" is named like another field of the screen")
+		}
+	}
+	for name := range register {
+		if !slices.Contains(declared, name) {
+			gaps = append(gaps, "the Quick value screen words a field for "+name+", which no generator declares")
+		}
+	}
+	return gaps
+}
+
+// The pattern is a field only beside a kind that takes one, the values are
+// drawn in what is typed into it, and the line at the foot carries it only
+// while it holds something (DEC-363).
+func TestAPatternIsTypedOnlyBesideAKindThatTakesOne(t *testing.T) {
+	view := New(i18n.English, &heldClipboard{})
+	view.UseSeed("for-the-test")
+	view.Choose("first_name")
+	if view.Shows(quick.SettingPattern) {
+		t.Error("a given name takes no pattern and the field is on screen")
+	}
+
+	view.Choose("sku")
+	if !view.Shows(quick.SettingPattern) {
+		t.Fatal("a SKU takes a pattern and the field is not on screen")
+	}
+	box := view.settingBoxes[quick.SettingPattern]
+	if box.PlaceHolder != quick.SettingDefault("sku", quick.SettingPattern) {
+		t.Errorf("the empty field shows %q rather than the pattern it is drawn in", box.PlaceHolder)
+	}
+	shapedLike(t, view, `^[A-Z]{3}-[0-9]{5}$`)
+
+	view.SetSetting(quick.SettingPattern, "AB-##")
+	shapedLike(t, view, `^AB-[0-9]{2}$`)
+	if !strings.Contains(view.command.Text, "--pattern 'AB-##'") {
+		t.Errorf("the line at the foot does not carry the pattern: %q", view.command.Text)
+	}
+
+	// A kind that takes no pattern leaves the typed one out of the request and
+	// the line, and coming back applies it again.
+	view.Choose("first_name")
+	if strings.Contains(view.command.Text, "--pattern") || view.Value() == "" {
+		t.Errorf("a pattern nobody can see reached a given name: %q, %q", view.command.Text, view.Told())
+	}
+	view.Choose("sku")
+	shapedLike(t, view, `^AB-[0-9]{2}$`)
+
+	view.SetSetting(quick.SettingPattern, "")
+	shapedLike(t, view, `^[A-Z]{3}-[0-9]{5}$`)
+	if strings.Contains(view.command.Text, "--pattern") {
+		t.Errorf("an empty field put a pattern on the line: %q", view.command.Text)
+	}
+}
+
+// shapedLike holds every value on screen to a shape, and asks that there is one.
+func shapedLike(t *testing.T, view *View, shape string) {
+	t.Helper()
+	if view.Value() == "" {
+		t.Fatalf("nothing is on screen, and the screen says %q", view.Told())
+	}
+	matching := regexp.MustCompile(shape)
+	for _, value := range strings.Split(view.Value(), "\n") {
+		if !matching.MatchString(value) {
+			t.Errorf("%q is not shaped like %s", value, shape)
+		}
+	}
+}
+
+// A pattern the generator refuses is said in the words of the field, the field
+// is marked until the next key, and the values from before stay. The field
+// keeps out what a pattern never holds, and a paste holding it is left out
+// whole with the rule said.
+func TestARefusedPatternMarksItsFieldAndSaysWhy(t *testing.T) {
+	view := New(i18n.English, &heldClipboard{})
+	view.UseSeed("for-the-test")
+	view.Choose("sku")
+	before := view.Value()
+	box := view.settingBoxes[quick.SettingPattern]
+
+	view.SetSetting(quick.SettingPattern, "SKU")
+	if !strings.Contains(view.Told(), view.settingRefusedSays(quick.SettingPattern)) {
+		t.Errorf("a pattern with nothing to draw was answered with %q", view.Told())
+	}
+	if !strings.Contains(view.settingRefusedSays(quick.SettingPattern), "64") {
+		t.Errorf("the refusal does not say how long a pattern may be: %q",
+			view.settingRefusedSays(quick.SettingPattern))
+	}
+	if !box.Invalid() || view.Value() != before {
+		t.Errorf("the field is marked %v and the values moved from %q to %q", box.Invalid(), before, view.Value())
+	}
+	box.SetText("SKU-")
+	if box.Invalid() {
+		t.Error("the field stayed marked after a key was typed into it")
+	}
+
+	box.SetText("")
+	box.SetText("A")
+	box.SetText(`A\`)
+	if box.Text != "A" {
+		t.Errorf("a backslash typed into the field left it holding %q", box.Text)
+	}
+	box.SetText("Aé#")
+	if box.Text != "A" || !strings.Contains(view.Told(), view.text.T(i18n.QuickPastedNone)) {
+		t.Errorf("a paste holding a letter a pattern never takes left %q and said %q", box.Text, view.Told())
+	}
+}

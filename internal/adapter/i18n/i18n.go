@@ -747,6 +747,15 @@ const (
 	// nothing (UX-GUI-018). It is kept to one line of the column at the size
 	// the window opens at, because a second line pushes the list down by one.
 	QuickSameValues Key = "quick.same-values"
+	// The field a setting of the chosen kind is typed into, with one set of
+	// words for each setting (the quick screen holds which set is whose).
+	// QuickLabelPattern names the field, QuickNotePattern stands under it and
+	// says the language a pattern is written in, and QuickRefusedPattern
+	// answers a pattern the generator refused or a paste the field left out,
+	// with the most characters a pattern takes put into it.
+	QuickLabelPattern   Key = "quick.label.pattern"
+	QuickNotePattern    Key = "quick.note.pattern"
+	QuickRefusedPattern Key = "quick.refused.pattern"
 
 	// The refusals this mode can produce, in the words of this surface.
 	//
@@ -758,6 +767,14 @@ const (
 	QuickRefusedRole      Key = "quick.refused.role"
 	QuickRefusedGender    Key = "quick.refused.gender"
 	QuickRefusedDate      Key = "quick.refused.date"
+	// QuickRefusedSetting is a setting given to a kind that takes none of that
+	// name, which this screen cannot send: it shows the field of a setting
+	// only beside a kind that takes it.
+	QuickRefusedSetting Key = "quick.refused.setting"
+	// QuickRefusedSettingValue is a setting refused for a field this screen
+	// has no words of its own for. Every setting has them today, so it stands
+	// where a setting declared without its words would otherwise say nothing.
+	QuickRefusedSettingValue Key = "quick.refused.setting-value"
 	// QuickRefusedUnavailable is a kind this build carries no data for in the
 	// locale chosen beside it, and the list of locales is the way out.
 	QuickRefusedUnavailable Key = "quick.refused.unavailable"
@@ -816,6 +833,7 @@ const (
 	KindPostalCode Key = "kind.postal_code"
 	KindRegion     Key = "kind.region"
 	KindRegon      Key = "kind.regon"
+	KindSKU        Key = "kind.sku"
 	KindSsn        Key = "kind.ssn"
 	KindUUID       Key = "kind.uuid"
 	KindVin        Key = "kind.vin"
@@ -875,13 +893,14 @@ var windowKeys = []Key{
 	QuickRefusedGenerator, QuickRefusedRole, QuickRefusedGender, QuickRefusedDate,
 	QuickRefusedUnavailable, QuickRefusedCount, QuickRefusedCountShape, QuickRefusedCountMany,
 	QuickRefusedSeedLong, QuickRefusedKept, QuickPastedNone, QuickSameValues,
+	QuickLabelPattern, QuickNotePattern, QuickRefusedPattern, QuickRefusedSetting, QuickRefusedSettingValue,
 	QuickGroupInternational, QuickGroupPeople, QuickGroupPlaces, QuickGroupAccounts, QuickGroupCommerce,
 	CountryPL, CountryUS,
 	QuickPickPrompt, QuickPickKinds, QuickPickMatches, QuickPickEnter, QuickPickNothing,
 	KindAba, KindBIC, KindBirthDate, KindCard, KindCity, KindCurrency, KindEan, KindEmail, KindFirstName, KindGender,
 	KindIban, KindImei,
 	KindIsbn, KindLastName, KindNip, KindPassword, KindPesel, KindPLIDCard, KindPostalCode, KindRegion, KindRegon,
-	KindSsn, KindUUID, KindVin,
+	KindSKU, KindSsn, KindUUID, KindVin,
 	CommandHeading, CommandCopy, CommandCopied,
 	PurposeTake, PurposeRecipe, PurposeManifest, PurposeAbout, AboutSaveJSON,
 

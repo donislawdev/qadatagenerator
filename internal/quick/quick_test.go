@@ -278,6 +278,33 @@ func TestARefusedLocaleNamesTheLocalesTheValueIsProducedIn(t *testing.T) {
 	}
 }
 
+// A setting is checked by the mode before anything is drawn: one the kind does
+// not take names the kinds that do, one it refuses carries the generator's own
+// reason, and one it takes is drawn in (DEC-363).
+func TestTheModeChecksSettingsBeforeDrawing(t *testing.T) {
+	notRead := Check(Request{Generator: "first_name", Count: 1, Settings: map[string]string{SettingPattern: "###"}})
+	if notRead.Kind != SettingNotRead || notRead.Setting != SettingPattern || !slices.Contains(notRead.Allowed, "sku") {
+		t.Errorf("a pattern beside a first name gave %+v", notRead)
+	}
+	refused := Check(Request{Generator: "sku", Count: 1, Settings: map[string]string{SettingPattern: "SKU"}})
+	if refused.Kind != SettingRefused || refused.Value != "SKU" || refused.Reason == nil {
+		t.Errorf("a pattern with nothing to draw gave %+v", refused)
+	}
+	asked := Request{Generator: "sku", Seed: "s", Count: 5, Settings: map[string]string{SettingPattern: "AB-#"}}
+	if taken := Check(asked); taken.Refused() {
+		t.Fatalf("a pattern sku takes was refused: %+v", taken)
+	}
+	drawn, err := Run(asked)
+	if err != nil || len(drawn) != 5 {
+		t.Fatalf("drawing in the pattern gave %v, %v", drawn, err)
+	}
+	for _, value := range drawn {
+		if len(value) != 4 || value[:3] != "AB-" || value[3] < '0' || value[3] > '9' {
+			t.Errorf("%q is not in the pattern AB-#", value)
+		}
+	}
+}
+
 // TestKindsIsEveryRefusalAndNothingElse holds the count Kinds is made by.
 func TestKindsIsEveryRefusalAndNothingElse(t *testing.T) {
 	kinds := Kinds()

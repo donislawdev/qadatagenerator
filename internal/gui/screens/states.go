@@ -16,6 +16,7 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/gui/manifestview"
+	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
 // The screens in the order the column shows them, named so that a state says
@@ -172,6 +173,14 @@ func quickStatesOfAValue() []State {
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "bic", Seed: "for-the-picture"},
 		},
+		{
+			// The first kind with a setting of its own (DEC-363).
+			Name: "quick-sku",
+			Purpose: "a kind that takes a pattern, with the pattern field after Generate, " +
+				"its default as the placeholder and the language of a pattern under it",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "sku", Seed: "for-the-picture"},
+		},
 	}
 }
 
@@ -193,6 +202,14 @@ func quickStatesOfARefusal() []State {
 				"request before it, which stay and are said to be from before",
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "pesel", Born: "05-05-1980", Seed: "for-the-picture"},
+		},
+		{
+			Name: "quick-pattern-refused",
+			Purpose: "a pattern with nothing to draw, refused in the words of its field, which " +
+				"turns red with its note while the values from before stay",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "sku", Seed: "for-the-picture",
+				Settings: map[string]string{quick.SettingPattern: "SKU"}},
 		},
 		{
 			Name: "quick-count-typed",

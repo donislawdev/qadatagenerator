@@ -42,6 +42,17 @@ repository once they are released.
   which SWIFT uses only for its test and training service, so it is never a live code. An
   application that accepts only live codes will refuse them. A BIC has no check digit, so `qadg
   corrupt` does not recognise a column of them, and no damage of this version applies to them yet.
+- Stock codes (SKU): `generator: sku` in a recipe, `qadg quick sku` and the Quick value screen.
+  With no pattern a code is three capital letters, a dash and five digits, such as `KXR-40213`.
+  `pattern: "PL-??-####"` in a recipe, `--pattern "PL-??-####"` with `qadg quick` or the Pattern
+  field on the Quick value screen sets your own: `#` is a digit, `?` a capital letter, `*` either,
+  and every other character stays as written. A pattern with nothing to draw, a backslash or a
+  character outside plain ASCII is refused with the reason, and so is one that begins with
+  `=` `+` `-` or `@`, which a spreadsheet would read as a formula. A unique column holds as many
+  rows as the pattern has values, and the run says so before writing anything.
+- `qadg validate` and the Recipe screen check a setting of a generator, such as `pattern`, and
+  report a bad one on its line. A setting the generator does not take is still listed as not
+  checked, now with the reason, such as `first_name takes no settings`.
 - The Quick value screen says "Test values only" beside bank codes and card numbers, because every
   value of these kinds is one set aside for testing. For card numbers it used to tell you to treat
   them as real data. The screen also says what the mark does not mean: a test value is not

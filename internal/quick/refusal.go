@@ -1,6 +1,8 @@
 package quick
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -69,6 +71,15 @@ const (
 	// dataset, or the field left out - names two things this mode does not
 	// have. What both surfaces of this mode can point at is another locale.
 	Unavailable
+	// SettingNotRead gives the chosen generator a setting it does not take,
+	// such as a pattern beside a first name. Value is the generator, Setting
+	// the setting, and Allowed names the generators that take it.
+	SettingNotRead
+	// SettingRefused gives a setting a value the generator cannot draw from
+	// as it was meant, such as a pattern with nothing in it to draw. Value is
+	// what was given, Setting the setting, and Reason why it was refused, in
+	// the words of the generator.
+	SettingRefused
 
 	// kindsEnd is not a refusal. It stands after the last one so that Kinds
 	// counts up to it rather than keeping a second list of the kinds above,
@@ -182,9 +193,16 @@ type Refusal struct {
 	// another.
 	Locale string
 	// Allowed is what this build would have taken: the generators it has, the
-	// spellings of a gender, the generators that do read the role, or the
-	// locales the kind is produced in.
+	// spellings of a gender, the generators that do read the role or take the
+	// setting, or the locales the kind is produced in.
 	Allowed []string
+	// Setting is which setting was given, for a refusal about one.
+	Setting string
+	// Reason is why the generator refused the value of a setting, with what
+	// to write instead. It is the generator's own refusal, so a recipe and
+	// this mode cannot come to say two things about one pattern, and it is in
+	// the words of the command line: the window says it with its own.
+	Reason error
 }
 
 // Refused reports whether this is a refusal at all.
@@ -257,7 +275,36 @@ func Check(req Request) Refusal {
 			return Refusal{Kind: UnreadableDate, Value: bound, Role: provider.RoleBirthDate}
 		}
 	}
+	return checkSettings(source, req)
+}
+
+// checkSettings refuses a setting the chosen generator does not take, for the
+// reason a bound role nothing reads is refused, and a value it would refuse to
+// draw from, before anything is drawn.
+func checkSettings(source values.Source, req Request) Refusal {
+	taken := source.SettingsOf(req.Generator)
+	for _, name := range slices.Sorted(maps.Keys(req.Settings)) {
+		if !slices.Contains(taken, name) {
+			return Refusal{Kind: SettingNotRead, Value: req.Generator, Setting: name,
+				Allowed: takersOf(source, name)}
+		}
+		if err := source.CheckSetting(req.Generator, name, req.Settings[name]); err != nil {
+			return Refusal{Kind: SettingRefused, Value: req.Settings[name], Setting: name, Reason: err}
+		}
+	}
 	return Refusal{}
+}
+
+// takersOf names the generators that take a setting, so that a refusal points
+// somewhere rather than only saying no.
+func takersOf(source values.Source, name string) []string {
+	var takers []string
+	for _, generator := range source.Names() {
+		if slices.Contains(source.SettingsOf(generator), name) {
+			takers = append(takers, generator)
+		}
+	}
+	return takers
 }
 
 // CheckCount says whether a number is a number of values this mode produces,

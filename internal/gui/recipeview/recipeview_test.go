@@ -38,6 +38,27 @@ func real(t *testing.T) recipeview.Check {
 	return recipeview.Checker(described)
 }
 
+// The generators of the build read their settings on this screen as they do
+// on the command line: a pattern sku refuses is a problem on its line, and one
+// it takes is not reported as unchecked (DEC-363).
+func TestTheScreenHasTheGeneratorsReadTheirSettings(t *testing.T) {
+	view := here(t, real(t))
+	view.SetRecipe("version: \"0.1\"\nentities:\n  product:\n    fields:\n" +
+		"      sku: { generator: sku, pattern: \"SKU\" }\n")
+	report, _ := view.Report()
+	if report.Usable() || len(report.Problems) != 1 || report.Problems[0].Line != 5 ||
+		!strings.Contains(report.Problems[0].What, "has no #") {
+		t.Errorf("a pattern sku refuses gave %+v", report.Problems)
+	}
+
+	view.SetRecipe("version: \"0.1\"\nentities:\n  product:\n    fields:\n" +
+		"      sku: { generator: sku, pattern: \"SKU-####\" }\n")
+	report, _ = view.Report()
+	if !report.Usable() || len(report.Unchecked) != 0 {
+		t.Errorf("a pattern sku takes gave problems %+v and unchecked %+v", report.Problems, report.Unchecked)
+	}
+}
+
 // The screen judges what is written on it, through the real reader.
 //
 // 🔴 The two recipes are the ones the stored states are drawn from, so this is

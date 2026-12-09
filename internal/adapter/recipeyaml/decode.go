@@ -644,13 +644,23 @@ func (r *reader) fieldKey(built *recipe.Field, where, key string, value any) {
 		// kept rather than refused, because the format documents this shape,
 		// and it is reported rather than accepted in silence, because a
 		// misspelled generic key would otherwise land here and turn itself
-		// off.
+		// off. Result.ReadBy then asks the generator, which takes the note
+		// away from a setting it reads (DEC-363).
+		//
+		// A null is kept as nothing written rather than as the word <nil>. A
+		// pattern written as ### without quotes is a YAML comment, so it
+		// arrives as null, and a refusal quoting "<nil>" back would name a
+		// value nobody wrote.
+		written := ""
+		if value != nil {
+			written = fmt.Sprint(value)
+		}
 		built.Parameters = append(built.Parameters, recipe.Parameter{
 			Name:  key,
-			Value: fmt.Sprint(value),
+			Value: written,
 		})
 		r.note(where+"."+key, "the setting "+key,
-			"generator settings are checked by the generator, and generators arrive with the next slice. "+
+			"nothing asked the generator whether it takes this setting. "+
 				"A misspelling of "+strings.Join(fieldKeys, ", ")+" also lands here")
 	}
 }

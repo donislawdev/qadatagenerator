@@ -79,8 +79,13 @@ type View struct {
 	howMany *parts.FieldEntry
 	born    *parts.FieldEntry
 	seedBox *parts.FieldEntry
-	copy    *parts.Button
-	again   *parts.Button
+	// settingBoxes is the field of every setting a generator of this build
+	// declares, by its name (settings.go). Each is on screen only beside a
+	// kind that takes it, under its name in showing.
+	settingBoxes map[string]*parts.FieldEntry
+
+	copy  *parts.Button
+	again *parts.Button
 	// generate is the one action this screen is for, and the only filled
 	// button on it (DEC-235).
 	//
@@ -249,6 +254,7 @@ func (v *View) buildFields() {
 	// Enter does the same as the button, because a person who typed a seed
 	// has their hands on the keyboard.
 	v.seedBox.OnSubmitted = func(string) { v.apply() }
+	v.buildSettingFields()
 }
 
 // buildActions makes the buttons of the screen, the line a terminal would take
@@ -539,7 +545,8 @@ func (v *View) asksForWhatIsShown() bool {
 // sameRequest reports whether two requests ask for the same values.
 func sameRequest(one, other quick.Request) bool {
 	return one.Generator == other.Generator && one.Locale == other.Locale &&
-		one.Seed == other.Seed && one.Count == other.Count && maps.Equal(one.Agrees, other.Agrees)
+		one.Seed == other.Seed && one.Count == other.Count && maps.Equal(one.Agrees, other.Agrees) &&
+		sameSettings(one, other)
 }
 
 // pasteRefused says that a field left out what was pasted into it, and the
@@ -652,7 +659,7 @@ func (v *View) judge(chosen string) (quick.Request, string, string) {
 	}
 	asked := v.request(chosen, wanted, seedAsked)
 	if refusal := quick.Check(asked); refusal.Refused() {
-		return asked, v.text.T(refusedSays[refusal.Kind]), ""
+		return asked, v.wordRefusal(refusal), ""
 	}
 	if wanted > mostShown {
 		return asked, v.ceilingSays(), v.commandFor(asked)
@@ -711,7 +718,7 @@ func (v *View) show(values []string, asked quick.Request, line string) {
 func (v *View) request(generator string, count int, seed string) quick.Request {
 	return quick.Request{
 		Generator: generator, Locale: v.localeAsked(), Seed: seed, Agrees: v.bindings(),
-		Count: count,
+		Count: count, Settings: v.settingsAsked(),
 	}
 }
 
@@ -804,6 +811,7 @@ func (v *View) showRows(generator string) {
 	if quick.Reads(generator, quick.RoleBirthDate, v.locale) {
 		showing[quick.RoleBirthDate] = true
 	}
+	v.showSettings(generator, showing)
 
 	// 🔴 The panel is settled BEFORE the check below, and it was settled after
 	// it for as long as it took to render the screen once.
@@ -887,6 +895,7 @@ func (v *View) settingsRow(showing map[string]bool) fyne.CanvasObject {
 	if showing[quick.RoleBirthDate] {
 		chosen = append(chosen, labelled(v.text.T(i18n.QuickLabelBorn), dated(parts.Field(v.born))))
 	}
+	chosen = append(chosen, v.settingFieldsShown(showing)...)
 	if len(chosen) > 0 {
 		row = append(row, paint.PadLeft(palette.NameStepSection, paint.Row(palette.NameStepRelated, chosen...)))
 	}
@@ -1005,12 +1014,17 @@ func (v *View) commandFor(asked quick.Request) string {
 	if count == commandDefault {
 		count = ""
 	}
-	return commandline.New(commandline.Quick).
+	line := commandline.New(commandline.Quick).
 		Flag(commandline.Count, count).
 		Flag(commandline.Locale, asked.Locale).
 		Flag(commandline.Gender, asked.Agrees[quick.RoleGender]).
-		Flag(commandline.BirthDate, asked.Agrees[quick.RoleBirthDate]).
-		Flag(commandline.Seed, asked.Seed).
+		Flag(commandline.BirthDate, asked.Agrees[quick.RoleBirthDate])
+	// In the order of their names, never of a map, so the line is the same
+	// line on every draw (commandline.Line says why).
+	for _, name := range quick.SettingNames() {
+		line.Flag(commandline.Setting(name), asked.Settings[name])
+	}
+	return line.Flag(commandline.Seed, asked.Seed).
 		Argument(asked.Generator).
 		String()
 }
@@ -1150,4 +1164,9 @@ var refusedSays = map[quick.RefusalKind]i18n.Key{
 	quick.CountNotPositive: i18n.QuickRefusedCount,
 	quick.CountNotWhole:    i18n.QuickRefusedCountShape,
 	quick.Unavailable:      i18n.QuickRefusedUnavailable,
+	quick.SettingNotRead:   i18n.QuickRefusedSetting,
+	// Said only for a setting this screen has no field for, which cannot
+	// happen while every declared setting has one: wordRefusal says a refused
+	// setting in its own words first.
+	quick.SettingRefused: i18n.QuickRefusedSettingValue,
 }

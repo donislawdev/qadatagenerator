@@ -262,9 +262,10 @@ var errIsDirectory = errors.New("the path is a directory")
 
 // decodeRecipe is the port the use case is given. The conversion holds because
 // both structures carry the same three things, and writing it out here keeps
-// the use case from knowing that recipes are YAML.
+// the use case from knowing that recipes are YAML. The generators of this build
+// read their settings on the way (DEC-363), as generate has them read.
 func decodeRecipe(data []byte) validate.Decoded {
-	return validate.Decoded(recipeyaml.Decode(data))
+	return validate.Decoded(recipeyaml.Decode(data).ReadBy(values.New("", "")))
 }
 
 // writeReport puts the findings on the log channel.

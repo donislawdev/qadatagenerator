@@ -59,6 +59,8 @@ func (s Source) DomainOf(req generate.Request) (generate.Domain, bool) {
 		return passwordDomain(req)
 	case req.Generator == Email:
 		return emailDomain(req)
+	case req.Generator == SKU:
+		return skuDomain(req)
 	}
 	return generate.Domain{}, false
 }

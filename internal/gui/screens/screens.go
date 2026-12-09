@@ -23,6 +23,7 @@
 package screens
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 
@@ -87,6 +88,9 @@ type Quick struct {
 	// Locale is the data locale chosen, left empty for the one the screen
 	// opens on. Chosen before the kind, so that the kind is drawn once.
 	Locale string
+	// Settings are typed into the fields of the settings the kind takes, by
+	// the name of the setting, and applied in the order of those names.
+	Settings map[string]string
 }
 
 // Chosen reports whether this state asks for anything on that screen.
@@ -577,6 +581,9 @@ func settleQuick(screen *quickview.View, asked Quick) {
 	}
 	if asked.Born != "" {
 		screen.SetBorn(asked.Born)
+	}
+	for _, name := range slices.Sorted(maps.Keys(asked.Settings)) {
+		screen.SetSetting(name, asked.Settings[name])
 	}
 	if asked.HowMany != "" {
 		screen.ChooseCount(asked.HowMany)

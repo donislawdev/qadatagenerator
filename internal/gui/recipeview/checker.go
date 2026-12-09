@@ -93,6 +93,10 @@ func Checker(described catalog.Catalog) Check {
 //
 // It cannot drift from the other one silently. A change to either structure
 // stops this line compiling, which is the compiler doing a guard's work.
+//
+// The generators of this build read their settings on the way (DEC-363), as
+// they do on the command line, so a pattern the command line refuses is
+// refused here on the same line.
 func decodeRecipe(data []byte) validate.Decoded {
-	return validate.Decoded(recipeyaml.Decode(data))
+	return validate.Decoded(recipeyaml.Decode(data).ReadBy(values.New("", "")))
 }

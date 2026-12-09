@@ -22,10 +22,13 @@ package quick
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"maps"
+	"slices"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
+	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
@@ -84,6 +87,11 @@ type Request struct {
 	// that forgot to say would go on producing one value and nobody would find
 	// out. Check refuses anything below one, so forgetting is loud.
 	Count int
+	// Settings are what the chosen generator is told beyond the rest, keyed
+	// by the name of the setting, such as the pattern of a SKU (DEC-363). A
+	// setting left out takes its default, and one the generator does not take
+	// is refused rather than ignored, for the reason a bound role is.
+	Settings map[string]string
 }
 
 // Genders are the two spellings a surface OFFERS, sorted.
@@ -213,6 +221,46 @@ func DependsOnLocale(generator string) bool {
 	return values.New("", "").DependsOnLocale(generator)
 }
 
+// SettingsOf names the settings that generator takes, sorted, so a surface
+// offers a control for each of them beside it and for nothing else.
+func SettingsOf(generator string) []string {
+	return values.New("", "").SettingsOf(generator)
+}
+
+// SettingDefault is what that generator takes for a setting nobody gave, for a
+// surface to show where the setting is typed.
+func SettingDefault(generator, name string) string {
+	fallback, _ := values.New("", "").SettingDefault(generator, name)
+	return fallback
+}
+
+// SettingNames names every setting some generator of this build takes, sorted,
+// so a surface can hold its words for each of them to the declarations.
+func SettingNames() []string { return values.SettingNames() }
+
+// SettingPattern is the name of the setting that gives the shape of a value,
+// and PatternLongest how many characters it takes, which the field it is typed
+// into is bounded by.
+const (
+	SettingPattern = values.SettingPattern
+	PatternLongest = values.PatternLongest
+)
+
+// PatternTakes reports whether a pattern may hold that character, so the field
+// a pattern is typed into keeps out what the generator would refuse.
+func PatternTakes(character rune) bool { return values.PatternTakes(character) }
+
+// settingsOf is what a request said for the settings, as a recipe carries the
+// same, in the order of their names so the request is the same whichever
+// order the map gives them in.
+func settingsOf(given map[string]string) []recipe.Parameter {
+	settings := make([]recipe.Parameter, 0, len(given))
+	for _, name := range slices.Sorted(maps.Keys(given)) {
+		settings = append(settings, recipe.Parameter{Name: name, Value: given[name]})
+	}
+	return settings
+}
+
 // Each produces the values the request asks for, in order, and hands each one
 // to take before the next is drawn.
 //
@@ -243,11 +291,13 @@ func DependsOnLocale(generator string) bool {
 // asked for. Both surfaces say so where it can be read.
 func Each(req Request, take func(value string) error) error {
 	source := values.New(req.Locale, req.Seed)
+	settings := settingsOf(req.Settings)
 	for row := int64(FirstRow); row < int64(FirstRow)+int64(req.Count); row++ {
 		value, err := source.Produce(generate.Request{
 			Generator: req.Generator,
 			At:        seed.Coordinate{Entity: Entity, Row: row, Field: req.Generator, Purpose: Purpose},
 			Agrees:    provider.NewAgreement(req.Agrees),
+			Settings:  settings,
 		})
 		if err != nil {
 			return err

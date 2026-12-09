@@ -823,6 +823,11 @@ quick.refused.seed-long: characters is the most a seed takes.
 quick.refused.kept: These are the values from before.
 quick.pasted.none: Nothing was pasted.
 quick.same-values: The same seed gives the same values. Again draws new ones.
+quick.label.pattern: Pattern
+quick.note.pattern: "# a digit, ? a letter, * either"
+quick.refused.pattern: "A pattern needs at least one # (a digit), ? (a capital letter) or * (either) and cannot begin with = + - or @. It takes up to %d English letters, digits and signs, without a backslash."
+quick.refused.setting: That value takes no setting of this name.
+quick.refused.setting-value: What that field holds cannot be used for this value.
 quick.group.international: International
 quick.group.people: People
 quick.group.places: Places
@@ -859,6 +864,7 @@ kind.pl_id_card: Identity card number
 kind.postal_code: ZIP code
 kind.region: Province (voivodeship)
 kind.regon: Business register number
+kind.sku: Product stock code (SKU)
 kind.ssn: Social Security number
 kind.uuid: Random unique ID (UUID)
 kind.vin: Vehicle ID number
