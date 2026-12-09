@@ -37,12 +37,14 @@ var schemesThisBuildHas = map[string]provider.Provider{
 	"US.aba":     us.ABA{},
 	"US.postal":  us.Postal{},
 	"iban":       intl.IBAN{},
-	"vin":        intl.VIN{},
-	"ean":        intl.EAN{},
-	"imei":       intl.IMEI{},
-	"isbn":       intl.ISBN{},
-	"card":       intl.Card{},
-	"uuid":       intl.UUID{},
+	// The bank is placed in a country, and a BIC with none refuses to draw.
+	"bic":  intl.BIC{Country: "PL"},
+	"vin":  intl.VIN{},
+	"ean":  intl.EAN{},
+	"imei": intl.IMEI{},
+	"isbn": intl.ISBN{},
+	"card": intl.Card{},
+	"uuid": intl.UUID{},
 }
 
 func TestTheSchemesCheckedHereAreTheSchemesThisBuildCarries(t *testing.T) {
