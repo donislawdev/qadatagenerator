@@ -70,6 +70,12 @@ type Description struct {
 	// this instead of it where it is true, because false there would tell a
 	// person to treat the value as real data.
 	Unissued bool
+	// TestForm says every value is of the kind the issuer keeps for testing
+	// and never uses live (provider.TestForm). A BIC is one. It is a third
+	// answer beside the two above and true only where both of them are false:
+	// a test value is issued, so it is not a harbour, and it is not a value
+	// to treat as real data either.
+	TestForm bool
 	// ReadsGender and ReadsBirthDate are the settings this kind takes account
 	// of, which is why a surface offers those fields beside it.
 	ReadsGender    bool
@@ -199,6 +205,7 @@ func Describe(generator, locale string) Description {
 	if unissued, saysSo := numbering.(provider.Unissued); saysSo {
 		about.Unissued = unissued.Unissued()
 	}
+	_, about.TestForm = numbering.(provider.TestForm)
 	for _, declared := range numbering.Capabilities() {
 		switch declared {
 		case capability.IdentifierCheckDigit:

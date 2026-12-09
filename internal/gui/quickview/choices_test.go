@@ -82,7 +82,7 @@ func rankOfHeading(view *View, heading string) int {
 		for _, generator := range quick.Generators(locale) {
 			about := quick.Describe(generator, locale)
 			if view.groupName(about.Group) == heading {
-				return groupRank(about.Group, countryOf(view.locale))
+				return groupRank(about.Group, quick.CountryOf(view.locale))
 			}
 		}
 	}
@@ -142,8 +142,16 @@ func TestAKindWithSeveralFormsSaysEachLengthOnce(t *testing.T) {
 		{"kinds that take turns, counted once each",
 			[]string{letters(1) + digits(1) + letters(1) + " " + digits(1) + letters(1) + digits(1)},
 			"3 letters and 3 digits"},
-		{"two forms holding more than one thing", []string{letters(2) + digits(6), letters(3) + digits(6)},
-			"2 letters and 6 digits or 3 letters and 6 digits"},
+		{"two forms differing in one count", []string{letters(2) + digits(6), letters(3) + digits(6)},
+			"2 or 3 letters and 6 digits"},
+		{"the BIC, a branch more or not", []string{letters(6) + either(2), letters(6) + either(5)},
+			"6 letters and 2 or 5 letters or digits"},
+		{"two forms differing in two counts stay apart",
+			[]string{letters(2) + digits(6), letters(3) + digits(7)},
+			"2 letters and 6 digits or 3 letters and 7 digits"},
+		{"each differing from the first in another place stays apart",
+			[]string{letters(2) + digits(6), letters(3) + digits(6), letters(2) + digits(7)},
+			"2 or 3 letters and 6 digits or 2 letters and 7 digits"},
 		{"a form with nothing that varies says nothing", []string{"PL"}, ""},
 		{"no form at all", nil, ""},
 	} {

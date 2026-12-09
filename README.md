@@ -405,8 +405,9 @@ any computer. Where the driver works, the folder is never used.
 | `password` | passwords in plain text, 12 to 16 characters with a lowercase and an uppercase letter, a digit and one of `! # $ % & * + - = ? @ ^ _`. They come from the seed, so use them for tests only |
 | `ssn`, `aba` | US social security numbers and bank routing numbers |
 | `pesel`, `nip`, `regon`, `pl_id_card`, `iban` | Polish national ID, tax and business numbers, identity card numbers and Polish bank account numbers |
+| `bic` | bank codes (BIC, also called SWIFT code) of a bank in the country of the locale, such as `KJGBPLT0` or `BNODPLL0XXX`. Every one is a test address with a 0 in the eighth place, which SWIFT never uses for a live one, so an application that accepts only live codes will refuse them |
 
-Every identifier comes with a correct check digit. Names, cities and regions come from word lists for
+Every identifier that has a check digit comes with a correct one. Names, cities and regions come from word lists for
 `en-US` and `pl-PL`, and `--locale` or `locale:` in a recipe picks one. `qadg help generators` prints
 the same list from the program itself.
 

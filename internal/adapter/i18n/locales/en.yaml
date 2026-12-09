@@ -792,6 +792,8 @@ quick.about.range.none: No block of this scheme is set aside for testing, so a v
 quick.about.harbour: Reserved test range
 quick.about.range.unissued: Nobody issues values of this scheme. Each one is drawn at random from so many possible values that one drawn here is not expected to match any drawn elsewhere.
 quick.about.unissued: No issuer
+quick.about.range.test-only: Every value is a test value. The issuer keeps this kind for testing and never uses it live, so an application that accepts only live values may refuse it.
+quick.about.test-only: Test values only
 quick.about.unavailable: Not available in this locale
 quick.label.locale: Locale
 # tekst-ok: the same setting on the take screen and in the manifest browser, one word
@@ -836,6 +838,7 @@ quick.pick.nothing: Nothing matches. Try a shorter word, or a country.
 # What a person calls each kind, beside the code a recipe uses. One per
 # generator, and the quick screen's guard holds that every generator has one.
 kind.aba: Bank routing number
+kind.bic: Test bank code (BIC/SWIFT)
 kind.birth_date: Date of birth
 kind.card: Test payment card number
 kind.city: City or town

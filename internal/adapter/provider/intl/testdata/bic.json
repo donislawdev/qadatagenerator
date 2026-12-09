@@ -1,0 +1,92 @@
+[
+  {
+    "seed": "release-2026-12",
+    "country": "PL",
+    "entity": "bank",
+    "row": 0,
+    "field": "bic",
+    "purpose": "value",
+    "value": "WJTRPLS0"
+  },
+  {
+    "seed": "release-2026-12",
+    "country": "PL",
+    "entity": "bank",
+    "row": 1,
+    "field": "bic",
+    "purpose": "value",
+    "value": "MFJWPLV0"
+  },
+  {
+    "seed": "release-2026-12",
+    "country": "PL",
+    "entity": "bank",
+    "row": 2,
+    "field": "bic",
+    "purpose": "value",
+    "value": "TCQMPLB0"
+  },
+  {
+    "seed": "release-2026-12",
+    "country": "PL",
+    "entity": "bank",
+    "row": 7,
+    "field": "bic",
+    "purpose": "value",
+    "value": "TBYLPLZ0"
+  },
+  {
+    "seed": "release-2026-12",
+    "country": "PL",
+    "entity": "bank",
+    "row": 42,
+    "field": "bic",
+    "purpose": "value",
+    "value": "ZUEQPLD0"
+  },
+  {
+    "seed": "release-2026-12",
+    "country": "PL",
+    "entity": "bank",
+    "row": 999,
+    "field": "bic",
+    "purpose": "value",
+    "value": "PNSIPLE0"
+  },
+  {
+    "seed": "release-2026-12",
+    "country": "PL",
+    "entity": "bank",
+    "row": 1000000,
+    "field": "bic",
+    "purpose": "value",
+    "value": "YXGRPLL0"
+  },
+  {
+    "seed": "release-2026-12",
+    "country": "US",
+    "entity": "bank",
+    "row": 0,
+    "field": "bic",
+    "purpose": "value",
+    "value": "WJTRUSS0"
+  },
+  {
+    "seed": "release-2026-12",
+    "country": "US",
+    "entity": "bank",
+    "row": 1,
+    "field": "bic",
+    "purpose": "value",
+    "value": "MFJWUSV0"
+  },
+  {
+    "seed": "another-seed",
+    "country": "US",
+    "entity": "bank",
+    "row": 5,
+    "field": "bic",
+    "purpose": "value",
+    "value": "TRGPUSE0XXX"
+  }
+]

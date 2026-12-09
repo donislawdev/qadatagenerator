@@ -673,6 +673,13 @@ const (
 	// aside nor its absence is true of such a scheme (provider.Unissued).
 	QuickAboutUnissued      Key = "quick.about.unissued"
 	QuickAboutRangeUnissued Key = "quick.about.range.unissued"
+	// QuickAboutTestOnly is the badge on a kind whose every value is one the
+	// issuer keeps for testing, and QuickAboutRangeTestOnly the sentence under
+	// it. A test value is issued, so it is not a harbour, and the issuer has
+	// said it is never live, so the warning for no harbour would be wrong too
+	// (provider.TestForm).
+	QuickAboutTestOnly      Key = "quick.about.test-only"
+	QuickAboutRangeTestOnly Key = "quick.about.range.test-only"
 	// QuickAboutUnavailable heads the reason this build cannot produce the
 	// chosen kind in the chosen locale.
 	QuickAboutUnavailable Key = "quick.about.unavailable"
@@ -788,6 +795,7 @@ const (
 	// generator when the panel is drawn, so the guard beside the quick screen
 	// walks every generator and holds that each has its name here.
 	KindAba        Key = "kind.aba"
+	KindBIC        Key = "kind.bic"
 	KindBirthDate  Key = "kind.birth_date"
 	KindCard       Key = "kind.card"
 	KindCity       Key = "kind.city"
@@ -856,7 +864,8 @@ var windowKeys = []Key{
 	QuickAboutOr, QuickAboutAnd,
 	QuickAboutCheckDigitCarried, QuickAboutCheckDigitNone,
 	QuickAboutRangeReserved, QuickAboutRangeNone,
-	QuickAboutHarbour, QuickAboutUnissued, QuickAboutRangeUnissued, QuickAboutUnavailable,
+	QuickAboutHarbour, QuickAboutUnissued, QuickAboutRangeUnissued, QuickAboutTestOnly, QuickAboutRangeTestOnly,
+	QuickAboutUnavailable,
 	QuickLabelGender, QuickLabelBorn,
 	QuickLabelLocale, QuickLabelSeed,
 	QuickGenderAny, QuickCopy, QuickCopyAll, QuickAgain, QuickCopied, QuickGenerate,
@@ -866,7 +875,7 @@ var windowKeys = []Key{
 	QuickRefusedSeedLong, QuickRefusedKept, QuickPastedNone, QuickSameValues,
 	QuickGroupInternational, QuickGroupPeople, QuickGroupPlaces, QuickGroupAccounts, CountryPL, CountryUS,
 	QuickPickPrompt, QuickPickKinds, QuickPickMatches, QuickPickEnter, QuickPickNothing,
-	KindAba, KindBirthDate, KindCard, KindCity, KindEan, KindEmail, KindFirstName, KindGender, KindIban, KindImei,
+	KindAba, KindBIC, KindBirthDate, KindCard, KindCity, KindEan, KindEmail, KindFirstName, KindGender, KindIban, KindImei,
 	KindIsbn, KindLastName, KindNip, KindPassword, KindPesel, KindPLIDCard, KindPostalCode, KindRegion, KindRegon,
 	KindSsn, KindUUID, KindVin,
 	CommandHeading, CommandCopy, CommandCopied,

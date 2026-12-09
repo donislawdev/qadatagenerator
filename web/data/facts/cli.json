@@ -232,6 +232,10 @@
       "produces": "identifier (US.aba)"
     },
     {
+      "name": "bic",
+      "produces": "identifier (bic)"
+    },
+    {
       "name": "birth_date",
       "produces": "date"
     },

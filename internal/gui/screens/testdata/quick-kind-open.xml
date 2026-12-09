@@ -1017,26 +1017,26 @@
 									<rectangle fillColor="separator" size="456x1"/>
 									<container pos="0,1" size="456x26">
 										<container pos="12,8" size="432x14">
-											<text color="disabled" size="42x14" textSize="11">22 kinds</text>
+											<text color="disabled" size="42x14" textSize="11">23 kinds</text>
 											<text color="disabled" pos="369,0" size="62x14" textSize="11">Enter to pick</text>
 										</container>
 									</container>
 								</container>
 								<container pos="0,44" size="456x336">
 									<widget size="456x336" type="*parts.rowScroll">
-										<container size="456x1193">
-											<container size="456x34">
-												<text bold color="focus" pos="12,16" size="440x14" textSize="11">UNITED STATES</text>
+										<container size="470x1237">
+											<container size="470x34">
+												<text bold color="focus" pos="12,16" size="454x14" textSize="11">UNITED STATES</text>
 											</container>
-											<widget pos="0,38" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="368x32">
+											<widget pos="0,38" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="383x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1051,7 +1051,7 @@
 																			<spacer pos="0,24" size="122x7"/>
 																		</container>
 																	</container>
-																	<container pos="368,0" size="63x32">
+																	<container pos="383,0" size="63x32">
 																		<container size="36x32">
 																			<spacer size="36x8"/>
 																			<text color="disabled" pos="0,8" size="36x14" textSize="11">9 digits</text>
@@ -1068,15 +1068,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,82" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="368x32">
+											<widget pos="0,82" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="383x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1091,7 +1091,7 @@
 																			<spacer pos="0,24" size="52x7"/>
 																		</container>
 																	</container>
-																	<container pos="368,0" size="63x32">
+																	<container pos="383,0" size="63x32">
 																		<container size="36x32">
 																			<spacer size="36x8"/>
 																			<text color="disabled" pos="0,8" size="36x14" textSize="11">5 digits</text>
@@ -1108,15 +1108,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,126" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="368x32">
+											<widget pos="0,126" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="383x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1131,7 +1131,7 @@
 																			<spacer pos="0,24" size="134x7"/>
 																		</container>
 																	</container>
-																	<container pos="368,0" size="63x32">
+																	<container pos="383,0" size="63x32">
 																		<container size="36x32">
 																			<spacer size="36x8"/>
 																			<text color="disabled" pos="0,8" size="36x14" textSize="11">9 digits</text>
@@ -1148,18 +1148,18 @@
 													</container>
 												</container>
 											</widget>
-											<container pos="0,170" size="456x34">
-												<text bold color="focus" pos="12,16" size="440x14" textSize="11">POLAND</text>
+											<container pos="0,170" size="470x34">
+												<text bold color="focus" pos="12,16" size="454x14" textSize="11">POLAND</text>
 											</container>
-											<widget pos="0,208" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="362x32">
+											<widget pos="0,208" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="376x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1174,7 +1174,7 @@
 																			<spacer pos="0,24" size="127x7"/>
 																		</container>
 																	</container>
-																	<container pos="362,0" size="69x32">
+																	<container pos="376,0" size="69x32">
 																		<container size="42x32">
 																			<spacer size="42x8"/>
 																			<text color="disabled" pos="0,8" size="42x14" textSize="11">26 digits</text>
@@ -1191,15 +1191,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,252" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="362x32">
+											<widget pos="0,252" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="376x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1214,7 +1214,7 @@
 																			<spacer pos="0,24" size="148x7"/>
 																		</container>
 																	</container>
-																	<container pos="362,0" size="69x32">
+																	<container pos="376,0" size="69x32">
 																		<container size="42x32">
 																			<spacer size="42x8"/>
 																			<text color="disabled" pos="0,8" size="42x14" textSize="11">10 digits</text>
@@ -1231,15 +1231,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,296" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle fillColor="rgba(39,57,83,255)" radius="6" size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="362x32">
+											<widget pos="0,296" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle fillColor="rgba(39,57,83,255)" radius="6" size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="376x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1254,7 +1254,7 @@
 																			<spacer pos="0,24" size="114x7"/>
 																		</container>
 																	</container>
-																	<container pos="362,0" size="69x32">
+																	<container pos="376,0" size="69x32">
 																		<container size="42x32">
 																			<spacer size="42x8"/>
 																			<text color="disabled" pos="0,8" size="42x14" textSize="11">11 digits</text>
@@ -1272,15 +1272,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,340" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="304x32">
+											<widget pos="0,340" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="318x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1295,7 +1295,7 @@
 																			<spacer pos="0,24" size="123x7"/>
 																		</container>
 																	</container>
-																	<container pos="304,0" size="128x32">
+																	<container pos="318,0" size="128x32">
 																		<container size="101x32">
 																			<spacer size="101x8"/>
 																			<text color="disabled" pos="0,8" size="101x14" textSize="11">3 letters and 6 digits</text>
@@ -1312,15 +1312,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,384" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="368x32">
+											<widget pos="0,384" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="383x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1335,7 +1335,7 @@
 																			<spacer pos="0,24" size="148x7"/>
 																		</container>
 																	</container>
-																	<container pos="368,0" size="63x32">
+																	<container pos="383,0" size="63x32">
 																		<container size="36x32">
 																			<spacer size="36x8"/>
 																			<text color="disabled" pos="0,8" size="36x14" textSize="11">9 digits</text>
@@ -1352,18 +1352,58 @@
 													</container>
 												</container>
 											</widget>
-											<container pos="0,428" size="456x34">
-												<text bold color="focus" pos="12,16" size="440x14" textSize="11">INTERNATIONAL</text>
+											<container pos="0,428" size="470x34">
+												<text bold color="focus" pos="12,16" size="454x14" textSize="11">INTERNATIONAL</text>
 											</container>
-											<widget pos="0,466" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="333x32">
+											<widget pos="0,466" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="248x32">
+																		<container size="71x32">
+																			<rectangle size="71x32"/>
+																			<container size="71x32">
+																				<spacer size="71x7"/>
+																				<text pos="0,7" size="71x16">bic</text>
+																				<spacer pos="0,24" size="71x7"/>
+																			</container>
+																		</container>
+																		<container pos="83,0" size="165x32">
+																			<spacer size="165x7"/>
+																			<text color="disabled" pos="0,7" size="165x16">Test bank code (BIC/SWIFT)</text>
+																			<spacer pos="0,24" size="165x7"/>
+																		</container>
+																	</container>
+																	<container pos="248,0" size="197x32">
+																		<container size="170x32">
+																			<spacer size="170x8"/>
+																			<text color="disabled" pos="0,8" size="170x14" textSize="11">6 letters and 2 or 5 letters or digits</text>
+																			<spacer pos="0,23" size="170x8"/>
+																		</container>
+																		<container pos="182,0" size="15x32">
+																			<rectangle size="15x32"/>
+																			<rectangle size="15x32"/>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+											</widget>
+											<widget pos="0,510" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="347x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1378,7 +1418,7 @@
 																			<spacer pos="0,24" size="156x7"/>
 																		</container>
 																	</container>
-																	<container pos="333,0" size="98x32">
+																	<container pos="347,0" size="98x32">
 																		<container size="71x32">
 																			<spacer size="71x8"/>
 																			<text color="disabled" pos="0,8" size="71x14" textSize="11">15 or 16 digits</text>
@@ -1395,15 +1435,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,510" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="362x32">
+											<widget pos="0,554" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="376x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1418,7 +1458,7 @@
 																			<spacer pos="0,24" size="145x7"/>
 																		</container>
 																	</container>
-																	<container pos="362,0" size="69x32">
+																	<container pos="376,0" size="69x32">
 																		<container size="42x32">
 																			<spacer size="42x8"/>
 																			<text color="disabled" pos="0,8" size="42x14" textSize="11">13 digits</text>
@@ -1435,15 +1475,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,554" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="362x32">
+											<widget pos="0,598" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="376x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1458,7 +1498,7 @@
 																			<spacer pos="0,24" size="128x7"/>
 																		</container>
 																	</container>
-																	<container pos="362,0" size="69x32">
+																	<container pos="376,0" size="69x32">
 																		<container size="42x32">
 																			<spacer size="42x8"/>
 																			<text color="disabled" pos="0,8" size="42x14" textSize="11">15 digits</text>
@@ -1475,15 +1515,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,598" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="362x32">
+											<widget pos="0,642" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="376x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1498,7 +1538,7 @@
 																			<spacer pos="0,24" size="78x7"/>
 																		</container>
 																	</container>
-																	<container pos="362,0" size="69x32">
+																	<container pos="376,0" size="69x32">
 																		<container size="42x32">
 																			<spacer size="42x8"/>
 																			<text color="disabled" pos="0,8" size="42x14" textSize="11">13 digits</text>
@@ -1515,15 +1555,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,642" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="314x32">
+											<widget pos="0,686" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="329x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1538,7 +1578,7 @@
 																			<spacer pos="0,24" size="152x7"/>
 																		</container>
 																	</container>
-																	<container pos="314,0" size="117x32">
+																	<container pos="329,0" size="117x32">
 																		<container size="90x32">
 																			<spacer size="90x8"/>
 																			<text color="disabled" pos="0,8" size="90x14" textSize="11">32 letters or digits</text>
@@ -1555,15 +1595,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,686" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="314x32">
+											<widget pos="0,730" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="329x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1578,7 +1618,7 @@
 																			<spacer pos="0,24" size="108x7"/>
 																		</container>
 																	</container>
-																	<container pos="314,0" size="117x32">
+																	<container pos="329,0" size="117x32">
 																		<container size="90x32">
 																			<spacer size="90x8"/>
 																			<text color="disabled" pos="0,8" size="90x14" textSize="11">17 letters or digits</text>
@@ -1595,18 +1635,18 @@
 													</container>
 												</container>
 											</widget>
-											<container pos="0,730" size="456x34">
-												<text bold color="focus" pos="12,16" size="440x14" textSize="11">PEOPLE</text>
+											<container pos="0,774" size="470x34">
+												<text bold color="focus" pos="12,16" size="454x14" textSize="11">PEOPLE</text>
 											</container>
-											<widget pos="0,769" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="417x32">
+											<widget pos="0,813" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="431x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1621,7 +1661,7 @@
 																			<spacer pos="0,24" size="72x7"/>
 																		</container>
 																	</container>
-																	<container pos="417,0" size="15x32">
+																	<container pos="431,0" size="15x32">
 																		<rectangle size="15x32"/>
 																		<rectangle size="15x32"/>
 																	</container>
@@ -1631,15 +1671,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,813" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="417x32">
+											<widget pos="0,857" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="431x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1654,7 +1694,7 @@
 																			<spacer pos="0,24" size="68x7"/>
 																		</container>
 																	</container>
-																	<container pos="417,0" size="15x32">
+																	<container pos="431,0" size="15x32">
 																		<rectangle size="15x32"/>
 																		<rectangle size="15x32"/>
 																	</container>
@@ -1664,15 +1704,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,857" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="417x32">
+											<widget pos="0,901" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="431x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1687,7 +1727,7 @@
 																			<spacer pos="0,24" size="90x7"/>
 																		</container>
 																	</container>
-																	<container pos="417,0" size="15x32">
+																	<container pos="431,0" size="15x32">
 																		<rectangle size="15x32"/>
 																		<rectangle size="15x32"/>
 																	</container>
@@ -1697,15 +1737,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,901" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="417x32">
+											<widget pos="0,945" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="431x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1720,7 +1760,7 @@
 																			<spacer pos="0,24" size="74x7"/>
 																		</container>
 																	</container>
-																	<container pos="417,0" size="15x32">
+																	<container pos="431,0" size="15x32">
 																		<rectangle size="15x32"/>
 																		<rectangle size="15x32"/>
 																	</container>
@@ -1730,18 +1770,18 @@
 													</container>
 												</container>
 											</widget>
-											<container pos="0,945" size="456x34">
-												<text bold color="focus" pos="12,16" size="440x14" textSize="11">PLACES</text>
+											<container pos="0,989" size="470x34">
+												<text bold color="focus" pos="12,16" size="454x14" textSize="11">PLACES</text>
 											</container>
-											<widget pos="0,983" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="417x32">
+											<widget pos="0,1027" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="431x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1756,7 +1796,7 @@
 																			<spacer pos="0,24" size="69x7"/>
 																		</container>
 																	</container>
-																	<container pos="417,0" size="15x32">
+																	<container pos="431,0" size="15x32">
 																		<rectangle size="15x32"/>
 																		<rectangle size="15x32"/>
 																	</container>
@@ -1766,15 +1806,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,1027" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="417x32">
+											<widget pos="0,1071" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="431x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1789,7 +1829,7 @@
 																			<spacer pos="0,24" size="131x7"/>
 																		</container>
 																	</container>
-																	<container pos="417,0" size="15x32">
+																	<container pos="431,0" size="15x32">
 																		<rectangle size="15x32"/>
 																		<rectangle size="15x32"/>
 																	</container>
@@ -1799,18 +1839,18 @@
 													</container>
 												</container>
 											</widget>
-											<container pos="0,1071" size="456x34">
-												<text bold color="focus" pos="12,16" size="440x14" textSize="11">ACCOUNTS</text>
+											<container pos="0,1115" size="470x34">
+												<text bold color="focus" pos="12,16" size="454x14" textSize="11">ACCOUNTS</text>
 											</container>
-											<widget pos="0,1109" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="417x32">
+											<widget pos="0,1153" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="431x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1825,7 +1865,7 @@
 																			<spacer pos="0,24" size="204x7"/>
 																		</container>
 																	</container>
-																	<container pos="417,0" size="15x32">
+																	<container pos="431,0" size="15x32">
 																		<rectangle size="15x32"/>
 																		<rectangle size="15x32"/>
 																	</container>
@@ -1835,15 +1875,15 @@
 													</container>
 												</container>
 											</widget>
-											<widget pos="0,1153" size="456x40" type="*parts.TapRow">
-												<container size="456x40">
-													<container size="456x40">
-														<rectangle size="456x40"/>
-														<container size="456x40">
-															<rectangle size="456x40"/>
-															<container size="456x40">
-																<container pos="12,4" size="432x32">
-																	<container size="417x32">
+											<widget pos="0,1197" size="470x40" type="*parts.TapRow">
+												<container size="470x40">
+													<container size="470x40">
+														<rectangle size="470x40"/>
+														<container size="470x40">
+															<rectangle size="470x40"/>
+															<container size="470x40">
+																<container pos="12,4" size="446x32">
+																	<container size="431x32">
 																		<container size="71x32">
 																			<rectangle size="71x32"/>
 																			<container size="71x32">
@@ -1858,7 +1898,7 @@
 																			<spacer pos="0,24" size="127x7"/>
 																		</container>
 																	</container>
-																	<container pos="417,0" size="15x32">
+																	<container pos="431,0" size="15x32">
 																		<rectangle size="15x32"/>
 																		<rectangle size="15x32"/>
 																	</container>
@@ -1873,8 +1913,8 @@
 											<linearGradient pos="0,-8" size="456x8"/>
 										</widget>
 										<widget pos="450,0" size="6x336" type="*widget.scrollBarArea">
-											<widget pos="3,0" size="3x94" type="*widget.scrollBar">
-												<rectangle fillColor="scrollbar" radius="3" size="3x94"/>
+											<widget pos="3,0" size="3x91" type="*widget.scrollBar">
+												<rectangle fillColor="scrollbar" radius="3" size="3x91"/>
 											</widget>
 										</widget>
 									</widget>

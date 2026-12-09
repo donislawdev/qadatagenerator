@@ -591,6 +591,31 @@ type Unissued interface {
 	Unissued() bool
 }
 
+// TestForm is a scheme whose issuer keeps one kind of value for testing, and
+// which generates values of that kind only. A BIC with a zero in its eighth
+// place is one: SWIFT uses that place to mark addresses of its test and
+// training service and nothing else.
+//
+// # Why this is an answer of its own and not a harbour
+//
+// A harbour is a block nothing is ever issued from, so a value inside it
+// cannot belong to anybody. A test value is issued, to somebody who tests with
+// it, so a generated one may well be the test value of a real institution.
+// What it cannot be is a live one. Declaring a harbour would claim more than
+// the issuer says, and saying nothing would leave the warning for schemes with
+// no harbour, which tells a person to treat the value as real data when the
+// issuer has said it is not.
+//
+// Optional, like Shaped. A scheme implementing it is still checked by its
+// validator against every form the scheme has, live ones included, because a
+// file a person brings is not limited to what this tool writes.
+type TestForm interface {
+	// InTestForm reports whether a value is of the kind the issuer keeps for
+	// testing. It is the claim this tool makes about its own output, and the
+	// guard beside the register of generators holds every value to it.
+	InTestForm(value string) bool
+}
+
 // UnassignedWritable is required of a provider declaring
 // identifier.unassigned-target.
 //

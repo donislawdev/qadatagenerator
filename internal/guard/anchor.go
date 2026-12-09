@@ -313,6 +313,27 @@ var Anchors = []Anchor{
 		Detail:   "TestEveryExampleValueOfTheRFCIsAccepted",
 	},
 
+	// --- bic ----------------------------------------------------------------
+	//
+	// No arithmetic to work through, so both rules are anchored on the words
+	// SWIFT prints, held in the oracle and read there rather than retyped. No
+	// example BIC from those documents is stored: SWIFT calls them illustrations
+	// and some of them belong to real banks (DEC-363).
+	{
+		Rule:     "the pattern of four letters, two letters of the country, two letters or digits and an optional branch of three letters or digits, all in capitals",
+		Provider: "bic",
+		Source:   "SWIFT BIC Policy version 9.0 of 31 March 2026, topic BIC Structure, read at www2.swift.com on 2026-12-09",
+		State:    ByQuotedSentence,
+		Detail:   "the pattern is held in SWIFT's notation in internal/oracle/bic.go and turned into a regular expression there, while the provider walks the four parts it names, and TestValidateAgreesWithThePatternSWIFTPrints with a fuzz holds the two together",
+	},
+	{
+		Rule:     "a zero in the eighth place marks an address of the test and training service and nothing else, so every generated value is a test address",
+		Provider: "bic",
+		Source:   "SWIFT information paper ISO 9362 BIC implementation: changes and impact, December 2018, page 7, and the SWIFT Glossary 21.0 of 5 November 2026, both read on 2026-12-09",
+		State:    ByQuotedSentence,
+		Detail:   "the sentence is held in internal/oracle/bic.go, the place and the character are read out of it, and TestEveryBICIsATestAddressInTheCountryAskedFor holds every generated value to that reading",
+	},
+
 	// --- ean ----------------------------------------------------------------
 	//
 	// The only scheme here anchored on two first party documents that were

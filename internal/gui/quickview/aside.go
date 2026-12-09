@@ -221,7 +221,10 @@ func (v *View) checkDigit(about quick.Description) fyne.CanvasObject {
 // A scheme nobody issues values of gets an answer of its own, in the colour of
 // the harbour and with a mark of its own. Neither a block set aside nor its
 // absence is true of it, and the warning drawn for the absence told a person on
-// 2026-11-25 to treat a UUID as real data (B-435).
+// 2026-11-25 to treat a UUID as real data (B-435). A scheme whose every value
+// is a test value gets an answer of its own for the same reason
+// (provider.TestForm): it is issued, so it is no harbour, and the issuer says
+// it is never live, so the warning would be wrong as well.
 func (v *View) reservedRange(about quick.Description) fyne.CanvasObject {
 	said, mark := i18n.QuickAboutRangeNone, paint.Pill(
 		v.text.T(i18n.QuickAboutRange), palette.StateWarning, paint.IconWarn)
@@ -232,6 +235,9 @@ func (v *View) reservedRange(about quick.Description) fyne.CanvasObject {
 	case about.ReservedRange:
 		said, mark = i18n.QuickAboutRangeReserved, paint.Pill(
 			v.text.T(i18n.QuickAboutHarbour), palette.StateSuccess, paint.IconShield)
+	case about.TestForm:
+		said, mark = i18n.QuickAboutRangeTestOnly, paint.Pill(
+			v.text.T(i18n.QuickAboutTestOnly), palette.StateSuccess, paint.IconCheck)
 	}
 	return paint.Column(palette.NameStepHairline,
 		paint.Row(palette.NameStepHairline, mark, paint.Spacer()),

@@ -162,6 +162,16 @@ func quickStatesOfAValue() []State {
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "pl_id_card", Seed: "for-the-picture"},
 		},
+		{
+			// The first scheme whose every value is a test value, the third
+			// answer the panel gives beside a harbour and no issuer, and the
+			// first with two forms holding more than one thing.
+			Name: "quick-bic",
+			Purpose: "a kind of test values only, with two forms the panel says as " +
+				"6 letters and 2 or 5 letters or digits",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "bic", Seed: "for-the-picture"},
+		},
 	}
 }
 

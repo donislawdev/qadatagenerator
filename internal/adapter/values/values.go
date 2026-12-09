@@ -50,6 +50,7 @@ const (
 	SSN      = "ssn"
 	ABA      = "aba"
 	IBAN     = "iban"
+	BIC      = "bic"
 	VIN      = "vin"
 	EAN      = "ean"
 	IMEI     = "imei"
@@ -142,6 +143,7 @@ var types = map[string]string{
 	SSN:        TypeIdentifier,
 	ABA:        TypeIdentifier,
 	IBAN:       TypeIdentifier,
+	BIC:        TypeIdentifier,
 	VIN:        TypeIdentifier,
 	EAN:        TypeIdentifier,
 	IMEI:       TypeIdentifier,
@@ -241,6 +243,19 @@ func (s Source) Known(generator string) bool {
 // caller describing what this build can produce has one door to knock on. What
 // the answer means, and what it does not, is written where it comes from.
 func Locales() []string { return corpus.Locales() }
+
+// CountryOf is the country a locale names, the part after its last dash, such
+// as PL for pl-PL. Empty for a locale that names none.
+//
+// One function for every caller, because the window orders its headings by it
+// and the BIC is placed in it, and two readings of a locale are two places for
+// a Polish dataset to get an American bank.
+func CountryOf(locale string) string {
+	if dash := strings.LastIndex(locale, "-"); dash >= 0 {
+		return locale[dash+1:]
+	}
+	return ""
+}
 
 // Names returns every generator this build has, sorted.
 func (s Source) Names() []string {
@@ -708,10 +723,13 @@ var producers = map[string]generator{
 	SSN:      {produce: fromProvider(us.SSN{}), behind: us.SSN{}},
 	ABA:      {produce: fromProvider(us.ABA{}), behind: us.ABA{}},
 	IBAN:     {produce: fromProvider(intl.IBAN{}), behind: intl.IBAN{}},
-	VIN:      {produce: fromProvider(intl.VIN{}), behind: intl.VIN{}},
-	EAN:      {produce: fromProvider(intl.EAN{}), behind: intl.EAN{}},
-	IMEI:     {produce: fromProvider(intl.IMEI{}), behind: intl.IMEI{}},
-	ISBN:     {produce: fromProvider(intl.ISBN{}), behind: intl.ISBN{}},
+	// The bank is placed in the country of the locale (Source.bic), so the
+	// scheme behind it carries no country and answers for every one.
+	BIC:  {produce: Source.bic, behind: intl.BIC{}, byLocale: true},
+	VIN:  {produce: fromProvider(intl.VIN{}), behind: intl.VIN{}},
+	EAN:  {produce: fromProvider(intl.EAN{}), behind: intl.EAN{}},
+	IMEI: {produce: fromProvider(intl.IMEI{}), behind: intl.IMEI{}},
+	ISBN: {produce: fromProvider(intl.ISBN{}), behind: intl.ISBN{}},
 	// The one scheme drawn from a list rather than computed, so it names its
 	// entries as a word list does and a unique column can count them.
 	Card: {entries: cardNumbers, behind: intl.Card{}},
@@ -940,6 +958,17 @@ func (s Source) postalCode(req generate.Request) (string, error) {
 		return "", fault.New(fault.Config, why)
 	}
 	return us.Postal{}.Generate(provider.Request{Source: s.seed, At: req.At, Agrees: req.Agrees})
+}
+
+// bic draws a BIC of a bank in the country of the locale.
+//
+// The country is the locale's rather than a draw, so a Polish dataset holds
+// Polish banks beside its Polish account numbers. Every locale this build
+// carries names a country, and the provider refuses a code that is not two
+// capital letters, which is the answer a locale without one would get.
+func (s Source) bic(req generate.Request) (string, error) {
+	return intl.BIC{Country: CountryOf(s.locale)}.Generate(
+		provider.Request{Source: s.seed, At: req.At, Agrees: req.Agrees})
 }
 
 // noList is the sentence saying this build carries no such word list.

@@ -178,6 +178,10 @@ const DefaultLocale = "en-US"
 // Locales are the locales this build carries data for, sorted.
 func Locales() []string { return values.Locales() }
 
+// CountryOf is the country a locale names, such as PL for pl-PL, read the way
+// the values themselves read it.
+func CountryOf(locale string) string { return values.CountryOf(locale) }
+
 // Generators are the values this build can produce in that locale, sorted.
 //
 // Asked of the mode rather than listed on a screen, so that a screen offering a

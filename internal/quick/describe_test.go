@@ -76,6 +76,16 @@ func TestEveryDescribedSchemeSaysWhatItsProviderDeclares(t *testing.T) {
 		if about.Unissued && about.ReservedRange {
 			t.Errorf("%s claims a reserved range and no issuer at once", generator)
 		}
+		_, testForm := numbering.(provider.TestForm)
+		if about.TestForm != testForm {
+			t.Errorf("%s says its values are test values is %v and %s declares %v",
+				generator, about.TestForm, scheme, testForm)
+		}
+		// A test value is issued, so it is neither a harbour nor a value of no
+		// issuer, and the panel draws one answer of the three.
+		if about.TestForm && (about.ReservedRange || about.Unissued) {
+			t.Errorf("%s claims test values together with a reserved range or no issuer", generator)
+		}
 		checked++
 	}
 	if checked == 0 {
@@ -101,10 +111,10 @@ func TestAKindWithNoSchemeClaimsNothingAboutOne(t *testing.T) {
 		if about.Generator != generator {
 			t.Errorf("a description of %q names %q", generator, about.Generator)
 		}
-		if about.Scheme != "" || about.CheckDigit || about.ReservedRange || about.Unissued {
+		if about.Scheme != "" || about.CheckDigit || about.ReservedRange || about.Unissued || about.TestForm {
 			t.Errorf("%s has no numbering scheme and its description claims scheme %q, "+
-				"check digit %v, reserved range %v, no issuer %v",
-				generator, about.Scheme, about.CheckDigit, about.ReservedRange, about.Unissued)
+				"check digit %v, reserved range %v, no issuer %v, test values %v",
+				generator, about.Scheme, about.CheckDigit, about.ReservedRange, about.Unissued, about.TestForm)
 		}
 	}
 }

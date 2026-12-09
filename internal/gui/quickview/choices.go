@@ -26,7 +26,7 @@ func (v *View) choices() []parts.Choice {
 	for _, generator := range v.generators {
 		described = append(described, quick.Describe(generator, v.locale))
 	}
-	home := countryOf(v.locale)
+	home := quick.CountryOf(v.locale)
 	sort.SliceStable(described, func(i, j int) bool {
 		left, right := groupRank(described[i].Group, home), groupRank(described[j].Group, home)
 		if left != right {
@@ -89,14 +89,6 @@ const (
 	rankUnknown
 )
 
-// countryOf is the country a locale names, which is the part after its dash.
-func countryOf(locale string) string {
-	if dash := strings.LastIndex(locale, "-"); dash >= 0 {
-		return locale[dash+1:]
-	}
-	return ""
-}
-
 // groupName is the heading a group is read under.
 //
 // A country is looked up by its code, and the guard beside this file holds
@@ -138,13 +130,16 @@ func kindKey(generator string) i18n.Key {
 // only chooses words for what it read. The panel and the card beside the
 // values say it with this one function, so the two cannot disagree.
 //
-// # Why forms of one kind share one noun
+// # Why forms that differ in one count share one phrase
 //
-// Because "15 digits or 16 digits" says digits twice for no reason, and the
-// payment card is the scheme that has two forms. Forms that differ in what
-// their places hold, or hold more than one thing, are said one after another
-// instead, each in full. No scheme here has two such forms, and it is written
-// so that the first one to need it is not said wrong.
+// Because "15 digits or 16 digits" says digits twice for no reason, and a BIC
+// said form by form would read "6 letters and 2 letters or digits or 6 letters
+// and 5 letters or digits", where the reader cannot tell which or joins what.
+// Forms that hold the same things in the same order and differ in the count of
+// one of them are one phrase with the counts joined there: 15 or 16 digits,
+// 6 letters and 2 or 5 letters or digits. Forms differing in two counts stay
+// apart, each said in full, because "2 or 3 letters and 6 or 7 digits" would
+// promise combinations no form has.
 //
 // 🔴 Every noun is plural, and no mask of this build has a single place of
 // one kind. The first that does, such as a scheme ending in one check letter,
@@ -162,35 +157,70 @@ func (v *View) length(masks []string) string {
 		return ""
 	}
 	or := " " + v.text.T(i18n.QuickAboutOr) + " "
-	if holds, alike := oneThing(forms); alike {
-		var lengths []string
-		for _, counts := range forms {
-			lengths = appendNew(lengths, strconv.Itoa(counts[0].Places))
-		}
-		return strings.Join(lengths, or) + " " + v.text.T(heldIn(holds))
-	}
 	and := " " + v.text.T(i18n.QuickAboutAnd) + " "
 	var phrases []string
-	for _, counts := range forms {
-		held := make([]string, 0, len(counts))
-		for _, count := range counts {
-			held = append(held, strconv.Itoa(count.Places)+" "+v.text.T(heldIn(count.Holds)))
+	for _, group := range sayable(forms) {
+		held := make([]string, 0, len(group[0]))
+		for place, count := range group[0] {
+			var lengths []string
+			for _, form := range group {
+				lengths = appendNew(lengths, strconv.Itoa(form[place].Places))
+			}
+			held = append(held, strings.Join(lengths, or)+" "+v.text.T(heldIn(count.Holds)))
 		}
 		phrases = appendNew(phrases, strings.Join(held, and))
 	}
 	return strings.Join(phrases, or)
 }
 
-// oneThing says whether every form holds one thing and the same thing, which
-// is when their lengths can share one noun.
-func oneThing(forms [][]quick.Count) (quick.Holds, bool) {
-	holds := forms[0][0].Holds
-	for _, counts := range forms {
-		if len(counts) != 1 || counts[0].Holds != holds {
-			return holds, false
+// sayable gathers the forms that can share one phrase, in the order the first
+// of each group comes in.
+func sayable(forms [][]quick.Count) [][][]quick.Count {
+	var groups [][][]quick.Count
+	for _, form := range forms {
+		joined := false
+		for at, group := range groups {
+			if sharePhrase(group[0], form) && sharePhraseWithAll(group, form) {
+				groups[at] = append(group, form)
+				joined = true
+				break
+			}
+		}
+		if !joined {
+			groups = append(groups, [][]quick.Count{form})
 		}
 	}
-	return holds, true
+	return groups
+}
+
+// sharePhraseWithAll says whether a form can join a group without the group
+// differing in a second count. Asked of the whole group, because two forms that
+// each differ from the first in one place may differ from it in two different
+// places.
+func sharePhraseWithAll(group [][]quick.Count, form []quick.Count) bool {
+	differing := make(map[int]bool)
+	for _, member := range append(group[1:len(group):len(group)], form) {
+		for place := range group[0] {
+			if member[place].Places != group[0][place].Places {
+				differing[place] = true
+			}
+		}
+	}
+	return len(differing) <= 1
+}
+
+// sharePhrase says whether two forms hold the same things in the same order,
+// which is the first condition for saying them as one.
+func sharePhrase(first, other []quick.Count) bool {
+	if len(first) != len(other) {
+		return false
+	}
+	for place := range first {
+		if first[place].Holds != other[place].Holds {
+			return false
+		}
+	}
+	return true
 }
 
 // appendNew adds a phrase the list does not have yet. Two forms of one length,
