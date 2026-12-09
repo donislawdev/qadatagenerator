@@ -8,8 +8,8 @@ package version
 
 // Tool is the version of this binary. Only the owner raises it.
 //
-// Set to 0.2.0 by the owner on 2026-11-28 for the first release. It stays until
-// the owner raises it again, so a build from a later commit says 0.2.0 as well.
+// Set to 0.3.0 by the owner on 2026-12-09 for the second release. It stays until
+// the owner raises it again, so a build from a later commit says 0.3.0 as well.
 // A release is a separate act and needs its own decision.
 //
 // A major version here is a statement about mutator identifiers and the
@@ -23,7 +23,7 @@ package version
 // means writing the new number in both scripts and compiling them again with
 // the windres command each one carries. A test in internal/guard fails until
 // that is done.
-const Tool = "0.2.0"
+const Tool = "0.3.0"
 
 // Catalog is the version of the corruption catalog this build carries. It
 // mirrors catalog_version in spec/corruption-catalog.yaml, which is the

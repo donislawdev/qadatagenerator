@@ -104,4 +104,4 @@ $
 Copy command
 GitHub
 Donate
-v0.2.0  ·  fully offline
+v0.3.0  ·  fully offline

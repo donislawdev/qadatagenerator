@@ -10,6 +10,8 @@ repository once they are released.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### BREAKING
 
 - A share of rows is now that share of the rows. `empty: 90%` over 10 rows leaves 9 of them empty,
