@@ -827,6 +827,7 @@ quick.group.international: International
 quick.group.people: People
 quick.group.places: Places
 quick.group.accounts: Accounts
+quick.group.commerce: Commerce
 country.PL: Poland
 country.US: United States
 quick.pick.prompt: Type to filter, for example pesel or bank
@@ -842,6 +843,7 @@ kind.bic: Test bank code (BIC/SWIFT)
 kind.birth_date: Date of birth
 kind.card: Test payment card number
 kind.city: City or town
+kind.currency: Currency code (ISO 4217)
 kind.ean: Product barcode number
 kind.email: Email address that reaches nobody
 kind.first_name: Given name

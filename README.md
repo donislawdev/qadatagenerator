@@ -405,6 +405,7 @@ any computer. Where the driver works, the folder is never used.
 | `password` | passwords in plain text, 12 to 16 characters with a lowercase and an uppercase letter, a digit and one of `! # $ % & * + - = ? @ ^ _`. They come from the seed, so use them for tests only |
 | `ssn`, `aba` | US social security numbers and bank routing numbers |
 | `pesel`, `nip`, `regon`, `pl_id_card`, `iban` | Polish national ID, tax and business numbers, identity card numbers and Polish bank account numbers |
+| `currency` | currency codes of ISO 4217, such as `PLN`, `USD` or `JPY`. Every one of the 155 currencies in circulation is equally likely in every locale, so a `pl-PL` dataset does not get `PLN` more often than any other. Funds, precious metals and the codes `XTS` and `XXX` are never drawn |
 | `bic` | bank codes (BIC, also called SWIFT code) of a bank in the country of the locale, such as `KJGBPLT0` or `BNODPLL0XXX`. Every one is a test address with a 0 in the eighth place, which SWIFT never uses for a live one, so an application that accepts only live codes will refuse them |
 
 Every identifier that has a check digit comes with a correct one. Names, cities and regions come from word lists for

@@ -74,6 +74,8 @@ func groupRank(group quick.Group, home string) int {
 		return rankPlaces
 	case quick.GroupAccounts:
 		return rankAccounts
+	case quick.GroupCommerce:
+		return rankCommerce
 	}
 	return rankUnknown
 }
@@ -86,6 +88,7 @@ const (
 	rankPeople
 	rankPlaces
 	rankAccounts
+	rankCommerce
 	rankUnknown
 )
 
@@ -106,6 +109,8 @@ func (v *View) groupName(group quick.Group) string {
 		return v.text.T(i18n.QuickGroupPlaces)
 	case quick.GroupAccounts:
 		return v.text.T(i18n.QuickGroupAccounts)
+	case quick.GroupCommerce:
+		return v.text.T(i18n.QuickGroupCommerce)
 	}
 	return ""
 }

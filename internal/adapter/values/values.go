@@ -59,6 +59,7 @@ const (
 	UUID     = "uuid"
 	Password = "password"
 	Email    = "email"
+	Currency = "currency"
 )
 
 // roles maps a generator onto the role it plays in a consistency rule.
@@ -152,6 +153,9 @@ var types = map[string]string{
 	UUID:       TypeIdentifier,
 	Password:   TypeString,
 	Email:      TypeEmail,
+	// A string and not an enum, for the reason gender is: the set lives in
+	// this build, not on the field of a recipe.
+	Currency: TypeString,
 }
 
 // Source produces values for one locale.
@@ -697,6 +701,9 @@ const (
 	TopicPeople   = "people"
 	TopicPlaces   = "places"
 	TopicAccounts = "accounts"
+	// TopicCommerce is what a shop or an invoice holds that is not a person,
+	// a place or an account, such as a currency.
+	TopicCommerce = "commerce"
 )
 
 // producers is the registry. It is a map rather than a switch so that the list
@@ -740,6 +747,9 @@ var producers = map[string]generator{
 	// row has none, at a domain reserved for documentation (email.go).
 	Email: {produce: Source.email, needs: nameLists,
 		reads: everywhere(provider.RoleGivenName, provider.RoleSurname), byLocale: true, topic: TopicAccounts},
+	// A list held in this build rather than a word list of a locale, drawn
+	// evenly in every locale (currency.go).
+	Currency: {entries: currencies, topic: TopicCommerce},
 }
 
 // nameLists answers whether a locale carries the lists an email address draws

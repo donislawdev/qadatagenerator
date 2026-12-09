@@ -248,6 +248,10 @@
       "produces": "string"
     },
     {
+      "name": "currency",
+      "produces": "string"
+    },
+    {
       "name": "ean",
       "produces": "identifier (ean)"
     },

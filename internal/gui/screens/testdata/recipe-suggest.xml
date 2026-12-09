@@ -397,7 +397,7 @@
 																		<rectangle fillColor="menuBackground" radius="10" shadowBlurRadius="26" shadowColor="rgba(0,0,0,156)" shadowOffset="0,10" shadowSpread="2" shadowVariant="1" size="342x416" strokeColor="separator" strokeWidth="2"/>
 																		<container size="342x416">
 																			<widget pos="8,8" size="326x400" type="*parts.rowScroll">
-																				<container size="326x660">
+																				<container size="326x689">
 																					<widget size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
@@ -559,6 +559,36 @@
 																												<rectangle size="71x16"/>
 																												<container size="71x16">
 																													<spacer size="71x0"/>
+																													<text size="71x16">currency</text>
+																													<spacer pos="0,16" size="71x0"/>
+																												</container>
+																											</container>
+																											<container pos="83,0" size="151x16">
+																												<spacer size="151x0"/>
+																												<text color="disabled" size="151x16">Currency code (ISO 4217)</text>
+																												<spacer pos="0,16" size="151x0"/>
+																											</container>
+																										</container>
+																										<container pos="287,0" size="15x16">
+																											<rectangle size="15x16"/>
+																											<rectangle size="15x16"/>
+																										</container>
+																									</container>
+																								</container>
+																							</container>
+																						</container>
+																					</widget>
+																					<widget pos="0,173" size="326x24" type="*parts.TapRow">
+																						<container size="326x24">
+																							<container size="326x24">
+																								<rectangle size="326x24"/>
+																								<container size="326x24">
+																									<container pos="12,4" size="302x16">
+																										<container size="287x16">
+																											<container size="71x16">
+																												<rectangle size="71x16"/>
+																												<container size="71x16">
+																													<spacer size="71x0"/>
 																													<text size="71x16">ean</text>
 																													<spacer pos="0,16" size="71x0"/>
 																												</container>
@@ -578,7 +608,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,173" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,202" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -608,7 +638,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,202" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,231" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -638,7 +668,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,231" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,260" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -668,7 +698,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,260" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,289" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -698,7 +728,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,289" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,317" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -728,7 +758,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,317" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,346" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -758,7 +788,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,346" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,375" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -788,7 +818,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,375" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,404" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -818,7 +848,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,404" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,433" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -848,7 +878,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,433" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,462" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -878,7 +908,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,462" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,491" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -908,7 +938,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,491" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,520" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -938,7 +968,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,520" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,549" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -968,7 +998,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,549" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,578" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -998,7 +1028,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,578" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,607" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -1028,7 +1058,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,607" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,635" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -1058,7 +1088,7 @@
 																							</container>
 																						</container>
 																					</widget>
-																					<widget pos="0,635" size="326x24" type="*parts.TapRow">
+																					<widget pos="0,664" size="326x24" type="*parts.TapRow">
 																						<container size="326x24">
 																							<container size="326x24">
 																								<rectangle size="326x24"/>
@@ -1093,8 +1123,8 @@
 																					<linearGradient pos="0,-8" size="326x8"/>
 																				</widget>
 																				<widget pos="320,0" size="6x400" type="*widget.scrollBarArea">
-																					<widget pos="3,0" size="3x242" type="*widget.scrollBar">
-																						<rectangle fillColor="scrollbar" radius="3" size="3x242"/>
+																					<widget pos="3,0" size="3x232" type="*widget.scrollBar">
+																						<rectangle fillColor="scrollbar" radius="3" size="3x232"/>
 																					</widget>
 																				</widget>
 																			</widget>
@@ -1381,7 +1411,7 @@
 																								</container>
 																								<container pos="23,0" size="254x26">
 																									<spacer size="254x4"/>
-																									<text pos="0,4" size="254x16">What this build can generate, 23 generators</text>
+																									<text pos="0,4" size="254x16">What this build can generate, 24 generators</text>
 																									<spacer pos="0,21" size="254x4"/>
 																								</container>
 																							</container>

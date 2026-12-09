@@ -776,6 +776,7 @@ const (
 	QuickGroupPeople        Key = "quick.group.people"
 	QuickGroupPlaces        Key = "quick.group.places"
 	QuickGroupAccounts      Key = "quick.group.accounts"
+	QuickGroupCommerce      Key = "quick.group.commerce"
 	CountryPL               Key = "country.PL"
 	CountryUS               Key = "country.US"
 	// QuickPickPrompt is what the empty search field says. QuickPickKinds is
@@ -799,6 +800,7 @@ const (
 	KindBirthDate  Key = "kind.birth_date"
 	KindCard       Key = "kind.card"
 	KindCity       Key = "kind.city"
+	KindCurrency   Key = "kind.currency"
 	KindEan        Key = "kind.ean"
 	KindEmail      Key = "kind.email"
 	KindFirstName  Key = "kind.first_name"
@@ -873,9 +875,11 @@ var windowKeys = []Key{
 	QuickRefusedGenerator, QuickRefusedRole, QuickRefusedGender, QuickRefusedDate,
 	QuickRefusedUnavailable, QuickRefusedCount, QuickRefusedCountShape, QuickRefusedCountMany,
 	QuickRefusedSeedLong, QuickRefusedKept, QuickPastedNone, QuickSameValues,
-	QuickGroupInternational, QuickGroupPeople, QuickGroupPlaces, QuickGroupAccounts, CountryPL, CountryUS,
+	QuickGroupInternational, QuickGroupPeople, QuickGroupPlaces, QuickGroupAccounts, QuickGroupCommerce,
+	CountryPL, CountryUS,
 	QuickPickPrompt, QuickPickKinds, QuickPickMatches, QuickPickEnter, QuickPickNothing,
-	KindAba, KindBIC, KindBirthDate, KindCard, KindCity, KindEan, KindEmail, KindFirstName, KindGender, KindIban, KindImei,
+	KindAba, KindBIC, KindBirthDate, KindCard, KindCity, KindCurrency, KindEan, KindEmail, KindFirstName, KindGender,
+	KindIban, KindImei,
 	KindIsbn, KindLastName, KindNip, KindPassword, KindPesel, KindPLIDCard, KindPostalCode, KindRegion, KindRegon,
 	KindSsn, KindUUID, KindVin,
 	CommandHeading, CommandCopy, CommandCopied,

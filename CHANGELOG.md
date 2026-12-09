@@ -31,6 +31,11 @@ repository once they are released.
   aimed at check digits breaks it. `qadg corrupt` recognises a column of them, written with or
   without the space the card prints after the letters. No series is set aside for testing, so a
   generated number can match a real card.
+- Currency codes: `generator: currency` in a recipe, `qadg quick currency` and the Quick value
+  screen, where they stand under a new heading, Commerce. A code is one of the 155 currencies in
+  circulation in ISO 4217, such as `PLN` or `USD`, and every one is equally likely in every locale.
+  Funds, precious metals and the codes `XTS` and `XXX` are never drawn. A unique column holds at
+  most 155 rows, and the run says so before writing anything.
 - Bank codes (BIC, also called SWIFT codes): `generator: bic` in a recipe, `qadg quick bic` and the
   Quick value screen. A code is 8 or 11 characters for a bank in the country of the locale, so a
   `pl-PL` dataset gets Polish banks. Every code is a test address with a 0 in the eighth place,

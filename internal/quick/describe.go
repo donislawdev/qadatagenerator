@@ -130,6 +130,8 @@ const (
 	// GroupAccounts is a kind with no scheme that a person signs up or logs in
 	// with.
 	GroupAccounts = "accounts"
+	// GroupCommerce is a kind with no scheme that a shop or an invoice holds.
+	GroupCommerce = "commerce"
 )
 
 // groupOf reads the shelf off a scheme, or off a declared topic where there is
@@ -161,6 +163,8 @@ func groupOf(scheme, topic string, countries []string) Group {
 		return Group{Kind: GroupPlaces}
 	case values.TopicAccounts:
 		return Group{Kind: GroupAccounts}
+	case values.TopicCommerce:
+		return Group{Kind: GroupCommerce}
 	}
 	return Group{}
 }
