@@ -1,7 +1,7 @@
 ---
 translatedFrom: 5f109f03b688175f2eb45a9e2cf95ef4137c5a1d
 title: Numer dowodu osobistego
-seoTitle: "Generator numeru dowodu osobistego do testów i jego cyfra kontrolna"
+seoTitle: "Generator numeru dowodu osobistego i jego cyfra kontrolna"
 description: "Jak liczy się cyfra kontrolna numeru polskiego dowodu osobistego i jak wygenerować poprawne numery oraz zepsute, które aplikacja ma odrzucić."
 lead: "Numer polskiego dowodu osobistego to trzy litery i sześć cyfr. Pierwsza z cyfr to cyfra kontrolna."
 sources:

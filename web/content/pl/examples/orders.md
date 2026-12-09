@@ -1,5 +1,5 @@
 ---
-translatedFrom: 6830d4220c6a6cf0252e506cdd6cd986a6885fc5
+translatedFrom: 265eb13c86e7b39aac0b7feeaa0ceac1f48c5987
 title: Sklep w trzech tabelach
 seoTitle: "Przepis na sklep w trzech powiązanych tabelach, w JSON"
 description: "Przepis na sklep w trzech powiązanych tabelach, klienci, zamówienia i pozycje zamówień, w jednym pliku JSON, z kluczami, listami wartości i pustymi polami."

@@ -1,5 +1,5 @@
 ---
-translatedFrom: 8f18b9cfcb52d9fdf7fab1b36fabc80aab842010
+translatedFrom: 3ffbb2db8101685baebf24e04622771b1c4eebc1
 title: Dane negatywne
 seoTitle: "Negatywne dane testowe z oczekiwanym wynikiem dla każdej"
 description: "Złe dane to połowa testu. Wygeneruj wartości, które aplikacja powinna odrzucić, poprawne, które powinna przyjąć, i oczekiwany wynik każdej, w jednym przebiegu."

@@ -1,5 +1,5 @@
 ---
-translatedFrom: 4b68646c87475e88344833491f91e458c3e6f6f5
+translatedFrom: a40ca8679e72bf1115f10b6090822afcb0895468
 title: Nazwiska, które formularz powinien przyjąć
 seoTitle: "Nazwiska, które formularz musi przyjąć: O'Brien, José, Null"
 description: "Prawdziwe imiona i nazwiska, które odrzuca niestaranna walidacja: apostrofy, znaki diakrytyczne, inne pisma i nazwisko Null. Wstaw je celowo do testów."

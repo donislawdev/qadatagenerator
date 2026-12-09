@@ -52,14 +52,14 @@ good:
       text: Email addresses made of the name in the same row at domains that take no mail, passwords in plain text that common password rules accept, and random UUIDs.
       generators: [email, password, uuid]
     - title: Products and payments
-      text: Book numbers, product barcodes, mobile phone identities, vehicle identification numbers, and card numbers taken only from the published test numbers.
-      generators: [isbn, ean, imei, vin, card]
+      text: Book numbers, product barcodes, stock codes in a pattern you choose, mobile phone identities, vehicle identification numbers, currency codes, bank codes (BIC) that are test addresses only, and card numbers taken only from the published test numbers.
+      generators: [isbn, ean, sku, imei, vin, currency, bic, card]
     - title: United States
       text: Social security numbers that belong to nobody, and bank routing numbers.
       generators: [ssn, aba]
     - title: Poland
-      text: National ID numbers that agree with the birth date and gender, tax and business numbers, and bank account numbers.
-      generators: [pesel, nip, regon, iban]
+      text: National ID numbers that agree with the birth date and gender, identity card numbers, tax and business numbers, and bank account numbers.
+      generators: [pesel, pl_id_card, nip, regon, iban]
   quick: one value in a second
   link:
     text: Every generator

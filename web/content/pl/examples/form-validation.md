@@ -1,5 +1,5 @@
 ---
-translatedFrom: 3542998b5b72986d1643835d8d5c662fcf0f8bc0
+translatedFrom: a33a89ff78471baf183173a3e44f6535ea606919
 title: Formularz rejestracji
 seoTitle: "Walidacja formularza: dane z PESEL do odrzucenia"
 description: "Przepis na polskie rejestracje, w których część wierszy łamie regułę formularza: za długie imię albo PESEL niezgodny z datą urodzenia lub płcią."

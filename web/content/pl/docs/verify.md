@@ -1,5 +1,5 @@
 ---
-translatedFrom: 4bdeca496405dac000aa29ff21e75d3f6d73cb93
+translatedFrom: f4c61c8b696da2b2eb4b98187e6bd9bf481ad290
 title: Sprawdź, co zrobiła aplikacja
 seoTitle: "Porównaj to, co zrobiła aplikacja, z manifestem"
 description: "Zapisz, co twoja aplikacja zrobiła z każdym wierszem, a qadg verify wypisze każdy wiersz niezgodny z manifestem, z kodem wyjścia, na którym build może paść."

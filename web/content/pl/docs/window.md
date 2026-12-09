@@ -1,5 +1,5 @@
 ---
-translatedFrom: ed7efb02f9a2a1833d0101b6a3833a9e62f2bc7d
+translatedFrom: 28d0ece18d37804fc7e83768a5c0076250c0dd1f
 title: Okno
 seoTitle: "Okno programu: cztery ekrany"
 description: "Quick value, Recipe, Damage a file i Check results: co robi każdy ekran okna i które polecenie robi to samo."

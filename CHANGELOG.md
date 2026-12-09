@@ -165,9 +165,8 @@ repository once they are released.
 - Words for somebody who sees a screen for the first time. The Quick value screen says that values
   may repeat. The Check results screen says in a sentence whether what an entry expects holds for
   every application or depends on the rules of yours. On the Damage a file screen a column of text
-  reads "read as plain text",
-  the things the values cannot tell are a list under a heading that opens, and a refusal names the
-  kinds of damage the way the tick boxes do.
+  reads "read as plain text", the things the values cannot tell are a list under a heading that
+  opens, and a refusal names the kinds of damage the way the tick boxes do.
 - The recipe editor no longer lights up when the mouse pointer passes over it. Over the editor the
   pointer still turns into a text cursor, and a ring still shows when the keyboard is in it.
 
@@ -180,7 +179,6 @@ repository once they are released.
 - On the Quick value screen, after a refused request the line for a terminal no longer offers the
   request the command line refuses too. It shows the line for the values on screen, or none.
   A count over the screen's limit still gets its line, because the command line takes any count.
-
 - On the Damage a file screen, several kinds of damage or a long folder to write to no longer make
   the window taller than the size it opens at. The card with the preview or the result scrolls
   instead, and the panel about the file keeps its title in view under it.

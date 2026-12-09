@@ -1,5 +1,5 @@
 ---
-translatedFrom: 813b39643882df8ef852223358a44179ff56bf7c
+translatedFrom: 1cf24b15e2be833575d98e15a24f84d97b7643df
 title: Przepisy
 seoTitle: "Przepisy danych testowych w YAML: każdy klucz"
 description: "Opisz tabele, liczbę wierszy, relacje i reguły kolumn w jednym pliku YAML. Każdy klucz przepisu, co robi i jak validate zgłasza problem."
@@ -25,6 +25,8 @@ readmeTables:
         to: ["`generator`", "pole", "czym wypełnić kolumnę"]
       - from: "`values` | field | a list to draw from, such as `[free, pro, team]`"
         to: ["`values`", "pole", "lista, z której losować, na przykład `[free, pro, team]`"]
+      - from: "`pattern` | field | for `generator: sku`, the shape of every value, such as `pattern: \"PL-??-####\"`. `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written. A pattern the generator cannot draw from is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason"
+        to: ["`pattern`", "pole", "dla `generator: sku` kształt każdej wartości, na przykład `pattern: \"PL-??-####\"`. `#` to cyfra, `?` wielka litera, a `*` jedno albo drugie, a każdy inny znak zostaje taki, jak jest zapisany. Wzór, z którego generator nie umie losować, jest odrzucany wraz z numerem linii. Przy każdym innym generatorze nie jest czytany, a `qadg validate` wymienia go jako niesprawdzony, z powodem"]
       - from: "`type: integer` or `type: decimal` | field | a random number: a whole number from 0 to 999999, or one with two decimal places from 0.00 to 999.99"
         to: ["`type: integer` albo `type: decimal`", "pole", "losowa liczba: całkowita od 0 do 999999 albo z dwoma miejscami po przecinku od 0.00 do 999.99"]
       - from: "`type: uuid` | field | a random UUID, the same as `generator: uuid`"

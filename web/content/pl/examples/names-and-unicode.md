@@ -1,5 +1,5 @@
 ---
-translatedFrom: f0d50c29693dfa0d15d07d527ae7c56238401672
+translatedFrom: f6f8aadd421bb7a0f617fb9f7b488b64b0aad1b7
 title: Imiona i Unicode
 seoTitle: "Przepis na imiona i Unicode, które psują nieuważny kod"
 description: "Przepis, który wstawia do tabeli emoji, spacje zerowej szerokości, tureckie ı, imiona w znakach CJK i nazwiska jak O'Brien albo Null, z odpowiedzią przy każdym."

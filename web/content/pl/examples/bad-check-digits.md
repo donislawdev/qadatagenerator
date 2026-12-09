@@ -1,5 +1,5 @@
 ---
-translatedFrom: cc14f9a5e14c6503ae237d59b4f68bd5076a8297
+translatedFrom: ac02de79ceadfc936eedcb66c30ea5259a65cd61
 title: Numery do odrzucenia
 seoTitle: "Błędna cyfra kontrolna: numery testowe do odrzucenia"
 description: "Przepis, który miesza zepsute numery kart, IBAN, ISBN, EAN, IMEI, VIN i ABA z poprawnymi, oraz manifest, który wskazuje każdą zepsutą wartość."

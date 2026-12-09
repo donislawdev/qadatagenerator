@@ -1,5 +1,5 @@
 ---
-translatedFrom: 4ff0c515353613c0ad6a744aa4bb819e6ef1a9fd
+translatedFrom: dacdf75ba9fb88e8be611c0f354d1fe78776ae8e
 title: QA Data Generator
 seoTitle: "Generator danych testowych: dobre i złe dane z odpowiedzią"
 description: "Realistyczne dane testowe z przepisu YAML, potem celowo popsute. Przy każdej popsutej wartości to, co ma z nią zrobić aplikacja. Za darmo, offline, CLI i GUI."
@@ -53,14 +53,14 @@ good:
       text: Adresy e-mail z imienia i nazwiska z tego samego wiersza w domenach, które nie przyjmują poczty, hasła w postaci jawnej, które przyjmują typowe reguły haseł, i losowe UUID-y.
       generators: [email, password, uuid]
     - title: Produkty i płatności
-      text: Numery ISBN, kody kreskowe EAN, numery IMEI telefonów komórkowych, numery VIN pojazdów oraz numery kart wyłącznie z opublikowanych numerów testowych.
-      generators: [isbn, ean, imei, vin, card]
+      text: Numery ISBN, kody kreskowe EAN, kody magazynowe SKU według wybranego wzoru, numery IMEI telefonów komórkowych, numery VIN pojazdów, kody walut, kody banków (BIC) wyłącznie w postaci testowej oraz numery kart wyłącznie z opublikowanych numerów testowych.
+      generators: [isbn, ean, sku, imei, vin, currency, bic, card]
     - title: Stany Zjednoczone
       text: Numery ubezpieczenia społecznego (SSN), które nie należą do nikogo, i numery rozliczeniowe banków (ABA).
       generators: [ssn, aba]
     - title: Polska
-      text: PESEL zgodny z datą urodzenia i płcią, NIP, REGON i numery rachunków bankowych.
-      generators: [pesel, nip, regon, iban]
+      text: PESEL zgodny z datą urodzenia i płcią, numery dowodów osobistych, NIP, REGON i numery rachunków bankowych.
+      generators: [pesel, pl_id_card, nip, regon, iban]
   quick: jedna wartość w sekundę
   link:
     text: Wszystkie generatory

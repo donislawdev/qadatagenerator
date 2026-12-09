@@ -1,8 +1,8 @@
 ---
-translatedFrom: c8cd42b6b2cdada7d50d057baa78cc5d996a3a5e
+translatedFrom: 11a610041959fe0a1b19f8f8aa0b9b1afb01e7fb
 title: Generatory
 seoTitle: "Generatory: PESEL, NIP, REGON, IBAN, VIN, ISBN i inne"
-description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, IBAN, imiona, miejsca, e-maile, hasła, UUID, testowe numery kart, ISBN, VIN i SSN."
+description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, IBAN, imiona, miejsca, e-maile, hasła, UUID, karty testowe, kody BIC i walut, SKU, ISBN, VIN i SSN."
 lead: "Generator wypełnia kolumnę. Przepis wskazuje go kluczem `generator:`, a `qadg quick` wypisuje jego wartości bez przepisu."
 ---
 
@@ -30,6 +30,14 @@ Adresy e-mail kończą się na `example.com`, `example.net` albo `example.org`. 
 Hasła są zapisane jawnie, mają od 12 do 16 znaków i każde zawiera małą literę, wielką literę, cyfrę i jeden ze znaków `! # $ % & * + - = ? @ ^ _`, czyli to, czego wymagają typowe reguły haseł. Żadne nie zaczyna się od `=`, `+`, `-` ani `@`, bo arkusz kalkulacyjny wziąłby je za formułę. W Bashu, zsh albo PowerShellu ujmij hasło w pojedyncze cudzysłowy. `max_length` skraca hasła, ale nie poniżej 4 znaków. Hasła pochodzą z seeda, więc każdy, kto ma twój przepis i seed, dostanie te same: używaj ich do kont testowych, nigdy do prawdziwego.
 
 UUID to wersja 4 z RFC 9562, losowa i zapisana małymi literami, a `type: uuid` daje te same wartości co `generator: uuid`. UUID-ów nikt nie wydaje, więc nie istnieje wydany UUID, z którym wygenerowany mógłby się pokryć. UUID nie ma cyfry kontrolnej, więc uszkodzenia wymierzone w cyfry kontrolne go nie ruszają. `max_length` poniżej 36 jest odrzucany, zanim cokolwiek zostanie zapisane.
+
+## Kody banków, kody walut i kody SKU
+
+Kody banków (`bic`), nazywane też kodami SWIFT, należą do banku w kraju wybranego locale, na przykład `KJGBPLT0`. Każdy ma 0 na ósmym miejscu, co oznacza adres testowy, którego nigdy nie dostaje działający bank, więc aplikacja przyjmująca wyłącznie działające kody je odrzuci.
+
+Kody walut (`currency`) to trzy litery z ISO 4217, na przykład `PLN`, `USD` albo `JPY`. Każda waluta w obiegu jest tak samo prawdopodobna w każdym locale, więc zestaw `pl-PL` nie dostaje `PLN` częściej niż innych. Fundusze, metale szlachetne oraz kody `XTS` i `XXX` nigdy nie są losowane.
+
+Kody SKU (`sku`) to trzy wielkie litery, łącznik i pięć cyfr, na przykład `KXR-40213`, chyba że podasz wzór. We wzorze `#` to cyfra, `?` wielka litera, a `*` jedno albo drugie, a każdy inny znak zostaje taki, jak jest zapisany, więc `PL-??-####` daje wartości w rodzaju `PL-SV-5753`. Wzór podajesz jako `pattern:` obok `generator: sku` w przepisie albo jako `--pattern` przy `qadg quick`, za każdym razem w cudzysłowie, bo powłoka czyta `#`, `?` i `*`, a w YAML-u `#` po spacji zaczyna komentarz. Wzór nie jest wyrażeniem regularnym. Na ekranie Quick value przyjmuje go pole Pattern.
 
 ## Listy słów
 

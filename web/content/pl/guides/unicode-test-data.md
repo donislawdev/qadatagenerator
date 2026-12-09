@@ -1,5 +1,5 @@
 ---
-translatedFrom: 5148fcffbbe6b7c1566fe1c873ae5b8c023c7d3e
+translatedFrom: 35c920a29b4c5805154680ebf19f1f1ae06986c1
 title: Dane testowe z Unicode
 seoTitle: "Dane testowe Unicode: emoji, niewidoczne spacje, tureckie ı"
 description: "Wartości, które wyglądają tak samo, a nie są: emoji z kilku znaków, spacja zerowej szerokości, tureckie ı bez kropki i ten sam tekst w innej postaci Unicode."

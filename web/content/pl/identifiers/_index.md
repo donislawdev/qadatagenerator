@@ -2,7 +2,7 @@
 translatedFrom: d95c3a77172c1c73af61227c580bc5bf3ec5ce6f
 title: Identyfikatory
 seoTitle: "Poprawne identyfikatory do testów i ich cyfry kontrolne"
-description: "Numery kart, ISBN, EAN, IMEI, VIN, SSN, ABA, PESEL, NIP, REGON, numer dowodu osobistego i IBAN: jak działa cyfra kontrolna każdego z nich i skąd wziąć poprawne i zepsute do testów."
+description: "Numery kart, ISBN, EAN, IMEI, VIN, SSN, ABA, PESEL, NIP, REGON, dowód osobisty i IBAN: jak działa cyfra kontrolna każdego i skąd wziąć poprawne i zepsute."
 lead: "Dwanaście rodzajów numerów, które sprawdza formularz albo import. Każda strona mówi, jak numer jest zbudowany, jak działa jego cyfra kontrolna i skąd wziąć poprawne i zepsute do testów."
 ---
 

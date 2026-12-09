@@ -1,7 +1,7 @@
 ---
 title: Generators
 seoTitle: "Generators: names, places, cards, ISBN, VIN, SSN"
-description: "Everything QA Data Generator can fill a column with: names, places, emails, passwords, UUIDs, test card numbers, ISBN, VIN, SSN and Polish national numbers."
+description: "What QA Data Generator fills a column with: names, places, emails, passwords, UUIDs, test cards, bank and currency codes, SKUs, ISBN, VIN, SSN and Polish IDs."
 lead: "A generator fills a column. A recipe names one with `generator:`, and `qadg quick` prints values of one without a recipe."
 ---
 
@@ -29,6 +29,14 @@ Email addresses end in `example.com`, `example.net` or `example.org`. These doma
 Passwords are written in plain text, 12 to 16 characters long, each with a lowercase letter, an uppercase letter, a digit and one of `! # $ % & * + - = ? @ ^ _`, which is what common password rules ask for. None begins with `=`, `+`, `-` or `@`, which a spreadsheet would read as a formula. In Bash, zsh or PowerShell, put a password in single quotes. `max_length` shortens them to no fewer than 4 characters. Passwords come from the seed, so anybody with your recipe and seed gets the same ones: use them for test accounts, never for a real one.
 
 UUIDs are version 4 of RFC 9562, random and in lowercase, and `type: uuid` gives the same values as `generator: uuid`. Nobody issues UUIDs, so there is no issued one a generated value could match. A UUID has no check digit, so damage aimed at check digits leaves it alone. A `max_length` below 36 is refused before anything is written.
+
+## Bank codes, currency codes and stock codes
+
+Bank codes (`bic`), also called SWIFT codes, belong to a bank in the country of the locale, such as `KJGBPLT0`. Every one has a 0 in the eighth place, which marks a test address and is never given to a live bank, so an application that accepts only live codes will refuse them.
+
+Currency codes (`currency`) are the three letters of ISO 4217, such as `PLN`, `USD` or `JPY`. Every currency in circulation is equally likely in every locale, so a `pl-PL` dataset does not get `PLN` more often than any other. Funds, precious metals and the codes `XTS` and `XXX` are never drawn.
+
+Stock codes (`sku`) are three capital letters, a dash and five digits, such as `KXR-40213`, unless you give a pattern. In a pattern `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written, so `PL-??-####` gives values such as `PL-SV-5753`. Give it as `pattern:` beside `generator: sku` in a recipe or as `--pattern` with `qadg quick`, in quotes both times, because a shell reads `#`, `?` and `*`, and in YAML a `#` after a space starts a comment. A pattern is not a regular expression. On the Quick value screen the Pattern field takes it.
 
 ## Word lists
 
