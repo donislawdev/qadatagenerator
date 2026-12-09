@@ -69,7 +69,9 @@ import (
 // four documents says that no issuer has given the same number to a real card.
 // The list narrows what this build writes to numbers providers call test
 // numbers, and that is all it claims, so identifier.reserved-range is not
-// declared.
+// declared. That claim is provider.TestForm: every number written is a
+// published test number, which the Quick value screen says as "Test values
+// only" rather than telling a person to treat it as real data.
 type Card struct{}
 
 // Contract checks. There is deliberately no RangeAware here, for the reason
@@ -78,6 +80,7 @@ var (
 	_ provider.Provider     = Card{}
 	_ provider.CheckDigited = Card{}
 	_ provider.Shaped       = Card{}
+	_ provider.TestForm     = Card{}
 )
 
 // cardTestNumber is one number this build writes, with the providers that
@@ -168,6 +171,21 @@ func (Card) Published() []string {
 		numbers = append(numbers, published.number)
 	}
 	return numbers
+}
+
+// InTestForm reports whether a value is one of the numbers this build writes,
+// each of which at least two providers publish as a test number.
+//
+// It reads the list rather than the rules Validate follows, because a number
+// that merely satisfies the check digit is exactly what this build keeps out
+// of a dataset.
+func (Card) InTestForm(value string) bool {
+	for _, published := range cardPublished {
+		if value == published.number {
+			return true
+		}
+	}
+	return false
 }
 
 // Generate picks one of the published numbers.

@@ -110,6 +110,26 @@ func TestEveryGeneratedCardIsAPublishedTestNumber(t *testing.T) {
 	}
 }
 
+// The claim this provider does make, that every number it writes is a test
+// number, and the canary that keeps it a claim about the list: a run of
+// noughts satisfies the check digit and the validator, and nobody published
+// it.
+func TestOnlyAPublishedNumberIsATestValue(t *testing.T) {
+	card := intl.Card{}
+	for _, number := range card.Published() {
+		if !card.InTestForm(number) {
+			t.Errorf("%s is a published test number and InTestForm says it is not", number)
+		}
+	}
+	unpublished := zeros(16)
+	if verdict := card.Validate(unpublished); !verdict.Valid {
+		t.Fatalf("the canary %s is meant to be a card number the validator accepts, and it says %v", unpublished, verdict)
+	}
+	if card.InTestForm(unpublished) {
+		t.Errorf("%s satisfies the check digit and is on no provider's list, and InTestForm calls it a test value", unpublished)
+	}
+}
+
 // The claim this provider deliberately does not make.
 func TestTheCardClaimsNoSafeHarbour(t *testing.T) {
 	for _, claimed := range (intl.Card{}).Capabilities() {

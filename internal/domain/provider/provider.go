@@ -591,28 +591,36 @@ type Unissued interface {
 	Unissued() bool
 }
 
-// TestForm is a scheme whose issuer keeps one kind of value for testing, and
-// which generates values of that kind only. A BIC with a zero in its eighth
-// place is one: SWIFT uses that place to mark addresses of its test and
-// training service and nothing else.
+// TestForm is a scheme that generates test values only: values set aside for
+// testing, by the issuer of the scheme or by the systems that take it. Two
+// schemes are. A BIC with a zero in its eighth place is an address of the
+// SWIFT test and training service and nothing else, and a card number from
+// the list payment providers publish is one their test systems take.
 //
 // # Why this is an answer of its own and not a harbour
 //
 // A harbour is a block nothing is ever issued from, so a value inside it
-// cannot belong to anybody. A test value is issued, to somebody who tests with
-// it, so a generated one may well be the test value of a real institution.
-// What it cannot be is a live one. Declaring a harbour would claim more than
-// the issuer says, and saying nothing would leave the warning for schemes with
-// no harbour, which tells a person to treat the value as real data when the
-// issuer has said it is not.
+// cannot belong to anybody. A test value is a claim about what the value is
+// for, not about whose it is. A test address is issued, to the bank that
+// tests with it, so a generated BIC may well be the test address of a real
+// bank, and none of the payment providers says that no bank has given one of
+// their test numbers to a real card. Declaring a harbour would claim more
+// than any of them says. Saying nothing would leave the warning for schemes
+// with no harbour, which tells a person to treat a published test value as
+// real data.
+//
+// What a person may take from it is that an application accepting only live
+// values may refuse the value. SWIFT goes further for the BIC and says a test
+// address is never a live one, and that stronger claim belongs to the BIC and
+// is written where the BIC is.
 //
 // Optional, like Shaped. A scheme implementing it is still checked by its
 // validator against every form the scheme has, live ones included, because a
 // file a person brings is not limited to what this tool writes.
 type TestForm interface {
-	// InTestForm reports whether a value is of the kind the issuer keeps for
-	// testing. It is the claim this tool makes about its own output, and the
-	// guard beside the register of generators holds every value to it.
+	// InTestForm reports whether a value is a test value of this scheme. It
+	// is the claim this tool makes about its own output, and the guard beside
+	// the register of generators holds every value to it.
 	InTestForm(value string) bool
 }
 

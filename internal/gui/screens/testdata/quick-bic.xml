@@ -722,14 +722,14 @@
 									</container>
 								</container>
 								<container pos="700,0" size="358x603">
-									<container size="358x446">
-										<container size="358x446">
-											<container pos="24,4" size="330x438">
-												<rectangle size="330x438"/>
-												<container size="330x438">
-													<rectangle fillColor="menuBackground" radius="10" size="330x438"/>
-													<container size="330x438">
-														<container pos="16,16" size="298x406">
+									<container size="358x463">
+										<container size="358x463">
+											<container pos="24,4" size="330x455">
+												<rectangle size="330x455"/>
+												<container size="330x455">
+													<rectangle fillColor="menuBackground" radius="10" size="330x455"/>
+													<container size="330x455">
+														<container pos="16,16" size="298x423">
 															<text bold size="298x18" textSize="14">bic</text>
 															<container pos="0,34" size="298x35">
 																<text bold color="focus" size="298x14" textSize="11">PRODUCES</text>
@@ -760,7 +760,7 @@
 																</container>
 															</container>
 															<rectangle fillColor="separator" pos="0,287" size="298x1"/>
-															<container pos="0,304" size="298x102">
+															<container pos="0,304" size="298x119">
 																<container size="298x23">
 																	<container size="116x23">
 																		<rectangle fillColor="rgba(61,167,102,36)" radius="999" size="116x23"/>
@@ -781,13 +781,14 @@
 																	</container>
 																	<spacer pos="120,0" size="181x23"/>
 																</container>
-																<container pos="0,27" size="298x75">
-																	<widget size="298x75" type="*widget.Label">
-																		<widget size="298x75" type="*widget.RichText">
-																			<text color="disabled" pos="4,4" size="278x16">Every value is a test value. The issuer keeps this</text>
-																			<text color="disabled" pos="4,20" size="249x16">kind for testing and never uses it live, so an</text>
-																			<text color="disabled" pos="4,37" size="259x16">application that accepts only live values may</text>
-																			<text color="disabled" pos="4,54" size="51x16">refuse it.</text>
+																<container pos="0,27" size="298x92">
+																	<widget size="298x92" type="*widget.Label">
+																		<widget size="298x92" type="*widget.RichText">
+																			<text color="disabled" pos="4,4" size="270x16">Every value is a test value, set aside for testing</text>
+																			<text color="disabled" pos="4,20" size="263x16">rather than for live use, so an application that</text>
+																			<text color="disabled" pos="4,37" size="276x16">accepts only live values may refuse it. That tells</text>
+																			<text color="disabled" pos="4,54" size="266x16">you what the value is for, not that nobody else</text>
+																			<text color="disabled" pos="4,71" size="105x16">has the same one.</text>
 																		</widget>
 																	</widget>
 																</container>

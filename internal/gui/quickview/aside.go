@@ -223,8 +223,9 @@ func (v *View) checkDigit(about quick.Description) fyne.CanvasObject {
 // absence is true of it, and the warning drawn for the absence told a person on
 // 2026-11-25 to treat a UUID as real data (B-435). A scheme whose every value
 // is a test value gets an answer of its own for the same reason
-// (provider.TestForm): it is issued, so it is no harbour, and the issuer says
-// it is never live, so the warning would be wrong as well.
+// (provider.TestForm): a test value may be somebody's, so it is no harbour,
+// and it is set aside for testing, so the warning to treat it as real data
+// would be wrong as well.
 func (v *View) reservedRange(about quick.Description) fyne.CanvasObject {
 	said, mark := i18n.QuickAboutRangeNone, paint.Pill(
 		v.text.T(i18n.QuickAboutRange), palette.StateWarning, paint.IconWarn)

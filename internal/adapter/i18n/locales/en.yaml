@@ -792,7 +792,7 @@ quick.about.range.none: No block of this scheme is set aside for testing, so a v
 quick.about.harbour: Reserved test range
 quick.about.range.unissued: Nobody issues values of this scheme. Each one is drawn at random from so many possible values that one drawn here is not expected to match any drawn elsewhere.
 quick.about.unissued: No issuer
-quick.about.range.test-only: Every value is a test value. The issuer keeps this kind for testing and never uses it live, so an application that accepts only live values may refuse it.
+quick.about.range.test-only: Every value is a test value, set aside for testing rather than for live use, so an application that accepts only live values may refuse it. That tells you what the value is for, not that nobody else has the same one.
 quick.about.test-only: Test values only
 quick.about.unavailable: Not available in this locale
 quick.label.locale: Locale

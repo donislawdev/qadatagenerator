@@ -56,6 +56,7 @@ func TestEveryValueOfATestFormSchemeIsATestValue(t *testing.T) {
 					break
 				}
 			}
+			t.Logf("%s in %s: %d rows drawn and held to the test form of %s", generator, locale, rowsATestFormIsCheckedOn, scheme)
 			checked++
 		}
 	}

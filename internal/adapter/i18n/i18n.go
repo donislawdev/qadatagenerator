@@ -673,10 +673,10 @@ const (
 	// aside nor its absence is true of such a scheme (provider.Unissued).
 	QuickAboutUnissued      Key = "quick.about.unissued"
 	QuickAboutRangeUnissued Key = "quick.about.range.unissued"
-	// QuickAboutTestOnly is the badge on a kind whose every value is one the
-	// issuer keeps for testing, and QuickAboutRangeTestOnly the sentence under
-	// it. A test value is issued, so it is not a harbour, and the issuer has
-	// said it is never live, so the warning for no harbour would be wrong too
+	// QuickAboutTestOnly is the badge on a kind whose every value is set aside
+	// for testing, and QuickAboutRangeTestOnly the sentence under it. A test
+	// value may be somebody's, so it is not a harbour, and it is meant for
+	// testing, so the warning for no harbour would be wrong too
 	// (provider.TestForm).
 	QuickAboutTestOnly      Key = "quick.about.test-only"
 	QuickAboutRangeTestOnly Key = "quick.about.range.test-only"

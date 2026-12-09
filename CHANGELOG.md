@@ -37,8 +37,10 @@ repository once they are released.
   which SWIFT uses only for its test and training service, so it is never a live code. An
   application that accepts only live codes will refuse them. A BIC has no check digit, so `qadg
   corrupt` does not recognise a column of them, and no damage of this version applies to them yet.
-- The Quick value screen says "Test values only" beside a kind whose every value is a test value,
-  where it used to tell you to treat such a value as real data.
+- The Quick value screen says "Test values only" beside bank codes and card numbers, because every
+  value of these kinds is one set aside for testing. For card numbers it used to tell you to treat
+  them as real data. The screen also says what the mark does not mean: a test value is not
+  promised to be one nobody else has.
 - Before a run, the Damage a file screen and `qadg corrupt --dry-run` say how many records of the
   file the run would damage and how many defects it would order. The run then reports the same
   number of defects ordered.
