@@ -10,6 +10,12 @@ repository once they are released.
 
 ## [Unreleased]
 
+### Security
+
+- The tool is now built with Go 1.27.5, which fixes security issues in the
+  Go standard library, among them `encoding/json` and `net/http`. Building it
+  from source now needs Go 1.27.5 or newer.
+
 ## [0.3.0] - 2026-12-09
 
 ### BREAKING

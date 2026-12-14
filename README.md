@@ -347,7 +347,7 @@ statements GitHub signed about that release.
 
 ## Build it from source
 
-You need [Go](https://go.dev/dl/) 1.27.4 or newer.
+You need [Go](https://go.dev/dl/) 1.27.5 or newer.
 
 ```
 git clone https://github.com/donislawdev/qadatagenerator

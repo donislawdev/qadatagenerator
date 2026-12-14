@@ -65,7 +65,7 @@ concurrency:
 
 env:
   # The toolchain ci.yml pins, for the reason it gives there.
-  GOTOOLCHAIN: go1.27.4
+  GOTOOLCHAIN: go1.27.5
 
 jobs:
   check:
@@ -82,7 +82,7 @@ jobs:
       - name: set up go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       # Asked of the program rather than read out of the source, so this cannot
       # drift from what --version says.
@@ -207,7 +207,7 @@ jobs:
       - name: set up go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       - name: the system libraries the window needs on Linux
         if: runner.os == 'Linux'
@@ -244,7 +244,7 @@ jobs:
       - name: set up go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       # Each into a directory of its own name, qadg-gui_<os>_<arch>, which is
       # what build_release.sh reads. download-artifact does that when the

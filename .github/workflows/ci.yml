@@ -32,7 +32,7 @@ env:
   # Pinned rather than treated as a minimum. Determinism is an unbreakable
   # rule here, so the toolchain that produced a result is part of what has to
   # be reproducible.
-  GOTOOLCHAIN: go1.27.4
+  GOTOOLCHAIN: go1.27.5
   # This was off until 2026-09-05 and the whole file failed because of it.
   # Until 2026-08-12 the entire product built without a C toolchain, so off was
   # the right default. Since that day there is a second binary, cmd/qadg-gui,
@@ -67,7 +67,7 @@ jobs:
           # Quoted on purpose. This project refuses an unquoted version in a
           # recipe because YAML reads 1.0 as a number, and the same reader is
           # reading this file.
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       # Linux only. The condition is on the step rather than in the action,
       # because a step that runs on three systems and does nothing on two of
@@ -142,7 +142,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       # There is a guard in internal/guard that asks this question of our own
       # files, and it cannot answer it for the whole binary. It reads the
@@ -186,7 +186,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       # The linter type checks every package, so it needs what the compiler
       # needs. Measured on 2026-09-03: without this it reported the window as
@@ -209,7 +209,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       - uses: ./.github/actions/window-libraries
 
@@ -223,7 +223,7 @@ jobs:
       # it, and the licence flag already answers half of that question.
       - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
         with:
-          go-version-input: "1.27.4"
+          go-version-input: "1.27.5"
           check-latest: false
 
   coverage:
@@ -244,7 +244,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       - uses: ./.github/actions/window-libraries
 
@@ -304,7 +304,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       - name: build the command line binary for three systems
         shell: bash
