@@ -49,8 +49,8 @@ good:
       text: A city, its state and its ZIP code that belong together.
       generators: [city, region, postal_code]
     - title: Accounts
-      text: Email addresses made of the name in the same row at domains that take no mail, passwords in plain text that common password rules accept, and random UUIDs.
-      generators: [email, password, uuid]
+      text: Email addresses made of the name in the same row at domains that take no mail, passwords in plain text that common password rules accept, bcrypt hashes of the password in the same row, and random UUIDs.
+      generators: [email, password, bcrypt, uuid]
     - title: Products and payments
       text: Book numbers, product barcodes, stock codes in a pattern you choose, mobile phone identities, vehicle identification numbers, currency codes, bank codes (BIC) that are test addresses only, and card numbers taken only from the published test numbers.
       generators: [isbn, ean, sku, imei, vin, currency, bic, card]

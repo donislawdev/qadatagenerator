@@ -187,6 +187,10 @@ const (
 	// RoleSurname is the family name of that person, which an email address is
 	// made of together with the given name (DEC-340).
 	RoleSurname = "surname"
+	// RolePassword is the password of the account a row describes, which a
+	// bcrypt hash is made from, so that the hash in a row verifies against the
+	// password beside it (DEC-368).
+	RolePassword = "password"
 )
 
 // Agreement is the values a generated value has to be consistent with, keyed

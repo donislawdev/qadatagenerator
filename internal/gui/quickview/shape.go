@@ -3,6 +3,7 @@ package quickview
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"fyne.io/fyne/v2"
@@ -110,7 +111,11 @@ func (v *View) valuesCard(values []string) fyne.CanvasObject {
 	// and the widest value may be anywhere. Found by its letters rather than by
 	// measuring every value, which a hundred thousand values would make slow,
 	// and right because the face of a value is monospace.
-	widest := RowFace(len(values)-1, digits, longest(values), false, "").MinSize().Width
+	// Held under the row of the widest value the list asks room for, so that a
+	// long value is cut in its row rather than widening the window
+	// (palette.ValueWidestLetters).
+	widest := min(RowFace(len(values)-1, digits, longest(values), false, "").MinSize().Width,
+		RowFace(len(values)-1, digits, strings.Repeat("0", palette.ValueWidestLetters), false, "").MinSize().Width)
 	v.list.Hold(len(values), widest, func(row fyne.CanvasObject, at int) {
 		if tap, isRow := row.(*parts.TapRow); isRow {
 			v.bindRow(tap, at, digits, values[at])
@@ -228,10 +233,14 @@ func RowFace(at, digits int, value string, hovered bool, hint string) fyne.Canva
 		said = paint.Middle(paint.Text(hint, palette.TypeLabel, palette.TextSecondary))
 	}
 
-	inner := container.NewBorder(nil, nil,
-		paint.Row(palette.NameStepGroup,
-			paint.Middle(index),
-			paint.Middle(paint.Mono(value, palette.TypeValue, palette.TextPrimary))),
+	// The value takes what the number and the words beside it leave, so a value
+	// longer than the row is cut with an ellipsis rather than drawn on past the
+	// card (palette.ValueWidestLetters says why the row can be shorter than the
+	// value). The step of a group stands before the value, as it stood between
+	// the two in the row they were in before.
+	inner := paint.Trail(
+		paint.Lead(paint.Middle(index), paint.PadLeft(palette.NameStepGroup,
+			paint.Middle(paint.MonoCut(value, palette.TypeValue, palette.TextPrimary)))),
 		said)
 
 	return paint.On(ground, paint.Pad(palette.NameStepHairline, palette.NameStepHairline,

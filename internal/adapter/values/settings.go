@@ -32,6 +32,9 @@ const (
 	// SettingPattern is the shape of a value written in the language of
 	// pattern.go, such as ???-#####.
 	SettingPattern = "pattern"
+	// SettingCost is how much work a hash takes, as the power of two its
+	// rounds are counted in, such as 12 for 4096 rounds.
+	SettingCost = "cost"
 )
 
 // The kinds of value a setting takes (DEC-367).

@@ -36,11 +36,12 @@ const uniqueTries = 20
 //
 // # Where it can be stopped
 //
-// Between tables and between rows, and nowhere else. Those are the two places
-// where the work is divisible, and a run that stops at one of them has produced
-// nothing that anybody has seen: the bytes are still under a temporary name and
-// the caller throws them away. Asking more often would cost a check inside the
-// arithmetic of a single value and buy nothing, because there is no half a row.
+// Between tables and between rows, and inside a value whose arithmetic takes
+// long enough to ask (Request.Stopped). A run that stops at any of them has
+// produced nothing that anybody has seen: the bytes are still under a temporary
+// name and the caller throws them away. A value asks because a bcrypt hash at
+// a high cost takes minutes or hours, and a key pressed to stop it would
+// otherwise wait that long (DEC-368).
 func Run(plan Plan, rec recipe.Recipe, values Values, writer Writer, stop Halt) error {
 	source := seed.New(rec.Seed)
 	for _, planned := range plan.Entities {
@@ -65,7 +66,7 @@ func writeTable(planned dataset.Table, entity recipe.Entity, values Values, writ
 	if err := writer.Begin(planned); err != nil {
 		return err
 	}
-	table, err := newTableRun(planned, entity, values, source)
+	table, err := newTableRun(planned, entity, values, source, stop)
 	if err != nil {
 		return err
 	}
@@ -108,19 +109,23 @@ type tableRun struct {
 	// domains are those of the unique fields whose domain is the same in
 	// every row, asked the first time one of their rows walks, see domainOf.
 	domains map[string]askedDomain
+	// stop is the Halt of the run, handed to every value so that one whose
+	// arithmetic takes long can ask it in the middle (Request.Stopped).
+	stop Halt
 }
 
 // newTableRun prepares one table, with its rules in the order a row is drawn in.
 // The plan has refused a circle already, so the error here is reached only by a
 // run handed a plan that did not come from Prepare.
 func newTableRun(planned dataset.Table, entity recipe.Entity, values Values,
-	source seed.Source) (*tableRun, error) {
+	source seed.Source, stop Halt) (*tableRun, error) {
 	rules, err := inAgreementOrder(entity, Rules(entity, values), values)
 	if err != nil {
 		return nil, err
 	}
 	table := &tableRun{entity: entity, rows: planned.Rows, rules: rules, bound: boundFields(rules),
-		values: values, source: source, taken: newUniqueSet(entity), domains: make(map[string]askedDomain)}
+		values: values, source: source, taken: newUniqueSet(entity), domains: make(map[string]askedDomain),
+		stop: stop}
 	if parts, held := keyParts(entity, values); held {
 		table.key = newKeySet(parts)
 	}
@@ -303,6 +308,7 @@ func (t *tableRun) oneValue(field recipe.Field, row, attempt int, agrees provide
 	}
 	request := requestFor(t.entity.Name, field, row, purpose)
 	request.Agrees = agrees
+	request.Halt = t.stop
 	if leftEmpty(field, request.At, t.source) {
 		return "", false, nil
 	}

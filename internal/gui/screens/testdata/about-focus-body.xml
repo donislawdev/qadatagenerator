@@ -299,8 +299,8 @@
 						</container>
 						<container pos="0,106" size="1122x737">
 							<widget size="1122x737" type="*parts.KeyScroll">
-								<container size="1122x2259">
-									<container pos="32,24" size="1058x2211">
+								<container size="1122x2293">
+									<container pos="32,24" size="1058x2245">
 										<container size="1058x161">
 											<rectangle fillColor="menuBackground" radius="10" size="1058x161"/>
 											<container size="1058x161">
@@ -673,7 +673,7 @@
 												</container>
 											</container>
 										</container>
-										<container pos="0,1006" size="1058x1205">
+										<container pos="0,1006" size="1058x1239">
 											<container size="1058x18">
 												<spacer pos="155,0" size="844x18"/>
 												<container size="155x18">
@@ -683,11 +683,11 @@
 												</container>
 												<container pos="999,0" size="58x18">
 													<spacer size="58x1"/>
-													<text color="disabled" pos="0,1" size="58x14" textSize="11">34 modules</text>
+													<text color="disabled" pos="0,1" size="58x14" textSize="11">35 modules</text>
 													<spacer pos="0,16" size="58x1"/>
 												</container>
 											</container>
-											<container pos="0,30" size="1058x1175">
+											<container pos="0,30" size="1058x1209">
 												<container size="1058x22">
 													<container pos="4,4" size="1050x14">
 														<text color="disabled" size="555x14" textSize="11">Module</text>
@@ -1371,6 +1371,28 @@
 												<container pos="0,1040" size="1058x32">
 													<container pos="4,8" size="1050x16">
 														<container size="1050x16">
+															<text size="555x16">golang.org/x/crypto</text>
+															<container pos="555,0" size="494x16">
+																<container size="261x16">
+																	<rectangle size="261x16"/>
+																	<text color="disabled" size="261x16">v0.61.0</text>
+																</container>
+																<container pos="277,0" size="123x16">
+																	<rectangle size="123x16"/>
+																	<text size="123x16">BSD-3-Clause</text>
+																</container>
+																<container pos="417,0" size="77x16">
+																	<rectangle size="77x16"/>
+																	<text color="disabled" size="77x16">2026-12-14</text>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+												<rectangle fillColor="separator" pos="0,1073" size="1058x1"/>
+												<container pos="0,1074" size="1058x32">
+													<container pos="4,8" size="1050x16">
+														<container size="1050x16">
 															<text size="555x16">golang.org/x/image</text>
 															<container pos="555,0" size="494x16">
 																<container size="261x16">
@@ -1389,15 +1411,15 @@
 														</container>
 													</container>
 												</container>
-												<rectangle fillColor="separator" pos="0,1073" size="1058x1"/>
-												<container pos="0,1074" size="1058x32">
+												<rectangle fillColor="separator" pos="0,1107" size="1058x1"/>
+												<container pos="0,1108" size="1058x32">
 													<container pos="4,8" size="1050x16">
 														<container size="1050x16">
 															<text size="555x16">golang.org/x/net</text>
 															<container pos="555,0" size="494x16">
 																<container size="261x16">
 																	<rectangle size="261x16"/>
-																	<text color="disabled" size="261x16">v0.61.0</text>
+																	<text color="disabled" size="261x16">v0.64.0</text>
 																</container>
 																<container pos="277,0" size="123x16">
 																	<rectangle size="123x16"/>
@@ -1405,29 +1427,7 @@
 																</container>
 																<container pos="417,0" size="77x16">
 																	<rectangle size="77x16"/>
-																	<text color="disabled" size="77x16">2026-10-13</text>
-																</container>
-															</container>
-														</container>
-													</container>
-												</container>
-												<rectangle fillColor="separator" pos="0,1107" size="1058x1"/>
-												<container pos="0,1108" size="1058x32">
-													<container pos="4,8" size="1050x16">
-														<container size="1050x16">
-															<text size="555x16">golang.org/x/sys</text>
-															<container pos="555,0" size="494x16">
-																<container size="261x16">
-																	<rectangle size="261x16"/>
-																	<text color="disabled" size="261x16">v0.49.0</text>
-																</container>
-																<container pos="277,0" size="123x16">
-																	<rectangle size="123x16"/>
-																	<text size="123x16">BSD-3-Clause</text>
-																</container>
-																<container pos="417,0" size="77x16">
-																	<rectangle size="77x16"/>
-																	<text color="disabled" size="77x16">2026-10-13</text>
+																	<text color="disabled" size="77x16">2026-12-14</text>
 																</container>
 															</container>
 														</container>
@@ -1437,11 +1437,11 @@
 												<container pos="0,1142" size="1058x32">
 													<container pos="4,8" size="1050x16">
 														<container size="1050x16">
-															<text size="555x16">golang.org/x/text</text>
+															<text size="555x16">golang.org/x/sys</text>
 															<container pos="555,0" size="494x16">
 																<container size="261x16">
 																	<rectangle size="261x16"/>
-																	<text color="disabled" size="261x16">v0.43.0</text>
+																	<text color="disabled" size="261x16">v0.51.0</text>
 																</container>
 																<container pos="277,0" size="123x16">
 																	<rectangle size="123x16"/>
@@ -1449,7 +1449,29 @@
 																</container>
 																<container pos="417,0" size="77x16">
 																	<rectangle size="77x16"/>
-																	<text color="disabled" size="77x16">2026-10-13</text>
+																	<text color="disabled" size="77x16">2026-12-14</text>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+												<rectangle fillColor="separator" pos="0,1175" size="1058x1"/>
+												<container pos="0,1176" size="1058x32">
+													<container pos="4,8" size="1050x16">
+														<container size="1050x16">
+															<text size="555x16">golang.org/x/text</text>
+															<container pos="555,0" size="494x16">
+																<container size="261x16">
+																	<rectangle size="261x16"/>
+																	<text color="disabled" size="261x16">v0.45.0</text>
+																</container>
+																<container pos="277,0" size="123x16">
+																	<rectangle size="123x16"/>
+																	<text size="123x16">BSD-3-Clause</text>
+																</container>
+																<container pos="417,0" size="77x16">
+																	<rectangle size="77x16"/>
+																	<text color="disabled" size="77x16">2026-12-14</text>
 																</container>
 															</container>
 														</container>
@@ -1463,8 +1485,8 @@
 									<linearGradient pos="0,-8" size="1122x8"/>
 								</widget>
 								<widget pos="1116,0" size="6x737" type="*widget.scrollBarArea">
-									<widget pos="3,0" size="3x240" type="*widget.scrollBar">
-										<rectangle fillColor="scrollbar" radius="3" size="3x240"/>
+									<widget pos="3,0" size="3x237" type="*widget.scrollBar">
+										<rectangle fillColor="scrollbar" radius="3" size="3x237"/>
 									</widget>
 								</widget>
 							</widget>

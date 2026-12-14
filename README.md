@@ -403,6 +403,7 @@ any computer. Where the driver works, the folder is never used.
 | `email` | email addresses such as `anna.nowak07@example.com`, made of the first and last name of the same row when it has them, at `example.com`, `example.net` or `example.org`, which take no mail |
 | `uuid` | random unique IDs in the form `919108f7-52d1-4320-9bac-f847db4148a8` (UUID version 4) |
 | `password` | passwords in plain text, 12 to 16 characters with a lowercase and an uppercase letter, a digit and one of `! # $ % & * + - = ? @ ^ _`. They come from the seed, so use them for tests only |
+| `bcrypt` | bcrypt hashes of a password, 60 characters starting with `$2a$`. In a table that also has a column with `generator: password`, each hash is the hash of the password in its row, so a test can sign in with that password. Without one, it hashes a password nobody sees. The cost is 4 unless you set it with `cost:` in a recipe or `--cost` with `qadg quick`, from 4 to 31. Each step up doubles the time a hash takes, so a high cost makes a large table slow to write. The salt comes from the seed, so the same seed gives the same hashes |
 | `ssn`, `aba` | US social security numbers and bank routing numbers |
 | `pesel`, `nip`, `regon`, `pl_id_card`, `iban` | Polish national ID, tax and business numbers, identity card numbers and Polish bank account numbers |
 | `currency` | currency codes of ISO 4217, such as `PLN`, `USD` or `JPY`. Every one of the 155 currencies in circulation is equally likely in every locale, so a `pl-PL` dataset does not get `PLN` more often than any other. Funds, precious metals and the codes `XTS` and `XXX` are never drawn |
@@ -448,6 +449,7 @@ once, and the Recipe screen checks it as you type.
 | `generator` | field | what fills the column |
 | `values` | field | a list to draw from, such as `[free, pro, team]` |
 | `pattern` | field | for `generator: sku`, the shape of every value, such as `pattern: "PL-??-####"`. `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written. A pattern the generator cannot draw from is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
+| `cost` | field | for `generator: bcrypt`, how much work each hash takes, a whole number from 4 to 31 written without quotes, such as `cost: 10`. Each step up doubles the time. Without it the cost is 4. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `type: integer` or `type: decimal` | field | a random number: a whole number from 0 to 999999, or one with two decimal places from 0.00 to 999.99 |
 | `type: uuid` | field | a random UUID, the same as `generator: uuid` |
 | `min_value` and `max_value` | field | the smallest and the largest number a `type: integer` or `type: decimal` field draws, both included, such as `min_value: 1` and `max_value: 10`. Either can be left out, and either can be negative |

@@ -320,6 +320,15 @@ type Component struct {
 // that reaches files, the network or the system. They import io only to wrap a
 // reader or a writer the caller hands them.
 //
+// # golang.org/x/crypto reaches both binaries too
+//
+// Both link its blowfish package, the cipher a bcrypt hash is computed with
+// (DEC-368), and nothing else of it. Measured 2026-12-14: that took the command
+// line binary from 173 packages to 174, and the package imports strconv alone.
+// Its go.mod moved golang.org/x/text, golang.org/x/net and golang.org/x/sys
+// forward, with the licence files unchanged. The tests also import its bcrypt
+// package, as an implementation of the format this project did not write.
+//
 // # github.com/go-gl/gl is built from a copy with one change
 //
 // The window takes it from third_party/go-gl-gl, through the replace directive
@@ -553,6 +562,13 @@ var ThirdParty = []Component{
 		Checked: "2026-10-13",
 	},
 	{
+		Module:  "golang.org/x/crypto",
+		Version: "v0.61.0",
+		License: "BSD-3-Clause",
+		Source:  "https://golang.org/x/crypto",
+		Checked: "2026-12-14",
+	},
+	{
 		Module:  "golang.org/x/image",
 		Version: "v0.47.0",
 		License: "BSD-3-Clause",
@@ -561,24 +577,24 @@ var ThirdParty = []Component{
 	},
 	{
 		Module:  "golang.org/x/net",
-		Version: "v0.61.0",
+		Version: "v0.64.0",
 		License: "BSD-3-Clause",
 		Source:  "https://golang.org/x/net",
-		Checked: "2026-10-13",
+		Checked: "2026-12-14",
 	},
 	{
 		Module:  "golang.org/x/sys",
-		Version: "v0.49.0",
+		Version: "v0.51.0",
 		License: "BSD-3-Clause",
 		Source:  "https://golang.org/x/sys",
-		Checked: "2026-10-13",
+		Checked: "2026-12-14",
 	},
 	{
 		Module:  "golang.org/x/text",
-		Version: "v0.43.0",
+		Version: "v0.45.0",
 		License: "BSD-3-Clause",
 		Source:  "https://golang.org/x/text",
-		Checked: "2026-10-13",
+		Checked: "2026-12-14",
 	},
 }
 

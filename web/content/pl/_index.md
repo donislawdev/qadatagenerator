@@ -1,5 +1,5 @@
 ---
-translatedFrom: dacdf75ba9fb88e8be611c0f354d1fe78776ae8e
+translatedFrom: db040a440ff64d2725e3980060ae6cb3e7f71e5e
 title: QA Data Generator
 seoTitle: "Generator danych testowych: dobre i złe dane z odpowiedzią"
 description: "Realistyczne dane testowe z przepisu YAML, potem celowo popsute. Przy każdej popsutej wartości to, co ma z nią zrobić aplikacja. Za darmo, offline, CLI i GUI."
@@ -50,8 +50,8 @@ good:
       text: Miasto, jego stan i kod ZIP, które do siebie pasują.
       generators: [city, region, postal_code]
     - title: Konta
-      text: Adresy e-mail z imienia i nazwiska z tego samego wiersza w domenach, które nie przyjmują poczty, hasła w postaci jawnej, które przyjmują typowe reguły haseł, i losowe UUID-y.
-      generators: [email, password, uuid]
+      text: Adresy e-mail z imienia i nazwiska z tego samego wiersza w domenach, które nie przyjmują poczty, hasła w postaci jawnej, które przyjmują typowe reguły haseł, hashe bcrypt hasła z tego samego wiersza i losowe UUID-y.
+      generators: [email, password, bcrypt, uuid]
     - title: Produkty i płatności
       text: Numery ISBN, kody kreskowe EAN, kody magazynowe SKU według wybranego wzoru, numery IMEI telefonów komórkowych, numery VIN pojazdów, kody walut, kody banków (BIC) wyłącznie w postaci testowej oraz numery kart wyłącznie z opublikowanych numerów testowych.
       generators: [isbn, ean, sku, imei, vin, currency, bic, card]

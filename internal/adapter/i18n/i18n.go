@@ -765,6 +765,12 @@ const (
 	QuickLabelPattern   Key = "quick.label.pattern"
 	QuickNotePattern    Key = "quick.note.pattern"
 	QuickRefusedPattern Key = "quick.refused.pattern"
+	// QuickLabelCost, QuickNoteCost and QuickRefusedCost are the same three
+	// for the cost of a bcrypt hash. The note says what a higher cost does to
+	// the wait, which is what a person choosing one needs to know.
+	QuickLabelCost   Key = "quick.label.cost"
+	QuickNoteCost    Key = "quick.note.cost"
+	QuickRefusedCost Key = "quick.refused.cost"
 
 	// The refusals this mode can produce, in the words of this surface.
 	//
@@ -822,6 +828,7 @@ const (
 	// generator when the panel is drawn, so the guard beside the quick screen
 	// walks every generator and holds that each has its name here.
 	KindAba        Key = "kind.aba"
+	KindBcrypt     Key = "kind.bcrypt"
 	KindBIC        Key = "kind.bic"
 	KindBirthDate  Key = "kind.birth_date"
 	KindCard       Key = "kind.card"
@@ -904,10 +911,11 @@ var windowKeys = []Key{
 	QuickRefusedUnavailable, QuickRefusedCount, QuickRefusedCountShape, QuickRefusedCountMany,
 	QuickRefusedSeedLong, QuickRefusedKept, QuickPastedNone, QuickSameValues,
 	QuickLabelPattern, QuickNotePattern, QuickRefusedPattern, QuickRefusedSetting, QuickRefusedSettingValue,
+	QuickLabelCost, QuickNoteCost, QuickRefusedCost,
 	QuickGroupInternational, QuickGroupPeople, QuickGroupPlaces, QuickGroupAccounts, QuickGroupCommerce,
 	CountryPL, CountryUS,
 	QuickPickPrompt, QuickPickKinds, QuickPickMatches, QuickPickEnter, QuickPickNothing,
-	KindAba, KindBIC, KindBirthDate, KindCard, KindCity, KindCurrency, KindEan, KindEmail, KindFirstName, KindGender,
+	KindAba, KindBcrypt, KindBIC, KindBirthDate, KindCard, KindCity, KindCurrency, KindEan, KindEmail, KindFirstName, KindGender,
 	KindIban, KindImei,
 	KindIsbn, KindLastName, KindNip, KindPassword, KindPesel, KindPLIDCard, KindPostalCode, KindRegion, KindRegon,
 	KindSKU, KindSsn, KindUUID, KindVin,

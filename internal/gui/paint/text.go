@@ -61,6 +61,48 @@ func Mono(words, rung, token string) *canvas.Text {
 	return styled(words, rung, token, fyne.TextStyle{Monospace: true})
 }
 
+// MonoCut is Mono for a value that may be longer than the room it is given. It
+// asks for the width of the whole value, and where a layout gives it less it
+// shows as many whole characters as fit with an ellipsis after them, by the
+// rule CutToWidth keeps.
+//
+// # Why not a label of the toolkit, as Cut is
+//
+// A label draws its text inside a padding of its own, so a value would stand a
+// few pixels further in than every value beside it that fits, and a column of
+// values that do not line up is what the face of values exists to prevent. This
+// is the same piece of canvas text as Mono, with its words chosen at layout.
+//
+// It only cuts where the layout around it gives less than it asks: a row gives
+// every child what it asks, so the value has to stand where the rest of the
+// width goes, such as the far side of Lead.
+func MonoCut(words, rung, token string) *fyne.Container {
+	return container.New(monoCut{full: words, rung: rung}, Mono(words, rung, token))
+}
+
+// monoStyle is the style of the face of values.
+var monoStyle = fyne.TextStyle{Monospace: true}
+
+// monoCut lays out the one piece of text MonoCut holds.
+type monoCut struct{ full, rung string }
+
+func (c monoCut) MinSize([]fyne.CanvasObject) fyne.Size {
+	return fyne.MeasureText(c.full, theme.TypeSize(c.rung), monoStyle)
+}
+
+func (c monoCut) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	text, isText := objects[0].(*canvas.Text)
+	if !isText {
+		return
+	}
+	if shown := cutToWidth(c.full, c.rung, monoStyle, size.Width); text.Text != shown {
+		text.Text = shown
+		text.Refresh()
+	}
+	text.Move(fyne.Position{})
+	text.Resize(size)
+}
+
 // Caption is a group heading: the smallest rung, in capitals, in the ink of a
 // caption. That ink was the quieter of the two text tokens until 2026-09-24,
 // when the owner chose the accent for the structure of a screen.

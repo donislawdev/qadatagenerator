@@ -489,16 +489,20 @@
 																<rectangle size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="105x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 1</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="76x42">
-																				<spacer size="76x10"/>
-																				<text monospace pos="0,10" size="76x20" textSize="16">MTDTUSC0</text>
-																				<spacer pos="0,31" size="76x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">MTDTUSC0</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>
@@ -513,16 +517,20 @@
 																<rectangle fillColor="button" size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="105x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 2</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="76x42">
-																				<spacer size="76x10"/>
-																				<text monospace pos="0,10" size="76x20" textSize="16">ZVJUUSG0</text>
-																				<spacer pos="0,31" size="76x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">ZVJUUSG0</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>
@@ -537,16 +545,20 @@
 																<rectangle size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="134x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 3</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="105x42">
-																				<spacer size="105x10"/>
-																				<text monospace pos="0,10" size="105x20" textSize="16">XRSWUSY0XXX</text>
-																				<spacer pos="0,31" size="105x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">XRSWUSY0XXX</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>
@@ -561,16 +573,20 @@
 																<rectangle fillColor="button" size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="134x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 4</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="105x42">
-																				<spacer size="105x10"/>
-																				<text monospace pos="0,10" size="105x20" textSize="16">KNQEUSG0XXX</text>
-																				<spacer pos="0,31" size="105x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">KNQEUSG0XXX</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>
@@ -585,16 +601,20 @@
 																<rectangle size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="134x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 5</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="105x42">
-																				<spacer size="105x10"/>
-																				<text monospace pos="0,10" size="105x20" textSize="16">PPUSUSA0XXX</text>
-																				<spacer pos="0,31" size="105x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">PPUSUSA0XXX</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>
@@ -609,16 +629,20 @@
 																<rectangle fillColor="button" size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="134x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 6</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="105x42">
-																				<spacer size="105x10"/>
-																				<text monospace pos="0,10" size="105x20" textSize="16">STSHUSR0XXX</text>
-																				<spacer pos="0,31" size="105x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">STSHUSR0XXX</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>
@@ -633,16 +657,20 @@
 																<rectangle size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="105x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 7</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="76x42">
-																				<spacer size="76x10"/>
-																				<text monospace pos="0,10" size="76x20" textSize="16">IVBTUSO0</text>
-																				<spacer pos="0,31" size="76x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">IVBTUSO0</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>
@@ -657,16 +685,20 @@
 																<rectangle fillColor="button" size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="134x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 8</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="105x42">
-																				<spacer size="105x10"/>
-																				<text monospace pos="0,10" size="105x20" textSize="16">TFEBUSF0XXX</text>
-																				<spacer pos="0,31" size="105x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">TFEBUSF0XXX</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>
@@ -681,16 +713,20 @@
 																<rectangle size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="134x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11"> 9</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="105x42">
-																				<spacer size="105x10"/>
-																				<text monospace pos="0,10" size="105x20" textSize="16">WOVNUST0XXX</text>
-																				<spacer pos="0,31" size="105x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">WOVNUST0XXX</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>
@@ -705,16 +741,20 @@
 																<rectangle fillColor="button" size="684x50"/>
 																<container size="684x50">
 																	<container pos="16,4" size="652x42">
-																		<container size="105x42">
+																		<container size="651x42">
 																			<container size="13x42">
 																				<spacer size="13x14"/>
 																				<text alignment="trailing" color="disabled" monospace pos="0,14" size="13x14" textSize="11">10</text>
 																				<spacer pos="0,28" size="13x14"/>
 																			</container>
-																			<container pos="29,0" size="76x42">
-																				<spacer size="76x10"/>
-																				<text monospace pos="0,10" size="76x20" textSize="16">AFMGUSG0</text>
-																				<spacer pos="0,31" size="76x10"/>
+																			<container pos="13,0" size="637x42">
+																				<container pos="16,0" size="621x42">
+																					<spacer size="621x10"/>
+																					<container pos="0,10" size="621x20">
+																						<text monospace size="621x20" textSize="16">AFMGUSG0</text>
+																					</container>
+																					<spacer pos="0,31" size="621x10"/>
+																				</container>
 																			</container>
 																		</container>
 																		<rectangle pos="651,0" size="1x42"/>

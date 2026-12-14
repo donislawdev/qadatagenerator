@@ -1,0 +1,58 @@
+[
+  {
+    "seed": "release-2026-12",
+    "row": 0,
+    "cost": "",
+    "password": "Tr0ub4dor\u00263",
+    "hash": "$2a$04$v10mfBSIyiogAmShvGlq0ugUCQbciXSmEH5tOKvcAMorEhizcsrsa"
+  },
+  {
+    "seed": "release-2026-12",
+    "row": 1,
+    "cost": "",
+    "password": "Tr0ub4dor\u00263",
+    "hash": "$2a$04$DJEjbPo7II560nXRh9XypefDQ7TZCQos09tky0VmQ1BfgySyQ.5.m"
+  },
+  {
+    "seed": "release-2026-12",
+    "row": 2,
+    "cost": "5",
+    "password": "zażółć gęślą jaźń",
+    "hash": "$2a$05$7tpovCvtfkhazmB43URF8eJ58/igkaMWHpb554PDeHiWZfF6ET/J2"
+  },
+  {
+    "seed": "release-2026-12",
+    "row": 3,
+    "cost": "4",
+    "password": "777777777777777777777777777777777777777777777777777777777777777777777777",
+    "hash": "$2a$04$tfjIJBCZFgT8OvKCf/q4wuIULNSMocADY2C.4aeTvCfVgd9eEwgvy"
+  },
+  {
+    "seed": "release-2026-12",
+    "row": 4,
+    "cost": "",
+    "password": "#xGKEHEr#aE3",
+    "hash": "$2a$04$qs1bFRtT7vEc/Vq3i5mnIu/o0SDHe.8apY5sJgNBPan4OF1GFlZgC"
+  },
+  {
+    "seed": "release-2026-12",
+    "row": 5,
+    "cost": "6",
+    "password": "Tt+Cft9mtu+LQ",
+    "hash": "$2a$06$OS4CqTBS6SL3Lam4HeL7Du52v3srdt7/sWbGN8LdMBuj8rIRMdavO"
+  },
+  {
+    "seed": "another-seed",
+    "row": 0,
+    "cost": "",
+    "password": "Tr0ub4dor\u00263",
+    "hash": "$2a$04$DRBzalO5i6Cmhkpm3XXOo.Nv9PW7hrgNRRtF4u9AL8SbOl5mWlo86"
+  },
+  {
+    "seed": "another-seed",
+    "row": 1000000,
+    "cost": "",
+    "password": "Ln7**zj5wPYLlV?k",
+    "hash": "$2a$04$u9czE8fhPKldZt3ykkGTDeofLLQbvY9./Cc3REi8VlZdsChUHc/wm"
+  }
+]

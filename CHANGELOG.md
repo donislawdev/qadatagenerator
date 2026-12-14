@@ -10,6 +10,19 @@ repository once they are released.
 
 ## [Unreleased]
 
+### Added
+
+- A `bcrypt` generator for password hashes, 60 characters starting with
+  `$2a$`. In a recipe it hashes the password of its own row when the table has
+  a column with `generator: password`, so a test can sign in with that
+  password and the hash checks out. Without such a column it hashes a password
+  of its own. The salt comes from the seed, so the same seed gives the same
+  hashes. How much work each hash takes is `cost` in a recipe, `--cost` for
+  `qadg quick` and the Cost field on the Quick value screen, from 4 to 31 and 4
+  when it is not given. Each step up doubles the time. On the Quick value
+  screen a hash longer than the list has room for ends in an ellipsis, and
+  copying it still copies all of it.
+
 ### Changed
 
 - The Quick value screen works out values without freezing the window. When

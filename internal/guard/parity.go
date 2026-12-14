@@ -159,6 +159,11 @@ var WindowReach = map[string]Claim{
 			"default as its placeholder and the language of a pattern written under it",
 		Test: "TestAPatternIsTypedOnlyBesideAKindThatTakesOne",
 	},
+	"quick --cost": {
+		Screen: "the cost, a field of digits shown only beside a kind that takes one, with the " +
+			"default as its placeholder and what a higher cost does to the wait under it",
+		Test: "TestACostReachesTheHashAndOneOutsideItsBoundsIsRefused",
+	},
 	"corrupt --seed": {
 		Screen: "the seed, which the screen fills with the one the mode uses when nobody says",
 		Test:   "TestEverySettingOnTheScreenReachesTheRun",

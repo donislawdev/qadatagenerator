@@ -829,6 +829,9 @@ quick.same-values: The same seed gives the same values. Again draws new ones.
 quick.label.pattern: Pattern
 quick.note.pattern: "# a digit, ? a letter, * either"
 quick.refused.pattern: "A pattern needs at least one # (a digit), ? (a capital letter) or * (either) and cannot begin with = + - or @. It takes up to %d English letters, digits and signs, without a backslash."
+quick.label.cost: Cost
+quick.note.cost: Each step up doubles the wait
+quick.refused.cost: "The cost is a whole number from %d to %d. Leave the field empty for %s."
 quick.refused.setting: That value takes no setting of this name.
 quick.refused.setting-value: What that field holds cannot be used for this value.
 quick.group.international: International
@@ -847,6 +850,7 @@ quick.pick.nothing: Nothing matches. Try a shorter word, or a country.
 # What a person calls each kind, beside the code a recipe uses. One per
 # generator, and the quick screen's guard holds that every generator has one.
 kind.aba: Bank routing number
+kind.bcrypt: Password hash (bcrypt)
 kind.bic: Test bank code (BIC/SWIFT)
 kind.birth_date: Date of birth
 kind.card: Test payment card number

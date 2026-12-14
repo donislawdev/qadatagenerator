@@ -646,6 +646,7 @@ var commandDocs = []commandDoc{
 			{"--gender <female|male>", []string{"--gender"}, "The gender the value has to agree with. Refused for a generator that takes no account of it."},
 			{"--birth-date <YYYY-MM-DD>", []string{"--birth-date"}, "The date of birth the value has to agree with. Refused for a generator that takes no account of it."},
 			{"--pattern <pattern>", []string{"--pattern"}, "The shape of a SKU: # for a digit, ? for a capital letter, * for either, anything else as written, such as \"PL-??-####\". Quote it, because a shell reads # ? and *. It is not a regular expression. Refused for a generator that takes no pattern."},
+			{"--cost <number>", []string{"--cost"}, "How much work each bcrypt hash takes, from 4 to 31, and 4 when it is not given. Each step up doubles the time, so a high cost with a large --count is slow. Refused for a generator that takes no cost."},
 		},
 	},
 	{

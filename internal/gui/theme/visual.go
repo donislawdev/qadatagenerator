@@ -958,6 +958,25 @@ const (
 	RowHeightMax float32 = 64
 )
 
+// ValueWidestLetters is how many characters of a value a list of values asks
+// room for. A longer value is shown up to the edge of its row with an ellipsis,
+// and copying it still copies all of it.
+//
+// # Why a ceiling at all
+//
+// A list asked for the width of its widest value, so the widest value decided
+// how narrow the window could be. A bcrypt hash is 60 characters, and the
+// stored state of it on 2026-12-14 needed 1289 pixels where the window opens at
+// 1120, which the guard of stored states caught (DEC-368).
+//
+// # Why forty
+//
+// A count of characters rather than pixels, so the ceiling keeps its meaning
+// when the type grows. Forty is a UUID, 36 characters, with room to spare, and
+// the guard of stored states holds that a row of forty fits the column at the
+// size the window opens at.
+const ValueWidestLetters = 40
+
 // WheelLinesDefault is how many lines of text one notch of a mouse wheel moves
 // a scrolling area by where the system has no setting for it, which is every
 // system but Windows. Three is the number Windows ships with, so a Linux desktop

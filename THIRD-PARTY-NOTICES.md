@@ -7,7 +7,7 @@ entries built into `qadg` are licensed under Creative Commons Attribution 4.0
 International, in [LICENSE-spec](LICENSE-spec).
 
 Every `qadg` binary also contains work that other people made: the Go runtime
-and standard library, two Go modules, and the lists of names and places that
+and standard library, three Go modules, and the lists of names and places that
 generated values are drawn from. Their licences ask that their notices travel
 with every copy, a binary one included, so this file is part of every release
 archive that carries `qadg`, and it is compiled into `qadg` itself, which prints
@@ -201,9 +201,49 @@ Source: <https://github.com/goccy/go-yaml>
 
 ---
 
+## golang.org/x/crypto
+
+Version `v0.61.0`. BSD-3-Clause. Its Blowfish cipher, which bcrypt hashes are
+computed with. The module also carries a `PATENTS` file, the same grant as
+Go's, so it is not reproduced here.
+
+```
+Copyright 2009 The Go Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+Source: <https://cs.opensource.google/go/x/crypto>
+
+---
+
 ## golang.org/x/text
 
-Version `v0.43.0`. BSD-3-Clause. It puts text into a
+Version `v0.45.0`. BSD-3-Clause. It puts text into a
 Unicode normalization form, for the damage that writes text in a different form
 than it was read in. The module also carries a `PATENTS` file, the same grant
 as Go's, so it is not reproduced here.

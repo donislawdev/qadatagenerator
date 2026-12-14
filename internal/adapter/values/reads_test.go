@@ -101,14 +101,20 @@ func measureOneLocale(t *testing.T, locale string, contrasts map[string][2]strin
 }
 
 // TestARoleTheRegisterNamesIsARoleThatExists holds the other half: a role
-// spelled wrongly in the register would be a rule about nothing, and the
-// measurement above cannot see it, because nothing reads a role that is not a
-// role either.
+// nothing plays would be a rule about nothing, and the measurement above cannot
+// see it, because nothing reads a role that is not a role either.
+//
+// The roles that exist are the ones a generator plays, read from the register,
+// because a recipe binds a role only through a column that plays it. A list
+// written out here would have to be extended with every new role, and the day
+// somebody forgot, a reader of the new role would fail here for nothing.
 func TestARoleTheRegisterNamesIsARoleThatExists(t *testing.T) {
-	known := map[string]bool{
-		provider.RoleBirthDate: true, provider.RoleGender: true,
-		provider.RoleCity: true, provider.RoleRegion: true,
-		provider.RoleGivenName: true, provider.RoleSurname: true,
+	known := make(map[string]bool, len(roles))
+	for _, role := range roles {
+		known[role] = true
+	}
+	if !known[provider.RoleGivenName] || known["not-a-role"] {
+		t.Fatalf("the roles read from the register are %v, without the given name an email address reads", known)
 	}
 	for _, locale := range Locales() {
 		source := New(locale, "")

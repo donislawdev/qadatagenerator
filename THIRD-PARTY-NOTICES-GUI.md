@@ -7,7 +7,7 @@ entries built into the window are licensed under Creative Commons Attribution
 4.0 International, in [LICENSE-spec](LICENSE-spec).
 
 The window also contains work that other people made: the Go runtime and
-standard library, the Fyne graphics toolkit and twenty seven other Go modules,
+standard library, the Fyne graphics toolkit and twenty eight other Go modules,
 the GLFW library in C that opens the window and reads its input, the IBM Plex
 typefaces its text is set in, the Lucide icons, and the lists of names and
 places that generated values are drawn from. Their licences ask that their
@@ -17,12 +17,12 @@ window itself, which saves it to a file from the About screen. Each of these
 licences is compatible with GPL-3.0, and the list of places is in the public
 domain.
 
-The command line, `qadg`, links two of these modules and none of the rest, and
+The command line, `qadg`, links three of these modules and none of the rest, and
 its notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). That is
 why the window has a file of its own.
 
 The window is built for Windows on amd64, Linux on amd64 and macOS on arm64.
-Twenty seven of the modules below are in all three builds, and
+Twenty eight of the modules below are in all three builds, and
 `github.com/rymdport/portal` is in the Linux build alone. GLFW compiles
 different C files on each platform, and a notice below that belongs to one
 platform says so.
@@ -3238,6 +3238,45 @@ Source: <https://github.com/yuin/goldmark>
 
 ---
 
+## golang.org/x/crypto
+
+Version `v0.61.0`. BSD-3-Clause. Its Blowfish cipher, which bcrypt hashes are
+computed with. It carries a `PATENTS` file too.
+
+```
+Copyright 2009 The Go Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+Source: <https://cs.opensource.google/go/x/crypto>
+
+---
+
 ## golang.org/x/image
 
 Version `v0.47.0`. BSD-3-Clause. Image formats and vector drawing. Like
@@ -3280,7 +3319,7 @@ Source: <https://go.googlesource.com/image>
 
 ## golang.org/x/net
 
-Version `v0.61.0`. BSD-3-Clause. The reader of the character set an SVG
+Version `v0.64.0`. BSD-3-Clause. The reader of the character set an SVG
 file declares, which both SVG packages above link, and the HTML parser under it.
 It carries a `PATENTS` file too.
 
@@ -3320,7 +3359,7 @@ Source: <https://go.googlesource.com/net>
 
 ## golang.org/x/sys
 
-Version `v0.49.0`. BSD-3-Clause. Calls into the operating system that the
+Version `v0.51.0`. BSD-3-Clause. Calls into the operating system that the
 toolkit makes, among them reading settings of Windows from the registry. It
 carries a `PATENTS` file too.
 
@@ -3360,7 +3399,7 @@ Source: <https://go.googlesource.com/sys>
 
 ## golang.org/x/text
 
-Version `v0.43.0`. BSD-3-Clause. It puts text into a Unicode
+Version `v0.45.0`. BSD-3-Clause. It puts text into a Unicode
 normalization form, for the damage that writes text in a different form than it
 was read in. The toolkit also links its language tags and the text encodings an
 SVG file may be written in. It carries a `PATENTS` file too.

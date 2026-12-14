@@ -61,6 +61,7 @@ const (
 	Email    = "email"
 	Currency = "currency"
 	SKU      = "sku"
+	Bcrypt   = "bcrypt"
 )
 
 // roles maps a generator onto the role it plays in a consistency rule.
@@ -83,6 +84,9 @@ var roles = map[string]string{
 	// draws them exactly as it did before.
 	FirstName: provider.RoleGivenName,
 	LastName:  provider.RoleSurname,
+	// A password is what a bcrypt hash is made from (DEC-368), and nothing
+	// else reads it.
+	Password: provider.RolePassword,
 }
 
 // nameParts maps a generator of people's names onto the part of a name it
@@ -160,6 +164,9 @@ var types = map[string]string{
 	// A string rather than an identifier, because no scheme stands behind it
 	// and there is no check digit for damage to break.
 	SKU: TypeString,
+	// A string, for the reason a SKU is one: the format has no check digit,
+	// and a hash that does not verify is told apart only by the password.
+	Bcrypt: TypeString,
 }
 
 // Source produces values for one locale.
@@ -761,6 +768,10 @@ var producers = map[string]generator{
 	// Drawn from a pattern the recipe or the command line may give, and from
 	// the default one when neither does (sku.go).
 	SKU: {produce: Source.sku, topic: TopicCommerce, settings: []setting{skuPattern}},
+	// The password of the row, or one drawn when the row has none, hashed
+	// with a salt the seed gives at the cost a setting may raise (bcrypt.go).
+	Bcrypt: {produce: Source.bcrypt, reads: everywhere(provider.RolePassword), topic: TopicAccounts,
+		settings: []setting{bcryptCost}},
 }
 
 // nameLists answers whether a locale carries the lists an email address draws

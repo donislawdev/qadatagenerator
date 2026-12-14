@@ -109,8 +109,14 @@ const ellipsis = "…"
 // character at a time, so a sentence costs a few measurements rather than one
 // per character.
 func CutToWidth(words, rung string, width float32) string {
+	return cutToWidth(words, rung, fyne.TextStyle{}, width)
+}
+
+// cutToWidth is CutToWidth in a face of a style, so the face of values cuts
+// by the same rule (MonoCut).
+func cutToWidth(words, rung string, style fyne.TextStyle, width float32) string {
 	size := theme.TypeSize(rung)
-	measure := func(text string) float32 { return fyne.MeasureText(text, size, fyne.TextStyle{}).Width }
+	measure := func(text string) float32 { return fyne.MeasureText(text, size, style).Width }
 	full := measure(words)
 	if full <= width {
 		return words

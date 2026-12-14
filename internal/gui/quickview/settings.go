@@ -3,6 +3,7 @@ package quickview
 import (
 	"fmt"
 	"maps"
+	"strings"
 
 	"fyne.io/fyne/v2"
 
@@ -37,7 +38,8 @@ type settingField struct {
 	// the generator refused or a paste the field left out, with the most
 	// characters the field takes put in where it says %d.
 	label, note, refused i18n.Key
-	// sample is the shape of a value the field is as wide as.
+	// sample is the shape of a value the field is as wide as, for a setting
+	// of text. A whole number is as wide as its upper bound (fieldSample).
 	sample string
 }
 
@@ -47,6 +49,20 @@ var settingFields = map[string]settingField{
 		label: i18n.QuickLabelPattern, note: i18n.QuickNotePattern, refused: i18n.QuickRefusedPattern,
 		sample: patternSample,
 	},
+	quick.SettingCost: {
+		label: i18n.QuickLabelCost, note: i18n.QuickNoteCost, refused: i18n.QuickRefusedCost,
+	},
+}
+
+// fieldSample is what the field of a setting is as wide as: the sample its
+// words give, or for a whole number as many digits as the longest value any
+// generator taking it accepts, so that a number setting needs no sample
+// written for it.
+func fieldSample(name string) string {
+	if shape := settingShape(name); shape.Kind == quick.SettingWhole {
+		return strings.Repeat("0", shape.Longest)
+	}
+	return settingFields[name].sample
 }
 
 // patternSample is a pattern as long as the ones a person writes for a stock
@@ -110,7 +126,7 @@ func (v *View) settingFieldsShown(showing map[string]bool) []fyne.CanvasObject {
 		}
 		words := settingFields[name]
 		shown = append(shown, labelled(v.text.T(words.label),
-			paint.AtLeast(paint.FieldWidth(words.sample), 0,
+			paint.AtLeast(paint.FieldWidth(fieldSample(name)), 0,
 				parts.Noted(v.settingBoxes[name], v.text.T(words.note)))))
 	}
 	return shown
@@ -152,10 +168,22 @@ func (v *View) wordRefusal(refusal quick.Refusal) string {
 }
 
 // settingRefusedSays is the refusal of what a setting's field holds, with the
-// most characters it takes put into the words rather than written in the
-// catalogue, for the reason the count's ceiling is (ceilingSays).
+// numbers put into the words rather than written in the catalogue, for the
+// reason the count's ceiling is (ceilingSays). Which numbers follows from the
+// kind (DEC-367): a whole number is told its bounds and its default, and text
+// the most characters it takes.
+//
+// The bounds and the default are those of the kind on screen, read through
+// SettingOf, because they belong to each generator and SettingNamed leaves them
+// out. A render caught the first version reading them from there and saying
+// "from 0 to 0".
 func (v *View) settingRefusedSays(name string) string {
-	return fmt.Sprintf(v.text.T(settingFields[name].refused), settingShape(name).Longest)
+	shape := settingShape(name)
+	if shape.Kind == quick.SettingWhole {
+		own, _ := quick.SettingOf(v.chooser.Selected, name)
+		return fmt.Sprintf(v.text.T(settingFields[name].refused), own.Least, own.Most, own.Default)
+	}
+	return fmt.Sprintf(v.text.T(settingFields[name].refused), shape.Longest)
 }
 
 // SetSetting types a value into the field of that setting and applies it, the

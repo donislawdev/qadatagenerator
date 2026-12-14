@@ -238,8 +238,13 @@ func SettingDefault(generator, name string) string {
 // so a surface can hold its words for each of them to the declarations.
 func SettingNames() []string { return values.SettingNames() }
 
-// SettingPattern is the name of the setting that gives the shape of a value.
-const SettingPattern = values.SettingPattern
+// The names of the settings a surface words a field for.
+const (
+	// SettingPattern gives the shape of a value.
+	SettingPattern = values.SettingPattern
+	// SettingCost gives how much work a hash takes.
+	SettingCost = values.SettingCost
+)
 
 // Setting is one setting as a surface offers it: its kind, its default, and
 // what a field for it lets through (DEC-367).
@@ -301,6 +306,15 @@ func settingsOf(given map[string]string) []recipe.Parameter {
 // and making it quietly here would be a second spelling of it that nobody
 // asked for. Both surfaces say so where it can be read.
 func Each(req Request, take func(value string) error) error {
+	return eachUntil(req, nil, take)
+}
+
+// eachUntil is Each with the Halt a value asks in the middle of its own
+// arithmetic (generate.Request.Stopped), or nil for a caller nothing stops.
+// Only the window holds one. The command line is ended by the signal itself,
+// which leaves nothing half written on standard output that a whole value
+// would not.
+func eachUntil(req Request, halt generate.Halt, take func(value string) error) error {
 	source := values.New(req.Locale, req.Seed)
 	settings := settingsOf(req.Settings)
 	for row := int64(FirstRow); row < int64(FirstRow)+int64(req.Count); row++ {
@@ -309,6 +323,7 @@ func Each(req Request, take func(value string) error) error {
 			At:        seed.Coordinate{Entity: Entity, Row: row, Field: req.Generator, Purpose: Purpose},
 			Agrees:    provider.NewAgreement(req.Agrees),
 			Settings:  settings,
+			Halt:      halt,
 		})
 		if err != nil {
 			return err
@@ -359,7 +374,7 @@ func RunUntil(req Request, halt Halt) ([]string, error) {
 		return nil, stopped
 	}
 	var produced []string
-	err := Each(req, func(value string) error {
+	err := eachUntil(req, halt, func(value string) error {
 		produced = append(produced, value)
 		halt.Wrote()
 		return halt.Stopped()

@@ -65,6 +65,27 @@ type Request struct {
 	// is made once for every value and a map built each time would cost the
 	// run an allocation per value for the two or three settings a field has.
 	Settings []recipe.Parameter
+	// Halt is the way the run producing this value is stopped, or nil for a
+	// caller nothing can stop. A value whose own arithmetic takes long asks it
+	// in the middle of that arithmetic, through Stopped (DEC-368).
+	Halt Halt
+}
+
+// Stopped asks the run producing this value whether it has been stopped, and
+// answers that it has not when the request carries no Halt.
+//
+// # Why a value asks at all
+//
+// A run asks its Halt between tables and between rows, and for every kind but
+// one a row takes microseconds, so that was soon enough. A bcrypt hash takes
+// as long as its cost asks, and at the highest costs one value is hours of
+// work. A key pressed to stop it would wait for the end of the value, so the
+// value asks too, once per round of its own arithmetic.
+func (r Request) Stopped() error {
+	if r.Halt == nil {
+		return nil
+	}
+	return r.Halt.Stopped()
 }
 
 // Setting is the value given for one setting, and whether one was given at

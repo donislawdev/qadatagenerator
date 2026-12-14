@@ -191,9 +191,11 @@ func rowHint(text i18n.Catalogue, hovered bool) string {
 
 // valueList is the list of values on the quick screen, built by that screen,
 // holding more values than it shows: the samples once for every row of a
-// control's height the area stands, so several times what it shows.
+// control's height the area stands, so several times what it shows. The first
+// value is longer than the row, so the list shows a value cut with an ellipsis
+// (palette.ValueWidestLetters) as well as values that fit.
 func valueList(text i18n.Catalogue, samples Samples) (any, fyne.CanvasObject) {
-	var values []string
+	values := []string{samples.Long + " " + samples.Extreme}
 	for range palette.CatalogueAreaRows {
 		values = append(values, samples.Values...)
 	}

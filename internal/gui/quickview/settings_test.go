@@ -37,8 +37,12 @@ func settingFieldGaps(register map[string]settingField) []string {
 		switch {
 		case !held:
 			gaps = append(gaps, "the setting "+name+" has no field worded on the Quick value screen")
-		case words.label == "" || words.note == "" || words.refused == "" || words.sample == "":
+		case words.label == "" || words.note == "" || words.refused == "":
 			gaps = append(gaps, "the field of the setting "+name+" is worded only in part")
+		case words.sample == "" && settingShape(name).Kind != quick.SettingWhole:
+			// A whole number is as wide as its digits (fieldSample), and text
+			// has no width without a sample.
+			gaps = append(gaps, "the field of the setting "+name+" has no sample to be as wide as")
 		}
 		// What the field takes comes from the declaration, so a declaration
 		// that leaves it out would give a field that takes nothing.
@@ -113,6 +117,30 @@ func shapedLike(t *testing.T, view *View, shape string) {
 		if !matching.MatchString(value) {
 			t.Errorf("%q is not shaped like %s", value, shape)
 		}
+	}
+}
+
+// A cost typed beside bcrypt is the cost of the hashes on screen, and one
+// outside the format is refused with the bounds and the default of the kind on
+// screen. The first version read those where they are left out and said "from
+// 0 to 0", which only a render showed.
+func TestACostReachesTheHashAndOneOutsideItsBoundsIsRefused(t *testing.T) {
+	view := New(i18n.English, &heldClipboard{}, here)
+	view.UseSeed("for-the-test")
+	view.Choose("bcrypt")
+	view.SetSetting(quick.SettingCost, "5")
+	for _, value := range strings.Split(view.Value(), "\n") {
+		if !strings.HasPrefix(value, "$2a$05$") {
+			t.Fatalf("a cost of 5 gave %q", value)
+		}
+	}
+	view.SetSetting(quick.SettingCost, "32")
+	said := view.Told()
+	if !strings.Contains(said, "from 4 to 31") || !strings.Contains(said, "empty for 4") {
+		t.Errorf("a cost of 32 was answered with %q, without the bounds 4 to 31 and the default 4", said)
+	}
+	if !view.settingBoxes[quick.SettingCost].Invalid() {
+		t.Error("the cost field is not marked after its value was refused")
 	}
 }
 

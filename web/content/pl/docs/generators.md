@@ -1,5 +1,5 @@
 ---
-translatedFrom: 11a610041959fe0a1b19f8f8aa0b9b1afb01e7fb
+translatedFrom: 763aeb7794ac25db0a456d859a804712b18287f1
 title: Generatory
 seoTitle: "Generatory: PESEL, NIP, REGON, IBAN, VIN, ISBN i inne"
 description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, IBAN, imiona, miejsca, e-maile, hasła, UUID, karty testowe, kody BIC i walut, SKU, ISBN, VIN i SSN."
@@ -28,6 +28,8 @@ Każdy identyfikator, który ma cyfrę kontrolną, ma ją poprawną. Numery kart
 Adresy e-mail kończą się na `example.com`, `example.net` albo `example.org`. Te domeny są wydzielone do dokumentacji i nie przyjmują poczty, więc wiadomość wysłana na taki adres przez twój test nie dotrze do nikogo. Litery tracą znaki diakrytyczne, więc polskie imię daje adres bez polskich liter. `max_length` skraca adres, ale nie poniżej 13 znaków, a krótszy limit jest odrzucany, zanim cokolwiek zostanie zapisane.
 
 Hasła są zapisane jawnie, mają od 12 do 16 znaków i każde zawiera małą literę, wielką literę, cyfrę i jeden ze znaków `! # $ % & * + - = ? @ ^ _`, czyli to, czego wymagają typowe reguły haseł. Żadne nie zaczyna się od `=`, `+`, `-` ani `@`, bo arkusz kalkulacyjny wziąłby je za formułę. W Bashu, zsh albo PowerShellu ujmij hasło w pojedyncze cudzysłowy. `max_length` skraca hasła, ale nie poniżej 4 znaków. Hasła pochodzą z seeda, więc każdy, kto ma twój przepis i seed, dostanie te same: używaj ich do kont testowych, nigdy do prawdziwego.
+
+Hash bcrypt (`bcrypt`) ma 60 znaków i zaczyna się od `$2a$`, czyli od postaci, którą czyta większość bibliotek bcrypt. Postaw go w tabeli obok kolumny z `generator: password`, a każdy hash będzie hashem hasła z jego wiersza, więc test zaloguje się tym hasłem wobec zapisanego hasha. Bez takiej kolumny hashuje własne hasło, którego nigdzie nie widać. Koszt wynosi 4, najmniej, ile ma bcrypt, chyba że podasz `cost:` w przepisie, zapisany jako liczba, na przykład `cost: 10`, albo `--cost` przy `qadg quick`, od 4 do 31. Każdy krok w górę podwaja czas jednego hasha, więc wysoki koszt przy wielu wierszach daje wolny przebieg, a Ctrl+C albo Stop przerywa go w środku hasha. Sól pochodzi z seeda, więc ten sam przepis i seed dają te same hashe. Hasło dłuższe niż 72 bajty, które czyta bcrypt, a które może przynieść tylko lista `values:`, jest odrzucane zamiast obcinane, a `max_length` poniżej 60 jest odrzucane, zanim cokolwiek zostanie zapisane.
 
 UUID to wersja 4 z RFC 9562, losowa i zapisana małymi literami, a `type: uuid` daje te same wartości co `generator: uuid`. UUID-ów nikt nie wydaje, więc nie istnieje wydany UUID, z którym wygenerowany mógłby się pokryć. UUID nie ma cyfry kontrolnej, więc uszkodzenia wymierzone w cyfry kontrolne go nie ruszają. `max_length` poniżej 36 jest odrzucany, zanim cokolwiek zostanie zapisane.
 

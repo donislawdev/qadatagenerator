@@ -137,6 +137,10 @@
         {
           "name": "--pattern <pattern>",
           "summary": "The shape of a SKU: # for a digit, ? for a capital letter, * for either, anything else as written, such as \"PL-??-####\". Quote it, because a shell reads # ? and *. It is not a regular expression. Refused for a generator that takes no pattern."
+        },
+        {
+          "name": "--cost <number>",
+          "summary": "How much work each bcrypt hash takes, from 4 to 31, and 4 when it is not given. Each step up doubles the time, so a high cost with a large --count is slow. Refused for a generator that takes no cost."
         }
       ]
     },
@@ -234,6 +238,19 @@
     {
       "name": "aba",
       "produces": "identifier (US.aba)"
+    },
+    {
+      "name": "bcrypt",
+      "produces": "string",
+      "settings": [
+        {
+          "name": "cost",
+          "kind": "integer",
+          "default": "4",
+          "least": 4,
+          "most": 31
+        }
+      ]
     },
     {
       "name": "bic",

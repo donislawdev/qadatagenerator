@@ -412,16 +412,20 @@
 													<rectangle size="926x28"/>
 													<container size="926x28">
 														<container pos="16,4" size="894x20">
-															<container size="70x20">
+															<container size="893x20">
 																<container size="6x20">
 																	<spacer size="6x3"/>
 																	<text alignment="trailing" color="disabled" monospace pos="0,3" size="6x14" textSize="11">1</text>
 																	<spacer pos="0,17" size="6x3"/>
 																</container>
-																<container pos="22,0" size="47x20">
-																	<spacer size="47x0"/>
-																	<text monospace size="47x20" textSize="16">pl-PL</text>
-																	<spacer pos="0,20" size="47x0"/>
+																<container pos="6,0" size="887x20">
+																	<container pos="16,0" size="871x20">
+																		<spacer size="871x0"/>
+																		<container size="871x20">
+																			<text monospace size="871x20" textSize="16">pl-PL</text>
+																		</container>
+																		<spacer pos="0,20" size="871x0"/>
+																	</container>
 																</container>
 															</container>
 															<rectangle pos="893,0" size="1x20"/>
@@ -446,16 +450,20 @@
 													<rectangle fillColor="hover" size="926x28"/>
 													<container size="926x28">
 														<container pos="16,4" size="894x20">
-															<container size="70x20">
+															<container size="869x20">
 																<container size="6x20">
 																	<spacer size="6x3"/>
 																	<text alignment="trailing" color="disabled" monospace pos="0,3" size="6x14" textSize="11">1</text>
 																	<spacer pos="0,17" size="6x3"/>
 																</container>
-																<container pos="22,0" size="47x20">
-																	<spacer size="47x0"/>
-																	<text monospace size="47x20" textSize="16">pl-PL</text>
-																	<spacer pos="0,20" size="47x0"/>
+																<container pos="6,0" size="863x20">
+																	<container pos="16,0" size="847x20">
+																		<spacer size="847x0"/>
+																		<container size="847x20">
+																			<text monospace size="847x20" textSize="16">pl-PL</text>
+																		</container>
+																		<spacer pos="0,20" size="847x0"/>
+																	</container>
 																</container>
 															</container>
 															<container pos="869,0" size="24x20">
@@ -487,16 +495,20 @@
 													<rectangle fillColor="button" size="926x28"/>
 													<container size="926x28">
 														<container pos="16,4" size="894x20">
-															<container size="70x20">
+															<container size="893x20">
 																<container size="6x20">
 																	<spacer size="6x3"/>
 																	<text alignment="trailing" color="disabled" monospace pos="0,3" size="6x14" textSize="11">2</text>
 																	<spacer pos="0,17" size="6x3"/>
 																</container>
-																<container pos="22,0" size="47x20">
-																	<spacer size="47x0"/>
-																	<text monospace size="47x20" textSize="16">pl-PL</text>
-																	<spacer pos="0,20" size="47x0"/>
+																<container pos="6,0" size="887x20">
+																	<container pos="16,0" size="871x20">
+																		<spacer size="871x0"/>
+																		<container size="871x20">
+																			<text monospace size="871x20" textSize="16">pl-PL</text>
+																		</container>
+																		<spacer pos="0,20" size="871x0"/>
+																	</container>
 																</container>
 															</container>
 															<rectangle pos="893,0" size="1x20"/>
@@ -521,16 +533,20 @@
 													<rectangle fillColor="hover" size="926x28"/>
 													<container size="926x28">
 														<container pos="16,4" size="894x20">
-															<container size="70x20">
+															<container size="869x20">
 																<container size="6x20">
 																	<spacer size="6x3"/>
 																	<text alignment="trailing" color="disabled" monospace pos="0,3" size="6x14" textSize="11">2</text>
 																	<spacer pos="0,17" size="6x3"/>
 																</container>
-																<container pos="22,0" size="47x20">
-																	<spacer size="47x0"/>
-																	<text monospace size="47x20" textSize="16">pl-PL</text>
-																	<spacer pos="0,20" size="47x0"/>
+																<container pos="6,0" size="863x20">
+																	<container pos="16,0" size="847x20">
+																		<spacer size="847x0"/>
+																		<container size="847x20">
+																			<text monospace size="847x20" textSize="16">pl-PL</text>
+																		</container>
+																		<spacer pos="0,20" size="847x0"/>
+																	</container>
 																</container>
 															</container>
 															<container pos="869,0" size="24x20">
@@ -570,24 +586,28 @@
 											<rectangle size="900x136"/>
 											<container size="900x136">
 												<widget size="900x136" type="*parts.ScrolledRows">
-													<container size="900x520">
-														<rectangle fillColor="menuBackground" radius="10" size="900x520"/>
+													<container size="900x562">
+														<rectangle fillColor="menuBackground" radius="10" size="900x562"/>
 														<widget pos="8,8" size="884x42" type="*parts.TapRow">
 															<container size="884x42">
 																<container size="884x42">
 																	<rectangle size="884x42"/>
 																	<container size="884x42">
 																		<container pos="16,4" size="852x34">
-																			<container size="77x34">
+																			<container size="851x34">
 																				<container size="13x34">
 																					<spacer size="13x9"/>
 																					<text alignment="trailing" color="disabled" monospace pos="0,9" size="13x14" textSize="11"> 1</text>
 																					<spacer pos="0,24" size="13x9"/>
 																				</container>
-																				<container pos="29,0" size="47x34">
-																					<spacer size="47x6"/>
-																					<text monospace pos="0,6" size="47x20" textSize="16">pl-PL</text>
-																					<spacer pos="0,27" size="47x6"/>
+																				<container pos="13,0" size="838x34">
+																					<container pos="16,0" size="822x34">
+																						<spacer size="822x6"/>
+																						<container pos="0,6" size="822x20">
+																							<text monospace size="822x20" textSize="16">Write every table of this recipe into the chosen directory and keep the manifest bes…</text>
+																						</container>
+																						<spacer pos="0,27" size="822x6"/>
+																					</container>
 																				</container>
 																			</container>
 																			<rectangle pos="851,0" size="1x34"/>
@@ -602,16 +622,20 @@
 																	<rectangle fillColor="button" size="884x42"/>
 																	<container size="884x42">
 																		<container pos="16,4" size="852x34">
-																			<container size="77x34">
+																			<container size="851x34">
 																				<container size="13x34">
 																					<spacer size="13x9"/>
 																					<text alignment="trailing" color="disabled" monospace pos="0,9" size="13x14" textSize="11"> 2</text>
 																					<spacer pos="0,24" size="13x9"/>
 																				</container>
-																				<container pos="29,0" size="47x34">
-																					<spacer size="47x6"/>
-																					<text monospace pos="0,6" size="47x20" textSize="16">en-US</text>
-																					<spacer pos="0,27" size="47x6"/>
+																				<container pos="13,0" size="838x34">
+																					<container pos="16,0" size="822x34">
+																						<spacer size="822x6"/>
+																						<container pos="0,6" size="822x20">
+																							<text monospace size="822x20" textSize="16">pl-PL</text>
+																						</container>
+																						<spacer pos="0,27" size="822x6"/>
+																					</container>
 																				</container>
 																			</container>
 																			<rectangle pos="851,0" size="1x34"/>
@@ -626,16 +650,20 @@
 																	<rectangle size="884x42"/>
 																	<container size="884x42">
 																		<container pos="16,4" size="852x34">
-																			<container size="67x34">
+																			<container size="851x34">
 																				<container size="13x34">
 																					<spacer size="13x9"/>
 																					<text alignment="trailing" color="disabled" monospace pos="0,9" size="13x14" textSize="11"> 3</text>
 																					<spacer pos="0,24" size="13x9"/>
 																				</container>
-																				<container pos="29,0" size="38x34">
-																					<spacer size="38x6"/>
-																					<text monospace pos="0,6" size="38x20" textSize="16">Łódź</text>
-																					<spacer pos="0,27" size="38x6"/>
+																				<container pos="13,0" size="838x34">
+																					<container pos="16,0" size="822x34">
+																						<spacer size="822x6"/>
+																						<container pos="0,6" size="822x20">
+																							<text monospace size="822x20" textSize="16">en-US</text>
+																						</container>
+																						<spacer pos="0,27" size="822x6"/>
+																					</container>
 																				</container>
 																			</container>
 																			<rectangle pos="851,0" size="1x34"/>
@@ -650,16 +678,20 @@
 																	<rectangle fillColor="button" size="884x42"/>
 																	<container size="884x42">
 																		<container pos="16,4" size="852x34">
-																			<container size="77x34">
+																			<container size="851x34">
 																				<container size="13x34">
 																					<spacer size="13x9"/>
 																					<text alignment="trailing" color="disabled" monospace pos="0,9" size="13x14" textSize="11"> 4</text>
 																					<spacer pos="0,24" size="13x9"/>
 																				</container>
-																				<container pos="29,0" size="47x34">
-																					<spacer size="47x6"/>
-																					<text monospace pos="0,6" size="47x20" textSize="16">pl-PL</text>
-																					<spacer pos="0,27" size="47x6"/>
+																				<container pos="13,0" size="838x34">
+																					<container pos="16,0" size="822x34">
+																						<spacer size="822x6"/>
+																						<container pos="0,6" size="822x20">
+																							<text monospace size="822x20" textSize="16">Łódź</text>
+																						</container>
+																						<spacer pos="0,27" size="822x6"/>
+																					</container>
 																				</container>
 																			</container>
 																			<rectangle pos="851,0" size="1x34"/>
@@ -673,8 +705,8 @@
 														<linearGradient pos="0,-8" size="900x8"/>
 													</widget>
 													<widget pos="894,0" size="6x136" type="*widget.scrollBarArea">
-														<widget pos="3,0" size="3x35" type="*widget.scrollBar">
-															<rectangle fillColor="scrollbar" radius="3" size="3x35"/>
+														<widget pos="3,0" size="3x32" type="*widget.scrollBar">
+															<rectangle fillColor="scrollbar" radius="3" size="3x32"/>
 														</widget>
 													</widget>
 												</widget>
@@ -695,24 +727,28 @@
 											<rectangle size="900x136"/>
 											<container size="900x136">
 												<widget size="900x136" type="*parts.ScrolledRows">
-													<container size="900x520">
-														<rectangle fillColor="menuBackground" radius="10" size="900x520"/>
+													<container size="900x562">
+														<rectangle fillColor="menuBackground" radius="10" size="900x562"/>
 														<widget pos="8,8" size="884x42" type="*parts.TapRow">
 															<container size="884x42">
 																<container size="884x42">
 																	<rectangle size="884x42"/>
 																	<container size="884x42">
 																		<container pos="16,4" size="852x34">
-																			<container size="77x34">
+																			<container size="851x34">
 																				<container size="13x34">
 																					<spacer size="13x9"/>
 																					<text alignment="trailing" color="disabled" monospace pos="0,9" size="13x14" textSize="11"> 1</text>
 																					<spacer pos="0,24" size="13x9"/>
 																				</container>
-																				<container pos="29,0" size="47x34">
-																					<spacer size="47x6"/>
-																					<text monospace pos="0,6" size="47x20" textSize="16">pl-PL</text>
-																					<spacer pos="0,27" size="47x6"/>
+																				<container pos="13,0" size="838x34">
+																					<container pos="16,0" size="822x34">
+																						<spacer size="822x6"/>
+																						<container pos="0,6" size="822x20">
+																							<text monospace size="822x20" textSize="16">Write every table of this recipe into the chosen directory and keep the manifest bes…</text>
+																						</container>
+																						<spacer pos="0,27" size="822x6"/>
+																					</container>
 																				</container>
 																			</container>
 																			<rectangle pos="851,0" size="1x34"/>
@@ -727,16 +763,20 @@
 																	<rectangle fillColor="button" size="884x42"/>
 																	<container size="884x42">
 																		<container pos="16,4" size="852x34">
-																			<container size="77x34">
+																			<container size="851x34">
 																				<container size="13x34">
 																					<spacer size="13x9"/>
 																					<text alignment="trailing" color="disabled" monospace pos="0,9" size="13x14" textSize="11"> 2</text>
 																					<spacer pos="0,24" size="13x9"/>
 																				</container>
-																				<container pos="29,0" size="47x34">
-																					<spacer size="47x6"/>
-																					<text monospace pos="0,6" size="47x20" textSize="16">en-US</text>
-																					<spacer pos="0,27" size="47x6"/>
+																				<container pos="13,0" size="838x34">
+																					<container pos="16,0" size="822x34">
+																						<spacer size="822x6"/>
+																						<container pos="0,6" size="822x20">
+																							<text monospace size="822x20" textSize="16">pl-PL</text>
+																						</container>
+																						<spacer pos="0,27" size="822x6"/>
+																					</container>
 																				</container>
 																			</container>
 																			<rectangle pos="851,0" size="1x34"/>
@@ -751,16 +791,20 @@
 																	<rectangle size="884x42"/>
 																	<container size="884x42">
 																		<container pos="16,4" size="852x34">
-																			<container size="67x34">
+																			<container size="851x34">
 																				<container size="13x34">
 																					<spacer size="13x9"/>
 																					<text alignment="trailing" color="disabled" monospace pos="0,9" size="13x14" textSize="11"> 3</text>
 																					<spacer pos="0,24" size="13x9"/>
 																				</container>
-																				<container pos="29,0" size="38x34">
-																					<spacer size="38x6"/>
-																					<text monospace pos="0,6" size="38x20" textSize="16">Łódź</text>
-																					<spacer pos="0,27" size="38x6"/>
+																				<container pos="13,0" size="838x34">
+																					<container pos="16,0" size="822x34">
+																						<spacer size="822x6"/>
+																						<container pos="0,6" size="822x20">
+																							<text monospace size="822x20" textSize="16">en-US</text>
+																						</container>
+																						<spacer pos="0,27" size="822x6"/>
+																					</container>
 																				</container>
 																			</container>
 																			<rectangle pos="851,0" size="1x34"/>
@@ -775,16 +819,20 @@
 																	<rectangle fillColor="button" size="884x42"/>
 																	<container size="884x42">
 																		<container pos="16,4" size="852x34">
-																			<container size="77x34">
+																			<container size="851x34">
 																				<container size="13x34">
 																					<spacer size="13x9"/>
 																					<text alignment="trailing" color="disabled" monospace pos="0,9" size="13x14" textSize="11"> 4</text>
 																					<spacer pos="0,24" size="13x9"/>
 																				</container>
-																				<container pos="29,0" size="47x34">
-																					<spacer size="47x6"/>
-																					<text monospace pos="0,6" size="47x20" textSize="16">pl-PL</text>
-																					<spacer pos="0,27" size="47x6"/>
+																				<container pos="13,0" size="838x34">
+																					<container pos="16,0" size="822x34">
+																						<spacer size="822x6"/>
+																						<container pos="0,6" size="822x20">
+																							<text monospace size="822x20" textSize="16">Łódź</text>
+																						</container>
+																						<spacer pos="0,27" size="822x6"/>
+																					</container>
 																				</container>
 																			</container>
 																			<rectangle pos="851,0" size="1x34"/>
@@ -798,8 +846,8 @@
 														<linearGradient pos="0,-8" size="900x8"/>
 													</widget>
 													<widget pos="894,0" size="6x136" type="*widget.scrollBarArea">
-														<widget pos="3,0" size="3x35" type="*widget.scrollBar">
-															<rectangle fillColor="scrollbar" radius="3" size="3x35"/>
+														<widget pos="3,0" size="3x32" type="*widget.scrollBar">
+															<rectangle fillColor="scrollbar" radius="3" size="3x32"/>
 														</widget>
 													</widget>
 												</widget>

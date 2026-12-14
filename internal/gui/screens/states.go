@@ -182,6 +182,22 @@ func quickStatesOfAValue() []State {
 			Quick:  Quick{Generator: "sku", Seed: "for-the-picture"},
 		},
 		{
+			// The first setting that takes a whole number (DEC-367, DEC-368).
+			Name: "quick-bcrypt",
+			Purpose: "a kind that takes a cost, with a field of digits as wide as the highest " +
+				"cost, the default as the placeholder and what a higher cost does under it",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "bcrypt", Seed: "for-the-picture", HowMany: "3"},
+		},
+		{
+			// A cost outside the format, refused with its bounds and the field marked.
+			Name:    "quick-bcrypt-refused",
+			Purpose: "a cost of 32, refused with the bounds of the format and the cost field marked",
+			Screen:  screenQuick,
+			Quick: Quick{Generator: "bcrypt", Seed: "for-the-picture", HowMany: "3",
+				Settings: map[string]string{"cost": "32"}},
+		},
+		{
 			// Values of some kinds take long enough to wait for (DEC-368).
 			Name: "quick-working",
 			Purpose: "Again pressed and the values not ready a quarter of a second later: Stop " +
