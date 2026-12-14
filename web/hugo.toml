@@ -10,7 +10,7 @@ defaultContentLanguage = "en"
 defaultContentLanguageInSubdir = false
 # English lives at the root, so the page Hugo would write at /en/ to send
 # readers back to it is an address nobody needs.
-disableDefaultLanguageRedirect = true
+disableDefaultSiteRedirect = true
 disableKinds = ["taxonomy", "term", "rss"]
 enableRobotsTXT = true
 publishDir = "public"
