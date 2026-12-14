@@ -251,6 +251,18 @@ var HandmadeAllowed = map[string]Handmade{
 			"toolkit's containers but scrolls the plan and the result away while the file is read " +
 			"(DEC-346)",
 	},
+	"monoCut": {
+		Instead: "widget.Label and widget.RichText with fyne.TextTruncateEllipsis, the cut paint.Cut and " +
+			"paint.TableCell already take, read on the source of v2.8.4",
+		Why: "both start their words at the inner padding of the theme, a step of four units (Layout in " +
+			"widget/richtext.go), so a value cut there would stand four units further in than a value " +
+			"drawn with paint.Mono, and the face of values exists so that values line up. A cut label " +
+			"also asks for the width of one character and an ellipsis rather than of the value " +
+			"(MinSize there), while the list of values asks its width of its widest row. This is the " +
+			"same canvas text as paint.Mono, asking for the whole value and choosing at layout how many " +
+			"whole characters fit before the ellipsis. The owner chose it over the label on " +
+			"2026-12-14, when it had reached the main branch without an entry here (DEC-368)",
+	},
 }
 
 // HandmadeCeiling is how many pieces of the toolkit this project may carry
@@ -322,13 +334,21 @@ var HandmadeAllowed = map[string]Handmade{
 // layout of our own, or to make the whole column one scrolling page with the
 // toolkit's containers, the owner chose the layout (DEC-346).
 //
+// 🔴 Raised from 19 to 20 on 2026-12-14 for monoCut, one layout and not a
+// control drawn over again, at the owner's word. It is the one raise that came
+// AFTER the code rather than before it: the layout reached the main branch with
+// the hashing of passwords and this guard turned the build red. The owner was
+// shown the entry and the label of the toolkit, with the price of each, and
+// chose the entry (DEC-368).
+//
 // What lowers it again: a control going back to the library, which will happen
 // if the toolkit ever lets a caller supply the content of a button, draws its
 // caret at a width of its own rather than the width of its edge, moves a notch
 // of the wheel as far as the system is set to, numbers the lines of a field
-// that can be typed into, or gives one child of a column its minimum up to a
-// limit set by another. Nothing else does.
-const HandmadeCeiling = 19
+// that can be typed into, gives one child of a column its minimum up to a
+// limit set by another, or cuts a label with an ellipsis without a padding of
+// its own around the words. Nothing else does.
+const HandmadeCeiling = 20
 
 // Handmades reports every layout and widget written inside the window, and
 // every register entry naming one that is no longer there.
