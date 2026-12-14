@@ -80,6 +80,50 @@ entities:
 	}
 }
 
+// A setting takes one value. A list or a section is a problem on its line and
+// never reaches the generator, because its text is the Go spelling of the
+// list, and a pattern read [A ##] as characters to copy into the data (B-462).
+func TestASettingWrittenAsAListOrASectionIsAProblemOnItsLine(t *testing.T) {
+	read := decode(t, `
+version: "0.1"
+entities:
+  product:
+    fields:
+      listed: { generator: sku, pattern: [A, "##"] }
+      sectioned:
+        generator: sku
+        pattern:
+          shape: "##"
+`).ReadBy(generatorsOfThisBuild)
+	want := map[string]struct {
+		line  int
+		shape string
+	}{
+		"entities.product.fields.listed.pattern":    {6, "a list"},
+		"entities.product.fields.sectioned.pattern": {9, "a section with keys under it"},
+	}
+	if read.Valid() || len(read.Problems) != len(want) {
+		t.Fatalf("a list and a section given as a pattern gave %+v", read.Problems)
+	}
+	for _, found := range read.Problems {
+		expected, named := want[found.Where]
+		if !named || found.Line != expected.line || !strings.Contains(found.What, "written as "+expected.shape) ||
+			!strings.Contains(found.What, "takes one value") || found.Allowed == "" || found.Hint == "" {
+			t.Errorf("the problem is %+v, and should name the place, line %d, %s and what to write", found, expected.line, expected.shape)
+		}
+		if _, noted := noteAt(read, found.Where); noted {
+			t.Errorf("%s is refused and also reported as unchecked", found.Where)
+		}
+	}
+	for _, entity := range read.Recipe.Entities {
+		for _, field := range entity.Fields {
+			if len(field.Parameters) != 0 {
+				t.Errorf("%s carries %+v to its generator, and nothing refused may reach it", field.Name, field.Parameters)
+			}
+		}
+	}
+}
+
 // A setting the generator does not take stays unchecked, and the reason says
 // what it does take, so a misspelling is one look away.
 func TestASettingTheGeneratorDoesNotTakeStaysUncheckedWithTheReason(t *testing.T) {

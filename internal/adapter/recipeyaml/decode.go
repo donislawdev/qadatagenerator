@@ -647,6 +647,16 @@ func (r *reader) fieldKey(built *recipe.Field, where, key string, value any) {
 		// off. Result.ReadBy then asks the generator, which takes the note
 		// away from a setting it reads (DEC-363).
 		//
+		// A setting takes one value. A list or a section is refused here, on
+		// its line, rather than turned into text below, because the text of a
+		// list is its Go spelling: pattern: [A, "##"] became the pattern
+		// [A ##], which a SKU reads as characters to copy, and the brackets
+		// reached the data with validate saying nothing (B-462).
+		if shape := settingShape(value); shape != "" {
+			r.report(where+"."+key, "the setting "+key+" is written as a "+shape+", and a generator setting takes one value",
+				"one value after "+key+":", "write the one value you meant in place of the "+shape)
+			return
+		}
 		// A null is kept as nothing written rather than as the word <nil>. A
 		// pattern written as ### without quotes is a YAML comment, so it
 		// arrives as null, and a refusal quoting "<nil>" back would name a
@@ -663,6 +673,18 @@ func (r *reader) fieldKey(built *recipe.Field, where, key string, value any) {
 			"nothing asked the generator whether it takes this setting. "+
 				"A misspelling of "+strings.Join(fieldKeys, ", ")+" also lands here")
 	}
+}
+
+// settingShape names the shape of a value that is not one value, a list or a
+// section, and says nothing about one value or an empty one.
+func settingShape(value any) string {
+	switch value.(type) {
+	case []any:
+		return "list"
+	case yaml.MapSlice:
+		return "section with keys under it"
+	}
+	return ""
 }
 
 // consistency returns the rules it could read and, beside them, the place each

@@ -10,6 +10,13 @@ repository once they are released.
 
 ## [Unreleased]
 
+### Fixed
+
+- A generator setting written as a list or as a section with keys under it,
+  such as `pattern: [A, "##"]`, is now refused on its line, because a setting
+  takes one value. Before, `qadg validate` accepted it and the brackets ended
+  up in the generated values.
+
 ### Security
 
 - The tool is now built with Go 1.27.5, which fixes security issues in the
