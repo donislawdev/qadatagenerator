@@ -38,7 +38,7 @@ func TestTheGuardOfTheRefusalsSeesAGapInEitherDirection(t *testing.T) {
 // refusal is this screen's sentence rather than the engine's. The engine words
 // its reason in English for the command line, and this screen is translated.
 func TestAValueWithNoDataInTheLocaleIsRefusedInTheWordsOfThisScreen(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.UseLocale("pl-PL")
 	view.Choose("postal_code")

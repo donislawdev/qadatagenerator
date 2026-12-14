@@ -20,7 +20,7 @@ import (
 // rather than declared. So this walks every kind in every locale and asks the
 // view for the heading it would draw.
 func TestEveryGroupHeadingIsWordedInTheCatalogue(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	for _, locale := range quick.Locales() {
 		for _, generator := range quick.Generators(locale) {
 			about := quick.Describe(generator, locale)
@@ -39,7 +39,7 @@ func TestEveryGroupHeadingIsWordedInTheCatalogue(t *testing.T) {
 // when the panel is drawn, so the catalogue's own test cannot see a generator
 // that arrived without a name. This walks every kind in every locale.
 func TestEveryKindIsNamedInTheCatalogue(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	for _, locale := range quick.Locales() {
 		view.UseLocale(locale)
 		for _, choice := range view.choices() {
@@ -54,7 +54,7 @@ func TestEveryKindIsNamedInTheCatalogue(t *testing.T) {
 // The headings come in the order the comment on groupRank promises, and the
 // country of the locale comes first.
 func TestTheHeadingsStartWithTheCountryOfTheLocale(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	for locale, first := range map[string]string{"en-US": "United States", "pl-PL": "Poland"} {
 		view.UseLocale(locale)
 		choices := view.choices()
@@ -94,7 +94,7 @@ func rankOfHeading(view *View, heading string) int {
 // rather than a word standing in for it. Until 2026-10-21 the mask itself stood
 // beside the name, a row of noughts the owner found told nobody anything.
 func TestAKindWithAMaskSaysHowLongItIs(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	for _, choice := range view.choices() {
 		about := quick.Describe(choice.Value, view.locale)
 		if want := view.length(about.Masks); choice.Note != want {
@@ -121,7 +121,7 @@ func TestAKindWithAMaskSaysHowLongItIs(t *testing.T) {
 // guard over the mask reader gives: a case written in an old mask character and
 // still passing would be a guard over a language nothing else speaks.
 func TestAKindWithSeveralFormsSaysEachLengthOnce(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	digits := func(n int) string { return strings.Repeat(string(provider.MaskDigit), n) }
 	letters := func(n int) string { return strings.Repeat(string(provider.MaskLetter), n) }
 	either := func(n int) string { return strings.Repeat(string(provider.MaskAlnum), n) }

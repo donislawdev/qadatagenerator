@@ -21,7 +21,7 @@ import (
 // looked as if it did nothing, while Again gave new values (UX-GUI-018). The
 // screen now says why the values stay and where new ones come from.
 func TestGenerateWithNothingChangedSaysWhyTheValuesStay(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 	before := view.Value()
@@ -47,7 +47,7 @@ func TestGenerateWithNothingChangedSaysWhyTheValuesStay(t *testing.T) {
 // had just refused, and the command line refuses it too. The line is now the
 // one of the values on screen, or none when there are none.
 func TestTheLineAtTheFootIsNeverARequestTheCommandLineRefuses(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 	line := view.command.Text
@@ -76,7 +76,7 @@ func TestTheLineAtTheFootIsNeverARequestTheCommandLineRefuses(t *testing.T) {
 // seed, so choosing an email pushed both about 130 units to the right. They
 // stand after Generate now, where nothing is left to push.
 func TestTheSeedAndGenerateStayWhereTheyAreWhateverIsChosen(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	window := test.NewWindow(view.Content())
 	defer window.Close()
 	window.Resize(fyne.NewSize(palette.StartWidth-palette.SidebarWidth, palette.StartHeight))
@@ -105,7 +105,7 @@ func TestTheSeedAndGenerateStayWhereTheyAreWhateverIsChosen(t *testing.T) {
 // (UX-GUI-020). It was thirty two characters in a field showing about
 // seventeen, so the whole seed stood only in the line at the foot.
 func TestASeedTheScreenDrawsFitsItsField(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	window := test.NewWindow(view.Content())
 	defer window.Close()
 	window.Resize(fyne.NewSize(palette.StartWidth-palette.SidebarWidth, palette.StartHeight))
@@ -126,7 +126,7 @@ func TestASeedTheScreenDrawsFitsItsField(t *testing.T) {
 // field, and changes nothing else (UX-GUI-007). The rule of each field is the
 // one its press would say.
 func TestAPasteAFieldLeavesOutIsSaidWithTheRuleOfThatField(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 	values, line := view.Value(), view.command.Text

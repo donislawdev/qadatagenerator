@@ -810,6 +810,9 @@ quick.again: Again
 # tekst-ok: the word every Copy command button says once it has filled the clipboard, in command.copied, with one meaning
 quick.copied: Copied
 quick.generate: Generate
+quick.stop: Stop
+quick.working: "Generating. Ready so far: %d of %d."
+quick.stopped: You stopped it before it finished.
 quick.may-repeat: Each value is drawn on its own, so some may repeat.
 quick.refused.generator: This build cannot produce that value.
 quick.refused.role: That value takes no account of what was chosen beside it.

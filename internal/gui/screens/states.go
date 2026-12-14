@@ -181,6 +181,21 @@ func quickStatesOfAValue() []State {
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "sku", Seed: "for-the-picture"},
 		},
+		{
+			// Values of some kinds take long enough to wait for (DEC-368).
+			Name: "quick-working",
+			Purpose: "Again pressed and the values not ready a quarter of a second later: Stop " +
+				"in place of Generate, the count of values ready, the values from before still there",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "pesel", Seed: "for-the-picture", HowMany: "10", Working: true},
+		},
+		{
+			Name: "quick-stopped",
+			Purpose: "Stop pressed while values were still coming: Generate back in its place " +
+				"and the values from before, said to be from before",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "pesel", Seed: "for-the-picture", HowMany: "10", Stopped: true},
+		},
 	}
 }
 

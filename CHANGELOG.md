@@ -10,6 +10,13 @@ repository once they are released.
 
 ## [Unreleased]
 
+### Changed
+
+- The Quick value screen works out values without freezing the window. When
+  they take longer than a quarter of a second, it says how many are ready so
+  far and Generate turns into Stop. Stop keeps the values that were on screen
+  before. The values stay on screen until the new ones are ready.
+
 ### Fixed
 
 - A generator setting written as a list or as a section with keys under it,

@@ -33,6 +33,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
+	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
@@ -93,6 +94,24 @@ type View struct {
 	// it was then the sole thing here anybody presses on purpose. Copying is
 	// what a person does AFTER they have what they came for.
 	generate *parts.Button
+	// stop takes the place of generate while values are still being worked
+	// out, and action is the one object holding the two (working.go).
+	stop   *parts.Button
+	action *fyne.Container
+
+	// work is where values are worked out, queue keeps the newest question to
+	// it, and looking stops the look that turns the screen to working, or is
+	// nil while nothing is looked at (working.go says why all three).
+	work    background.Work
+	queue   *background.Latest
+	looking func()
+	// working is whether the screen says that values are still coming, and
+	// waitingFor is how many values the newest question asked for.
+	working    bool
+	waitingFor int
+	// keys moves the keyboard between generate and stop when one takes the
+	// place of the other.
+	keys parts.Handover
 
 	// settings holds whichever fields the chosen kind actually reads, and it is
 	// refilled rather than hidden.
@@ -156,9 +175,15 @@ type View struct {
 	content   fyne.CanvasObject
 }
 
-// New builds the screen.
-func New(text i18n.Catalogue, clipboard Clipboard) *View {
-	view := &View{text: text, clipboard: clipboard}
+// New builds the screen. work says where values are worked out: off the thread
+// that draws in a window, and where they are asked for in a stored state or a
+// test (working.go).
+func New(text i18n.Catalogue, clipboard Clipboard, work background.Work) *View {
+	view := &View{text: text, clipboard: clipboard, work: work}
+	if view.work.Read == nil {
+		view.work.Read = background.ReadHere
+	}
+	view.queue = background.NewLatest(view.work.Read)
 	view.generators = quick.Generators(view.locale)
 	view.build()
 	return view
@@ -266,6 +291,9 @@ func (v *View) buildActions() {
 	v.copy = parts.NewButton(v.text.T(i18n.QuickCopyAll), v.putInClipboard)
 	v.copy.ShowIcon(paint.IconCopy)
 	v.generate = parts.NewPrimaryButton(v.text.T(i18n.QuickGenerate), v.apply)
+	v.stop = parts.NewButton(v.text.T(i18n.QuickStop), v.Stop)
+	v.action = actionOf(v.generate, v.stop)
+	v.keys = parts.Handover{Anchor: v.howMany}
 	v.again = parts.NewButton(v.text.T(i18n.QuickAgain), v.drawAgain)
 	v.again.ShowIcon(paint.IconAgain)
 
@@ -594,6 +622,7 @@ func (v *View) produce() {
 	v.told.SetText("")
 	chosen := v.chooser.Selected
 	if chosen == "" {
+		v.letGo()
 		v.show(nil, quick.Request{}, "")
 		v.showRows("")
 		return
@@ -605,10 +634,19 @@ func (v *View) produce() {
 
 	asked, said, carried := v.judge(chosen)
 	if said != "" {
+		v.letGo()
 		v.refuse(said, carried)
 		return
 	}
-	produced, err := quick.Run(asked)
+	v.ask(asked)
+}
+
+// answered puts what the mode produced on the screen, or says why there is
+// nothing, back on the thread that draws.
+func (v *View) answered(asked quick.Request, produced []string, err error) {
+	v.doneWorking()
+	defer v.settle()
+	v.told.SetText("")
 	if err != nil {
 		v.refuse(err.Error(), "")
 		return
@@ -882,7 +920,7 @@ func (v *View) settingsRow(showing map[string]bool) fyne.CanvasObject {
 	// The button stands beside the fields rather than under a label of its
 	// own, so it drops by the height of the label it does not have, measured on
 	// the label itself (B-310).
-	row := []fyne.CanvasObject{steady, paint.PadLeft(palette.NameStepGroup, paint.Unlabelled(v.generate))}
+	row := []fyne.CanvasObject{steady, paint.PadLeft(palette.NameStepGroup, paint.Unlabelled(v.action))}
 
 	var chosen []fyne.CanvasObject
 	// Before the gender, because the locale decides whether a surname reads one.

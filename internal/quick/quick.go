@@ -324,15 +324,45 @@ func Each(req Request, take func(value string) error) error {
 // them.
 //
 // It is for a caller that bounds the count before asking, which is the window
-// and its MostShownAtOnce. A caller with no ceiling uses Each, for the reason
+// and its MostShownAtOnce, and the window asks through RunUntil below so that it
+// can stop the drawing. A caller with no ceiling uses Each, for the reason
 // written there, and nothing is reserved here for the count up front, so that
 // a caller who takes this for the other one pays for the values it gets rather
 // than for the number it asked for.
-func Run(req Request) ([]string, error) {
+func Run(req Request) ([]string, error) { return RunUntil(req, neverHalts{}) }
+
+// Halt is how a surface that can stop the drawing asks it to, and how it learns
+// how far the drawing has got.
+//
+// A window draws off the thread that paints it, because values of some kinds
+// take long enough to freeze it (DEC-368), and a person waiting on them is owed
+// a count and a way out. The command line catches nothing and needs neither.
+type Halt interface {
+	// Stopped is asked before every value and returns the failure that ends
+	// the drawing, or nil to carry on.
+	Stopped() error
+	// Wrote is told of every value drawn.
+	Wrote()
+}
+
+// neverHalts is a Halt for a caller nothing can interrupt.
+type neverHalts struct{}
+
+func (neverHalts) Stopped() error { return nil }
+func (neverHalts) Wrote()         {}
+
+// RunUntil is Run for a caller holding a Halt: it is asked before every value
+// and told of each one drawn, and the failure it answers with ends the drawing
+// and comes back as it was.
+func RunUntil(req Request, halt Halt) ([]string, error) {
+	if stopped := halt.Stopped(); stopped != nil {
+		return nil, stopped
+	}
 	var produced []string
 	err := Each(req, func(value string) error {
 		produced = append(produced, value)
-		return nil
+		halt.Wrote()
+		return halt.Stopped()
 	})
 	if err != nil {
 		return nil, err

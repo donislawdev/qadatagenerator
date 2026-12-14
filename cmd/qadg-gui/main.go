@@ -328,7 +328,7 @@ func assemble(text i18n.Catalogue, window fyne.Window, clipboard quickview.Clipb
 	// and the way out is handed in rather than reached for, like every other
 	// screen here. A screen built to be read rather than shown has no
 	// application behind it, and the clipboard of the toolkit asks for one.
-	value := quickview.New(text, clipboard)
+	value := quickview.New(text, clipboard, background.Work{Read: work.Read, Every: work.Every})
 
 	// The two pages outside this program open through the application, off
 	// the thread that draws, and are refused in the dialog above.

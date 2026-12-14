@@ -67,6 +67,11 @@ func (l *Latest) Ask(read func(stale *Stopper) func(), crashed func(error) func(
 		func(err error) func() { return l.after(stale, crashed(err)) })
 }
 
+// Asking is the Stopper of the question in flight, or nothing while there is
+// none. A screen asks it on the thread that draws, the only place the queue is
+// read, to say whether an answer is still coming and how far it has got.
+func (l *Latest) Asking() *Stopper { return l.asking }
+
 // Forget lets go of every question asked so far: the one in flight is told to
 // stop and its answer is dropped, and the one waiting is never asked.
 //

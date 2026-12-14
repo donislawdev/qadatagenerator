@@ -13,6 +13,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
+	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/fynetheme"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
@@ -48,7 +49,7 @@ func BenchmarkTheCardOfValues(b *testing.B) {
 		for at := range values {
 			values[at] = "66685370" + strconv.Itoa(at%10)
 		}
-		view := New(i18n.English, &heldClipboard{})
+		view := New(i18n.English, &heldClipboard{}, here)
 		b.Run(strconv.Itoa(howMany), func(b *testing.B) {
 			for i := 0; i < b.N; i++ {
 				card := view.valuesCard(values)
@@ -63,6 +64,11 @@ func BenchmarkTheCardOfValues(b *testing.B) {
 
 // heldClipboard is a clipboard of this test, so that pressing Copy can be
 // checked without touching the clipboard of the machine running it.
+// here is the place of work of every test that does not hold an answer back:
+// values are worked out where they are asked for, so a press has its answer
+// on screen by the time it returns.
+var here = background.Work{}
+
 type heldClipboard struct{ content string }
 
 func (h *heldClipboard) SetContent(text string) { h.content = text }
@@ -78,7 +84,7 @@ func (h *heldClipboard) SetContent(text string) { h.content = text }
 // the only thing that tells them apart is asking where the value went.
 func TestChoosingAValueProducesOneAndCopyingItReachesTheClipboard(t *testing.T) {
 	clipboard := &heldClipboard{}
-	view := New(i18n.English, clipboard)
+	view := New(i18n.English, clipboard, here)
 
 	// 🔴 What the screen OPENS on, asked before anything is touched, because it
 	// is the one state no drawing ever shows and the first one a person sees.
@@ -159,7 +165,7 @@ func TestChoosingAValueProducesOneAndCopyingItReachesTheClipboard(t *testing.T) 
 // command line. Both lit at the same time would say the clipboard holds two
 // things, and the one it actually holds is whichever button was pressed last.
 func TestOnlyTheLastThingCopiedSaysSo(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.Choose("pesel")
 
 	view.putInClipboard()
@@ -201,7 +207,7 @@ func TestOnlyTheLastThingCopiedSaysSo(t *testing.T) {
 // times. That is only odd until the count becomes a field somebody types a
 // number into, and then it is a wall of work on the thread that draws.
 func TestATypedFieldWaitsForTheButtonAndAChoiceDoesNot(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 
@@ -245,7 +251,7 @@ func TestATypedFieldWaitsForTheButtonAndAChoiceDoesNot(t *testing.T) {
 // hidden, so returning to a kind that reads it applies it again rather than
 // asking for it twice.
 func TestAFieldTheChosenKindDoesNotReadIsNotSent(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 	view.ChooseGender("female")
@@ -292,7 +298,7 @@ func TestAFieldTheChosenKindDoesNotReadIsNotSent(t *testing.T) {
 // that met the empty field marks it (UX-GUI-016), and a digit takes the mark
 // away again.
 func TestTheCountFieldShowsARefusalWhileItIsTyped(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 	// Every refusal here keeps the values of the press before it, since the
@@ -334,7 +340,7 @@ func TestTheCountFieldShowsARefusalWhileItIsTyped(t *testing.T) {
 // The note is found on the screen by its words rather than reached through the
 // view, so a note built and never put in the row fails here.
 func TestTheCountFieldSaysItsCeilingAndTheNoteTurnsRedWithIt(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	words := CountNote(i18n.English)
 	if !strings.HasSuffix(words, " "+strconv.Itoa(MostShown())) {
@@ -392,7 +398,7 @@ func textOnScreen(object fyne.CanvasObject, words string) *canvas.Text {
 // which is the shape B-365 had. Coming back to a kind that reads it applies it
 // again, the way a hidden gender is applied again.
 func TestTheLocaleIsOfferedOnlyBesideAKindItChanges(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	for _, generator := range quick.Generators(quick.DefaultLocale) {
 		view.Choose(generator)
@@ -443,7 +449,7 @@ func TestTheCountFieldIsSizedForTheLargestCountItTakes(t *testing.T) {
 // The owner typed a million on 2026-10-21 and got ten thousand values: the field
 // dropped every digit past the fifth and the screen drew what was left.
 func TestACountOverTheCeilingIsRefusedRatherThanCut(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	typed := strconv.Itoa(quick.MostShownAtOnce) + strconv.Itoa(0) + strconv.Itoa(0)
 	test.Type(view.howMany, typed)
 	view.Choose("pesel")
@@ -463,7 +469,7 @@ func TestACountOverTheCeilingIsRefusedRatherThanCut(t *testing.T) {
 }
 
 func TestEveryControlOnTheQuickScreenReachesTheValue(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 	start := view.Value()
@@ -549,7 +555,7 @@ func TestEveryControlOnTheQuickScreenReachesTheValue(t *testing.T) {
 // to NAME the command line - a screen that stops at no makes its limit the
 // person's problem.
 func TestTheCeilingIsRefusedByOneAndSaysWhereToGetMore(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 
@@ -592,7 +598,7 @@ func TestTheCeilingIsRefusedByOneAndSaysWhereToGetMore(t *testing.T) {
 // kind that can reach a press is an empty field. Pasted text that is not a
 // number is left out of the field and said so (UX-GUI-007).
 func TestTextThatIsNotANumberIsRefusedAsAShape(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 	shown := view.Value()
@@ -635,7 +641,7 @@ func TestTextThatIsNotANumberIsRefusedAsAShape(t *testing.T) {
 // asked here of the screen: it is the one that decides whether the address is
 // counted or invented.
 func TestAskingForMoreValuesLeavesTheOnesAlreadyThereAlone(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 
@@ -663,7 +669,7 @@ func TestAskingForMoreValuesLeavesTheOnesAlreadyThereAlone(t *testing.T) {
 // other failure: a warning about something that cannot happen is how a person
 // learns to stop reading them.
 func TestManyValuesSayTheyMayRepeatAndOneDoesNot(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 
@@ -713,7 +719,7 @@ func TestARefusalIsShownRatherThanHiddenWithTheValue(t *testing.T) {
 		{"a value this build has no data for", "postal_code", "pl-PL", "", false},
 	} {
 		t.Run(refusal.name, func(t *testing.T) {
-			view := New(i18n.English, &heldClipboard{})
+			view := New(i18n.English, &heldClipboard{}, here)
 			view.UseSeed("for-the-test")
 			if refusal.locale != "" {
 				view.UseLocale(refusal.locale)
@@ -758,7 +764,7 @@ func TestARefusalIsShownRatherThanHiddenWithTheValue(t *testing.T) {
 // would have hidden the gender beside a first name, which is the most obvious
 // use this screen has.
 func TestAFieldIsShownOnlyBesideAValueThatReadsIt(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 
 	for _, generator := range quick.Generators(quick.DefaultLocale) {
@@ -783,7 +789,7 @@ func TestAFieldIsShownOnlyBesideAValueThatReadsIt(t *testing.T) {
 // nothing else here would notice: the line looks right, runs, and produces a
 // perfectly good value that is not the one on screen.
 func TestTheCommandOfferedReproducesTheValueOnScreen(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
 	view.ChooseGender("female")
@@ -807,7 +813,7 @@ func TestTheCommandOfferedReproducesTheValueOnScreen(t *testing.T) {
 // and the command line refuses the first. Writing them out anyway would hand
 // somebody a line their own tool turns down.
 func TestASettingLeftAloneIsNotWrittenIntoTheCommand(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("last_name")
 
@@ -827,7 +833,7 @@ func TestASettingLeftAloneIsNotWrittenIntoTheCommand(t *testing.T) {
 // would give every row the last value in the set.
 func TestClickingOneValueCopiesThatValueAndNotTheSet(t *testing.T) {
 	clipboard := &heldClipboard{}
-	view := New(i18n.English, clipboard)
+	view := New(i18n.English, clipboard, here)
 	view.ChooseCount("4")
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
@@ -868,7 +874,7 @@ func TestClickingOneValueCopiesThatValueAndNotTheSet(t *testing.T) {
 // changes and at no other draw, since every draw passes through the place that
 // settles it and a panel built anew each time cost nine widgets a draw (B-370).
 func TestThePanelOfAKindIsBuiltAgainOnlyWhenTheKindOrTheLocaleChanges(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.Choose("pesel")
 	if len(view.about.Objects) == 0 {
 		t.Fatal("the panel describes nothing, so this says nothing")

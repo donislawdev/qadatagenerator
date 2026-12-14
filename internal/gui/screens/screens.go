@@ -91,6 +91,11 @@ type Quick struct {
 	// Settings are typed into the fields of the settings the kind takes, by
 	// the name of the setting, and applied in the order of those names.
 	Settings map[string]string
+	// Working presses Again once everything else is set and holds that
+	// question unanswered, so the picture is the screen while values are
+	// still coming. Stopped does the same and then presses Stop.
+	Working bool
+	Stopped bool
 }
 
 // Chosen reports whether this state asks for anything on that screen.
@@ -369,14 +374,15 @@ func Assemble(text i18n.Catalogue, data Data, state State) fyne.CanvasObject {
 	// the clipboard of the machine taking it would change something outside
 	// itself. That the button really copies is held by a test in the screen's
 	// own package against a clipboard of its own.
-	quickScreen := quickview.New(text, nil)
+	held := &heldQuestion{}
+	quickScreen := quickview.New(text, nil, background.Work{Read: held.read, Every: lookOnce})
 	// The two pages outside this program are there, so a picture has the
 	// buttons the window has, and they open nothing, for the reason the
 	// clipboard above is nothing. That they really reach the system is held by
 	// the package that opens them.
 	frame := shell.New(screenColumn(text, quickScreen, takeScreen, recipeScreen, view),
 		WindowBrand(text, outward.Nowhere{}, background.ReadHere, func(string, string) {}))
-	settleScreens(state, data, quickScreen, takeScreen, recipeScreen, view)
+	settleScreens(state, data, quickScreen, held, takeScreen, recipeScreen, view)
 	frame.Open(state.Screen)
 	return frame.Content()
 }
@@ -451,9 +457,16 @@ func (pictureKept) Forget()        {}
 
 // settleScreens puts every screen into the state asked for, through the calls
 // a person makes, before the frame opens the one the state names.
-func settleScreens(state State, data Data, quickScreen *quickview.View, takeScreen *takeview.View,
-	recipeScreen *recipeview.View, view *manifestview.View) {
+func settleScreens(state State, data Data, quickScreen *quickview.View, held *heldQuestion,
+	takeScreen *takeview.View, recipeScreen *recipeview.View, view *manifestview.View) {
 	settleQuick(quickScreen, state.Quick)
+	if state.Quick.Working || state.Quick.Stopped {
+		held.holding = true
+		quickScreen.Again()
+	}
+	if state.Quick.Stopped {
+		quickScreen.Stop()
+	}
 	if state.Into != "" {
 		recipeScreen.SetOut(state.Into)
 	}
@@ -628,6 +641,26 @@ func settle(takeScreen *takeview.View, state State) {
 		// by pressing it rather than one only this list can produce.
 		takeScreen.Start()
 	}
+}
+
+// heldQuestion is where the screen that produces one value works out a
+// question, for a state: where it is asked, until it is told to hold, and then
+// nowhere. A question never answered is the only way to photograph that screen
+// while values are still coming, for the reason readingFor gives about a read.
+type heldQuestion struct{ holding bool }
+
+func (h *heldQuestion) read(work func() func(), crashed func(error) func()) {
+	if h.holding {
+		return
+	}
+	background.ReadHere(work, crashed)
+}
+
+// lookOnce looks at a screen at once rather than a quarter of a second later,
+// since a picture cannot wait, and never again.
+func lookOnce(look func()) (stop func()) {
+	look()
+	return func() {}
 }
 
 // readingFor is the place a read happens, which for one state is nowhere.

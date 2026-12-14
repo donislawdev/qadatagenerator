@@ -706,6 +706,15 @@ const (
 	// keystroke (DEC-235), so there has to be something that says when what was
 	// typed should take effect. Choosing from a list still produces at once.
 	QuickGenerate Key = "quick.generate"
+	// QuickStop takes the place of QuickGenerate while values are still being
+	// worked out, QuickWorking says how many of them are ready so far, the
+	// two numbers put in by the screen, and QuickStopped answers Stop. Values
+	// of some kinds take long enough to wait for (DEC-368), and the screen
+	// says so only once a quarter of a second has passed, so a kind that
+	// answers at once never shows any of the three.
+	QuickStop    Key = "quick.stop"
+	QuickWorking Key = "quick.working"
+	QuickStopped Key = "quick.stopped"
 	// QuickRefusedCountShape is text asked for as a number that never became
 	// one, and QuickRefusedCountMany is more values than this SCREEN shows.
 	//
@@ -889,6 +898,7 @@ var windowKeys = []Key{
 	QuickLabelGender, QuickLabelBorn,
 	QuickLabelLocale, QuickLabelSeed,
 	QuickGenderAny, QuickCopy, QuickCopyAll, QuickAgain, QuickCopied, QuickGenerate,
+	QuickStop, QuickWorking, QuickStopped,
 	QuickLabelCount, QuickCountNote, QuickMayRepeat,
 	QuickRefusedGenerator, QuickRefusedRole, QuickRefusedGender, QuickRefusedDate,
 	QuickRefusedUnavailable, QuickRefusedCount, QuickRefusedCountShape, QuickRefusedCountMany,

@@ -63,7 +63,7 @@ func settingFieldGaps(register map[string]settingField) []string {
 // drawn in what is typed into it, and the line at the foot carries it only
 // while it holds something (DEC-363).
 func TestAPatternIsTypedOnlyBesideAKindThatTakesOne(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("first_name")
 	if view.Shows(quick.SettingPattern) {
@@ -121,7 +121,7 @@ func shapedLike(t *testing.T, view *View, shape string) {
 // keeps out what a pattern never holds, and a paste holding it is left out
 // whole with the rule said.
 func TestARefusedPatternMarksItsFieldAndSaysWhy(t *testing.T) {
-	view := New(i18n.English, &heldClipboard{})
+	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("sku")
 	before := view.Value()
