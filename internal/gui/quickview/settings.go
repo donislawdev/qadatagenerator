@@ -27,16 +27,16 @@ import (
 // worded.
 
 // settingField is how the field of one setting is worded and sized.
+//
+// How many characters the field takes and which ones are not here: they come
+// from the declaration (quick.SettingNamed), so the field keeps out exactly
+// what the generator would refuse, and a whole number gets a field of digits
+// without a line of this file (DEC-367).
 type settingField struct {
 	// label names the field and note stands under it. refused answers a value
 	// the generator refused or a paste the field left out, with the most
 	// characters the field takes put in where it says %d.
 	label, note, refused i18n.Key
-	// longest is the most characters the field takes and takes is which
-	// characters it takes at all, both read from the mode so the field keeps
-	// out exactly what the generator would refuse.
-	longest int
-	takes   func(rune) bool
 	// sample is the shape of a value the field is as wide as.
 	sample string
 }
@@ -45,14 +45,21 @@ type settingField struct {
 var settingFields = map[string]settingField{
 	quick.SettingPattern: {
 		label: i18n.QuickLabelPattern, note: i18n.QuickNotePattern, refused: i18n.QuickRefusedPattern,
-		longest: quick.PatternLongest, takes: quick.PatternTakes, sample: patternSample,
+		sample: patternSample,
 	},
 }
 
 // patternSample is a pattern as long as the ones a person writes for a stock
 // code: the default with a prefix and a suffix of its own. A longer one scrolls
-// inside the field, which takes up to quick.PatternLongest.
+// inside the field, which takes as many characters as the declaration says.
 const patternSample = "PL-???-#####-**"
+
+// settingShape is what the field of a setting takes, from the declaration
+// every generator taking it shares.
+func settingShape(name string) quick.Setting {
+	shape, _ := quick.SettingNamed(name)
+	return shape
+}
 
 // buildSettingFields makes the field of every setting this build declares,
 // once, like every other field here. settingsRow puts one on screen only
@@ -60,7 +67,6 @@ const patternSample = "PL-???-#####-**"
 func (v *View) buildSettingFields() {
 	v.settingBoxes = map[string]*parts.FieldEntry{}
 	for _, name := range quick.SettingNames() {
-		words := settingFields[name]
 		box := parts.NewFieldEntry()
 		// Typed, so it waits for the button like the seed does (DEC-235).
 		box.OnSubmitted = func(string) { v.apply() }
@@ -70,7 +76,8 @@ func (v *View) buildSettingFields() {
 		// prefix would argue with a person mid sentence. Set before Bounded,
 		// which calls it after its own filter.
 		box.OnChanged = func(string) { box.SetInvalid(false) }
-		parts.Bounded(&box.Entry, words.longest, words.takes, func(parts.PasteRefusal) {
+		shape := settingShape(name)
+		parts.Bounded(&box.Entry, shape.Longest, shape.Takes, func(parts.PasteRefusal) {
 			v.pasteRefused(v.settingRefusedSays(name))
 		})
 		v.settingBoxes[name] = box
@@ -148,8 +155,7 @@ func (v *View) wordRefusal(refusal quick.Refusal) string {
 // most characters it takes put into the words rather than written in the
 // catalogue, for the reason the count's ceiling is (ceilingSays).
 func (v *View) settingRefusedSays(name string) string {
-	words := settingFields[name]
-	return fmt.Sprintf(v.text.T(words.refused), words.longest)
+	return fmt.Sprintf(v.text.T(settingFields[name].refused), settingShape(name).Longest)
 }
 
 // SetSetting types a value into the field of that setting and applies it, the

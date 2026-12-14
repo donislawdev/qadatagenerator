@@ -27,7 +27,8 @@ import (
 
 // skuPattern is the setting a SKU takes, with the shape of a SKU nobody
 // described.
-var skuPattern = setting{name: SettingPattern, fallback: "???-#####", check: checkPattern}
+var skuPattern = setting{name: SettingPattern, kind: SettingText, fallback: "???-#####",
+	check: checkPattern, longest: patternLongest, takes: patternTakes}
 
 // sku draws one SKU in the pattern the request gave, or the default one.
 func (s Source) sku(req generate.Request) (string, error) {

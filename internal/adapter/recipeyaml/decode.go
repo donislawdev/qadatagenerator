@@ -665,9 +665,11 @@ func (r *reader) fieldKey(built *recipe.Field, where, key string, value any) {
 		if value != nil {
 			written = fmt.Sprint(value)
 		}
+		_, text := value.(string)
 		built.Parameters = append(built.Parameters, recipe.Parameter{
 			Name:  key,
 			Value: written,
+			Text:  text,
 		})
 		r.note(where+"."+key, "the setting "+key,
 			"nothing asked the generator whether it takes this setting. "+

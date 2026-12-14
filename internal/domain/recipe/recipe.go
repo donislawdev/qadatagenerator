@@ -184,6 +184,13 @@ type Field struct {
 type Parameter struct {
 	Name  string
 	Value string
+	// Text says the recipe wrote the value as text, such as "10" in quotes,
+	// rather than as a number, a yes or no, or nothing. Value alone cannot
+	// say it, because 10 and "10" are the same characters, and a setting
+	// taking a number refuses the second as every number of the format does
+	// (DEC-367). The command line and the window type text only, so they
+	// leave it false.
+	Text bool
 }
 
 // Rule says which fields have to agree with each other.

@@ -1,6 +1,8 @@
 package values
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -32,17 +34,146 @@ const (
 	SettingPattern = "pattern"
 )
 
+// The kinds of value a setting takes (DEC-367).
+//
+// # Why a kind, and why only these two
+//
+// The kind is what every surface derives the rest from: what a field of the
+// window lets through and how long it is, how the recipe has to write the
+// value, what the facts of the website say. Without it each new setting would
+// bring its own parser and its own field. A choice from a list, a yes or no
+// and a list of values are kinds this design leaves room for and does not
+// have, because no generator takes one yet, and a kind nothing uses is a
+// branch nothing checks. Adding one is a case in check and in Spec below.
+const (
+	// SettingText is text the setting checks by a rule of its own, such as a
+	// pattern.
+	SettingText = "text"
+	// SettingWhole is a whole number between two bounds, both included, read
+	// in base ten as every number a surface takes is (quick.CountFrom).
+	SettingWhole = "integer"
+)
+
 // setting is one thing a generator can be told.
 type setting struct {
 	name string
-	// fallback is what the generator takes when nothing says otherwise.
+	// kind is SettingText or SettingWhole.
+	kind string
+	// fallback is what the generator takes when nothing says otherwise. A
+	// guard beside this file holds that it passes its own check.
 	fallback string
-	// check refuses a value the generator could not draw from as it was meant,
-	// in the words a person reads. The same function answers the recipe, the
-	// command line and the window, and the generator asks it again before it
-	// draws, so a path that never asked still gets the refusal rather than a
-	// value drawn from a pattern nobody checked.
+	// check refuses a text value the generator could not draw from as it was
+	// meant, in the words a person reads. The same function answers the
+	// recipe, the command line and the window, and the generator asks it again
+	// before it draws, so a path that never asked still gets the refusal
+	// rather than a value drawn from a pattern nobody checked. A whole number
+	// leaves it nil, because its bounds are the whole of its rule.
 	check func(value string) error
+	// longest and takes are what a text value may be: at most that many
+	// characters, each one takes accepts. A whole number leaves them out and
+	// Spec works them out from the bounds.
+	longest int
+	takes   func(character rune) bool
+	// least and most bound a whole number, both included.
+	least, most int
+}
+
+// Setting is one setting as a surface offers it: what kind of value it takes,
+// what the generator falls back to, and what a field for it lets through.
+type Setting struct {
+	Name string
+	// Kind is SettingText or SettingWhole.
+	Kind string
+	// Default is what the generator takes when nothing is given.
+	Default string
+	// Least and Most bound a whole number. Both are zero for text.
+	Least, Most int
+	// Longest is the most characters a value has, and Takes says which
+	// characters a value may hold, so a field keeps out what the check would
+	// refuse.
+	Longest int
+	Takes   func(character rune) bool
+}
+
+// SettingOf is one setting of one generator as a surface offers it, and false
+// when the generator does not take it.
+func (s Source) SettingOf(generator, name string) (Setting, bool) {
+	declared, takes := settingOf(generator, name)
+	if !takes {
+		return Setting{}, false
+	}
+	return declared.spec(), true
+}
+
+// SettingNamed is a setting as every generator taking it shares it: its kind,
+// and a field long enough for the longest value any of them takes. A name
+// means one thing whichever generator takes it (DEC-366), and a guard beside
+// this file holds that every declaration of a name has the same kind. The
+// default and the bounds are each generator's own, so they are left out here
+// and read through SettingOf.
+func SettingNamed(name string) (Setting, bool) {
+	var shared Setting
+	found := false
+	for _, generator := range slices.Sorted(maps.Keys(producers)) {
+		declared, takes := settingOf(generator, name)
+		if !takes {
+			continue
+		}
+		offered := declared.spec()
+		if !found {
+			shared, found = offered, true
+		}
+		shared.Longest = max(shared.Longest, offered.Longest)
+	}
+	shared.Default, shared.Least, shared.Most = "", 0, 0
+	return shared, found
+}
+
+// spec is the declaration as a surface reads it.
+func (declared setting) spec() Setting {
+	offered := Setting{Name: declared.name, Kind: declared.kind, Default: declared.fallback,
+		Longest: declared.longest, Takes: declared.takes}
+	if declared.kind == SettingWhole {
+		offered.Least, offered.Most = declared.least, declared.most
+		offered.Longest = max(len(strconv.Itoa(declared.least)), len(strconv.Itoa(declared.most)))
+		offered.Takes = func(character rune) bool {
+			return character >= '0' && character <= '9' || character == '-' && declared.least < 0
+		}
+	}
+	return offered
+}
+
+// verdict refuses a value of this setting, or says nothing about one the
+// generator will use.
+func (declared setting) verdict(value string) error {
+	if declared.kind == SettingWhole {
+		return declared.checkWhole(value)
+	}
+	return declared.check(value)
+}
+
+// checkWhole refuses what is not a whole number between the bounds, naming the
+// setting, the value, the bounds and the default.
+func (declared setting) checkWhole(value string) error {
+	bounds := "a whole number from " + strconv.Itoa(declared.least) + " to " + strconv.Itoa(declared.most)
+	instead := "write " + bounds + ", or leave " + declared.name + " out for " + declared.fallback
+	number, err := strconv.Atoi(value)
+	if err != nil {
+		return fault.New(fault.Config, declared.name+" is "+strconv.Quote(value)+
+			", and "+declared.name+" takes "+bounds).DoInstead(instead)
+	}
+	if number < declared.least || number > declared.most {
+		return fault.New(fault.Config, declared.name+" is "+value+
+			", outside what "+declared.name+" takes, "+bounds).DoInstead(instead)
+	}
+	return nil
+}
+
+// WholeNumber reports whether that setting of that generator takes a whole
+// number, which a recipe has to write as a number rather than as text.
+func (s Source) WholeNumber(generator, name string) bool {
+	declared, takes := settingOf(generator, name)
+	return takes && declared.kind == SettingWhole
 }
 
 // SettingsOf names the settings a generator takes, sorted. An unknown
@@ -72,7 +203,7 @@ func (s Source) CheckSetting(generator, name, value string) error {
 	if !takes {
 		return fault.New(fault.Config, generator+" takes no setting called "+strconv.Quote(name))
 	}
-	return declared.check(value)
+	return declared.verdict(value)
 }
 
 // SettingNames names every setting a generator of this build takes, sorted and
@@ -115,7 +246,7 @@ func (declared setting) valueIn(req generate.Request) (string, error) {
 	if !given {
 		value = declared.fallback
 	}
-	if err := declared.check(value); err != nil {
+	if err := declared.verdict(value); err != nil {
 		return "", err
 	}
 	return value, nil

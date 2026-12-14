@@ -2,6 +2,7 @@ package recipeyaml
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
@@ -18,6 +19,9 @@ type Settings interface {
 	// CheckSetting refuses a value of a setting the generator takes, with
 	// what to write instead, and says nothing about a value it will use.
 	CheckSetting(generator, name, value string) error
+	// WholeNumber reports whether that setting takes a whole number, which
+	// the recipe has to write as a number rather than as text (DEC-367).
+	WholeNumber(generator, name string) bool
 }
 
 // ReadBy hands every generator setting of the recipe to the generator it was
@@ -54,6 +58,10 @@ func (r Result) ReadBy(settings Settings) Result {
 					continue
 				}
 				verdicts[shorten(place)] = ""
+				if quoted, ok := writtenAsText(settings, field.Generator, given); ok {
+					problems = append(problems, quoted.at(place, r.Lines[place]))
+					continue
+				}
 				if err := settings.CheckSetting(field.Generator, given.Name, given.Value); err != nil {
 					problems = append(problems, recipe.Problem{
 						Where: shorten(place),
@@ -82,6 +90,37 @@ func (r Result) ReadBy(settings Settings) Result {
 	r.Unchecked = unchecked
 	r.Recipe.Unchecked = unchecked
 	return r
+}
+
+// quotedNumber is a whole number a recipe wrote as text.
+type quotedNumber struct{ name, value string }
+
+// writtenAsText finds a whole number written in quotes, such as cost: "10".
+//
+// It is refused rather than read, because every other number of the format is
+// refused that way (count: "10" says to write it without quotes), and a
+// setting reading what the rest of the recipe refuses would make one format
+// with two rules. Text that is not a number goes on to the generator, whose
+// own refusal says what the setting takes.
+func writtenAsText(settings Settings, generator string, given recipe.Parameter) (quotedNumber, bool) {
+	if !given.Text || !settings.WholeNumber(generator, given.Name) {
+		return quotedNumber{}, false
+	}
+	if _, err := strconv.Atoi(given.Value); err != nil {
+		return quotedNumber{}, false
+	}
+	return quotedNumber{name: given.Name, value: given.Value}, true
+}
+
+// at is the problem on the line the number was written on.
+func (q quotedNumber) at(place string, line int) recipe.Problem {
+	return recipe.Problem{
+		Where:   shorten(place),
+		What:    shorten("the setting " + q.name + " is a number written as text"),
+		Allowed: shorten("a whole number without quotes"),
+		Hint:    shorten("write it without quotes, such as " + q.name + ": " + q.value),
+		Line:    line,
+	}
 }
 
 // notTaken says why a setting stays unchecked once the generator it was

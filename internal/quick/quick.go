@@ -238,17 +238,28 @@ func SettingDefault(generator, name string) string {
 // so a surface can hold its words for each of them to the declarations.
 func SettingNames() []string { return values.SettingNames() }
 
-// SettingPattern is the name of the setting that gives the shape of a value,
-// and PatternLongest how many characters it takes, which the field it is typed
-// into is bounded by.
+// SettingPattern is the name of the setting that gives the shape of a value.
+const SettingPattern = values.SettingPattern
+
+// Setting is one setting as a surface offers it: its kind, its default, and
+// what a field for it lets through (DEC-367).
+type Setting = values.Setting
+
+// The kinds of value a setting takes.
 const (
-	SettingPattern = values.SettingPattern
-	PatternLongest = values.PatternLongest
+	SettingText  = values.SettingText
+	SettingWhole = values.SettingWhole
 )
 
-// PatternTakes reports whether a pattern may hold that character, so the field
-// a pattern is typed into keeps out what the generator would refuse.
-func PatternTakes(character rune) bool { return values.PatternTakes(character) }
+// SettingOf is one setting of that generator, with that generator's default
+// and bounds, and false when the generator does not take it.
+func SettingOf(generator, name string) (Setting, bool) {
+	return values.New("", "").SettingOf(generator, name)
+}
+
+// SettingNamed is a setting as every generator taking it shares it, which is
+// what a surface builds one field per setting name from.
+func SettingNamed(name string) (Setting, bool) { return values.SettingNamed(name) }
 
 // settingsOf is what a request said for the settings, as a recipe carries the
 // same, in the order of their names so the request is the same whichever

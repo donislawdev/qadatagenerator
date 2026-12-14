@@ -37,9 +37,13 @@ func settingFieldGaps(register map[string]settingField) []string {
 		switch {
 		case !held:
 			gaps = append(gaps, "the setting "+name+" has no field worded on the Quick value screen")
-		case words.label == "" || words.note == "" || words.refused == "" ||
-			words.longest <= 0 || words.takes == nil || words.sample == "":
+		case words.label == "" || words.note == "" || words.refused == "" || words.sample == "":
 			gaps = append(gaps, "the field of the setting "+name+" is worded only in part")
+		}
+		// What the field takes comes from the declaration, so a declaration
+		// that leaves it out would give a field that takes nothing.
+		if shape, found := quick.SettingNamed(name); !found || shape.Longest <= 0 || shape.Takes == nil {
+			gaps = append(gaps, "the setting "+name+" does not say what its field takes")
 		}
 		// showing holds the settings beside the roles and the locale, so a
 		// setting named like one of them would show or hide the wrong field.

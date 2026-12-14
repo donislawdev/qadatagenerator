@@ -48,25 +48,25 @@ const (
 	patternEithers = patternDigits + patternLetters
 )
 
-// PatternLongest is how many characters a pattern takes at most.
+// patternLongest is how many characters a pattern takes at most.
 //
 // Sixty four is past what the systems a SKU comes from hold (a material number
 // in SAP takes 40), so it refuses a mistake rather than a code somebody uses.
-// It is exported because the window bounds the field a pattern is typed into
-// by it, and the two have to be one number.
-const PatternLongest = 64
+// The declaration of the setting hands it to every surface (Setting.Longest),
+// so the window bounds its field by this same number.
+const patternLongest = 64
 
 // patternHowTo says how to write a pattern, for every refusal to point at.
 const patternHowTo = "# for a digit, ? for a capital letter, * for either, and any other " +
 	"printable ASCII character as it is written"
 
-// PatternTakes reports whether a pattern may hold that character: printable
+// patternTakes reports whether a pattern may hold that character: printable
 // ASCII, the space included, apart from the reserved backslash.
 //
-// It is the rule checkPattern refuses by, exported so that the field of the
-// window a pattern is typed into keeps out the same characters rather than a
-// copy of them.
-func PatternTakes(character rune) bool {
+// It is the rule checkPattern refuses by, handed to every surface through the
+// declaration of the setting (Setting.Takes), so the field of the window keeps
+// out the same characters rather than a copy of them.
+func patternTakes(character rune) bool {
 	return character >= ' ' && character <= '~' && character != patternReserved
 }
 
@@ -81,15 +81,15 @@ func checkPattern(text string) error {
 		return fault.New(fault.Config, "the pattern is empty").
 			DoInstead("write a pattern such as \"???-#####\", in quotes. Unquoted in a recipe, " +
 				"a # after a space starts a comment, so pattern: ### is read as nothing")
-	case utf8.RuneCountInString(text) > PatternLongest:
+	case utf8.RuneCountInString(text) > patternLongest:
 		return fault.New(fault.Config, fmt.Sprintf(
 			"the pattern is %d characters long, and a pattern takes at most %d",
-			utf8.RuneCountInString(text), PatternLongest)).
-			DoInstead("shorten it to " + strconv.Itoa(PatternLongest) + " characters or fewer")
+			utf8.RuneCountInString(text), patternLongest)).
+			DoInstead("shorten it to " + strconv.Itoa(patternLongest) + " characters or fewer")
 	}
 	for _, character := range text {
 		switch {
-		case PatternTakes(character):
+		case patternTakes(character):
 		case character == patternReserved:
 			return fault.New(fault.Config, "the pattern "+strconv.Quote(text)+
 				" holds a backslash, which a pattern does not take").

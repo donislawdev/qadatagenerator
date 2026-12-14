@@ -103,6 +103,31 @@ type siteGenerator struct {
 	Name     string            `json:"name"`
 	Produces string            `json:"produces"`
 	Missing  map[string]string `json:"missing,omitempty"`
+	Settings []siteSetting     `json:"settings,omitempty"`
+}
+
+// siteSetting is one setting a generator takes, as its declaration says it
+// (DEC-367): the kind of value, the default, and the bounds of a whole number.
+type siteSetting struct {
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	Default string `json:"default"`
+	Least   *int   `json:"least,omitempty"`
+	Most    *int   `json:"most,omitempty"`
+}
+
+// siteSettingsOf are the settings of one generator in the order of their names.
+func siteSettingsOf(source values.Source, generator string) []siteSetting {
+	var settings []siteSetting
+	for _, name := range source.SettingsOf(generator) {
+		declared, _ := source.SettingOf(generator, name)
+		one := siteSetting{Name: name, Kind: declared.Kind, Default: declared.Default}
+		if declared.Kind == values.SettingWhole {
+			one.Least, one.Most = &declared.Least, &declared.Most
+		}
+		settings = append(settings, one)
+	}
+	return settings
 }
 
 // siteDamage is one kind of damage this build carries out, as the catalog
@@ -139,7 +164,7 @@ func gatherSiteFacts(t *testing.T) siteFacts {
 
 	source := values.New("", "site")
 	for _, name := range source.Names() {
-		generator := siteGenerator{Name: name, Produces: producedBy(source, name)}
+		generator := siteGenerator{Name: name, Produces: producedBy(source, name), Settings: siteSettingsOf(source, name)}
 		for _, locale := range facts.Locales {
 			if fine, why := source.CanProduce(name, locale); !fine {
 				if generator.Missing == nil {

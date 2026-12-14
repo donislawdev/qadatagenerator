@@ -320,7 +320,14 @@
     },
     {
       "name": "sku",
-      "produces": "string"
+      "produces": "string",
+      "settings": [
+        {
+          "name": "pattern",
+          "kind": "text",
+          "default": "???-#####"
+        }
+      ]
     },
     {
       "name": "ssn",

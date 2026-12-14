@@ -74,6 +74,7 @@ var RefusalKinds = map[string]string{
 	"internal/adapter/values.Source.CheckSetting Config":     "the recipe or the command gives a generator a setting it does not declare, so the name of the setting as written is what has to change",
 	"internal/adapter/values.checkPattern Config":            "the pattern the recipe or the command gives has nothing to draw, a character a pattern does not take, or a beginning a spreadsheet reads as a formula, so the pattern as written is what has to change",
 	"internal/adapter/values.patternFits Config":             "the recipe limits a field to fewer characters than every value of its pattern has, so max_length or the pattern in the declaration is what has to change",
+	"internal/adapter/values.setting.checkWhole Config":      "the recipe or the command gives a setting that takes a whole number something that is not one, or one outside its bounds, so the value as written is what has to change",
 	"internal/app/corrupt.Selector.somethingToDamage Config": "the policy excludes every field there is, so the policy asks for damage it has itself made impossible",
 	"internal/app/corrupt.UsablePerRow Config":               "per_row names something the engine does not know, which is a value in the policy",
 	"internal/app/corrupt.shareOf Config":                    "policy.rows is not a share this build can read, or is outside nought to a hundred. Both are the policy being wrong",

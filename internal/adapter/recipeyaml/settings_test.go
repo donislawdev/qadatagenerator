@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
 // generatorsOfThisBuild is the registry the surfaces hand ReadBy.
@@ -119,6 +120,61 @@ entities:
 		for _, field := range entity.Fields {
 			if len(field.Parameters) != 0 {
 				t.Errorf("%s carries %+v to its generator, and nothing refused may reach it", field.Name, field.Parameters)
+			}
+		}
+	}
+}
+
+// costing is a registry with one generator taking a whole number, because no
+// generator of this build takes one yet and the rule for it has to be held
+// before the first one does (DEC-367).
+type costing struct{}
+
+func (costing) SettingsOf(generator string) []string {
+	if generator == "hash" {
+		return []string{"cost"}
+	}
+	return nil
+}
+
+func (costing) CheckSetting(_, _, value string) error {
+	if value != "10" {
+		return fault.New(fault.Config, "cost is "+value+", and cost takes a whole number from 4 to 31")
+	}
+	return nil
+}
+
+func (costing) WholeNumber(generator, name string) bool { return generator == "hash" && name == "cost" }
+
+// A whole number written in quotes is refused the way count: "10" is, on its
+// line and with the number to write instead. Written as a number it is
+// checked by the generator, and text that is no number at all is left to the
+// generator's own refusal, which says what the setting takes.
+func TestAWholeNumberWrittenAsTextIsAProblemOnItsLine(t *testing.T) {
+	read := decode(t, `
+version: "0.1"
+entities:
+  login:
+    fields:
+      quoted: { generator: hash, cost: "10" }
+      plain: { generator: hash, cost: 10 }
+      words: { generator: hash, cost: "ten" }
+`).ReadBy(costing{})
+	if len(read.Problems) != 2 {
+		t.Fatalf("a quoted number, a number and a word gave %+v", read.Problems)
+	}
+	quoted, words := read.Problems[0], read.Problems[1]
+	if quoted.Where != "entities.login.fields.quoted.cost" || quoted.Line != 6 ||
+		!strings.Contains(quoted.What, "number written as text") || !strings.Contains(quoted.Hint, "without quotes, such as cost: 10") {
+		t.Errorf("the quoted number gave %+v", quoted)
+	}
+	if words.Where != "entities.login.fields.words.cost" || !strings.Contains(words.What, "cost is ten") {
+		t.Errorf("the word gave %+v, and should be the generator's own refusal", words)
+	}
+	for _, entity := range read.Recipe.Entities {
+		for _, field := range entity.Fields {
+			if want := field.Name != "plain"; field.Parameters[0].Text != want {
+				t.Errorf("%s is carried as text %v", field.Name, field.Parameters[0].Text)
 			}
 		}
 	}
