@@ -113,9 +113,13 @@ type Group struct {
 	// Country is the ISO 3166-1 alpha-2 code the scheme carries, for
 	// GroupCountry only.
 	Country string
+	// Topic is the shelf of the register, one of Topics, for GroupTopic only.
+	Topic string
 }
 
-// The kinds of group.
+// The kinds of group. There are three and there will stay three: a new shelf
+// is a new Topic, not a new kind of group, so nothing that sorts or words the
+// groups changes when one arrives (DEC-372).
 const (
 	// GroupCountry is a kind whose values belong to one country: its scheme
 	// carries the country, or a scheme of no one country produces values for
@@ -123,16 +127,18 @@ const (
 	GroupCountry = "country"
 	// GroupInternational is a kind whose scheme belongs to no country.
 	GroupInternational = "international"
-	// GroupPeople is a kind with no scheme that describes a person.
-	GroupPeople = "people"
-	// GroupPlaces is a kind with no scheme that describes a place.
-	GroupPlaces = "places"
-	// GroupAccounts is a kind with no scheme that a person signs up or logs in
-	// with.
-	GroupAccounts = "accounts"
-	// GroupCommerce is a kind with no scheme that a shop or an invoice holds.
-	GroupCommerce = "commerce"
+	// GroupTopic is a kind with no scheme, standing on the shelf the register
+	// puts it on (Group.Topic).
+	GroupTopic = "topic"
 )
+
+// Topics are the shelves of the kinds with no scheme, in the order a list of
+// every kind shows them. The register owns them (values.Topics).
+//
+// A topic never takes the name of a kind of group above, because the window
+// words both under one family of keys (i18n.ShelfKey), and the test beside
+// this file holds that.
+func Topics() []string { return values.Topics() }
 
 // groupOf reads the shelf off a scheme, or off a declared topic where there is
 // no scheme.
@@ -156,15 +162,8 @@ func groupOf(scheme, topic string, countries []string) Group {
 		}
 		return Group{Kind: GroupInternational}
 	}
-	switch topic {
-	case values.TopicPeople:
-		return Group{Kind: GroupPeople}
-	case values.TopicPlaces:
-		return Group{Kind: GroupPlaces}
-	case values.TopicAccounts:
-		return Group{Kind: GroupAccounts}
-	case values.TopicCommerce:
-		return Group{Kind: GroupCommerce}
+	if topic != "" {
+		return Group{Kind: GroupTopic, Topic: topic}
 	}
 	return Group{}
 }

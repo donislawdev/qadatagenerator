@@ -27,9 +27,34 @@ func TestEveryKeyAndEveryEntryAnswerToEachOther(t *testing.T) {
 		}
 	}
 	for name := range entries {
+		// A key built from a name (built.go) has no constant. The test beside
+		// the quick screen closes those against the registers they name.
+		if _, _, built := Built(name); built {
+			continue
+		}
 		if !declared[name] {
 			t.Errorf("the catalogue carries %q and no constant asks for it", name)
 		}
+	}
+	for _, key := range Keys {
+		if family, _, built := Built(key); built {
+			t.Errorf("the constant %q is a key of the family %q, which is built from a name, so the "+
+				"constant is a second copy of the register it names", key, family)
+		}
+	}
+}
+
+// A built key answers with its family and its name, and a key that only
+// starts like a family, or is the bare prefix, is not one.
+func TestABuiltKeyTellsItsFamilyAndName(t *testing.T) {
+	if family, name, built := Built(KindKey("pesel")); !built || family != KindFamily || name != "pesel" {
+		t.Errorf("kind.pesel came back as %q %q %v", family, name, built)
+	}
+	if _, _, built := Built(ShelfFamily); built {
+		t.Error("the bare prefix of a family counts as a key built from a name, so an entry quick.group. would pass")
+	}
+	if _, _, built := Built(QuickPickPrompt); built {
+		t.Error("a declared key counts as built, so the register above would stop seeing it")
 	}
 }
 

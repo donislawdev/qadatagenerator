@@ -8,10 +8,9 @@
 //
 // # Names are a public surface
 //
-// A generator name goes into somebody's recipe and stays there. The names below
-// are therefore a contract in the same sense as the identifiers of the
-// mutators, and they need a pass before the repository becomes public along
-// with the rest.
+// A generator name goes into somebody's recipe and stays there. The names,
+// declared beside their entries in the files registry.go lists, are therefore
+// a contract in the same sense as the identifiers of the mutators.
 package values
 
 import (
@@ -22,46 +21,12 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/corpus"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/intl"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/pl"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/us"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
-)
-
-// The generator names this build knows.
-const (
-	FirstName  = "first_name"
-	LastName   = "last_name"
-	Gender     = "gender"
-	BirthDate  = "birth_date"
-	City       = "city"
-	Region     = "region"
-	PostalCode = "postal_code"
-	Pesel      = "pesel"
-	Nip        = "nip"
-	Regon      = "regon"
-	// PLIDCard carries the country in its name, unlike pesel or nip, because
-	// an identity card is a kind many countries have and a bare id_card would
-	// one day have to mean two numbers.
-	PLIDCard = "pl_id_card"
-	SSN      = "ssn"
-	ABA      = "aba"
-	IBAN     = "iban"
-	BIC      = "bic"
-	VIN      = "vin"
-	EAN      = "ean"
-	IMEI     = "imei"
-	ISBN     = "isbn"
-	Card     = "card"
-	UUID     = "uuid"
-	Password = "password"
-	Email    = "email"
-	Currency = "currency"
-	SKU      = "sku"
-	Bcrypt   = "bcrypt"
 )
 
 // roles maps a generator onto the role it plays in a consistency rule.
@@ -112,62 +77,6 @@ const (
 	TypeDecimal    = "decimal"
 	TypeEmail      = "email"
 )
-
-// types says what kind of value each generator produces.
-//
-// # Why this exists, and it is a measurement rather than tidiness
-//
-// The catalog aims damage at field types and a recipe declares generators, and
-// until 2026-08-10 nothing joined the two. A field with a generator carried no
-// type at all, because a recipe field names exactly one of type, generator or
-// expression. The engine asks the entry whether it covers the field type, an
-// empty type matches nothing except the reserved word any, and only two of the
-// fifty two entries carry that. So a recipe written the ordinary way, with
-// generators, left fifty of the fifty two entries inapplicable for a reason
-// nobody had chosen. That is the same shape as the quiet mismatch the audit
-// found in PL.pesel: two halves, each correct about its own half.
-//
-// # Why gender is a string rather than an enum
-//
-// It draws from two values and looks like the enumeration the catalog means.
-// But the entry that puts a value outside a set also requires the set itself,
-// and a set is something a recipe declares on the field. Calling this an enum
-// would hand a mutator a capability nothing supplies, which is the failure
-// DEC-98 already paid for once.
-var types = map[string]string{
-	FirstName:  TypeString,
-	LastName:   TypeString,
-	City:       TypeString,
-	Region:     TypeString,
-	Gender:     TypeString,
-	BirthDate:  TypeDate,
-	PostalCode: TypePostalCode,
-	Pesel:      TypeIdentifier,
-	Nip:        TypeIdentifier,
-	Regon:      TypeIdentifier,
-	PLIDCard:   TypeIdentifier,
-	SSN:        TypeIdentifier,
-	ABA:        TypeIdentifier,
-	IBAN:       TypeIdentifier,
-	BIC:        TypeIdentifier,
-	VIN:        TypeIdentifier,
-	EAN:        TypeIdentifier,
-	IMEI:       TypeIdentifier,
-	ISBN:       TypeIdentifier,
-	Card:       TypeIdentifier,
-	UUID:       TypeIdentifier,
-	Password:   TypeString,
-	Email:      TypeEmail,
-	// A string and not an enum, for the reason gender is: the set lives in
-	// this build, not on the field of a recipe.
-	Currency: TypeString,
-	// A string rather than an identifier, because no scheme stands behind it
-	// and there is no check digit for damage to break.
-	SKU: TypeString,
-	// A string, for the reason a SKU is one: the format has no check digit,
-	// and a hash that does not verify is told apart only by the password.
-	Bcrypt: TypeString,
-}
 
 // Source produces values for one locale.
 type Source struct {
@@ -303,8 +212,8 @@ func (s Source) NamePartOf(generator string) (recipe.NamePart, bool) {
 // something untyped, and the engine would then aim damage at a column on the
 // strength of a guess.
 func (s Source) TypeOf(generator string) (string, bool) {
-	kind, known := types[generator]
-	return kind, known
+	known, found := producers[generator]
+	return known.fieldType, found
 }
 
 // ProviderOf says which numbering scheme a generator draws on, and whether it
@@ -340,7 +249,8 @@ func (s Source) CountriesOf(generator string) []string {
 }
 
 // TopicOf says which shelf a generator without a scheme stands on, and whether
-// it stands on one at all.
+// it stands on one at all. The shelf is the one whose file declares the
+// generator (registry.go).
 //
 // A generator behind a scheme answers false here on purpose: its shelf is read
 // off the scheme, and answering with a topic as well would be two answers to
@@ -691,87 +601,32 @@ type generator struct {
 	// carries, and the answers are compared. Measured on 2026-11-12, twenty
 	// values in en-US and pl-PL were the same for thirteen of the eighteen.
 	byLocale bool
-	// topic is the shelf a generator with no scheme behind it stands on, for
-	// a surface that lists every kind this build has.
+	// fieldType says what type of field the values fill, one of the Type
+	// constants, which is what the catalog aims damage at.
 	//
-	// # Why it is declared for the generators with no scheme and derived for the rest
+	// # Why this exists, and it is a measurement rather than tidiness
 	//
-	// A generator behind a scheme already says where it belongs: the
-	// identifier of the scheme carries a country (DEC-47), or carries none and
-	// is international. Nothing about a first name or a city says that, so
-	// the register has to, and it says it HERE rather than in a list beside
-	// the register for the reason every other field of this struct is here -
-	// a second list is a place for a generator to be missing from. The guard
-	// beside this file holds that every generator stands on exactly one
-	// shelf: a scheme or a topic, never both and never neither.
-	topic string
+	// The catalog aims damage at field types and a recipe declares
+	// generators, and until 2026-08-10 nothing joined the two. A field with a
+	// generator carried no type at all, because a recipe field names exactly
+	// one of type, generator or expression. The engine asks the entry whether
+	// it covers the field type, an empty type matches nothing except the
+	// reserved word any, and only two of the fifty two entries carry that. So
+	// a recipe written the ordinary way, with generators, left fifty of the
+	// fifty two entries inapplicable for a reason nobody had chosen.
+	//
+	// It was a map beside the registry until 2026-12-15 (DEC-372), and a
+	// generator was once added to the registry and not to the map, which left
+	// fifty entries inapplicable to its column with no failure anywhere. A
+	// field of the entry cannot be left behind that way.
+	fieldType string
+	// The shelf a generator with no scheme stands on is not a field: the file
+	// that declares the entry says it (registry.go).
+	//
 	// settings are what a recipe, a flag of quick or a field of the window
 	// may tell this generator beyond the keys every field has (settings.go).
 	// Nil for a generator that takes none, which is most of them.
 	settings []setting
-}
-
-// The shelves a generator without a scheme can stand on.
-const (
-	TopicPeople   = "people"
-	TopicPlaces   = "places"
-	TopicAccounts = "accounts"
-	// TopicCommerce is what a shop or an invoice holds that is not a person,
-	// a place or an account, such as a currency.
-	TopicCommerce = "commerce"
-)
-
-// producers is the registry. It is a map rather than a switch so that the list
-// of names and the list of implementations cannot drift apart.
-var producers = map[string]generator{
-	FirstName: {entries: Source.firstNames, list: "first-names",
-		needs: fromLists("first-names-female", "first-names-male"),
-		reads: everywhere(provider.RoleGender), byLocale: true, topic: TopicPeople},
-	LastName: {entries: Source.lastNames, list: "last-names", needs: surnameLists,
-		reads: whereSurnamesInflect, byLocale: true, topic: TopicPeople},
-	Gender:    {produce: Source.gender, byLocale: true, topic: TopicPeople},
-	BirthDate: {produce: Source.birthDate, topic: TopicPeople},
-	City: {entries: Source.cities, list: "cities", needs: placesOr("cities"),
-		byLocale: true, topic: TopicPlaces},
-	Region: {entries: Source.regions, list: "regions", needs: placesOr("regions"),
-		reads: whereRegionsFollowCities, byLocale: true, topic: TopicPlaces},
-	PostalCode: {produce: Source.postalCode, behind: us.Postal{}, needs: postalRegister,
-		reads: wherePostalCodesFollowPlaces, byLocale: true},
-	Pesel: {produce: fromProvider(pl.PESEL{}), behind: pl.PESEL{},
-		reads: everywhere(provider.RoleBirthDate, provider.RoleGender)},
-	Nip:      {produce: fromProvider(pl.NIP{}), behind: pl.NIP{}},
-	Regon:    {produce: fromProvider(pl.REGON{}), behind: pl.REGON{}},
-	PLIDCard: {produce: fromProvider(pl.IDCard{}), behind: pl.IDCard{}},
-	SSN:      {produce: fromProvider(us.SSN{}), behind: us.SSN{}},
-	ABA:      {produce: fromProvider(us.ABA{}), behind: us.ABA{}},
-	IBAN:     {produce: fromProvider(intl.IBAN{}), behind: intl.IBAN{}},
-	// The bank is placed in the country of the locale (Source.bic), so the
-	// scheme behind it carries no country and answers for every one.
-	BIC:  {produce: Source.bic, behind: intl.BIC{}, byLocale: true},
-	VIN:  {produce: fromProvider(intl.VIN{}), behind: intl.VIN{}},
-	EAN:  {produce: fromProvider(intl.EAN{}), behind: intl.EAN{}},
-	IMEI: {produce: fromProvider(intl.IMEI{}), behind: intl.IMEI{}},
-	ISBN: {produce: fromProvider(intl.ISBN{}), behind: intl.ISBN{}},
-	// The one scheme drawn from a list rather than computed, so it names its
-	// entries as a word list does and a unique column can count them.
-	Card: {entries: cardNumbers, behind: intl.Card{}},
-	UUID: {produce: fromProvider(intl.UUID{}), behind: intl.UUID{}},
-	// Arithmetic over four alphabets, the same in every locale (password.go).
-	Password: {produce: Source.password, topic: TopicAccounts},
-	// The name of the row, or one drawn from the lists of the locale when the
-	// row has none, at a domain reserved for documentation (email.go).
-	Email: {produce: Source.email, needs: nameLists,
-		reads: everywhere(provider.RoleGivenName, provider.RoleSurname), byLocale: true, topic: TopicAccounts},
-	// A list held in this build rather than a word list of a locale, drawn
-	// evenly in every locale (currency.go).
-	Currency: {entries: currencies, topic: TopicCommerce},
-	// Drawn from a pattern the recipe or the command line may give, and from
-	// the default one when neither does (sku.go).
-	SKU: {produce: Source.sku, topic: TopicCommerce, settings: []setting{skuPattern}},
-	// The password of the row, or one drawn when the row has none, hashed
-	// with a salt the seed gives at the cost a setting may raise (bcrypt.go).
-	Bcrypt: {produce: Source.bcrypt, reads: everywhere(provider.RolePassword), topic: TopicAccounts,
-		settings: []setting{bcryptCost}},
 }
 
 // nameLists answers whether a locale carries the lists an email address draws

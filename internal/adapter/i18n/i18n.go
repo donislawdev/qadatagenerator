@@ -797,20 +797,9 @@ const (
 	// The panel a kind is picked from, which groups the kinds under headings
 	// and filters them as somebody types (DEC-244).
 	//
-	// The headings follow quick.Group: one for each kind of shelf the mode
-	// names, and one per country a scheme belongs to. A country is worded
-	// here rather than left as its code because a person reads a list of
-	// headings, and PL beside United States is a code beside a name. The
-	// guard beside the quick screen holds that every country a scheme
-	// carries has a name here, so a scheme for a new country cannot arrive
-	// without one.
-	QuickGroupInternational Key = "quick.group.international"
-	QuickGroupPeople        Key = "quick.group.people"
-	QuickGroupPlaces        Key = "quick.group.places"
-	QuickGroupAccounts      Key = "quick.group.accounts"
-	QuickGroupCommerce      Key = "quick.group.commerce"
-	CountryPL               Key = "country.PL"
-	CountryUS               Key = "country.US"
+	// The headings and the name of each kind are keys built from a name
+	// (ShelfKey, CountryKey, KindKey), not constants here.
+	//
 	// QuickPickPrompt is what the empty search field says. QuickPickKinds is
 	// the noun after the count in the foot of the panel, and QuickPickMatches
 	// replaces both when a filter is on, with the two counts in order:
@@ -822,37 +811,6 @@ const (
 	QuickPickMatches Key = "quick.pick.matches"
 	QuickPickEnter   Key = "quick.pick.enter"
 	QuickPickNothing Key = "quick.pick.nothing"
-	// What a person calls each kind, standing beside the code a recipe uses in
-	// the panel a kind is picked from, and found by the search there (DEC-262,
-	// 2026-10-21). One per generator of the build. The key is built from the
-	// generator when the panel is drawn, so the guard beside the quick screen
-	// walks every generator and holds that each has its name here.
-	KindAba        Key = "kind.aba"
-	KindBcrypt     Key = "kind.bcrypt"
-	KindBIC        Key = "kind.bic"
-	KindBirthDate  Key = "kind.birth_date"
-	KindCard       Key = "kind.card"
-	KindCity       Key = "kind.city"
-	KindCurrency   Key = "kind.currency"
-	KindEan        Key = "kind.ean"
-	KindEmail      Key = "kind.email"
-	KindFirstName  Key = "kind.first_name"
-	KindGender     Key = "kind.gender"
-	KindIban       Key = "kind.iban"
-	KindImei       Key = "kind.imei"
-	KindIsbn       Key = "kind.isbn"
-	KindLastName   Key = "kind.last_name"
-	KindNip        Key = "kind.nip"
-	KindPesel      Key = "kind.pesel"
-	KindPLIDCard   Key = "kind.pl_id_card"
-	KindPassword   Key = "kind.password"
-	KindPostalCode Key = "kind.postal_code"
-	KindRegion     Key = "kind.region"
-	KindRegon      Key = "kind.regon"
-	KindSKU        Key = "kind.sku"
-	KindSsn        Key = "kind.ssn"
-	KindUUID       Key = "kind.uuid"
-	KindVin        Key = "kind.vin"
 
 	// The line a person can paste into a terminal to get the same thing.
 	// docs/08 asks for this on every screen that produces something, and says
@@ -912,13 +870,7 @@ var windowKeys = []Key{
 	QuickRefusedSeedLong, QuickRefusedKept, QuickPastedNone, QuickSameValues,
 	QuickLabelPattern, QuickNotePattern, QuickRefusedPattern, QuickRefusedSetting, QuickRefusedSettingValue,
 	QuickLabelCost, QuickNoteCost, QuickRefusedCost,
-	QuickGroupInternational, QuickGroupPeople, QuickGroupPlaces, QuickGroupAccounts, QuickGroupCommerce,
-	CountryPL, CountryUS,
 	QuickPickPrompt, QuickPickKinds, QuickPickMatches, QuickPickEnter, QuickPickNothing,
-	KindAba, KindBcrypt, KindBIC, KindBirthDate, KindCard, KindCity, KindCurrency, KindEan, KindEmail, KindFirstName, KindGender,
-	KindIban, KindImei,
-	KindIsbn, KindLastName, KindNip, KindPassword, KindPesel, KindPLIDCard, KindPostalCode, KindRegion, KindRegon,
-	KindSKU, KindSsn, KindUUID, KindVin,
 	CommandHeading, CommandCopy, CommandCopied,
 	PurposeTake, PurposeRecipe, PurposeManifest, PurposeAbout, AboutSaveJSON,
 

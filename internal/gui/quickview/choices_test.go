@@ -51,6 +51,54 @@ func TestEveryKindIsNamedInTheCatalogue(t *testing.T) {
 	}
 }
 
+// Every word the catalogue holds under a family built from a name names
+// something this build has.
+//
+// The two tests above walk the registers and ask for the words, which closes
+// one direction. This closes the other: words left behind by a kind, a country
+// or a shelf that is gone are a sentence somebody translates into every
+// language for nothing, and nothing else would notice, because these keys have
+// no constants (i18n/built.go, DEC-372).
+func TestEveryBuiltKeyNamesSomethingTheBuildHas(t *testing.T) {
+	has := map[i18n.Key]map[string]bool{
+		i18n.KindFamily:    {},
+		i18n.CountryFamily: {},
+		i18n.ShelfFamily:   {quick.GroupInternational: true},
+	}
+	for _, topic := range quick.Topics() {
+		has[i18n.ShelfFamily][topic] = true
+	}
+	for _, locale := range quick.Locales() {
+		has[i18n.CountryFamily][quick.CountryOf(locale)] = true
+		for _, generator := range quick.Generators(locale) {
+			has[i18n.KindFamily][generator] = true
+			about := quick.Describe(generator, locale)
+			for _, country := range append([]string{about.Group.Country}, about.Countries...) {
+				if country != "" {
+					has[i18n.CountryFamily][country] = true
+				}
+			}
+		}
+	}
+	unused := func(names []i18n.Key) []string {
+		var left []string
+		for _, name := range names {
+			if family, built, isBuilt := i18n.Built(name); isBuilt && !has[family][built] {
+				left = append(left, string(name))
+			}
+		}
+		return left
+	}
+	for _, name := range unused(i18n.English.Names()) {
+		t.Errorf("the catalogue words %q, and this build has nothing of that name", name)
+	}
+
+	// The canary: words for a kind nobody has are reported.
+	if left := unused([]i18n.Key{i18n.KindKey("no_such_kind")}); len(left) != 1 {
+		t.Error("words for a kind this build lacks pass unseen, so the check above cannot fail")
+	}
+}
+
 // The headings come in the order the comment on groupRank promises, and the
 // country of the locale comes first.
 func TestTheHeadingsStartWithTheCountryOfTheLocale(t *testing.T) {
@@ -82,7 +130,7 @@ func rankOfHeading(view *View, heading string) int {
 		for _, generator := range quick.Generators(locale) {
 			about := quick.Describe(generator, locale)
 			if view.groupName(about.Group) == heading {
-				return groupRank(about.Group, quick.CountryOf(view.locale))
+				return groupRank(about.Group, quick.CountryOf(view.locale), quick.Topics())
 			}
 		}
 	}

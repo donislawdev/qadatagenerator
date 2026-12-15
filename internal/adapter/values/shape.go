@@ -24,7 +24,7 @@ import (
 func (s Source) ShapeOf(req generate.Request) generate.Shape {
 	kind := req.Type
 	if req.Generator != "" {
-		kind = types[req.Generator]
+		kind = producers[req.Generator].fieldType
 	}
 	switch {
 	case req.Generator == UUID || req.Type == TypeUUID:

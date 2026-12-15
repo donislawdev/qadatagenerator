@@ -193,7 +193,7 @@ func placeGroup(line, group string, lines []string, fits func(string) bool) (str
 func (v *View) countries(about quick.Description) fyne.CanvasObject {
 	lines := []fyne.CanvasObject{paint.Caption(v.text.T(i18n.QuickAboutCountries))}
 	for _, country := range about.Countries {
-		lines = append(lines, v.paragraph(v.text.T(countryKey(country))))
+		lines = append(lines, v.paragraph(v.text.T(i18n.CountryKey(country))))
 	}
 	return paint.Column(palette.NameStepHairline, lines...)
 }

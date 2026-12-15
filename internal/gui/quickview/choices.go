@@ -26,9 +26,9 @@ func (v *View) choices() []parts.Choice {
 	for _, generator := range v.generators {
 		described = append(described, quick.Describe(generator, v.locale))
 	}
-	home := quick.CountryOf(v.locale)
+	home, topics := quick.CountryOf(v.locale), quick.Topics()
 	sort.SliceStable(described, func(i, j int) bool {
-		left, right := groupRank(described[i].Group, home), groupRank(described[j].Group, home)
+		left, right := groupRank(described[i].Group, home, topics), groupRank(described[j].Group, home, topics)
 		if left != right {
 			return left < right
 		}
@@ -41,7 +41,7 @@ func (v *View) choices() []parts.Choice {
 	for _, about := range described {
 		choices = append(choices, parts.Choice{
 			Value:  about.Generator,
-			Detail: v.text.T(kindKey(about.Generator)),
+			Detail: v.text.T(i18n.KindKey(about.Generator)),
 			Note:   v.length(about.Masks),
 			Group:  v.groupName(about.Group),
 		})
@@ -50,8 +50,8 @@ func (v *View) choices() []parts.Choice {
 }
 
 // groupRank is the order of the headings: the country of the locale first,
-// then the other countries, then what belongs to no country, then people,
-// places and accounts.
+// then the other countries, then what belongs to no country, then the shelves
+// in the order the register lists them (quick.Topics).
 //
 // # Why the locale's country comes first
 //
@@ -59,7 +59,13 @@ func (v *View) choices() []parts.Choice {
 // the kind, and a person who set it to Polish is more likely after a PESEL than
 // after an SSN. It is an order, not a filter: the other countries stay a
 // scroll away.
-func groupRank(group quick.Group, home string) int {
+//
+// # Why the shelves are not listed here
+//
+// Because a new shelf would then be a new case in two switches of this file
+// and a new constant beside them, and it was until 2026-12-15 (DEC-372). The
+// register orders its shelves once, and this reads the order.
+func groupRank(group quick.Group, home string, topics []string) int {
 	switch group.Kind {
 	case quick.GroupCountry:
 		if group.Country == home {
@@ -68,62 +74,39 @@ func groupRank(group quick.Group, home string) int {
 		return rankOtherCountry
 	case quick.GroupInternational:
 		return rankInternational
-	case quick.GroupPeople:
-		return rankPeople
-	case quick.GroupPlaces:
-		return rankPlaces
-	case quick.GroupAccounts:
-		return rankAccounts
-	case quick.GroupCommerce:
-		return rankCommerce
+	case quick.GroupTopic:
+		if at := slices.Index(topics, group.Topic); at >= 0 {
+			return rankTopics + at
+		}
 	}
-	return rankUnknown
+	return rankTopics + len(topics)
 }
 
-// The order of the headings, first to last.
+// The order of the headings before the shelves, first to last. The shelves
+// follow from rankTopics, and a group this build does not know comes last.
 const (
 	rankHome = iota
 	rankOtherCountry
 	rankInternational
-	rankPeople
-	rankPlaces
-	rankAccounts
-	rankCommerce
-	rankUnknown
+	rankTopics
 )
 
 // groupName is the heading a group is read under.
 //
-// A country is looked up by its code, and the guard beside this file holds
-// that every country a scheme carries has a name in the catalogue, so the code
-// itself never reaches the screen.
+// A country is looked up by its code and a shelf by its name, and the guard
+// beside this file holds that every country a scheme carries and every shelf
+// of the register has words in the catalogue, so a code never reaches the
+// screen.
 func (v *View) groupName(group quick.Group) string {
 	switch group.Kind {
 	case quick.GroupCountry:
-		return v.text.T(countryKey(group.Country))
+		return v.text.T(i18n.CountryKey(group.Country))
 	case quick.GroupInternational:
-		return v.text.T(i18n.QuickGroupInternational)
-	case quick.GroupPeople:
-		return v.text.T(i18n.QuickGroupPeople)
-	case quick.GroupPlaces:
-		return v.text.T(i18n.QuickGroupPlaces)
-	case quick.GroupAccounts:
-		return v.text.T(i18n.QuickGroupAccounts)
-	case quick.GroupCommerce:
-		return v.text.T(i18n.QuickGroupCommerce)
+		return v.text.T(i18n.ShelfKey(quick.GroupInternational))
+	case quick.GroupTopic:
+		return v.text.T(i18n.ShelfKey(group.Topic))
 	}
 	return ""
-}
-
-// countryKey is the catalogue key naming a country, from its alpha-2 code.
-func countryKey(code string) i18n.Key {
-	return i18n.Key("country." + code)
-}
-
-// kindKey is the key of the catalogue naming a kind the way a person says it,
-// built the way countryKey is, with the same guard beside it.
-func kindKey(generator string) i18n.Key {
-	return i18n.Key("kind." + generator)
 }
 
 // length is how long a value written in these masks is, in words: 11 digits,

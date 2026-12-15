@@ -1,6 +1,7 @@
 package values_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -381,11 +382,13 @@ func TestEveryDrawnDateIsARealDay(t *testing.T) {
 // # Why this is a guard and not a remark
 //
 // A surface listing every kind puts each under a heading, and the heading is
-// read off the scheme for eleven generators and off a declared topic for the
-// other six. A generator with neither would land under no heading at all, and
-// nothing about building the window would say so - the list would simply be
-// one entry short in a place nobody counts. A generator with both would be a
-// second answer to a question the scheme already answered.
+// read off the scheme for some generators and off the shelf file that declares
+// the others (registry.go). A generator with neither, an entry without a
+// scheme in a file of schemes, would land under no heading at all, and nothing
+// about building the window would say so - the list would simply be one entry
+// short in a place nobody counts. A generator with both, an entry with a scheme
+// in a shelf file, would be a second answer to a question the scheme already
+// answered.
 func TestEveryGeneratorStandsOnExactlyOneShelf(t *testing.T) {
 	source := values.New("en-US", "shelves")
 	for _, generator := range source.Names() {
@@ -393,12 +396,11 @@ func TestEveryGeneratorStandsOnExactlyOneShelf(t *testing.T) {
 		topic, declared := source.TopicOf(generator)
 		switch {
 		case behindScheme && declared:
-			t.Errorf("%s is behind a scheme AND declares the topic %q, which is two answers", generator, topic)
+			t.Errorf("%s is behind a scheme AND stands on the shelf %q, which is two answers", generator, topic)
 		case !behindScheme && !declared:
-			t.Errorf("%s is behind no scheme and declares no topic, so no list can shelve it", generator)
-		case declared && topic != values.TopicPeople && topic != values.TopicPlaces &&
-			topic != values.TopicAccounts && topic != values.TopicCommerce:
-			t.Errorf("%s declares the topic %q, which is not a shelf this build names", generator, topic)
+			t.Errorf("%s is behind no scheme and stands on no shelf, so no list can shelve it", generator)
+		case declared && !slices.Contains(values.Topics(), topic):
+			t.Errorf("%s stands on the shelf %q, which is not one this build names", generator, topic)
 		}
 	}
 	if topic, declared := source.TopicOf(values.Pesel); declared {

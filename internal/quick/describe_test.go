@@ -185,13 +185,32 @@ func TestEveryKindStandsOnAShelfAListCanName(t *testing.T) {
 					t.Errorf("%s is shelved as international and produces for %s alone",
 						generator, about.Countries[0])
 				}
-			case quick.GroupPeople, quick.GroupPlaces, quick.GroupAccounts, quick.GroupCommerce:
+			case quick.GroupTopic:
 				if about.Scheme != "" {
-					t.Errorf("%s is shelved under %s and still has the scheme %q", generator, about.Group.Kind, about.Scheme)
+					t.Errorf("%s is shelved under %s and still has the scheme %q", generator, about.Group.Topic, about.Scheme)
+				}
+				if !slices.Contains(quick.Topics(), about.Group.Topic) {
+					t.Errorf("%s is shelved under %q, which is not one of the shelves %v",
+						generator, about.Group.Topic, quick.Topics())
 				}
 			default:
 				t.Errorf("%s in %s stands on no shelf a list can name: %+v", generator, locale, about.Group)
 			}
+		}
+	}
+}
+
+// A shelf of the register is never named like a kind of group. The window words
+// international and every shelf under one family of keys, so a shelf named
+// international would put its kinds under the heading of the standards of no
+// country, and nothing else would notice.
+func TestNoShelfTakesTheNameOfAKindOfGroup(t *testing.T) {
+	if len(quick.Topics()) == 0 {
+		t.Fatal("the register has no shelves, so this checks nothing")
+	}
+	for _, topic := range quick.Topics() {
+		if topic == quick.GroupInternational || topic == quick.GroupCountry || topic == quick.GroupTopic {
+			t.Errorf("the shelf %q takes the name of a kind of group", topic)
 		}
 	}
 }
