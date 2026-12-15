@@ -89,6 +89,17 @@ import (
 // test stands in front of that, because the change that would break it is one
 // character long and nothing else would notice.
 //
+// 🔴 Since 2026-12-14 the same file also builds the registers of reference
+// data, corpus.Once, and this paragraph is what lets it rather than a
+// resemblance (DEC-371). A register is built out of the lists, the first time a
+// value asks for it, so that a start of the program no longer pays 41 ms and
+// 25 MB for postal codes nobody asked for. The claim is the one above, one
+// level up: the build is a pure function of the embedded bytes, it runs once
+// whichever goroutine asks first and the others wait for it, and what it builds
+// is never written after. One function here keeps every register of every
+// provider out of this list, where one file per register would have grown it
+// by resemblance.
+//
 // # Why the fourth entry is here, and why it is not in the third file
 //
 // It starts no work either. It remembers which entries of a word list fit a

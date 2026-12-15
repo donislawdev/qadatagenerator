@@ -80,41 +80,55 @@ type postalEntry struct {
 	place provider.Place
 }
 
-// postalRegistry is the whole registry, in the order the file holds it, which
-// is sorted by code.
+// postalData is the registry together with everything looked up in it.
 //
-// It is built once when the package is loaded rather than on first use. A lazy
-// build would need a guard the day this tool grows a second goroutine, and a
-// lazy build without one is a race that appears years later and looks like
-// corrupted data rather than like a race. The concurrency rule of this project
-// keeps that list empty on purpose, so the cheap way to honour it is to do the
-// work before anything can be concurrent at all.
-var postalRegistry = loadPostalRegistry()
+// Every slice and map here is shared by every caller and must not be changed.
+type postalData struct {
+	// registry is the whole registry, in the order the file holds it, which
+	// is sorted by code.
+	registry []postalEntry
+	// byCode indexes the registry for lookup by code.
+	byCode map[string]provider.Place
+	// placeNames and regions are the place and the region of every code, one
+	// per code (DEC-278), and regionsByPlace the regions of every code under
+	// the name of its place.
+	placeNames     []string
+	regions        []string
+	regionsByPlace map[string][]string
+	// The codes gathered for a code that follows the place of its row
+	// (DEC-282): every code in the order of the registry, which is the order a
+	// row with no place has always drawn from, then by the place, by the name
+	// of the place whatever its region, and by the region. Each list is in the
+	// order of the codes, so the answer is the same on every run whatever
+	// order a map is walked in.
+	codesOfRegistry []string
+	codesByPlace    map[provider.Place][]string
+	codesByName     map[string][]string
+	codesByRegion   map[string][]string
+}
 
-// postalByCode indexes the registry for lookup by code.
-var postalByCode = indexPostalByCode(postalRegistry)
+// postal is the registry, built the first time anything asks for it.
+//
+// Built while the package was loaded, it cost every start of the program 41 ms
+// and 25 MB, the run that prints the version included (DEC-371). corpus.Once
+// builds it once whichever goroutine asks first, and a damaged list panics
+// where a run asked for a code rather than before the program started.
+var postal = corpus.Once(buildPostal)
 
-// The places and regions of the registry, one per code, built with it and for
-// the same reason: before anything can be concurrent (DEC-278).
-var (
-	postalPlaceNames     = placeNamesOf(postalRegistry)
-	postalRegions        = regionsOf(postalRegistry)
-	postalRegionsByPlace = regionsByPlace(postalRegistry)
-)
-
-// The codes of the registry gathered three ways, for a code that follows the
-// place of its row (DEC-282): by the place, by the name of the place whatever
-// its region, and by the region. Built with the registry for the same reason,
-// and each list is in the order of the codes, so the answer is the same on
-// every run whatever order a map is walked in.
-var (
-	// postalCodesOfRegistry is every code in the order of the registry, which
-	// is the order a row with no place has always drawn from.
-	postalCodesOfRegistry = codesBy(postalRegistry, func(postalEntry) bool { return true })[true]
-	postalCodesByPlace    = codesBy(postalRegistry, func(e postalEntry) provider.Place { return e.place })
-	postalCodesByName     = codesBy(postalRegistry, func(e postalEntry) string { return e.place.Name })
-	postalCodesByRegion   = codesBy(postalRegistry, func(e postalEntry) string { return e.place.Region })
-)
+func buildPostal() *postalData {
+	registry := loadPostalRegistry()
+	return &postalData{
+		registry:        registry,
+		byCode:          indexPostalByCode(registry),
+		placeNames:      placeNamesOf(registry),
+		regions:         regionsOf(registry),
+		regionsByPlace:  regionsByPlace(registry),
+		codesOfRegistry: codesBy(registry, func(postalEntry) bool { return true })[true],
+		codesByPlace:    codesBy(registry, func(e postalEntry) provider.Place { return e.place }),
+		codesByName:     codesBy(registry, func(e postalEntry) string { return e.place.Name }),
+		codesByRegion:   codesBy(registry, func(e postalEntry) string { return e.place.Region }),
+	}
+}
 
 func codesBy[K comparable](entries []postalEntry, keyOf func(postalEntry) K) map[K][]string {
 	codes := map[K][]string{}
@@ -136,18 +150,18 @@ const PlacesLocale = postalLocale
 // That repetition is the weighting DEC-278 chose: drawing one entry draws a
 // place as often as the registry gives it a code, so Houston turns up more often
 // than a village with one. The slice is shared and must not be changed.
-func PlaceNames() []string { return postalPlaceNames }
+func PlaceNames() []string { return postal().placeNames }
 
 // Regions is the region of every code, one per code and in the order of the
 // codes, weighted the way PlaceNames is. The slice is shared and must not be
 // changed.
-func Regions() []string { return postalRegions }
+func Regions() []string { return postal().regions }
 
 // RegionsOf is the region of every code whose place has that name, one per
 // code, so that a region holding more of that place stands in it more often.
 // Nil for a name the registry does not hold. The slice is shared and must not
 // be changed.
-func RegionsOf(place string) []string { return postalRegionsByPlace[place] }
+func RegionsOf(place string) []string { return postal().regionsByPlace[place] }
 
 func placeNamesOf(entries []postalEntry) []string {
 	names := make([]string, len(entries))
@@ -176,26 +190,16 @@ func regionsByPlace(entries []postalEntry) map[string][]string {
 	return byPlace
 }
 
-// loadPostalRegistry turns the embedded list into entries, once, while this
-// package is being loaded.
+// loadPostalRegistry turns the embedded list into entries, once, the first time
+// the registry is asked for.
 //
-// 🔴 What the two panics below cost, written down rather than left to be found,
-// because the expensive half is not the obvious one. They happen before main,
-// so the recover in the command line never sees them, and Go ends a process on
-// a panic nobody recovers with exit code 2. Two is the code for a command that
-// was typed wrong. A pipeline branching on codes is therefore told the least
-// true thing available, which is that the person running it made a typing
-// mistake, and that is a wrong answer on a public contract rather than an ugly
-// message.
-//
-// It stays this way, decided on 2026-09-02 and recorded as B-222. An honest
-// code cannot be bought cheaply here: nothing runs before a package is loaded,
-// so reporting this through the command line would mean building the registry
-// on first use, which is what the paragraph above refuses for a reason that
-// outlives this one. What makes the trade bearable is reach rather than price.
-// The list arrives through go:embed, so a missing directory is a build failure
-// and never a panic, and a damaged file puts out every test in this package at
-// the first run.
+// The two panics below happen inside a run, since the registry is built on
+// first use, so the recover in the command line reports them as a fault of this
+// program with the exit code for one. Built while the package was loaded, they
+// came before main and Go ended the process with code 2, which here means a
+// command typed wrong (B-222). They stay panics rather than errors: the list
+// arrives through go:embed, so a missing directory is a build failure, and a
+// damaged file puts out every test in this package at the first run.
 func loadPostalRegistry() []postalEntry {
 	lines, ok := corpus.Load(postalLocale, postalList)
 	if !ok {
@@ -281,24 +285,25 @@ func (p Postal) Generate(req provider.Request) (string, error) {
 // codesOfPlace narrows the registry to the place an agreement describes. See
 // Generate for the order it falls back in.
 func codesOfPlace(agrees provider.Agreement) []string {
+	data := postal()
 	city, hasCity := agrees.Value(provider.RoleCity)
 	region, hasRegion := agrees.Value(provider.RoleRegion)
 	candidates := [][]string{}
 	if hasCity && hasRegion {
-		candidates = append(candidates, postalCodesByPlace[provider.Place{Name: city, Region: region}])
+		candidates = append(candidates, data.codesByPlace[provider.Place{Name: city, Region: region}])
 	}
 	if hasRegion {
-		candidates = append(candidates, postalCodesByRegion[region])
+		candidates = append(candidates, data.codesByRegion[region])
 	}
 	if hasCity {
-		candidates = append(candidates, postalCodesByName[city])
+		candidates = append(candidates, data.codesByName[city])
 	}
 	for _, codes := range candidates {
 		if len(codes) > 0 {
 			return codes
 		}
 	}
-	return postalCodesOfRegistry
+	return data.codesOfRegistry
 }
 
 // Validate answers whether a value is a correctly written postal code.
@@ -324,7 +329,7 @@ func (Postal) PlaceFor(code string) (provider.Place, bool) {
 	if !ok {
 		return provider.Place{}, false
 	}
-	place, found := postalByCode[parsed]
+	place, found := postal().byCode[parsed]
 	return place, found
 }
 
@@ -335,7 +340,7 @@ func (Postal) PlaceFor(code string) (provider.Place, bool) {
 // walk produces that order without sorting again.
 func (Postal) CodesFor(place provider.Place) []string {
 	var codes []string
-	for _, entry := range postalRegistry {
+	for _, entry := range postal().registry {
 		if entry.place == place {
 			codes = append(codes, entry.code)
 		}
@@ -359,16 +364,17 @@ func (p Postal) WithDifferentPlace(code string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("postal: the value is not a postal code")
 	}
-	start := sort.Search(len(postalRegistry), func(i int) bool {
-		return postalRegistry[i].code >= parsed
+	registry := postal().registry
+	start := sort.Search(len(registry), func(i int) bool {
+		return registry[i].code >= parsed
 	})
-	if start == len(postalRegistry) || postalRegistry[start].code != parsed {
+	if start == len(registry) || registry[start].code != parsed {
 		return "", fmt.Errorf("postal: the postal registry does not carry this code")
 	}
 
-	here := postalRegistry[start].place
-	for step := 1; step < len(postalRegistry); step++ {
-		candidate := postalRegistry[(start+step)%len(postalRegistry)]
+	here := registry[start].place
+	for step := 1; step < len(registry); step++ {
+		candidate := registry[(start+step)%len(registry)]
 		if candidate.place != here {
 			return candidate.code, nil
 		}

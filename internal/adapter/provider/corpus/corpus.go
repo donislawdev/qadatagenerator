@@ -209,6 +209,57 @@ func Derived(locale, name string, build func(locale string) ([]string, bool)) ([
 	return entries, len(entries) > 0
 }
 
+// Once returns a function that builds a value out of the lists of this package
+// the first time it is called, and hands back that same value on every call
+// after.
+//
+// # Why a register is built on first use rather than when the program starts
+//
+// A register of reference data is built out of a list, and the first one, the
+// postal codes of the United States, took 41 ms and 25 MB at every start of the
+// program, measured on 2026-12-14 with GODEBUG=inittrace=1, in the runs that
+// print the version and never touch a code as much as in any other (DEC-371).
+// Every further register built at start would add its cost to every command.
+// Built on first use, a register costs only the runs that ask for it.
+//
+// # Why it is here
+//
+// Built on first use, a register can be asked for by two goroutines at once,
+// since the window works out values off the thread that draws. That takes a
+// lock, and the concurrency guard lists one file per decision. This is the file
+// that holds the lists, and its entry there already says why sharing what is
+// built out of them is safe. One function here keeps every register of every
+// provider out of that list.
+//
+// # What comes back
+//
+// The build runs at most once. If it panics, the panic comes back on every
+// call, so a damaged list is never taken for an empty register, and it comes
+// back where the register was asked for, inside a run, rather than before the
+// program has started (B-222). The value is shared, and nobody may write
+// through it.
+func Once[T any](build func() T) func() T {
+	return sync.OnceValue(build)
+}
+
+// Held is every list read so far in this process, written locale/name and
+// sorted.
+//
+// It is here for one test. Nothing in the program may read a list before a
+// value is asked for, and the way to see that from outside is to ask, once
+// every package has started, what has been read already.
+func Held() []string {
+	var names []string
+	held.Range(func(key, _ any) bool {
+		if name, isName := key.(string); isName {
+			names = append(names, name)
+		}
+		return true
+	})
+	sort.Strings(names)
+	return names
+}
+
 // parse reads the entries out of a list file.
 //
 // The carriage return is trimmed although every file in this repository is

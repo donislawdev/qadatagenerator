@@ -676,4 +676,5 @@ var toolGuards = []Guard{
 	{"a date the PESEL scheme cannot express is refused with the date named and a kind saying the request cannot be met", "TestADateOutsideTheSchemeIsRefused", "internal/adapter/provider/pl", ByMutation},
 	{"a saved recipe reaches its name by a rename, so a save failing half way leaves the earlier file whole", "TestASaveReplacesTheFileRatherThanWritingIntoIt", "internal/adapter/recipefile", ByMutation},
 	{"closing the window asks first when the recipe on the screen is in no file, and only the answer letting it go closes it", "TestTheCrossAsksBeforeAnUnsavedRecipeIsLost", "internal/gui/recipeview", ByMutation},
+	{"no register of reference data is built while the program starts", "TestNothingReadsAListWhileTheProgramStarts", "internal/guard", ByMutation},
 }
