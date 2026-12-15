@@ -103,6 +103,15 @@ var releaseGuards = []Guard{
 	{"every place that builds, installs, signs or expects the installer asks the same question of a release candidate", "TestEveryPlaceAsksTheSameQuestionOfACandidate", "internal/guard", ByProbe},
 	{"the signing builds the installer after the card and before the checksums, and the draft waits for the job that installs it", "TestTheSigningBuildsTheInstallerAfterTheCardAndBeforeTheSums", "internal/guard", ByProbe},
 
+	// The WinGet and Chocolatey packages (DEC-377). The same shape again.
+	// What the packages DO is asked of Windows by check_chocolatey_packages.ps1
+	// in CI and by hand before a submission, and the renderer's refusals by
+	// check_package_refusals.ps1, which failed on 2026-12-15 on a renderer
+	// planted to accept a release candidate.
+	{"the package templates are the shape that was measured: the installer before the archive, the archive found by PATH, checksums, nothing running ended", "TestThePackagesAreTheShapeThatWasMeasured", "internal/guard", ByProbe},
+	{"every package template is ASCII, carries no version of its own and is read by a guard", "TestThePackageSourcesAreASCIIAndCarryNoVersion", "internal/guard", ByProbe},
+	{"the package renderer reads the installer's values instead of copying them, says the licence the programs say, and keeps the four package names", "TestThePackagesTakeTheirValuesFromWhereTheyLive", "internal/guard", ByProbe},
+
 	// The check of a published release (B-419 (f)). The same shape again.
 	// What its steps DO was asked of them on 2026-11-23 by running them on the
 	// signing script's rehearsal of an unsigned build and on another project's

@@ -1,0 +1,39 @@
+# Rendered by .github/scripts/build_packages.py - do not edit the generated copy.
+#
+# Chocolatey runs this from the INSTALLED package before an upgrade or an
+# uninstall. It says so when the program is still running from this package,
+# and what will really happen then. It does not fail and it ends nothing: a run
+# in progress may be halfway through writing a dataset and its manifest, and
+# this runs BEFORE the operation the person asked for, which a failed check
+# must not stop (DEC-377).
+#
+# What Chocolatey does while qadg runs is measured, not assumed, and the
+# warnings below say what was measured. On Windows Server 2025 on 2026-12-15,
+# with a run of qadg held open through the shim: an upgrade from the previous
+# release ended with exit code 1, put the new version in place and left the
+# old copy in lib-bkp, and the same upgrade again after the run kept that
+# copy. An uninstall ended with exit code 1 and left the package installed.
+# The run in progress finished undisturbed both times.
+#
+# Windows PowerShell 5.1 is what Chocolatey runs package scripts with, so this
+# file is ASCII and uses no PowerShell 7 syntax.
+$ErrorActionPreference = 'Continue'
+$toolsDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
+$exe = Join-Path $toolsDir '{{PROGRAM}}\{{EXE}}'
+
+$running = @()
+try {
+    # A process of another account answers with no path, so it cannot be told
+    # apart and is left out. This is a courtesy, not a lock.
+    $running = @(Get-Process -Name '{{PROGRAM}}' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and ($_.Path -ieq $exe) })
+} catch {
+    $running = @()
+}
+
+if ($running.Count -gt 0) {
+    $leftover = Join-Path $env:ChocolateyInstall 'lib-bkp\{{CHOCO_ID}}'
+    Write-Warning '{{PROGRAM}} is running from this package, and Chocolatey cannot remove a program while it runs, so this ends with an error.'
+    Write-Warning "An upgrade still puts the new version in place and leaves the old copy in $leftover - delete that folder once {{PROGRAM}} has finished."
+    Write-Warning 'An uninstall leaves the package installed - run it again once {{PROGRAM}} has finished.'
+}

@@ -10,8 +10,10 @@
 CLAUDE.md
 
 # Internal tooling. Scripts we use ourselves and never ship. Backed up outside
-# this repository.
-tools/
+# this repository. Anchored to the root, because a Chocolatey package keeps its
+# scripts in a folder of the same name (.github/chocolatey/tools), and an
+# unanchored pattern hid those from the repository.
+/tools/
 
 # The developer changelog became internal on 2026-08-02. It was tracked until
 # then, so the history up to that day stays in this repository and only future
