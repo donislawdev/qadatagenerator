@@ -123,6 +123,10 @@ Provider identifiers become permanent at the first public release, on the same t
 
 `requires` names capabilities rather than describing them in place, and every name is defined once at the end of the catalog file. Read together, those definitions are the set of capabilities the valid data generator has to carry before the starter registry works end to end. A mutator that needs something the generator cannot produce is visible as a name with no definition behind it.
 
+**A capability that describes the values of one provider is asked of the field as well as of the run.** These are the `identifier.*` capabilities and `reference.postal-to-place`. A run that holds a PESEL can compute a check digit, and a column of US social security numbers in the same run still has none. So an implementation applies such an entry only to a field whose own provider declares every one of these capabilities the entry requires. A field that follows no provider declares none of them.
+
+This is why the two `L3.checksum` entries say `providers: [any]`. Which identifiers carry a check digit is a fact about each provider, declared once where the provider is defined, and a new provider with a check digit is covered without an edit of the catalog. An entry still names providers when its damage is written for those providers alone, such as a birth date read out of a PESEL. Both conditions then apply.
+
 ### Expectation
 
 - `rejection` - the application should refuse this input
@@ -152,7 +156,7 @@ The layer model is country neutral. **Individual mutators at `L3` and `L4` are n
 
 Two consequences follow.
 
-1. **`applies_to` must name providers**, not only field types. Without it a contribution from another country has nothing to attach to.
+1. **An entry has to say which providers it is meaningful for**, not only which field types. It does so by naming them in `applies_to`, or by requiring a capability that providers declare about their own values (see `requires` above). Without one of the two a contribution from another country has nothing to attach to.
 2. **A policy requesting a layer with no applicable mutator for the active locale produces a manifest entry stating that**, never a silent omission. A dataset where twenty seven of forty requested defects were applied looks exactly like a complete one.
 
 ---

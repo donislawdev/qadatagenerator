@@ -2,6 +2,7 @@ package values
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
@@ -100,7 +101,18 @@ func TestAFieldTooShortForACurrencyCodeIsRefused(t *testing.T) {
 	if _, err := source.Produce(limited(3)); err != nil {
 		t.Errorf("a field of three characters refused a currency code: %v", err)
 	}
-	if value, err := source.Produce(limited(2)); err == nil {
-		t.Errorf("a field of two characters was given %q, and every code has three", value)
+	value, err := source.Produce(limited(2))
+	if err == nil {
+		t.Fatalf("a field of two characters was given %q, and every code has three", value)
+	}
+	// The codes are the same in every locale, so the refusal names none. Saying
+	// "for en-US" would send somebody to try another locale for nothing (B-461).
+	if strings.Contains(err.Error(), "en-US") {
+		t.Errorf("the refusal names a locale for a list every locale shares: %v", err)
+	}
+	// The canary is a list that does depend on the locale: its refusal has to
+	// name it, or the check above would pass by never naming any.
+	if !strings.Contains(listing{}.where("pl-PL"), "pl-PL") {
+		t.Error("a list of one locale no longer names it, so the check above proves nothing")
 	}
 }

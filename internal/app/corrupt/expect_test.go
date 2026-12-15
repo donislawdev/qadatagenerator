@@ -19,7 +19,7 @@ import (
 func replayed(t *testing.T, described catalog.Catalog, policy recipe.Policy, from string,
 	rows int) corrupt.Expected {
 	t.Helper()
-	made, err := corrupt.NewSelector(policy, described, aView("name"), seed.New(from))
+	made, err := corrupt.NewSelector(policy, described, aView("name"), nil, seed.New(from))
 	if err != nil {
 		t.Fatalf("the selector refused this policy: %v", err)
 	}

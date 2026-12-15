@@ -36,7 +36,7 @@ func TestNoSchemeIsEverToldToRejectAValueItStillAccepts(t *testing.T) {
 	entry := entryOf(t, checksumTransposedDigits)
 	schemes, applied, declined := 0, 0, 0
 	for _, id := range schemeNames() {
-		if !entry.CoversProvider(id) {
+		if !covers(entry, id) {
 			continue
 		}
 		schemes++

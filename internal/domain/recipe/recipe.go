@@ -380,8 +380,9 @@ type FieldInfo struct {
 	// The engine needs it because the field type cannot answer for it. Every
 	// identifier is of type identifier, and they differ on whether they
 	// carry a check digit, encode a date or have a range nobody is issued
-	// from. A catalog entry names the schemes it covers precisely because
-	// that difference exists.
+	// from. That difference is why a catalog entry names the schemes it
+	// covers, or needs a capability the scheme of the column declares
+	// (DEC-374).
 	//
 	// 🔴 It was called Provider until 2026-08-11 and the rename is the point
 	// of this field's name rather than tidying. A provider is the Go type

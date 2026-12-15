@@ -23,7 +23,7 @@ const rangeUnassigned catalog.ID = "L3.range.unassigned"
 func TestTheMovedValueLeavesTheBlockThisToolGeneratesIn(t *testing.T) {
 	entry := entryOf(t, rangeUnassigned)
 	for _, id := range schemeNames() {
-		if !entry.CoversProvider(id) {
+		if !covers(entry, id) {
 			continue
 		}
 		scheme := schemesThisBuildHas[id]

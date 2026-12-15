@@ -288,6 +288,73 @@ func TestAFieldFollowingNoSchemeIsRefusedInWords(t *testing.T) {
 	}
 }
 
+// declaring is a scheme that declares the capabilities given about its values.
+type declaring struct {
+	aScheme
+	can []capability.Name
+}
+
+func (d declaring) Capabilities() []capability.Name { return d.can }
+
+// checkDigitEntry is damage that names no scheme and needs a check digit, which
+// is how the two check digit entries of the catalog are written (DEC-374).
+func checkDigitEntry() catalog.Entry {
+	needs := entry()
+	needs.AppliesTo.FieldTypes = []string{"identifier"}
+	needs.Requires = []capability.Name{capability.IdentifierCheckDigit}
+	return needs
+}
+
+// aBuildWithTwoSchemes carries a scheme with a check digit and one without.
+func aBuildWithTwoSchemes() schemes {
+	return schemes{
+		"PL.pesel": declaring{aScheme{"PL.pesel"}, []capability.Name{capability.IdentifierCheckDigit}},
+		"US.ssn":   declaring{aScheme{"US.ssn"}, []capability.Name{capability.IdentifierReservedRange}},
+	}
+}
+
+// 🔴 A capability of a numbering scheme is asked of the scheme of the column,
+// not of the run.
+//
+// The run carries a check digit because a PESEL takes part in it. A column of
+// social security numbers beside it has none, and a digit changed there leaves a
+// number its issuer still calls well formed under a hard expectation of
+// rejection. Until DEC-374 the catalog kept that away with a list of schemes in
+// the entry, and the entry names none now, so this is what keeps it away.
+func TestACapabilityOfASchemeIsAskedOfTheSchemeOfTheColumn(t *testing.T) {
+	engine := corrupt.New(described(t, checkDigitEntry()),
+		registry{damageID: stated{damageID, mutator.Done("damaged")}}, aBuildWithTwoSchemes(),
+		capability.NewSet(capability.IdentifierCheckDigit), seed.New("corrupt test"))
+
+	refused := []struct {
+		field recipe.FieldInfo
+		holds string
+	}{
+		{recipe.FieldInfo{Name: "ssn", Type: "identifier", Scheme: "US.ssn"}, "US.ssn values"},
+		{recipe.FieldInfo{Name: "reference", Type: "identifier"}, "values of no numbering scheme"},
+		// A scheme this build does not carry declares nothing.
+		{recipe.FieldInfo{Name: "other", Type: "identifier", Scheme: "XX.unknown"}, "XX.unknown values"},
+	}
+	for _, one := range refused {
+		_, defect := engine.Apply(order(), one.field, "123456789", seed.Coordinate{})
+		if defect.Applied {
+			t.Errorf("a check digit was broken in %s, which has none", one.field.Name)
+			continue
+		}
+		want := "the field holds " + one.holds + " and this damage needs an identifier with a check digit"
+		if defect.FailureKind != manifest.SchemeNotCovered || !strings.Contains(defect.FailureReason, want) {
+			t.Errorf("%s: the refusal is %s %q, want %s saying %q", one.field.Name,
+				defect.FailureKind, defect.FailureReason, manifest.SchemeNotCovered, want)
+		}
+	}
+
+	_, done := engine.Apply(order(),
+		recipe.FieldInfo{Name: "pesel", Type: "identifier", Scheme: "PL.pesel"}, "85011412345", seed.Coordinate{})
+	if !done.Applied {
+		t.Errorf("a column whose scheme has a check digit was refused: %s", done.FailureReason)
+	}
+}
+
 // 🔴 A capability that belongs to a column is asked of the column, not of the
 // run.
 //

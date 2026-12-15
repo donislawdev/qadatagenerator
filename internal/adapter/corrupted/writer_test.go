@@ -151,7 +151,7 @@ func writerInto(t *testing.T, sinks corrupted.Entries, rows int) (*corrupted.Wri
 	policy := recipe.Policy{
 		Layers: []string{string(catalog.FieldShape)}, Rows: "100%", PerRow: "any",
 	}
-	selector, err := corrupt.NewSelector(policy, described, schema{}, seed.New("a fixed seed"))
+	selector, err := corrupt.NewSelector(policy, described, schema{}, noSchemes{}, seed.New("a fixed seed"))
 	if err != nil {
 		t.Fatalf("the fixture policy was refused: %v", err)
 	}

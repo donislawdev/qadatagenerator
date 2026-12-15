@@ -72,7 +72,7 @@ func TestDamageThatMovedColumnsIsWrittenWhereTheManifestSays(t *testing.T) {
 	}
 	selector, err := corrupt.NewSelector(recipe.Policy{
 		Layers: []string{string(catalog.FieldShape)}, Rows: "100%",
-	}, described, codeAndName{}, seed.New("a fixed seed"))
+	}, described, codeAndName{}, noSchemes{}, seed.New("a fixed seed"))
 	if err != nil {
 		t.Fatalf("the fixture policy was refused: %v", err)
 	}

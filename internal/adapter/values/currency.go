@@ -48,5 +48,6 @@ var currencyCodes = []string{
 // what lets a unique column count them and a limit on length refuse a field
 // too short for three letters before a row is written.
 func currencies(Source, generate.Request) (listing, error) {
-	return listing{entries: currencyCodes, list: "the ISO 4217 currency codes", key: Currency}, nil
+	return listing{entries: currencyCodes, list: "the ISO 4217 currency codes", key: Currency,
+		everywhere: true}, nil
 }

@@ -50,7 +50,7 @@ func TestAShareThatIsANumberIsStillRead(t *testing.T) {
 func TestASelectorRefusesAShareThatIsNotANumber(t *testing.T) {
 	described := aCatalog(t, "L2.a.one")
 	_, err := corrupt.NewSelector(recipe.Policy{Layers: []string{"L2"}, Rows: "NaN%"},
-		described, aView("name"), seed.New("orders"))
+		described, aView("name"), nil, seed.New("orders"))
 	if err == nil {
 		t.Fatal("a selector was built from a share of NaN, so the run would damage nothing")
 	}

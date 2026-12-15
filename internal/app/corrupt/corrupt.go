@@ -392,7 +392,30 @@ func (e Engine) refuse(entry catalog.Entry, field recipe.FieldInfo,
 			"the field holds %s and this damage applies to %s",
 			describeProvider(field.Scheme), strings.Join(entry.AppliesTo.Providers, " or "))
 	}
+	if missing := schemeCannot(entry.Requires, field, e.providers); len(missing) > 0 {
+		return manifest.SchemeNotCovered, fmt.Sprintf(
+			"the field holds %s and this damage needs %s",
+			describeProvider(field.Scheme), inWords(missing, capability.Name.Words))
+	}
 	return "", ""
+}
+
+// schemeCannot returns the scheme scoped capabilities the scheme of this column
+// does not declare, out of what an entry requires.
+//
+// The run is the wrong thing to ask for these, for the same reason as for the
+// ones of a column: a run holding a PESEL carries a check digit, and a column of
+// social security numbers beside it has none. The scheme answers by what it
+// declares, so a new scheme with a check digit is covered by the damage that
+// needs one without an edit of the catalog (DEC-374).
+func schemeCannot(required []capability.Name, field recipe.FieldInfo, schemes Providers) []capability.Name {
+	var scheme provider.Provider
+	if schemes != nil && field.Scheme != "" {
+		if found, has := schemes.Of(field.Scheme); has {
+			scheme = found
+		}
+	}
+	return provider.Lacks(scheme, required)
 }
 
 // columnCannot returns the field scoped capabilities this column does not

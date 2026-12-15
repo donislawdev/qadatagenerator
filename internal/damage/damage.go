@@ -257,7 +257,8 @@ func Start(ask Ask) (*Run, error) {
 	// it twice would let the two calls part company the day either of them
 	// took its seed from somewhere else.
 	source := seed.New(ask.Seed)
-	selector, err := corrupt.NewSelector(ask.Policy, ask.Described, ask.Schema, source)
+	schemes := schemeRegistry{ask.Schemes}
+	selector, err := corrupt.NewSelector(ask.Policy, ask.Described, ask.Schema, schemes, source)
 	if err != nil {
 		return nil, err
 	}
@@ -268,7 +269,7 @@ func Start(ask Ask) (*Run, error) {
 	// What the damage carries with it is added here, once, rather than by each
 	// mode that builds an Ask (mutators.Brings).
 	can := ask.Can.With(mutators.Brings()...)
-	engine := corrupt.New(ask.Described, mutatorRegistry{}, schemeRegistry{ask.Schemes}, can, source)
+	engine := corrupt.New(ask.Described, mutatorRegistry{}, schemes, can, source)
 	wrapped := corrupted.New(ask.Next, engine, &selector, sinks.all, ask.Schema)
 	return &Run{
 		writer: wrapped, entries: sinks.canonical, selector: &selector,

@@ -10,6 +10,19 @@ repository once they are released.
 
 ## [Unreleased]
 
+### BREAKING
+
+- For programs that read the published damage catalog: `L3.checksum.off_by_one`
+  and `L3.checksum.transposed_digits` no longer list the identifiers they
+  apply to. They say `providers: [any]` and require `identifier.check-digit`.
+  The `identifier` capabilities and `reference.postal-to-place` now describe
+  the identifier of the column the damage lands on, not only the run, so a
+  program has to check them against that column. One that does not would damage
+  US social security numbers, which have no check digit. `qadg` damages the
+  same identifiers as before. When it refuses the damage on a column without a
+  check digit, the manifest now says that instead of listing the identifiers
+  that have one.
+
 ### Added
 
 - A `bcrypt` generator for password hashes, 60 characters starting with
@@ -32,6 +45,9 @@ repository once they are released.
 
 ### Fixed
 
+- When a column is too short for any currency code or test card number, the
+  message no longer names the locale, because these lists are the same in
+  every locale.
 - A generator setting written as a list or as a section with keys under it,
   such as `pattern: [A, "##"]`, is now refused on its line, because a setting
   takes one value. Before, `qadg validate` accepted it and the brackets ended

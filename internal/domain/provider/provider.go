@@ -301,6 +301,27 @@ type Provider interface {
 	Validate(value string) Verdict
 }
 
+// Lacks returns the capabilities of a numbering scheme that a damage requires
+// and this scheme does not declare. A nil scheme, which is a column that follows
+// none or one this build does not carry, declares nothing.
+//
+// Only the scheme scoped ones are asked (capability.SchemeScoped), because the
+// rest belong to the run or to the column and are answered there. This is the
+// one place the question is answered, for the engine, for the choice of the
+// column and for the tests of each mutator, so the three cannot disagree about
+// which schemes a damage covers (DEC-374).
+func Lacks(scheme Provider, required []capability.Name) []capability.Name {
+	wanted := capability.SchemeScoped(required)
+	if len(wanted) == 0 {
+		return nil
+	}
+	var declared []capability.Name
+	if scheme != nil {
+		declared = scheme.Capabilities()
+	}
+	return capability.NewSet(declared...).Missing(wanted)
+}
+
 // Shaped is required of every provider in this build, and says what one of its
 // values looks like written down.
 //

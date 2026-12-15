@@ -27,6 +27,20 @@ type listing struct {
 	entries []string
 	list    string
 	key     string
+	// everywhere is set for a list that is the same in every locale, such as
+	// the currency codes. A refusal about it then names no locale, because
+	// "for en-US" would send somebody looking for another locale that has the
+	// same list.
+	everywhere bool
+}
+
+// where says which locale a refusal about this list is about, empty for a list
+// that is the same in every locale.
+func (l listing) where(locale string) string {
+	if l.everywhere {
+		return ""
+	}
+	return " for " + locale
 }
 
 // listed names the entries a request draws from.
@@ -60,7 +74,8 @@ var cardEntries = intl.Card{}.Published()
 // fifteen digit numbers alone, and the provider's own Generate makes the same
 // draw at the same address.
 func cardNumbers(Source, generate.Request) (listing, error) {
-	return listing{entries: cardEntries, list: "the published test card numbers", key: Card}, nil
+	return listing{entries: cardEntries, list: "the published test card numbers", key: Card,
+		everywhere: true}, nil
 }
 
 // entriesOf names the entries of one list.
@@ -109,8 +124,8 @@ func (s Source) pick(found listing, req generate.Request) (string, error) {
 	entries := s.entriesWithin(found, req)
 	if len(entries) == 0 {
 		return "", fault.New(fault.Data, fmt.Sprintf(
-			"no entry of %s for %s is short enough for %s, which accepts %d %s",
-			found.list, s.locale, req.At.Field, req.MaxLength, req.Unit))
+			"no entry of %s%s is short enough for %s, which accepts %d %s",
+			found.list, found.where(s.locale), req.At.Field, req.MaxLength, req.Unit))
 	}
 	return entries[s.seed.IntN(req.At, int64(len(entries)))], nil
 }

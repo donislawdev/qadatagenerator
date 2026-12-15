@@ -10,6 +10,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/pl"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/us"
+	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/guard"
 )
@@ -36,10 +37,11 @@ import (
 // # Why each claim is written out rather than derived
 //
 // An entry does not record which scheme its example belongs to. applies_to
-// names every provider the mutator is meaningful for, up to ten of them, and
-// the example is one value from one of those schemes with nothing saying which.
-// So the scheme is named here, per entry, and a check below makes sure this
-// list cannot fall behind the catalog.
+// names the providers the mutator is meaningful for, or names any and leaves it
+// to a capability the scheme declares (DEC-374), and the example is one value
+// from one of those schemes with nothing saying which. So the scheme is named
+// here, per entry, and a check below makes sure this list cannot fall behind
+// the catalog.
 
 // providersThisBuildHas are the schemes with an implementation to check against.
 var providersThisBuildHas = map[string]bool{
@@ -171,9 +173,10 @@ func TestTheExamplesSatisfyWhatTheirEntriesClaim(t *testing.T) {
 }
 
 // The list above is written by hand, so it can fall behind the catalog. This is
-// the half that stops that: an entry naming a scheme this build can compute,
-// with nobody saying what its example has to satisfy, fails here and asks for a
-// claim rather than being quietly unexamined.
+// the half that stops that: an entry naming a scheme this build can compute, or
+// needing a capability that only a scheme declares, with nobody saying what its
+// example has to satisfy, fails here and asks for a claim rather than being
+// quietly unexamined.
 func TestNoEntryOfAKnownSchemeGoesUnclaimed(t *testing.T) {
 	loaded, err := catalogyaml.Load()
 	if err != nil {
@@ -181,6 +184,11 @@ func TestNoEntryOfAKnownSchemeGoesUnclaimed(t *testing.T) {
 	}
 	for _, entry := range loaded.Entries() {
 		if _, claimed := claims[entry.ID]; claimed {
+			continue
+		}
+		if needs := capability.SchemeScoped(entry.Requires); len(needs) > 0 {
+			t.Errorf("%s needs %v of the scheme it lands on, "+
+				"and nothing here says what its example must satisfy", entry.ID, needs)
 			continue
 		}
 		for _, named := range entry.AppliesTo.Providers {

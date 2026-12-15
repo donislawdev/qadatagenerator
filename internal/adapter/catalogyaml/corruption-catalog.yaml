@@ -550,18 +550,7 @@ mutators:
     applies_to:
       field_types: [identifier]
       formats: [any]
-      providers:
-        - PL.pesel
-        - PL.nip
-        - PL.regon
-        - PL.id_card
-        - US.aba
-        - iban
-        - vin
-        - imei
-        - ean
-        - isbn
-        - card
+      providers: [any]
     parameters:
       - name: position
         default: last
@@ -575,10 +564,11 @@ mutators:
       before: "1234563218"
       after: "1234563219"
       note: >-
-        Applies only to identifiers that actually carry a check digit. The
-        Polish KRS and the US SSN, EIN and ZIP do not, so this mutator does not
-        exist for them and a policy requesting it there produces a manifest
-        entry with applied set to false.
+        Applies only to identifiers that actually carry a check digit, which is
+        what a provider declares with identifier.check-digit. The Polish KRS and
+        the US SSN, EIN and ZIP do not, so this mutator does not exist for them
+        and a policy requesting it there produces a manifest entry with applied
+        set to false.
 
   - id: L3.checksum.transposed_digits
     layer: L3
@@ -587,18 +577,7 @@ mutators:
     applies_to:
       field_types: [identifier]
       formats: [any]
-      providers:
-        - PL.pesel
-        - PL.nip
-        - PL.regon
-        - PL.id_card
-        - US.aba
-        - iban
-        - vin
-        - imei
-        - ean
-        - isbn
-        - card
+      providers: [any]
     parameters:
       - name: position
         default: random
@@ -1497,6 +1476,11 @@ mutators:
 # requires. Reading the field as though a provider supplied all of them would
 # leave every L0 and L1 mutator permanently unapplied, because no provider
 # brings output.charset-control or format.csv.
+#
+# The identifier.* capabilities and reference.postal-to-place describe the
+# values of one provider, so they are asked twice: of the run, and of the
+# provider of the field the damage lands on. A run holding a PESEL carries a
+# check digit, and a column of social security numbers beside it has none.
 # ---------------------------------------------------------------------------
 
 capabilities:

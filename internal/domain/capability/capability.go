@@ -82,6 +82,11 @@ const (
 	// carry it while the column damage lands on does not, and only the
 	// column can answer.
 	Field Scope = "field"
+	// Scheme means the capability is a property of a numbering scheme, such
+	// as carrying a check digit. A run carries it when any of its schemes
+	// does, and only the scheme of the column the damage lands on can answer
+	// for that column (DEC-374).
+	Scheme Scope = "scheme"
 )
 
 // The capability names. They are constants rather than bare strings so that a
@@ -164,21 +169,18 @@ var suppliers = map[Name]Supplier{
 }
 
 // fieldScoped is every capability that is a property of one column rather than
-// of a run. Everything absent from here belongs to the run.
+// of a run. Everything absent from here and from schemeScoped belongs to the
+// run.
 //
-// # Why the list is short, and why the identifier family is not in it
+// # Why the identifier family is not in it
 //
 // A scheme brings its capabilities to whichever column it fills, so those look
-// field scoped too. They are answered already, and by a mechanism that says
-// more: a catalog entry names the schemes it covers, so damage aimed at a check
-// digit is refused for a scheme that has none whether or not that scheme is in
-// this run at all. Adding a second mechanism for one question is what this
-// project refuses everywhere else, and the two would part company the first
-// time somebody edited one of them.
+// field scoped too. They are a property of the scheme rather than of anything
+// the column declares, so they have a scope of their own (schemeScoped) and
+// are answered by the scheme of the column.
 //
-// What is left is what only a column can answer and nothing else does: what it
-// holds, how long it may be, which values it may take, and whether it has to be
-// unique.
+// What is left here is what only a column can answer: what it holds, how long
+// it may be, which values it may take, and whether it has to be unique.
 // The type of a column is deliberately absent for the same reason as the
 // identifier family: applies_to.field_types answers it already, per column, and
 // it is a published field. Two mechanisms for one question part company the
@@ -201,6 +203,30 @@ var fieldScoped = map[Name]bool{
 	KeyUnique:            true,
 }
 
+// schemeScoped is every capability a numbering scheme declares about its own
+// values. A column answers for one of them by the scheme it follows, so damage
+// aimed at a check digit lands on a column whose scheme has one, and a run
+// that also holds a social security number does not lend it the check digit
+// of a PESEL in the column beside it.
+//
+// # Why this replaced the lists of schemes in the catalog
+//
+// Until 2026-12-15 the two check digit entries of the catalog named the eleven
+// schemes that carry one, and each new scheme with a check digit was an edit
+// of the published catalog in two places. The scheme already declares the
+// capability, and the entry already requires it, so the list was a second copy
+// of one fact (DEC-374). An entry still names schemes where its damage is
+// written for those schemes alone, such as a date read out of a PESEL, and
+// then both are asked.
+var schemeScoped = map[Name]bool{
+	IdentifierCheckDigit:       true,
+	IdentifierEncodesDate:      true,
+	IdentifierEncodesGender:    true,
+	IdentifierReservedRange:    true,
+	IdentifierUnassignedTarget: true,
+	ReferencePostalToPlace:     true,
+}
+
 // ScopeOf says what a capability is a property of, and whether it is known.
 //
 // A relation between fields is deliberately of the run rather than of a column:
@@ -214,7 +240,22 @@ func ScopeOf(name Name) (Scope, bool) {
 	if fieldScoped[name] {
 		return Field, true
 	}
+	if schemeScoped[name] {
+		return Scheme, true
+	}
 	return Run, true
+}
+
+// SchemeScoped returns the ones the scheme of a column has to answer for, out
+// of the names given.
+func SchemeScoped(names []Name) []Name {
+	var scoped []Name
+	for _, name := range names {
+		if schemeScoped[name] {
+			scoped = append(scoped, name)
+		}
+	}
+	return scoped
 }
 
 // FieldScoped returns the ones a column has to answer for, out of the names

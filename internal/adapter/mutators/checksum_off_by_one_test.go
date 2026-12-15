@@ -87,7 +87,7 @@ func TestEverySchemeThisDamageCoversStopsAcceptingTheDamagedValue(t *testing.T) 
 	entry := entryOf(t, checksumOffByOne)
 	checked := 0
 	for _, id := range schemeNames() {
-		if !entry.CoversProvider(id) {
+		if !covers(entry, id) {
 			continue
 		}
 		checked++
@@ -120,7 +120,8 @@ func TestEverySchemeThisDamageCoversStopsAcceptingTheDamagedValue(t *testing.T) 
 	}
 }
 
-// 🔴 The other direction, and it is the reason the catalog names schemes at all.
+// 🔴 The other direction, and it is the reason the entry asks the scheme of the
+// column for a check digit rather than taking any identifier.
 //
 // The social security number is an identifier like the others and carries no
 // check digit, so changing a digit of one leaves a number its own rules still
@@ -133,8 +134,8 @@ func TestEverySchemeThisDamageCoversStopsAcceptingTheDamagedValue(t *testing.T) 
 // is why this asks for one survivor rather than for all of them.
 func TestAnIdentifierWithNoCheckDigitSurvivesThisDamage(t *testing.T) {
 	entry := entryOf(t, checksumOffByOne)
-	if entry.CoversProvider("US.ssn") {
-		t.Fatal("the catalog now covers a scheme with no check digit to break")
+	if covers(entry, "US.ssn") {
+		t.Fatal("this damage now reaches a scheme with no check digit to break")
 	}
 	scheme := schemesThisBuildHas["US.ssn"]
 	survived := 0
@@ -293,4 +294,13 @@ func schemeNames() []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+// covers reports whether the engine would aim an entry at a column of this
+// scheme, asked the way the engine asks it: the schemes the entry names, and
+// the capabilities the entry needs of the scheme itself (provider.Lacks,
+// DEC-374). Asking only the first would, for an entry naming any scheme, hold
+// a social security number to a promise about a check digit it does not have.
+func covers(entry catalog.Entry, id string) bool {
+	return entry.CoversProvider(id) && len(provider.Lacks(schemesThisBuildHas[id], entry.Requires)) == 0
 }

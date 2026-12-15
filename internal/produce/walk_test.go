@@ -36,7 +36,7 @@ func TestOnTheRealCatalogThreeRowsTouchThreeLayers(t *testing.T) {
 		Name: "t", Count: 1, HasCount: true, Fields: []recipe.Field{{Name: "text", Type: "string"}},
 	}}}
 	selector, err := corrupt.NewSelector(recipe.Policy{Layers: layers, Rows: "100%"},
-		described, view, seed.New("the real catalog"))
+		described, view, nil, seed.New("the real catalog"))
 	if err != nil {
 		t.Fatalf("the selector refused every layer of the catalog: %v", err)
 	}

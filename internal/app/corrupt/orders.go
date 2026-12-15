@@ -49,6 +49,10 @@ type Selector struct {
 	policy  recipe.Policy
 	entries []catalog.Entry
 	view    recipe.SchemaView
+	// schemes answers what the scheme of a column declares, so that damage
+	// needing a check digit is aimed at a column whose scheme has one, which
+	// is the same question the engine asks before it damages anything.
+	schemes Providers
 	source  seed.Source
 	share   share
 	// start is where the walk over the entries begins, drawn from the seed.
@@ -70,15 +74,15 @@ type Selector struct {
 // identifier order, so that the walk is the same on every machine. A layer with
 // no entries contributes nothing here and is refused earlier, by validate.
 func NewSelector(policy recipe.Policy, described catalog.Catalog, view recipe.SchemaView,
-	source seed.Source) (Selector, error) {
+	schemes Providers, source seed.Source) (Selector, error) {
 	portion, err := shareOf(policy.Rows)
 	if err != nil {
 		return Selector{}, err
 	}
 	entries := entriesOf(policy, described)
 	selector := Selector{
-		policy: policy, entries: entries, view: view, source: source, share: portion,
-		start: startOf(source, entries),
+		policy: policy, entries: entries, view: view, schemes: schemes, source: source,
+		share: portion, start: startOf(source, entries),
 	}
 	if err := selector.somethingToDamage(); err != nil {
 		return Selector{}, err
@@ -376,11 +380,13 @@ func (s *Selector) candidates(entry catalog.Entry, entity string) (covered, type
 			continue
 		}
 		typed = append(typed, field.Name)
-		// The column has to suit the entry in all three ways: its type, its
-		// numbering scheme, and what it declares about itself. The third is
-		// what stops damage about a maximum length landing on a column that
-		// declares none while another column in the same recipe does.
-		if entry.CoversProvider(field.Scheme) && len(columnCannot(entry.Requires, field)) == 0 {
+		// The column has to suit the entry in every way: its type, the schemes
+		// the entry names, what the column declares about itself, and what its
+		// scheme declares. The third is what stops damage about a maximum
+		// length landing on a column that declares none while another column in
+		// the same recipe does, and the fourth does the same for a check digit.
+		if entry.CoversProvider(field.Scheme) && len(columnCannot(entry.Requires, field)) == 0 &&
+			len(schemeCannot(entry.Requires, field, s.schemes)) == 0 {
 			covered = append(covered, field.Name)
 		}
 	}

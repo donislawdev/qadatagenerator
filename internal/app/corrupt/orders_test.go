@@ -8,6 +8,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
@@ -46,7 +47,14 @@ func aView(fields ...string) recipe.SchemaView {
 func selectorFor(t *testing.T, policy recipe.Policy, described catalog.Catalog,
 	view recipe.SchemaView) *corrupt.Selector {
 	t.Helper()
-	made, err := corrupt.NewSelector(policy, described, view, seed.New("orders"))
+	return selectorWith(t, policy, described, view, nil)
+}
+
+// selectorWith is selectorFor in a build carrying the schemes given.
+func selectorWith(t *testing.T, policy recipe.Policy, described catalog.Catalog,
+	view recipe.SchemaView, carried corrupt.Providers) *corrupt.Selector {
+	t.Helper()
+	made, err := corrupt.NewSelector(policy, described, view, carried, seed.New("orders"))
 	if err != nil {
 		t.Fatalf("the selector refused this policy: %v", err)
 	}
@@ -160,7 +168,7 @@ func TestTheWalkStartsWhereTheSeedSays(t *testing.T) {
 	described, layers, _ := realLayers(t)
 	policy := recipe.Policy{Layers: layers, Rows: "100%"}
 	firstOf := func(name string) catalog.ID {
-		made, err := corrupt.NewSelector(policy, described, aView("name"), seed.New(name))
+		made, err := corrupt.NewSelector(policy, described, aView("name"), nil, seed.New(name))
 		if err != nil {
 			t.Fatalf("the selector refused this policy: %v", err)
 		}
@@ -258,7 +266,7 @@ func TestAnExclusionThatEmptiesAnyEntityIsRefused(t *testing.T) {
 	described := aCatalog(t, "L2.a.one")
 	policy := recipe.Policy{Layers: []string{"L2"}, Rows: "100%", ExcludeFields: []string{"drop"}}
 
-	_, err := corrupt.NewSelector(policy, described, twoEntities(), seed.New("orders"))
+	_, err := corrupt.NewSelector(policy, described, twoEntities(), nil, seed.New("orders"))
 	if err == nil {
 		t.Fatal("an exclusion emptying the second entity was accepted")
 	}
@@ -371,6 +379,61 @@ func TestDamageMeantForOneSchemeLandsOnThatScheme(t *testing.T) {
 	}
 	if seen < 4 {
 		t.Fatalf("only %d orders were produced, so not every entry had its turn", seen)
+	}
+}
+
+// declaresOnly is a build whose one scheme with a check digit is PL.pesel, and
+// whose US.ssn declares something else.
+type declaresOnly struct{}
+
+func (declaresOnly) Of(scheme string) (provider.Provider, bool) {
+	switch scheme {
+	case "PL.pesel":
+		return withCapabilities{scheme, []capability.Name{capability.IdentifierCheckDigit}}, true
+	case "US.ssn":
+		return withCapabilities{scheme, []capability.Name{capability.IdentifierReservedRange}}, true
+	}
+	return nil, false
+}
+
+// withCapabilities is a scheme that does nothing but declare what it carries.
+type withCapabilities struct {
+	id  string
+	can []capability.Name
+}
+
+func (w withCapabilities) ID() string                              { return w.id }
+func (w withCapabilities) Capabilities() []capability.Name         { return w.can }
+func (withCapabilities) Generate(provider.Request) (string, error) { return "", nil }
+func (withCapabilities) Validate(string) provider.Verdict          { return provider.Valid() }
+
+// 🔴 Damage that needs a check digit and names no scheme lands on the column
+// whose scheme declares one, which is the same answer the engine gives before
+// it damages anything (DEC-374). Twenty rows over seven columns, for the reason
+// given above the view.
+func TestDamageNeedingACheckDigitLandsOnASchemeThatHasOne(t *testing.T) {
+	needs := schemeCatalog(t, catalog.Any, "L3.checksum.off_by_one")
+	entries := needs.Entries()
+	entries[0].Requires = []capability.Name{capability.IdentifierCheckDigit}
+	described, problems := catalog.New("0.1", "draft", entries)
+	if len(problems) > 0 {
+		t.Fatalf("the catalog for this test is not usable: %v", problems)
+	}
+	selector := selectorWith(t, recipe.Policy{Layers: []string{"L3"}, Rows: "100%"},
+		described, identifiersView(), declaresOnly{})
+
+	seen := 0
+	for row := 0; row < 20; row++ {
+		for _, order := range selector.Orders("customer", row, 20) {
+			seen++
+			if order.Field != "pesel" {
+				t.Fatalf("%s was aimed at %q, and only the scheme of pesel has a check digit",
+					order.Mutator, order.Field)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Fatal("no order was produced, so nothing above was checked")
 	}
 }
 
@@ -519,7 +582,7 @@ func TestAPolicyThatExcludesEverythingIsRefused(t *testing.T) {
 	described := aCatalog(t, "L2.a.one")
 	_, err := corrupt.NewSelector(recipe.Policy{
 		Layers: []string{"L2"}, Rows: "100%", ExcludeFields: []string{"name", "city"},
-	}, described, aView("name", "city"), seed.New("s"))
+	}, described, aView("name", "city"), nil, seed.New("s"))
 	if err == nil {
 		t.Fatal("a policy excluding every column was accepted")
 	}
