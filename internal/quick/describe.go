@@ -97,6 +97,56 @@ type Description struct {
 	Group Group
 }
 
+// Harbour is the one answer a surface gives to whether a value of a kind could
+// belong to somebody. Only a kind with a scheme is asked (Description.Scheme):
+// a first name has no issuer, so the question has no answer worth a line.
+type Harbour int
+
+const (
+	// HarbourNone says no block of the scheme is set aside, so a value may
+	// match one that was really issued. It is the answer when the scheme
+	// declares none of the others, and it is said rather than left out,
+	// because a missing line reads as reassurance.
+	HarbourNone Harbour = iota
+	// HarbourReserved says every value comes from a block the issuer never
+	// assigns (Description.ReservedRange).
+	HarbourReserved
+	// HarbourUnissued says nobody issues values of the scheme
+	// (Description.Unissued).
+	HarbourUnissued
+	// HarbourTestOnly says every value is a test value (Description.TestForm).
+	HarbourTestOnly
+	// HarbourPublic says every value is a public code that names nobody
+	// (Description.Public).
+	HarbourPublic
+)
+
+// Harbour picks the answer for this kind.
+//
+// # Why one answer and why in this order
+//
+// A surface shows one sentence about this, never two, and the facts it is
+// picked from are not exclusive by type: a scheme could declare more than one.
+// Nobody issuing a value is the strongest claim, so it goes first, a block
+// never assigned next, and the two answers that are true of issued values
+// after them. The order was written in the window until 2026-12-15, and it
+// moved here when the command line began to say the same thing (DEC-376): two
+// surfaces picking for themselves would part the first time a scheme declared
+// two of these.
+func (d Description) Harbour() Harbour {
+	switch {
+	case d.Unissued:
+		return HarbourUnissued
+	case d.ReservedRange:
+		return HarbourReserved
+	case d.TestForm:
+		return HarbourTestOnly
+	case d.Public:
+		return HarbourPublic
+	}
+	return HarbourNone
+}
+
 // Group is where a kind of value stands in a list of all of them.
 //
 // # Why the mode decides this and not the window

@@ -4,7 +4,7 @@
 #
 # The English file of words this was translated from, by its git blob id.
 # .github/scripts/translations.py names this file when en.toml has changed.
-# translatedFrom: f30bfef9e155b7106b332bed8c05d5c662612d2c
+# translatedFrom: 04305a5e73c542603ec9f6530b40ed2df39b473b
 
 skip_to_content = "Przejdź do treści"
 nav_label = "Menu główne"
@@ -44,9 +44,12 @@ defects_after = "Po"
 defects_answer = "Aplikacja powinna"
 defects_empty = "puste"
 
-generators_name = "Generator"
-generators_produces = "Co daje"
-generators_not_in = "nie działa w"
+kind_produces = "Co daje"
+kind_countries = "Generowane dla"
+kind_format = "Zapis"
+kind_check_digit = "Cyfra kontrolna"
+kind_flags = "Flagi qadg quick"
+kind_not_in = "Nie działa w {{ .Locale }}"
 yes = "tak"
 no = "nie"
 

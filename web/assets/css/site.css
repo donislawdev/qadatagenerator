@@ -1202,19 +1202,22 @@ td.empty {
   margin-left: auto;
 }
 
-/* a list of kinds of damage */
+/* A list of kinds, one card each: the kinds of damage on What it breaks and in
+   the examples, and the generators on their page. One look for both, so a
+   change to how a kind is shown is made once. */
 
-.damage-kinds {
+.kind-list {
   display: grid;
   gap: var(--space-3);
   margin: 0 0 var(--space-4);
 }
 
-.damage-kind {
+.kind-card {
   background: var(--surface);
   border: var(--border) solid var(--line);
   border-radius: var(--radius-card);
   padding: var(--space-4);
+  overflow-wrap: anywhere;
 }
 
 .kind-head {
@@ -1225,18 +1228,63 @@ td.empty {
   margin-bottom: var(--space-2);
 }
 
-.prose .damage-kind p {
+.prose .kind-card p {
   margin: 0;
   color: var(--text-2);
   font-size: var(--size-small);
 }
 
-.prose .damage-kind .kind-example {
+.prose .kind-card .kind-example {
   margin-top: var(--space-2);
 }
 
 .kind-example .arrow {
   color: var(--accent);
+}
+
+/* The name the window gives a generator, the first line under its name. */
+.prose .kind-card .kind-title {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  margin-bottom: var(--space-1);
+}
+
+/* What a generator writes, as a column of labels beside a column of values.
+   On a narrow screen each label stands over its value. */
+.kind-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-3) 0 0;
+  font-size: var(--size-small);
+}
+
+.kind-facts dt {
+  color: var(--muted);
+}
+
+.kind-facts dd {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.kind-flag {
+  display: block;
+}
+
+.kind-flag + .kind-flag {
+  margin-top: var(--space-1);
+}
+
+@media (max-width: 40rem) {
+  .kind-facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .kind-facts dd + dt {
+    margin-top: var(--space-2);
+  }
 }
 
 .empty {

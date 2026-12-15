@@ -15,6 +15,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/mutators"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
+	"github.com/donislawdev/qadatagenerator/internal/quick/words"
 	"github.com/donislawdev/qadatagenerator/internal/version"
 )
 
@@ -83,15 +84,15 @@ type siteFacts struct {
 }
 
 // windowHeading is the heading the window shows a group under, or empty when
-// its catalogue has no words for the group. The command line itself never
-// reads the catalogue (rule 14): only these tests do, to keep the website and
-// the README in the window's words.
+// its catalogue has no words for the group, so the website and the README
+// stand in the window's words. A catalogue with no words answers with the key
+// itself, which words.Group passes on, so that is read as none here.
 func windowHeading(group quick.Group) string {
-	key := i18n.GroupKey(group.Name(), group.Kind == quick.GroupCountry)
-	if heading := i18n.English.T(key); heading != string(key) {
-		return heading
+	heading := words.Group(i18n.English, group)
+	if heading == string(i18n.GroupKey(group.Name(), group.Kind == quick.GroupCountry)) {
+		return ""
 	}
-	return ""
+	return heading
 }
 
 // siteShelf is one group the window lists generators under, with the heading
@@ -129,12 +130,59 @@ type siteExitCode struct {
 // Shelf is the name of the group the window lists the generator under
 // (quick.Group.Name), so that the cards of the home page and the sections of
 // the page of generators group the kinds the way the program does (DEC-373).
+//
+// The fields from Title on are the page qadg help prints for the generator,
+// read from gatherKindPage rather than from the printed text, so the card the
+// website draws for a kind says what the program says (DEC-376). The two
+// claims about a scheme come twice: as the window's sentence, and as a fact a
+// page words or colours itself (CheckDigit, HarbourCaution). The sentences
+// stay English on every language of the site (DEC-309).
 type siteGenerator struct {
-	Name     string            `json:"name"`
-	Produces string            `json:"produces"`
-	Shelf    string            `json:"shelf"`
-	Missing  map[string]string `json:"missing,omitempty"`
-	Settings []siteSetting     `json:"settings,omitempty"`
+	Name           string            `json:"name"`
+	Produces       string            `json:"produces"`
+	Shelf          string            `json:"shelf"`
+	Missing        map[string]string `json:"missing,omitempty"`
+	Settings       []siteSetting     `json:"settings,omitempty"`
+	Title          string            `json:"title"`
+	Countries      []string          `json:"countries,omitempty"`
+	Masks          []string          `json:"masks,omitempty"`
+	Length         string            `json:"length,omitempty"`
+	CheckDigit     *bool             `json:"checkDigit,omitempty"`
+	Harbour        string            `json:"harbour,omitempty"`
+	HarbourSaid    string            `json:"harbourSaid,omitempty"`
+	HarbourCaution bool              `json:"harbourCaution,omitempty"`
+	Flags          []siteFlag        `json:"flags,omitempty"`
+	Example        string            `json:"example"`
+	ExampleValue   string            `json:"exampleValue"`
+}
+
+// siteGeneratorOf is one generator as the website shows it, from the page
+// qadg help prints for it.
+func siteGeneratorOf(source values.Source, name string, group quick.Group) siteGenerator {
+	page := gatherKindPage(name)
+	generator := siteGenerator{
+		Name: name, Produces: page.produces, Shelf: group.Name(),
+		Settings: siteSettingsOf(source, name),
+		Title:    page.title, Countries: page.countries, Masks: page.masks, Length: page.length,
+		Flags:   siteFlagsOf(page.flags),
+		Example: page.example.command, ExampleValue: page.example.value,
+	}
+	if page.harbour != "" {
+		carried := page.carriesCheckDigit
+		generator.CheckDigit = &carried
+		generator.Harbour, generator.HarbourSaid = page.harbour, page.harbourSaid
+		generator.HarbourCaution = page.answer == quick.HarbourNone
+	}
+	for _, each := range page.locales {
+		if each.unavailable == "" {
+			continue
+		}
+		if generator.Missing == nil {
+			generator.Missing = map[string]string{}
+		}
+		generator.Missing[each.locale] = each.unavailable
+	}
+	return generator
 }
 
 // siteSetting is one setting a generator takes, as its declaration says it
@@ -198,15 +246,9 @@ func gatherSiteFacts(t *testing.T) siteFacts {
 	for _, name := range source.Names() {
 		group := quick.Describe(name, facts.Locales[0]).Group
 		shelves[group.Name()] = group
-		generator := siteGenerator{Name: name, Produces: producedBy(source, name), Shelf: group.Name(),
-			Settings: siteSettingsOf(source, name)}
-		for _, locale := range facts.Locales {
-			if fine, why := source.CanProduce(name, locale); !fine {
-				if generator.Missing == nil {
-					generator.Missing = map[string]string{}
-				}
-				generator.Missing[locale] = why
-			}
+		generator := siteGeneratorOf(source, name, group)
+		if generator.ExampleValue == "" {
+			t.Fatalf("%s has no example for its card: %s", name, gatherKindPage(name).example.refused)
 		}
 		facts.Generators = append(facts.Generators, generator)
 	}

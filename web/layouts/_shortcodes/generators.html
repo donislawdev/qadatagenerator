@@ -1,7 +1,14 @@
 {{- /*
-  Every generator this build has, what it produces and the locales it cannot
-  be filled in, from data/facts/cli.json, the way qadg help generators prints
-  them, under the headings the window lists them under (DEC-373).
+  Every generator this build has, as a card under the heading the window lists
+  it under (DEC-373), from data/facts/cli.json. A card says what qadg help
+  <generator> prints (DEC-376): what the generator writes, whether a value
+  could belong to somebody, the written form, the check digit, the flags of
+  qadg quick that change it, where it cannot be filled, and an example with
+  the command that prints it. A card has the generator's name as its id, so a
+  link can point at one kind.
+
+  The sentences are the program's and stay English on every language of the
+  site (DEC-309). The labels are the site's own words.
 
   The groups and their order are the cards of the home page in the language
   being built, and their headings come from shelf-title.html, so a group has
@@ -16,22 +23,38 @@
 {{- $kinds := where $cli.generators "shelf" .shelf }}
 {{- $shown = add $shown (len $kinds) }}
 <h3 id="{{ partial "shelf-anchor.html" .shelf }}">{{ partial "shelf-title.html" . }}</h3>
-<div class="table-wrap"><table class="shared-columns">
-  <thead><tr><th>{{ T "generators_name" }}</th><th>{{ T "generators_produces" }}</th>{{ range $cli.locales }}<th>{{ . }}</th>{{ end }}</tr></thead>
-  <tbody>
-    {{- range $kinds }}
-    {{- $g := . }}
-    <tr><td><code>{{ .name }}</code></td><td>{{ .produces }}</td>{{ range $cli.locales }}<td>{{ if index ($g.missing | default dict) . }}{{ T "no" }}{{ else }}{{ T "yes" }}{{ end }}</td>{{ end }}</tr>
+<div class="kind-list">
+  {{- range $kinds }}
+  {{- $g := . }}
+  <div class="kind-card" id="{{ .name }}">
+    <div class="kind-head"><code>{{ .name }}</code>{{ with .harbour }}<span class="badge {{ cond $g.harbourCaution "depends" "accept" }}">{{ . }}</span>{{ end }}</div>
+    <p class="kind-title">{{ .title }}</p>
+    {{- with .harbourSaid }}
+    <p>{{ . }}</p>
     {{- end }}
-  </tbody>
-</table></div>
+    <dl class="kind-facts">
+      <dt>{{ T "kind_produces" }}</dt><dd><code>{{ .produces }}</code></dd>
+      {{- with .countries }}
+      <dt>{{ T "kind_countries" }}</dt><dd>{{ delimit . ", " }}</dd>
+      {{- end }}
+      {{- with .masks }}
+      <dt>{{ T "kind_format" }}</dt><dd>{{ range . }}<code>{{ . }}</code> {{ end }}{{ $g.length }}</dd>
+      {{- end }}
+      {{- if isset . "checkDigit" }}
+      <dt>{{ T "kind_check_digit" }}</dt><dd>{{ if .checkDigit }}{{ T "yes" }}{{ else }}{{ T "no" }}{{ end }}</dd>
+      {{- end }}
+      {{- with .flags }}
+      <dt>{{ T "kind_flags" }}</dt><dd>{{ range . }}<span class="kind-flag"><code>{{ .name }}</code> {{ .summary }}</span>{{ end }}</dd>
+      {{- end }}
+      {{- range $locale, $why := .missing }}
+      <dt>{{ T "kind_not_in" (dict "Locale" $locale) }}</dt><dd>{{ $why }}</dd>
+      {{- end }}
+    </dl>
+    <p class="kind-example"><code>{{ .example }}</code> <span class="arrow">→</span> <code>{{ .exampleValue }}</code></p>
+  </div>
+  {{- end }}
+</div>
 {{- end }}
 {{- if ne $shown (len $cli.generators) }}
   {{- errorf "the page of generators in %s shows %d of the %d generators, so a heading of the program has no card on the home page or two cards share one" site.Language.Lang $shown (len $cli.generators) }}
-{{- end }}
-{{- range $cli.generators }}
-{{- $g := . }}
-{{- range $locale, $why := .missing }}
-<p><code>{{ $g.name }}</code> {{ T "generators_not_in" }} {{ $locale }}: {{ $why }}.</p>
-{{- end }}
 {{- end }}

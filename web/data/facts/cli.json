@@ -135,21 +135,21 @@
           "summary": "The date of birth the value has to agree with. Refused for a generator that takes no account of it."
         },
         {
-          "name": "--pattern <pattern>",
-          "summary": "The shape of a SKU: # for a digit, ? for a capital letter, * for either, anything else as written, such as \"PL-??-####\". Quote it, because a shell reads # ? and *. It is not a regular expression. Refused for a generator that takes no pattern."
+          "name": "--cost <number>",
+          "summary": "For bcrypt only. qadg help bcrypt says what it may be."
         },
         {
-          "name": "--cost <number>",
-          "summary": "How much work each bcrypt hash takes, from 4 to 31, and 4 when it is not given. Each step up doubles the time, so a high cost with a large --count is slow. Refused for a generator that takes no cost."
+          "name": "--pattern <pattern>",
+          "summary": "For sku only. qadg help sku says what it may be."
         }
       ]
     },
     {
       "name": "help",
-      "arguments": "[command|generators]",
+      "arguments": "[<command>|generators|<generator>]",
       "summary": "Print this text, the help of one command, or what this build can generate.",
-      "what": "With nothing after it, it prints what qadg --help prints. A command named after it is described on its own, with the flags it takes. The word generators lists every value this build can fill a field with and says where each one can be produced.",
-      "example": "qadg help generators",
+      "what": "With nothing after it, it prints what qadg --help prints. A command named after it is described on its own, with the flags it takes. The word generators lists every value this build can fill a field with, and a generator named after it is described on its own: what it writes, whether a value could belong to somebody, and an example.",
+      "example": "qadg help pesel",
       "flags": []
     }
   ],
@@ -238,7 +238,18 @@
     {
       "name": "aba",
       "produces": "identifier (US.aba)",
-      "shelf": "US"
+      "shelf": "US",
+      "title": "Bank routing number",
+      "masks": [
+        "000000000"
+      ],
+      "length": "9 digits",
+      "checkDigit": true,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick aba --seed example",
+      "exampleValue": "119679005"
     },
     {
       "name": "bcrypt",
@@ -252,92 +263,255 @@
           "least": 4,
           "most": 31
         }
-      ]
+      ],
+      "title": "Password hash (bcrypt)",
+      "flags": [
+        {
+          "name": "--cost <number>",
+          "summary": "How much work each hash takes. Each step up doubles the time, so a high cost with a large --count is slow. A whole number from 4 to 31, 4 when not given."
+        }
+      ],
+      "example": "qadg quick bcrypt --seed example",
+      "exampleValue": "$2a$04$Y9oFoCf/9gYlc.4hFFYvJuoPNocMdZ1Kxkhhok4PpeQeRwNh1141m"
     },
     {
       "name": "bic",
       "produces": "identifier (bic)",
-      "shelf": "international"
+      "shelf": "international",
+      "title": "Test bank code (BIC/SWIFT)",
+      "masks": [
+        "AAAAAAXX",
+        "AAAAAAXXXXX"
+      ],
+      "length": "6 letters and 2 or 5 letters or digits",
+      "checkDigit": false,
+      "harbour": "Test values only",
+      "harbourSaid": "Every value is a test value, set aside for testing rather than for live use, so an application that accepts only live values may refuse it. That tells you what the value is for, not that nobody else has the same one.",
+      "example": "qadg quick bic --seed example",
+      "exampleValue": "KJGBUST0"
     },
     {
       "name": "birth_date",
       "produces": "date",
-      "shelf": "people"
+      "shelf": "people",
+      "title": "Date of birth",
+      "example": "qadg quick birth_date --seed example",
+      "exampleValue": "2006-01-30"
     },
     {
       "name": "card",
       "produces": "identifier (card)",
-      "shelf": "international"
+      "shelf": "international",
+      "title": "Test payment card number",
+      "masks": [
+        "000000000000000",
+        "0000000000000000"
+      ],
+      "length": "15 or 16 digits",
+      "checkDigit": true,
+      "harbour": "Test values only",
+      "harbourSaid": "Every value is a test value, set aside for testing rather than for live use, so an application that accepts only live values may refuse it. That tells you what the value is for, not that nobody else has the same one.",
+      "example": "qadg quick card --seed example",
+      "exampleValue": "4242424242424242"
     },
     {
       "name": "city",
       "produces": "string",
-      "shelf": "places"
+      "shelf": "places",
+      "title": "City or town",
+      "example": "qadg quick city --seed example",
+      "exampleValue": "Ellington"
     },
     {
       "name": "currency",
       "produces": "string (currency)",
-      "shelf": "international"
+      "shelf": "international",
+      "title": "Currency code (ISO 4217)",
+      "masks": [
+        "AAA"
+      ],
+      "length": "3 letters",
+      "checkDigit": false,
+      "harbour": "Public codes",
+      "harbourSaid": "Every value is a real code that a public standard gives to a thing, such as a currency. It names no person, company or account, so nothing in it is about anybody.",
+      "example": "qadg quick currency --seed example",
+      "exampleValue": "CRC"
     },
     {
       "name": "ean",
       "produces": "identifier (ean)",
-      "shelf": "international"
+      "shelf": "international",
+      "title": "Product barcode number",
+      "masks": [
+        "0000000000000"
+      ],
+      "length": "13 digits",
+      "checkDigit": true,
+      "harbour": "Reserved test range",
+      "harbourSaid": "Values come from a block the issuer never assigns, so none of them can belong to anybody.",
+      "example": "qadg quick ean --seed example",
+      "exampleValue": "9529353000464"
     },
     {
       "name": "email",
       "produces": "email",
-      "shelf": "accounts"
+      "shelf": "accounts",
+      "title": "Email address that reaches nobody",
+      "example": "qadg quick email --seed example",
+      "exampleValue": "sherri.riley28@example.org"
     },
     {
       "name": "first_name",
       "produces": "string",
-      "shelf": "people"
+      "shelf": "people",
+      "title": "Given name",
+      "flags": [
+        {
+          "name": "--gender <female|male>",
+          "summary": "The gender the value has to agree with."
+        }
+      ],
+      "example": "qadg quick first_name --seed example",
+      "exampleValue": "Marilyn"
     },
     {
       "name": "gender",
       "produces": "string",
-      "shelf": "people"
+      "shelf": "people",
+      "title": "Female or male",
+      "example": "qadg quick gender --seed example",
+      "exampleValue": "male"
     },
     {
       "name": "iban",
       "produces": "identifier (iban, PL only)",
-      "shelf": "PL"
+      "shelf": "PL",
+      "title": "Bank account number",
+      "countries": [
+        "Poland"
+      ],
+      "masks": [
+        "PL00000000000000000000000000"
+      ],
+      "length": "26 digits",
+      "checkDigit": true,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick iban --seed example",
+      "exampleValue": "PL80816558320363473538345589"
     },
     {
       "name": "imei",
       "produces": "identifier (imei)",
-      "shelf": "international"
+      "shelf": "international",
+      "title": "Mobile device number",
+      "masks": [
+        "000000000000000"
+      ],
+      "length": "15 digits",
+      "checkDigit": true,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick imei --seed example",
+      "exampleValue": "003596798143420"
     },
     {
       "name": "isbn",
       "produces": "identifier (isbn)",
-      "shelf": "international"
+      "shelf": "international",
+      "title": "Book number",
+      "masks": [
+        "0000000000000"
+      ],
+      "length": "13 digits",
+      "checkDigit": true,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick isbn --seed example",
+      "exampleValue": "9786830568958"
     },
     {
       "name": "last_name",
       "produces": "string",
-      "shelf": "people"
+      "shelf": "people",
+      "title": "Family name",
+      "flags": [
+        {
+          "name": "--gender <female|male>",
+          "summary": "The gender the value has to agree with. Read in pl-PL only."
+        }
+      ],
+      "example": "qadg quick last_name --seed example",
+      "exampleValue": "Craig"
     },
     {
       "name": "nip",
       "produces": "identifier (PL.nip)",
-      "shelf": "PL"
+      "shelf": "PL",
+      "title": "Tax identification number",
+      "masks": [
+        "0000000000"
+      ],
+      "length": "10 digits",
+      "checkDigit": true,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick nip --seed example",
+      "exampleValue": "2395551095"
     },
     {
       "name": "password",
       "produces": "string",
-      "shelf": "accounts"
+      "shelf": "accounts",
+      "title": "Password in plain text",
+      "example": "qadg quick password --seed example",
+      "exampleValue": "eFmyIAoef_E8A"
     },
     {
       "name": "pesel",
       "produces": "identifier (PL.pesel)",
-      "shelf": "PL"
+      "shelf": "PL",
+      "title": "National ID number",
+      "masks": [
+        "00000000000"
+      ],
+      "length": "11 digits",
+      "checkDigit": true,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "flags": [
+        {
+          "name": "--gender <female|male>",
+          "summary": "The gender the value has to agree with."
+        },
+        {
+          "name": "--birth-date <YYYY-MM-DD>",
+          "summary": "The date of birth the value has to agree with."
+        }
+      ],
+      "example": "qadg quick pesel --seed example",
+      "exampleValue": "00270147764"
     },
     {
       "name": "pl_id_card",
       "produces": "identifier (PL.id_card)",
-      "shelf": "PL"
+      "shelf": "PL",
+      "title": "Identity card number",
+      "masks": [
+        "AAA000000"
+      ],
+      "length": "3 letters and 6 digits",
+      "checkDigit": true,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick pl_id_card --seed example",
+      "exampleValue": "JWE473115"
     },
     {
       "name": "postal_code",
@@ -345,17 +519,42 @@
       "shelf": "US",
       "missing": {
         "pl-PL": "this build has no register of postal codes for pl-PL, so a postal code cannot be produced there"
-      }
+      },
+      "title": "ZIP code",
+      "masks": [
+        "00000"
+      ],
+      "length": "5 digits",
+      "checkDigit": false,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick postal_code --seed example",
+      "exampleValue": "69167"
     },
     {
       "name": "region",
       "produces": "string",
-      "shelf": "places"
+      "shelf": "places",
+      "title": "Province (voivodeship)",
+      "example": "qadg quick region --seed example",
+      "exampleValue": "LA"
     },
     {
       "name": "regon",
       "produces": "identifier (PL.regon)",
-      "shelf": "PL"
+      "shelf": "PL",
+      "title": "Business register number",
+      "masks": [
+        "000000000"
+      ],
+      "length": "9 digits",
+      "checkDigit": true,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick regon --seed example",
+      "exampleValue": "066275151"
     },
     {
       "name": "sku",
@@ -367,22 +566,62 @@
           "kind": "text",
           "default": "???-#####"
         }
-      ]
+      ],
+      "title": "Product stock code (SKU)",
+      "flags": [
+        {
+          "name": "--pattern <pattern>",
+          "summary": "The shape of each value: # for a digit, ? for a capital letter, * for either, anything else as written, such as \"PL-??-####\". Quote it, because a shell reads # ? and *. It is not a regular expression. Up to 64 characters, \"???-#####\" when not given."
+        }
+      ],
+      "example": "qadg quick sku --seed example",
+      "exampleValue": "BMZ-06621"
     },
     {
       "name": "ssn",
       "produces": "identifier (US.ssn)",
-      "shelf": "US"
+      "shelf": "US",
+      "title": "Social Security number",
+      "masks": [
+        "000-00-0000"
+      ],
+      "length": "9 digits",
+      "checkDigit": false,
+      "harbour": "Reserved test range",
+      "harbourSaid": "Values come from a block the issuer never assigns, so none of them can belong to anybody.",
+      "example": "qadg quick ssn --seed example",
+      "exampleValue": "666-56-7339"
     },
     {
       "name": "uuid",
       "produces": "identifier (uuid)",
-      "shelf": "international"
+      "shelf": "international",
+      "title": "Random unique ID (UUID)",
+      "masks": [
+        "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+      ],
+      "length": "32 letters or digits",
+      "checkDigit": false,
+      "harbour": "No issuer",
+      "harbourSaid": "Nobody issues values of this scheme. Each one is drawn at random from so many possible values that one drawn here is not expected to match any drawn elsewhere.",
+      "example": "qadg quick uuid --seed example",
+      "exampleValue": "865bb303-64fd-487d-a22e-e11a764d391b"
     },
     {
       "name": "vin",
       "produces": "identifier (vin)",
-      "shelf": "international"
+      "shelf": "international",
+      "title": "Vehicle ID number",
+      "masks": [
+        "XXXXXXXXXXXXXXXXX"
+      ],
+      "length": "17 letters or digits",
+      "checkDigit": true,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick vin --seed example",
+      "exampleValue": "C4X8CFGR6T2U77911"
     }
   ],
   "shelves": [

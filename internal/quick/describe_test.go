@@ -288,3 +288,28 @@ func TestAKindWithoutDataInThisLocaleSaysWhyNot(t *testing.T) {
 			"here is described as unavailable. This guard has nothing left to guard")
 	}
 }
+
+// A scheme gets one answer about whether a value could belong to somebody, and
+// a scheme declaring two gets the stronger. The rows with two facts set are
+// the reason the order is written down at all: no scheme of this build
+// declares two, so only this table would notice the order changing.
+func TestAKindGetsTheStrongestAnswerItsSchemeDeclares(t *testing.T) {
+	for _, each := range []struct {
+		about quick.Description
+		want  quick.Harbour
+	}{
+		{quick.Description{}, quick.HarbourNone},
+		{quick.Description{ReservedRange: true}, quick.HarbourReserved},
+		{quick.Description{Unissued: true}, quick.HarbourUnissued},
+		{quick.Description{TestForm: true}, quick.HarbourTestOnly},
+		{quick.Description{Public: true}, quick.HarbourPublic},
+		{quick.Description{Unissued: true, ReservedRange: true}, quick.HarbourUnissued},
+		{quick.Description{ReservedRange: true, TestForm: true}, quick.HarbourReserved},
+		{quick.Description{TestForm: true, Public: true}, quick.HarbourTestOnly},
+		{quick.Description{CheckDigit: true}, quick.HarbourNone},
+	} {
+		if got := each.about.Harbour(); got != each.want {
+			t.Errorf("%+v answers %d, where it has to answer %d", each.about, got, each.want)
+		}
+	}
+}

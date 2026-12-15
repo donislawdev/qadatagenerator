@@ -1,0 +1,203 @@
+// Package words is what the surfaces say about a kind of value: the window in
+// its panel, the command line in qadg help <generator>, and the website in the
+// card of each kind (DEC-376).
+//
+// # Why the words of a kind live here and not on a screen
+//
+// The facts come from the mode (quick.Describe), and each surface used to turn
+// them into words for itself. The window built "3 letters and 6 digits" out of
+// a mask and picked one of five sentences about whether a value could belong to
+// somebody. A second surface doing the same would say the same fact in other
+// words, and the two would part the first time one of them was edited. So the
+// choice of words is made once, here, from the catalogue the caller hands in:
+// the window hands in the language of its interface, the command line always
+// English (rule 14 of the handbook is about the command line, not about where
+// its sentences are kept).
+//
+// Nothing here draws or prints. A surface decides where a sentence goes, how
+// it looks and what stands beside it.
+package words
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/quick"
+)
+
+// Length is how long a value written in these masks is, in words: 11 digits,
+// 17 letters or digits, 3 letters and 6 digits, or 15 or 16 digits. Nothing
+// for a kind with no mask, such as a name, whose length is not a fact about
+// the kind.
+//
+// The counts come from quick.Places, so the mode reads the mask and this file
+// only chooses words for what it read.
+//
+// # Why forms that differ in one count share one phrase
+//
+// Because "15 digits or 16 digits" says digits twice for no reason, and a BIC
+// said form by form would read "6 letters and 2 letters or digits or 6 letters
+// and 5 letters or digits", where the reader cannot tell which or joins what.
+// Forms that hold the same things in the same order and differ in the count of
+// one of them are one phrase with the counts joined there: 15 or 16 digits,
+// 6 letters and 2 or 5 letters or digits. Forms differing in two counts stay
+// apart, each said in full, because "2 or 3 letters and 6 or 7 digits" would
+// promise combinations no form has.
+//
+// 🔴 Every noun is plural, and no mask of this build has a single place of
+// one kind. The first that does, such as a scheme ending in one check letter,
+// would read "1 letters", so it has to bring singular nouns with it. The test
+// over every kind's masks beside this file goes red on that mask rather than
+// letting it through.
+func Length(text i18n.Catalogue, masks []string) string {
+	var forms [][]quick.Count
+	for _, mask := range masks {
+		if counts := quick.Places(mask); len(counts) > 0 {
+			forms = append(forms, counts)
+		}
+	}
+	if len(forms) == 0 {
+		return ""
+	}
+	or := " " + text.T(i18n.QuickAboutOr) + " "
+	and := " " + text.T(i18n.QuickAboutAnd) + " "
+	var phrases []string
+	for _, group := range sayable(forms) {
+		held := make([]string, 0, len(group[0]))
+		for place, count := range group[0] {
+			var lengths []string
+			for _, form := range group {
+				lengths = appendNew(lengths, strconv.Itoa(form[place].Places))
+			}
+			held = append(held, strings.Join(lengths, or)+" "+text.T(heldIn(count.Holds)))
+		}
+		phrases = appendNew(phrases, strings.Join(held, and))
+	}
+	return strings.Join(phrases, or)
+}
+
+// sayable gathers the forms that can share one phrase, in the order the first
+// of each group comes in.
+func sayable(forms [][]quick.Count) [][][]quick.Count {
+	var groups [][][]quick.Count
+	for _, form := range forms {
+		joined := false
+		for at, group := range groups {
+			if sharePhrase(group[0], form) && sharePhraseWithAll(group, form) {
+				groups[at] = append(group, form)
+				joined = true
+				break
+			}
+		}
+		if !joined {
+			groups = append(groups, [][]quick.Count{form})
+		}
+	}
+	return groups
+}
+
+// sharePhraseWithAll says whether a form can join a group without the group
+// differing in a second count. Asked of the whole group, because two forms that
+// each differ from the first in one place may differ from it in two different
+// places.
+func sharePhraseWithAll(group [][]quick.Count, form []quick.Count) bool {
+	differing := make(map[int]bool)
+	for _, member := range append(group[1:len(group):len(group)], form) {
+		for place := range group[0] {
+			if member[place].Places != group[0][place].Places {
+				differing[place] = true
+			}
+		}
+	}
+	return len(differing) <= 1
+}
+
+// sharePhrase says whether two forms hold the same things in the same order,
+// which is the first condition for saying them as one.
+func sharePhrase(first, other []quick.Count) bool {
+	if len(first) != len(other) {
+		return false
+	}
+	for place := range first {
+		if first[place].Holds != other[place].Holds {
+			return false
+		}
+	}
+	return true
+}
+
+// appendNew adds a phrase the list does not have yet. Two forms of one length,
+// such as one with separators and one without, are one count rather than
+// "11 or 11".
+func appendNew(said []string, phrase string) []string {
+	if slices.Contains(said, phrase) {
+		return said
+	}
+	return append(said, phrase)
+}
+
+// heldIn is the noun for what the places of a mask may hold.
+func heldIn(holds quick.Holds) i18n.Key {
+	switch holds {
+	case quick.HoldsLetter:
+		return i18n.QuickAboutLetters
+	case quick.HoldsEither:
+		return i18n.QuickAboutLettersOrDigits
+	default:
+		return i18n.QuickAboutDigits
+	}
+}
+
+// CheckDigit is the sentence saying whether a value can catch a wrong
+// character on its own. Asked only of a kind with a scheme, for the reason
+// quick.Harbour gives.
+func CheckDigit(about quick.Description) i18n.Key {
+	if about.CheckDigit {
+		return i18n.QuickAboutCheckDigitCarried
+	}
+	return i18n.QuickAboutCheckDigitNone
+}
+
+// HarbourWords are the two things a surface says about whether a value could
+// belong to somebody: the short mark a person scanning sees first, and the
+// sentence that says what it means.
+type HarbourWords struct {
+	Mark, Said i18n.Key
+}
+
+// harbours are the words of every answer. A map rather than a switch, so the
+// test beside this file can hold that every answer the mode gives has words,
+// and that no two answers share a mark.
+var harbours = map[quick.Harbour]HarbourWords{
+	quick.HarbourNone:     {Mark: i18n.QuickAboutRange, Said: i18n.QuickAboutRangeNone},
+	quick.HarbourReserved: {Mark: i18n.QuickAboutHarbour, Said: i18n.QuickAboutRangeReserved},
+	quick.HarbourUnissued: {Mark: i18n.QuickAboutUnissued, Said: i18n.QuickAboutRangeUnissued},
+	quick.HarbourTestOnly: {Mark: i18n.QuickAboutTestOnly, Said: i18n.QuickAboutRangeTestOnly},
+	quick.HarbourPublic:   {Mark: i18n.QuickAboutPublic, Said: i18n.QuickAboutRangePublic},
+}
+
+// Harbour is the words of one answer. An answer this file has no words for
+// says that no block is set aside, the answer that asks the most care of the
+// person reading it, rather than nothing.
+func Harbour(answer quick.Harbour) HarbourWords {
+	if said, found := harbours[answer]; found {
+		return said
+	}
+	return harbours[quick.HarbourNone]
+}
+
+// Group is the heading a group of kinds is read under, or empty for a group
+// this build does not know.
+//
+// A country is looked up by its code and a shelf by its name. The guards over
+// the window and over the facts of the website hold that every country a
+// scheme carries and every shelf of the register has words in the catalogue,
+// so a code never reaches a reader.
+func Group(text i18n.Catalogue, group quick.Group) string {
+	if group.Name() == "" {
+		return ""
+	}
+	return text.T(i18n.GroupKey(group.Name(), group.Kind == quick.GroupCountry))
+}

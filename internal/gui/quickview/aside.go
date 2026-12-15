@@ -11,6 +11,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
+	"github.com/donislawdev/qadatagenerator/internal/quick/words"
 )
 
 // The panel beside the values, which answers the question a person meeting this
@@ -30,7 +31,9 @@ import (
 // The facts come from quick.Describe, which reads what each provider declares.
 // Nothing here is a sentence somebody wrote about a scheme, because a sentence
 // about a scheme is prose and prose is the one thing in this project that
-// nothing checks. What this file decides is only how a fact is worded.
+// nothing checks. How a fact is worded is decided in quick/words, which the
+// command line and the website read as well, and what this file decides is
+// only where each line stands and how it looks.
 
 // aside is the whole panel for one kind, or nothing when there is no kind.
 func (v *View) aside(generator string) fyne.CanvasObject {
@@ -131,7 +134,7 @@ func (v *View) format(about quick.Description) fyne.CanvasObject {
 			lines = append(lines, paint.Mono(line, palette.TypeValue, palette.TextPrimary))
 		}
 	}
-	lines = append(lines, v.paragraph(v.length(about.Masks)))
+	lines = append(lines, v.paragraph(words.Length(v.text, about.Masks)))
 	return paint.Column(palette.NameStepHairline, lines...)
 }
 
@@ -200,13 +203,9 @@ func (v *View) countries(about quick.Description) fyne.CanvasObject {
 
 // checkDigit says whether the number can catch a wrong character on its own.
 func (v *View) checkDigit(about quick.Description) fyne.CanvasObject {
-	said := i18n.QuickAboutCheckDigitNone
-	if about.CheckDigit {
-		said = i18n.QuickAboutCheckDigitCarried
-	}
 	return paint.Column(palette.NameStepHairline,
 		paint.Caption(v.text.T(i18n.QuickAboutCheckDigit)),
-		v.paragraph(v.text.T(said)))
+		v.paragraph(v.text.T(words.CheckDigit(about))))
 }
 
 // reservedRange says whether a value produced here could belong to somebody.
@@ -229,26 +228,42 @@ func (v *View) checkDigit(about quick.Description) fyne.CanvasObject {
 // (provider.Public): a currency code is issued and in use, so it is no harbour,
 // and it names nobody, so the warning would tell a person to guard EUR as if it
 // were somebody's data (DEC-375).
+//
+// Which answer a kind gets is the mode's (quick.Description.Harbour) and its
+// words are shared with the command line (words.Harbour). What is left here is
+// the look of the mark.
 func (v *View) reservedRange(about quick.Description) fyne.CanvasObject {
-	said, mark := i18n.QuickAboutRangeNone, paint.Pill(
-		v.text.T(i18n.QuickAboutRange), palette.StateWarning, paint.IconWarn)
-	switch {
-	case about.Unissued:
-		said, mark = i18n.QuickAboutRangeUnissued, paint.Pill(
-			v.text.T(i18n.QuickAboutUnissued), palette.StateSuccess, paint.IconCheck)
-	case about.ReservedRange:
-		said, mark = i18n.QuickAboutRangeReserved, paint.Pill(
-			v.text.T(i18n.QuickAboutHarbour), palette.StateSuccess, paint.IconShield)
-	case about.TestForm:
-		said, mark = i18n.QuickAboutRangeTestOnly, paint.Pill(
-			v.text.T(i18n.QuickAboutTestOnly), palette.StateSuccess, paint.IconCheck)
-	case about.Public:
-		said, mark = i18n.QuickAboutRangePublic, paint.Pill(
-			v.text.T(i18n.QuickAboutPublic), palette.StateSuccess, paint.IconCheck)
-	}
+	answer := about.Harbour()
+	said, look := words.Harbour(answer), harbourLookOf(answer)
 	return paint.Column(palette.NameStepHairline,
-		paint.Row(palette.NameStepHairline, mark, paint.Spacer()),
-		v.paragraph(v.text.T(said)))
+		paint.Row(palette.NameStepHairline,
+			paint.Pill(v.text.T(said.Mark), look.state, look.icon), paint.Spacer()),
+		v.paragraph(v.text.T(said.Said)))
+}
+
+// harbourLook is how the mark of one answer is drawn: the token of its colour
+// and the name of its icon.
+type harbourLook struct {
+	state, icon string
+}
+
+// harbourLooks are the marks of every answer. Only the answer that asks a
+// person to take care is drawn in the colour that means look at this.
+var harbourLooks = map[quick.Harbour]harbourLook{
+	quick.HarbourNone:     {palette.StateWarning, paint.IconWarn},
+	quick.HarbourReserved: {palette.StateSuccess, paint.IconShield},
+	quick.HarbourUnissued: {palette.StateSuccess, paint.IconCheck},
+	quick.HarbourTestOnly: {palette.StateSuccess, paint.IconCheck},
+	quick.HarbourPublic:   {palette.StateSuccess, paint.IconCheck},
+}
+
+// harbourLookOf is the look of one answer, and the warning for an answer this
+// file has no look for, for the reason words.Harbour gives.
+func harbourLookOf(answer quick.Harbour) harbourLook {
+	if look, found := harbourLooks[answer]; found {
+		return look
+	}
+	return harbourLooks[quick.HarbourNone]
 }
 
 // unavailable is why this build cannot produce the chosen kind in the chosen

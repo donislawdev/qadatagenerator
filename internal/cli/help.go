@@ -89,20 +89,28 @@ func answerHelp(out *streams, subjects []string) int {
 		return finish(out, codeOK)
 	}
 
-	doc, found := commandDocFor(subjects[0])
-	if !found {
-		refusal := unknownCommand(subjects[0])
-		refusal.what = problemHelpSubject + subjects[0]
-		refusal.why = problemHelpSubjectWhy
-		refusal.allowed = strings.Join(helpSubjects(), ", ")
-		refusal.instead = problemHelpSubjectDo
-		if near, close := nearestOf(subjects[0], helpSubjects()); close {
-			refusal.instead = problemHelpSubjectDo + " " + near
-		}
-		return usage(out, refusal)
+	if doc, found := commandDocFor(subjects[0]); found {
+		out.emit(renderCommandHelp(doc))
+		return finish(out, codeOK)
 	}
-	out.emit(renderCommandHelp(doc))
-	return finish(out, codeOK)
+	// A generator is asked about after the commands and the word generators,
+	// and the guard beside this file holds that no generator is named like
+	// either, so the order never decides which page somebody gets.
+	if isGenerator(subjects[0]) {
+		out.emit(renderKindPage(gatherKindPage(subjects[0])))
+		return finish(out, codeOK)
+	}
+
+	refusal := unknownCommand(subjects[0])
+	refusal.what = problemHelpSubject + subjects[0]
+	refusal.why = problemHelpSubjectWhy
+	refusal.allowed = strings.Join(helpSubjects(), ", ") + problemHelpSubjectAllow
+	refusal.instead = problemHelpSubjectDo
+	candidates := append(helpSubjects(), values.New("", "help").Names()...)
+	if near, close := nearestOf(subjects[0], candidates); close {
+		refusal.instead = problemHelpSubjectDo + " " + near
+	}
+	return usage(out, refusal)
 }
 
 // helpSubjects is everything help answers about: every command, and the one
@@ -171,6 +179,7 @@ func renderGenerators() string {
 	if len(missing) > 0 {
 		b.WriteString("\n\n" + generatorsMissingIntro + "\n" + strings.Join(missing, "\n"))
 	}
+	b.WriteString("\n\n" + generatorsMore)
 	return b.String()
 }
 

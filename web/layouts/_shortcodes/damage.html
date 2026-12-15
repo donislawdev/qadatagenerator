@@ -8,9 +8,9 @@
 {{- $cli := hugo.Data.facts.cli }}
 {{- range partial "damage-groups.html" . }}
 <h2 id="{{ .id }}">{{ .name }} <code>{{ .code }}</code></h2>
-<div class="damage-kinds">
+<div class="kind-list">
   {{- range where $cli.damage "group" .code }}
-  <div class="damage-kind">
+  <div class="kind-card">
     <div class="kind-head"><code>{{ .id }}</code>{{ partial "answer.html" (dict "expectation" .expectation "confidence" .confidence) }}</div>
     <p>{{ .summary }}</p>
     <p class="kind-example"><code>{{ .before }}</code> <span class="arrow">→</span> {{ if .after }}<code>{{ .after }}</code>{{ else }}<span class="empty">{{ T "defects_empty" }}</span>{{ end }}</p>

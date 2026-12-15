@@ -238,6 +238,10 @@ func SettingDefault(generator, name string) string {
 // so a surface can hold its words for each of them to the declarations.
 func SettingNames() []string { return values.SettingNames() }
 
+// TakersOf names the generators that take a setting, sorted, so a surface
+// listing a setting can say whose it is rather than only that it exists.
+func TakersOf(name string) []string { return takersOf(values.New("", ""), name) }
+
 // The names of the settings a surface words a field for.
 const (
 	// SettingPattern gives the shape of a value.

@@ -10,6 +10,11 @@
 // at all. A literal in a view is the one thing that makes that impossible,
 // because it is invisible to whoever adds a language.
 //
+// The command line reads the English catalogue too, for the sentences it says
+// about a kind of value with the window (qadg help <generator>, DEC-376). It
+// always reads English, never the language of an interface, so the rule above
+// stands: what changes with a language here is the window and nothing else.
+//
 // # Why the keys are constants and not bare strings
 //
 // A key typed as a string turns a typo into a label that renders as its own
@@ -26,6 +31,8 @@ import (
 	"strconv"
 
 	"github.com/goccy/go-yaml"
+
+	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/corpus"
 )
 
 // Key is the name a screen asks for text by.
@@ -1027,24 +1034,40 @@ var windowKeys = []Key{
 var englishBytes []byte
 
 // Catalogue is one language.
+//
+// The words are reached through a function rather than held as a map, so that
+// the catalogue every build carries can be read the first time somebody asks
+// for a word instead of when the program starts (English).
 type Catalogue struct {
 	language string
-	text     map[Key]string
+	words    func() map[Key]string
 }
 
 // English is the catalogue every build carries.
 //
-// It is parsed once at start rather than on each lookup. Parsing here can fail
-// only if the embedded file stops being the file this package ships, which a
-// test rules out, so the failure is turned into a catalogue that answers with
-// its own keys rather than into a panic that takes the window down.
-var English = func() Catalogue {
+// # Why it is parsed on the first lookup and not at start
+//
+// Because the command line imports this package, and a run of qadg that asks
+// for no sentence from here, which is nearly every run, would still pay for
+// reading the whole file. Measured on 2026-12-15 on the 51 725 bytes of the
+// file: a median of 3.2 to 4.5 ms per parse in three processes of 40 parses
+// each, the first of each dropped, on every start of every command (DEC-376).
+// It is parsed once and then kept, and asking from several goroutines at once
+// still parses it once. The building once is corpus.Once, the one place the
+// product builds something on first use, so this file needs no lock of its own
+// and no entry of its own in guard.ConcurrencyAllowed.
+//
+// Parsing here can fail only if the embedded file stops being the file this
+// package ships, which a test rules out, so the failure is turned into a
+// catalogue that answers with its own keys rather than into a panic that takes
+// the window down.
+var English = Catalogue{language: "en", words: corpus.Once(func() map[Key]string {
 	loaded, err := Parse("en", englishBytes)
 	if err != nil {
-		return Catalogue{language: "en", text: map[Key]string{}}
+		return map[Key]string{}
 	}
-	return loaded
-}()
+	return loaded.text()
+})}
 
 // Parse reads a catalogue from the bytes of a locale file.
 func Parse(language string, raw []byte) (Catalogue, error) {
@@ -1056,7 +1079,16 @@ func Parse(language string, raw []byte) (Catalogue, error) {
 	for name, value := range flat {
 		text[Key(name)] = value
 	}
-	return Catalogue{language: language, text: text}, nil
+	return Catalogue{language: language, words: func() map[Key]string { return text }}, nil
+}
+
+// text is every word of the catalogue, and nothing for a catalogue that was
+// never filled, so the zero value answers every key with the key itself.
+func (c Catalogue) text() map[Key]string {
+	if c.words == nil {
+		return nil
+	}
+	return c.words()
 }
 
 // Language is the code of this catalogue.
@@ -1071,7 +1103,7 @@ func (c Catalogue) Language() string { return c.language }
 // it. The pair of tests that close the register makes it unreachable in this
 // build.
 func (c Catalogue) T(key Key) string {
-	if value, found := c.text[key]; found {
+	if value, found := c.text()[key]; found {
 		return value
 	}
 	return string(key)
@@ -1102,8 +1134,9 @@ func (c Catalogue) Counted(many int, one, rest Key) string {
 // Names lists every key the catalogue carries, sorted, so a test comparing it
 // against the constants is not also comparing two orderings.
 func (c Catalogue) Names() []Key {
-	names := make([]Key, 0, len(c.text))
-	for name := range c.text {
+	text := c.text()
+	names := make([]Key, 0, len(text))
+	for name := range text {
 		names = append(names, name)
 	}
 	sort.Slice(names, func(i, j int) bool { return names[i] < names[j] })

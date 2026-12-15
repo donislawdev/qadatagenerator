@@ -31,6 +31,15 @@ repository once they are released.
 
 ### Added
 
+- `qadg help <generator>` describes one generator, such as `qadg help pesel`:
+  what it produces, how a value is written and how long it is, whether a wrong
+  character is caught by a check digit, whether a value could belong to
+  somebody, the flags of `qadg quick` that change it with their limits and
+  defaults, the locales it works in, and a command with the value it prints.
+  The sentences about the values are the ones the Quick value screen shows.
+- On the website, the page of generators shows a card for each generator with
+  the same facts, under the same groups as before. A link can point at one
+  card, such as `/docs/generators/#pesel`.
 - Damage for currency codes. `L3.range.unassigned` now also turns a currency
   code into one no currency is ever given, such as `AAN` from `PLN`, and the
   manifest marks the answer as one that depends on your application. It
@@ -54,6 +63,9 @@ repository once they are released.
 
 ### Changed
 
+- `qadg help quick` lists `--pattern` and `--cost` in one line each, with the
+  generators that take them, and sends you to `qadg help <generator>` for what
+  each may be.
 - `currency` moved from the Commerce group to the International group, in the
   window and on the website, because it now follows a standard of its own.
   `qadg help generators` shows it as producing `string (currency)`. The codes

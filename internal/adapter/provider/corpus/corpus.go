@@ -229,7 +229,9 @@ func Derived(locale, name string, build func(locale string) ([]string, bool)) ([
 // lock, and the concurrency guard lists one file per decision. This is the file
 // that holds the lists, and its entry there already says why sharing what is
 // built out of them is safe. One function here keeps every register of every
-// provider out of that list.
+// provider out of that list, and the English catalogue of the window's words
+// too (i18n.English, DEC-376): it is built from embedded bytes the same way and
+// never written after.
 //
 // # What comes back
 //

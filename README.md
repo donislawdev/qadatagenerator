@@ -95,7 +95,8 @@ BFXUMNKG544D46596
 ```
 
 Without `--seed` every run draws new values. With it, the same values come back every time.
-`qadg help generators` lists everything this build can make.
+`qadg help generators` lists everything this build can make, and `qadg help vin` says what one
+of them writes, whether a value could belong to somebody, and which flags change it.
 
 ### A whole dataset
 

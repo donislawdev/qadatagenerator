@@ -18,9 +18,9 @@
 {{- /* A list rather than a table, as on the page of damage: six columns
        with an identifier in one of them pushed the answer out of sight. */}}
 {{- with $applied }}
-<div class="damage-kinds">
+<div class="kind-list">
   {{- range . }}
-  <div class="damage-kind">
+  <div class="kind-card">
     <div class="kind-head"><code>{{ .mutator }}</code>{{ partial "answer.html" (dict "expectation" .expectation "confidence" .confidence) }}</div>
     <p>{{ T "example_where" (dict "Entity" .location.entity "Row" .location.row "Field" .location.field) }}</p>
     {{- $apart := eq .mutator "UNI.normalization.nfc_vs_nfd" }}

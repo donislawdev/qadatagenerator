@@ -1,5 +1,5 @@
 ---
-translatedFrom: 501b1118166b112a22535e0f2a2d6b9948f162c6
+translatedFrom: b57c685f6d4b8f2b3d13fb01dd648de9b76fcb39
 title: Generatory
 seoTitle: "Generatory: PESEL, NIP, REGON, IBAN, VIN, ISBN i inne"
 description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, IBAN, imiona, miejsca, e-maile, hasła, UUID, karty testowe, kody BIC i walut, SKU, ISBN, VIN i SSN."
@@ -8,11 +8,11 @@ lead: "Generator wypełnia kolumnę. Przepis wskazuje go kluczem `generator:`, a
 
 ## Wszystkie generatory
 
-Generatory stoją w tych samych grupach co na ekranie Quick value w oknie.
+Generatory stoją w tych samych grupach co na ekranie Quick value w oknie. Każda karta mówi to, co wypisuje dla niego `qadg help <generator>`: co daje, czy wartość może należeć do kogoś, jak się ją zapisuje, które flagi `qadg quick` ją zmieniają, oraz komendę z wartością, którą wypisuje. Zdania na kartach są zdaniami programu, więc zostają po angielsku.
 
 {{< generators >}}
 
-`qadg help generators` wypisuje te same generatory prosto z programu, w jednej tabeli i po angielsku.
+`qadg help generators` wypisuje te same generatory prosto z programu, w jednej tabeli i po angielsku, a `qadg help pesel` wypisuje kartę jednego z nich.
 
 ## Wartości, które zgadzają się ze sobą
 

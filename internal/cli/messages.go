@@ -10,6 +10,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
+	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
 // manifestFlagDoc is what --manifest does, for both verbs that write a
@@ -449,11 +450,36 @@ const (
 	// wrong kind of thing sends somebody looking for a verb that was never
 	// missing.
 	problemHelpSubject        = "no help for "
-	problemHelpSubjectWhy     = "help describes a command this build has, or the generators it can fill a field with"
+	problemHelpSubjectWhy     = "help describes a command this build has, the generators it can fill a field with, or one of them"
+	problemHelpSubjectAllow   = ", or a generator that qadg help generators lists"
 	problemHelpSubjectDo      = "qadg help"
-	problemHelpArguments      = "help describes one command at a time"
-	problemHelpArgumentsWhy   = "each command has its own flags and its own answer"
-	problemHelpArgumentsAllow = "one command name, or nothing at all"
+	problemHelpArguments      = "help describes one thing at a time"
+	problemHelpArgumentsWhy   = "each command and each generator has its own answer"
+	problemHelpArgumentsAllow = "one command or generator name, or nothing at all"
+
+	// The page of one generator, qadg help <generator> (DEC-376). The sentences
+	// about the values themselves are not here: they are the window's, read
+	// from the English catalogue through quick/words.
+	generatorsMore        = "qadg help <generator> describes one of them, with an example."
+	kindProducesHeading   = "Produces:"
+	kindGroupHeading      = "Listed under:"
+	kindCountriesHeading  = "Generated for:"
+	kindFormatHeading     = "Written as:"
+	kindCheckDigitHeading = "Check digit:"
+	kindFlagsHeading      = "Flags of quick that change it:"
+	kindLocalesHeading    = "Locales:"
+	kindRecipeHeading     = "In a recipe:"
+	// kindReadOnlyIn follows a flag a kind reads in some locales only.
+	kindReadOnlyIn = "Read in %s only."
+	// kindSettingWhole and kindSettingText follow what a setting changes, with
+	// the bounds and the default its declaration gives for this generator.
+	kindSettingWhole = "A whole number from %d to %d, %s when not given."
+	kindSettingText  = "Up to %d characters, %q when not given."
+	kindExampleNone  = "No example: "
+	// quickSettingFor is a setting flag in the help of quick, naming whose it
+	// is and the page that says what it may be.
+	quickSettingFor    = "For %s only. qadg help %s says what it may be."
+	quickSettingNobody = "No generator of this build takes it."
 
 	// channelsBlock is in the help because a script that redirects standard
 	// output depends on it and has no other way to learn it.
@@ -639,25 +665,60 @@ var commandDocs = []commandDoc{
 			"command whose runs differ from each other: without a seed it draws a new one every\n" +
 			"time, so asking twice gives different values, and naming a seed makes it repeatable.",
 		example: "qadg quick pesel --count 10 --gender female",
-		flags: []flagDoc{
+		flags: append([]flagDoc{
 			{"--count <number>", []string{"--count"}, "How many values to produce, one to a line. They are drawn rather than dealt, so with a short list of data behind them some may repeat."},
 			{"--locale <name>", []string{"--locale"}, "Which locale to draw from. A generator that has no data for it is refused with the reason."},
 			{"--seed <text>", []string{"--seed"}, "Draw from this seed. Without it a fresh one is drawn and named on the log channel."},
-			{"--gender <female|male>", []string{"--gender"}, "The gender the value has to agree with. Refused for a generator that takes no account of it."},
-			{"--birth-date <YYYY-MM-DD>", []string{"--birth-date"}, "The date of birth the value has to agree with. Refused for a generator that takes no account of it."},
-			{"--pattern <pattern>", []string{"--pattern"}, "The shape of a SKU: # for a digit, ? for a capital letter, * for either, anything else as written, such as \"PL-??-####\". Quote it, because a shell reads # ? and *. It is not a regular expression. Refused for a generator that takes no pattern."},
-			{"--cost <number>", []string{"--cost"}, "How much work each bcrypt hash takes, from 4 to 31, and 4 when it is not given. Each step up doubles the time, so a high cost with a large --count is slow. Refused for a generator that takes no cost."},
-		},
+			refusedElsewhere(genderFlagDoc),
+			refusedElsewhere(birthDateFlagDoc),
+		}, settingFlagDocs()...),
 	},
 	{
 		name:      commandHelp,
 		summary:   "Print this text, the help of one command, or what this build can generate.",
-		arguments: "[command|generators]",
+		arguments: "[<command>|generators|<generator>]",
 		what: "With nothing after it, it prints what qadg --help prints. A command named after it is\n" +
 			"described on its own, with the flags it takes. The word generators lists every value\n" +
-			"this build can fill a field with and says where each one can be produced.",
-		example: "qadg help generators",
+			"this build can fill a field with, and a generator named after it is described on its\n" +
+			"own: what it writes, whether a value could belong to somebody, and an example.",
+		example: "qadg help pesel",
 	},
+}
+
+// genderFlagDoc and birthDateFlagDoc are flags of quick, and the page of every
+// generator that reads the value beside it lists them too, in the same words.
+var (
+	genderFlagDoc    = flagDoc{"--gender <female|male>", []string{"--gender"}, "The gender the value has to agree with."}
+	birthDateFlagDoc = flagDoc{"--birth-date <YYYY-MM-DD>", []string{"--birth-date"}, "The date of birth the value has to agree with."}
+)
+
+// refusedElsewhere is a flag of a value beside the one asked for as the help of
+// quick lists it, saying what happens with a generator that does not read it.
+// The page of a generator lists only the flags it reads, so it leaves this out.
+func refusedElsewhere(doc flagDoc) flagDoc {
+	doc.what += " Refused for a generator that takes no account of it."
+	return doc
+}
+
+// settingDoc is what the command line says about one setting of a generator.
+type settingDoc struct {
+	// value is what follows the flag in the help, such as <pattern>.
+	value string
+	// what says what the setting changes, in sentences that name no generator
+	// and no bound. Which generators take it comes from the register and the
+	// bounds and the default from its declaration (DEC-367), so neither can go
+	// stale here the way "from 4 to 31" could when it was written into this
+	// sentence.
+	what string
+}
+
+// settingDocs are the words of every setting, one entry per name, read by the
+// help of quick and by the page of each generator that takes the setting. The
+// test beside this file holds them to the settings this build declares in
+// both directions.
+var settingDocs = map[string]settingDoc{
+	quick.SettingPattern: {"<pattern>", "The shape of each value: # for a digit, ? for a capital letter, * for either, anything else as written, such as \"PL-??-####\". Quote it, because a shell reads # ? and *. It is not a regular expression."},
+	quick.SettingCost:    {"<number>", "How much work each hash takes. Each step up doubles the time, so a high cost with a large --count is slow."},
 }
 
 // commandDocFor returns what a verb says about itself.

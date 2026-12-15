@@ -7,11 +7,11 @@ lead: "A generator fills a column. A recipe names one with `generator:`, and `qa
 
 ## Every generator
 
-The generators stand in the same groups as on the Quick value screen of the window.
+The generators stand in the same groups as on the Quick value screen of the window. Each card says what `qadg help <generator>` prints for it: what it writes, whether a value could belong to somebody, how a value is written, the flags of `qadg quick` that change it, and a command with the value it prints.
 
 {{< generators >}}
 
-`qadg help generators` prints the same generators from the program itself, in one table.
+`qadg help generators` prints the same generators from the program itself, in one table, and `qadg help pesel` prints the card of one of them.
 
 ## Values that agree with each other
 
