@@ -44,6 +44,17 @@ func CountryKey(code string) Key { return CountryFamily + Key(code) }
 // the register (quick.Topics).
 func ShelfKey(shelf string) Key { return ShelfFamily + Key(shelf) }
 
+// GroupKey names a heading of the list of kinds by the group's name (the
+// country code, international, or a shelf) and whether the group is a country.
+// One place for the choice, so the window and the website's facts word a
+// group alike (DEC-373).
+func GroupKey(name string, country bool) Key {
+	if country {
+		return CountryKey(name)
+	}
+	return ShelfKey(name)
+}
+
 // Built answers which family a key was built in and from what name, and
 // whether it was built at all.
 func Built(key Key) (family Key, name string, built bool) {

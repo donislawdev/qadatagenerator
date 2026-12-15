@@ -1,6 +1,7 @@
 package quick_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -204,6 +205,43 @@ func TestEveryKindStandsOnAShelfAListCanName(t *testing.T) {
 // international and every shelf under one family of keys, so a shelf named
 // international would put its kinds under the heading of the standards of no
 // country, and nothing else would notice.
+// The website and the window key the words of a group by its name, so two
+// groups of one name would share a heading: a shelf called PL would stand
+// under Poland.
+func TestEveryGroupHasANameOfItsOwn(t *testing.T) {
+	var groups []quick.Group
+	for _, name := range values.New("", "").Names() {
+		groups = append(groups, quick.Describe(name, "").Group)
+	}
+	for _, topic := range quick.Topics() {
+		groups = append(groups, quick.Group{Kind: quick.GroupTopic, Topic: topic})
+	}
+	if clash := nameClash(groups); clash != "" {
+		t.Error(clash)
+	}
+	planted := []quick.Group{{Kind: quick.GroupCountry, Country: "PL"}, {Kind: quick.GroupTopic, Topic: "PL"}}
+	if nameClash(planted) == "" {
+		t.Fatal("a shelf named like a country passed, so this test cannot see a clash")
+	}
+}
+
+// nameClash names the first two groups that answer to one name, or a group
+// with no name at all.
+func nameClash(groups []quick.Group) string {
+	owner := map[string]quick.Group{}
+	for _, group := range groups {
+		name := group.Name()
+		if name == "" {
+			return fmt.Sprintf("the group %+v has no name", group)
+		}
+		if first, taken := owner[name]; taken && first != group {
+			return fmt.Sprintf("the groups %+v and %+v are both named %q", first, group, name)
+		}
+		owner[name] = group
+	}
+	return ""
+}
+
 func TestNoShelfTakesTheNameOfAKindOfGroup(t *testing.T) {
 	if len(quick.Topics()) == 0 {
 		t.Fatal("the register has no shelves, so this checks nothing")

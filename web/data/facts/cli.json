@@ -237,11 +237,13 @@
   "generators": [
     {
       "name": "aba",
-      "produces": "identifier (US.aba)"
+      "produces": "identifier (US.aba)",
+      "shelf": "US"
     },
     {
       "name": "bcrypt",
       "produces": "string",
+      "shelf": "accounts",
       "settings": [
         {
           "name": "cost",
@@ -254,90 +256,111 @@
     },
     {
       "name": "bic",
-      "produces": "identifier (bic)"
+      "produces": "identifier (bic)",
+      "shelf": "international"
     },
     {
       "name": "birth_date",
-      "produces": "date"
+      "produces": "date",
+      "shelf": "people"
     },
     {
       "name": "card",
-      "produces": "identifier (card)"
+      "produces": "identifier (card)",
+      "shelf": "international"
     },
     {
       "name": "city",
-      "produces": "string"
+      "produces": "string",
+      "shelf": "places"
     },
     {
       "name": "currency",
-      "produces": "string"
+      "produces": "string",
+      "shelf": "commerce"
     },
     {
       "name": "ean",
-      "produces": "identifier (ean)"
+      "produces": "identifier (ean)",
+      "shelf": "international"
     },
     {
       "name": "email",
-      "produces": "email"
+      "produces": "email",
+      "shelf": "accounts"
     },
     {
       "name": "first_name",
-      "produces": "string"
+      "produces": "string",
+      "shelf": "people"
     },
     {
       "name": "gender",
-      "produces": "string"
+      "produces": "string",
+      "shelf": "people"
     },
     {
       "name": "iban",
-      "produces": "identifier (iban, PL only)"
+      "produces": "identifier (iban, PL only)",
+      "shelf": "PL"
     },
     {
       "name": "imei",
-      "produces": "identifier (imei)"
+      "produces": "identifier (imei)",
+      "shelf": "international"
     },
     {
       "name": "isbn",
-      "produces": "identifier (isbn)"
+      "produces": "identifier (isbn)",
+      "shelf": "international"
     },
     {
       "name": "last_name",
-      "produces": "string"
+      "produces": "string",
+      "shelf": "people"
     },
     {
       "name": "nip",
-      "produces": "identifier (PL.nip)"
+      "produces": "identifier (PL.nip)",
+      "shelf": "PL"
     },
     {
       "name": "password",
-      "produces": "string"
+      "produces": "string",
+      "shelf": "accounts"
     },
     {
       "name": "pesel",
-      "produces": "identifier (PL.pesel)"
+      "produces": "identifier (PL.pesel)",
+      "shelf": "PL"
     },
     {
       "name": "pl_id_card",
-      "produces": "identifier (PL.id_card)"
+      "produces": "identifier (PL.id_card)",
+      "shelf": "PL"
     },
     {
       "name": "postal_code",
       "produces": "postal_code (US.postal)",
+      "shelf": "US",
       "missing": {
         "pl-PL": "this build has no register of postal codes for pl-PL, so a postal code cannot be produced there"
       }
     },
     {
       "name": "region",
-      "produces": "string"
+      "produces": "string",
+      "shelf": "places"
     },
     {
       "name": "regon",
-      "produces": "identifier (PL.regon)"
+      "produces": "identifier (PL.regon)",
+      "shelf": "PL"
     },
     {
       "name": "sku",
       "produces": "string",
+      "shelf": "commerce",
       "settings": [
         {
           "name": "pattern",
@@ -348,15 +371,48 @@
     },
     {
       "name": "ssn",
-      "produces": "identifier (US.ssn)"
+      "produces": "identifier (US.ssn)",
+      "shelf": "US"
     },
     {
       "name": "uuid",
-      "produces": "identifier (uuid)"
+      "produces": "identifier (uuid)",
+      "shelf": "international"
     },
     {
       "name": "vin",
-      "produces": "identifier (vin)"
+      "produces": "identifier (vin)",
+      "shelf": "international"
+    }
+  ],
+  "shelves": [
+    {
+      "name": "PL",
+      "heading": "Poland"
+    },
+    {
+      "name": "US",
+      "heading": "United States"
+    },
+    {
+      "name": "accounts",
+      "heading": "Accounts"
+    },
+    {
+      "name": "commerce",
+      "heading": "Commerce"
+    },
+    {
+      "name": "international",
+      "heading": "International"
+    },
+    {
+      "name": "people",
+      "heading": "People"
+    },
+    {
+      "name": "places",
+      "heading": "Places"
     }
   ],
   "damage": [

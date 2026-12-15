@@ -3,8 +3,9 @@
   Every example is cut from a file a test holds to the program: the six values
   of the first screen from the social preview's says.txt, the recipe, the
   commands and what they printed from the README, the generators and the kinds
-  of damage from the facts in data/facts. The cards of generators and of damage
-  must name exactly what the facts name, or the build stops.
+  of damage from the facts in data/facts. The cards of generators must show
+  exactly the headings the facts group generators under, and the cards of
+  damage exactly the groups the facts name, or the build stops.
 */ -}}
 {{ define "main" }}
 {{- $p := .Params }}
@@ -89,26 +90,40 @@
 <section class="section">
   <div class="container">
     {{ partial "section-head.html" . }}
+    {{- /*
+      One card for each group the window lists generators under (DEC-373),
+      titled by shelf-title.html. A card names a few generators as examples
+      and says how many there are, so a new generator in a group that has a
+      card changes nothing here. A group the program has and no card shows, a
+      card for a group the program does not have, and an example that stands
+      in another group all stop the build.
+    */ -}}
     {{- $carded := slice }}
-    <div class="grid three">
+    {{- $all := (partial "find-page.html" "/docs/generators").RelPermalink }}
+    <div class="grid four">
       {{- range .cards }}
-      <div class="card">
-        <h3>{{ .title }}</h3>
+      {{- $card := . }}
+      {{- $title := partial "shelf-title.html" . }}
+      {{- $carded = $carded | append .shelf }}
+      {{- $kinds := where $cli.generators "shelf" .shelf }}
+      {{- if not .examples }}{{ errorf "the card %q of the home page names no generator as an example" $title }}{{ end }}
+      <div class="card ends-in-link">
+        <h3>{{ $title }}</h3>
         <p>{{ .text }}</p>
         <div class="names">
-          {{- range .generators }}
-          {{- if not (where $cli.generators "name" .) }}{{ errorf "the home page names the generator %q, which the program does not have" . }}{{ end }}
-          {{- $carded = $carded | append . }}
+          {{- range .examples }}
+          {{- if not (where $kinds "name" .) }}{{ errorf "the card %q of the home page names the generator %q, which the program does not list under %q" $title . $card.shelf }}{{ end }}
           <code>{{ . }}</code>
           {{- end }}
         </div>
+        <div class="foot"><a class="more" href="{{ $all }}#{{ partial "shelf-anchor.html" .shelf }}">{{ T "count_generators" (dict "Count" (len $kinds)) }}</a></div>
       </div>
       {{- end }}
     </div>
-    {{- range $cli.generators }}
-      {{- if not (in $carded .name) }}{{ errorf "the program has the generator %q and no card of the home page names it" .name }}{{ end }}
+    {{- range $cli.shelves }}
+      {{- if not (in $carded .name) }}{{ errorf "the program lists generators under the group %q and no card of the home page shows it" .name }}{{ end }}
     {{- end }}
-    {{- if ne (len $carded) (len (uniq $carded)) }}{{ errorf "the home page names a generator on two cards" }}{{ end }}
+    {{- if ne (len $carded) (len (uniq $carded)) }}{{ errorf "the home page has two cards for one group" }}{{ end }}
     <div class="panel after-grid">
       <div class="panel-head"><span class="file">{{ .quick }}</span></div>
       {{ partial "terminal-body.html" (dict "commands" (partial "readme-block.html" (dict "marker" "run" "nth" 1)) "output" (partial "readme-block.html" (dict "marker" "output"))) }}

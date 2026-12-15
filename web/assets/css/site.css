@@ -704,7 +704,8 @@ h3 {
   font-weight: var(--weight-semibold);
 }
 
-.section-more a::after {
+.section-more a::after,
+.card .more::after {
   content: " \2192";
 }
 
@@ -747,6 +748,7 @@ h3 {
 @media (min-width: 40rem) {
   .grid.two,
   .grid.three,
+  .grid.four,
   .grid.five {
     grid-template-columns: 1fr 1fr;
   }
@@ -755,6 +757,10 @@ h3 {
 @media (min-width: 64rem) {
   .grid.three {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .grid.four {
+    grid-template-columns: repeat(4, 1fr);
   }
 
   .grid.five {
@@ -795,6 +801,18 @@ a.card:hover {
 
 .card .names code {
   font-size: var(--size-meta);
+}
+
+/* A card whose last line is a link stands as a column, so the links of a row
+   of cards line up at the bottom however long the text above them is. */
+.card.ends-in-link {
+  display: flex;
+  flex-direction: column;
+}
+
+.card.ends-in-link .foot {
+  margin-top: auto;
+  padding-top: var(--space-4);
 }
 
 .card .code {
@@ -959,6 +977,24 @@ td code {
 td.empty {
   color: var(--muted);
   font-style: italic;
+}
+
+/* Tables that stand one under another as parts of one list, such as the
+   generators of each group, share the widths of their columns instead of each
+   fitting its own longest value. On a phone a shared width would push a name
+   into the next column, so there each table fits its own values as before. */
+@media (min-width: 40rem) {
+  table.shared-columns {
+    table-layout: fixed;
+  }
+
+  table.shared-columns th:nth-child(1) {
+    width: 30%;
+  }
+
+  table.shared-columns th:nth-child(2) {
+    width: 40%;
+  }
 }
 
 /* documentation pages */

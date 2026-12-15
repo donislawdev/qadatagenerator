@@ -2,15 +2,19 @@ package cli
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/mutators"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/quick"
 	"github.com/donislawdev/qadatagenerator/internal/version"
 )
 
@@ -74,7 +78,29 @@ type siteFacts struct {
 	ExitCodes  []siteExitCode  `json:"exitCodes"`
 	Locales    []string        `json:"locales"`
 	Generators []siteGenerator `json:"generators"`
+	Shelves    []siteShelf     `json:"shelves"`
 	Damage     []siteDamage    `json:"damage"`
+}
+
+// windowHeading is the heading the window shows a group under, or empty when
+// its catalogue has no words for the group. The command line itself never
+// reads the catalogue (rule 14): only these tests do, to keep the website and
+// the README in the window's words.
+func windowHeading(group quick.Group) string {
+	key := i18n.GroupKey(group.Name(), group.Kind == quick.GroupCountry)
+	if heading := i18n.English.T(key); heading != string(key) {
+		return heading
+	}
+	return ""
+}
+
+// siteShelf is one group the window lists generators under, with the heading
+// the window shows for it. The English website and the README take the
+// heading from here, so a group renamed in the window is renamed there too.
+// The window is in English only, so the Polish website words the groups itself.
+type siteShelf struct {
+	Name    string `json:"name"`
+	Heading string `json:"heading"`
 }
 
 type siteCommand struct {
@@ -99,9 +125,14 @@ type siteExitCode struct {
 
 // siteGenerator says where a generator can be filled. A locale it cannot be
 // filled in carries the reason help prints for it.
+//
+// Shelf is the name of the group the window lists the generator under
+// (quick.Group.Name), so that the cards of the home page and the sections of
+// the page of generators group the kinds the way the program does (DEC-373).
 type siteGenerator struct {
 	Name     string            `json:"name"`
 	Produces string            `json:"produces"`
+	Shelf    string            `json:"shelf"`
 	Missing  map[string]string `json:"missing,omitempty"`
 	Settings []siteSetting     `json:"settings,omitempty"`
 }
@@ -163,8 +194,12 @@ func gatherSiteFacts(t *testing.T) siteFacts {
 	}
 
 	source := values.New("", "site")
+	shelves := map[string]quick.Group{}
 	for _, name := range source.Names() {
-		generator := siteGenerator{Name: name, Produces: producedBy(source, name), Settings: siteSettingsOf(source, name)}
+		group := quick.Describe(name, facts.Locales[0]).Group
+		shelves[group.Name()] = group
+		generator := siteGenerator{Name: name, Produces: producedBy(source, name), Shelf: group.Name(),
+			Settings: siteSettingsOf(source, name)}
 		for _, locale := range facts.Locales {
 			if fine, why := source.CanProduce(name, locale); !fine {
 				if generator.Missing == nil {
@@ -174,6 +209,13 @@ func gatherSiteFacts(t *testing.T) siteFacts {
 			}
 		}
 		facts.Generators = append(facts.Generators, generator)
+	}
+	for _, shelf := range slices.Sorted(maps.Keys(shelves)) {
+		heading := windowHeading(shelves[shelf])
+		if heading == "" {
+			t.Fatalf("the window has no words for the group %s, so the website cannot name it", shelf)
+		}
+		facts.Shelves = append(facts.Shelves, siteShelf{Name: shelf, Heading: heading})
 	}
 
 	loaded, err := catalogyaml.Load()

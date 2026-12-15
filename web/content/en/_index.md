@@ -42,24 +42,27 @@ good:
   title: Values that pass validation, and agree with each other
   text: "Every identifier that has a check digit carries a correct one, and card numbers are only the published test numbers. Names, cities and regions come from word lists for the United States and Poland."
   cards:
-    - title: People
-      text: First and last names that can follow the gender column, and birth dates.
-      generators: [first_name, last_name, gender, birth_date]
-    - title: Places
-      text: A city, its state and its ZIP code that belong together.
-      generators: [city, region, postal_code]
-    - title: Accounts
-      text: Email addresses made of the name in the same row at domains that take no mail, passwords in plain text that common password rules accept, bcrypt hashes of the password in the same row, and random UUIDs.
-      generators: [email, password, bcrypt, uuid]
-    - title: Products and payments
-      text: Book numbers, product barcodes, stock codes in a pattern you choose, mobile phone identities, vehicle identification numbers, currency codes, bank codes (BIC) that are test addresses only, and card numbers taken only from the published test numbers.
-      generators: [isbn, ean, sku, imei, vin, currency, bic, card]
-    - title: United States
-      text: Social security numbers that belong to nobody, and bank routing numbers.
-      generators: [ssn, aba]
-    - title: Poland
+    - shelf: people
+      text: First and last names that can follow the gender column, genders and birth dates.
+      examples: [first_name, last_name, gender, birth_date]
+    - shelf: places
+      text: Cities and regions from the word lists of each locale. In en-US a city and its state agree with the ZIP code in the same row.
+      examples: [city, region]
+    - shelf: accounts
+      text: Email addresses at domains that take no mail, passwords that common password rules accept, and bcrypt hashes of the password in the same row.
+      examples: [email, password, bcrypt]
+    - shelf: commerce
+      text: Currency codes, and stock codes in a pattern you choose.
+      examples: [currency, sku]
+    - shelf: international
+      text: Numbers from standards that belong to no one country, such as book numbers, barcodes and vehicle identities. Bank codes are test addresses only, and card numbers come only from the published test numbers.
+      examples: [isbn, ean, imei, vin, bic, card, uuid]
+    - shelf: US
+      text: Social security numbers that belong to nobody, bank routing numbers, and ZIP codes that agree with the city and state in the same row.
+      examples: [ssn, aba, postal_code]
+    - shelf: PL
       text: National ID numbers that agree with the birth date and gender, identity card numbers, tax and business numbers, and bank account numbers.
-      generators: [pesel, pl_id_card, nip, regon, iban]
+      examples: [pesel, pl_id_card, nip, regon, iban]
   quick: one value in a second
   link:
     text: Every generator

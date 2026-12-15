@@ -1,5 +1,5 @@
 ---
-translatedFrom: db040a440ff64d2725e3980060ae6cb3e7f71e5e
+translatedFrom: 0fc8874657b65bcb88dce0961cbe33b996da1c61
 title: QA Data Generator
 seoTitle: "Generator danych testowych: dobre i złe dane z odpowiedzią"
 description: "Realistyczne dane testowe z przepisu YAML, potem celowo popsute. Przy każdej popsutej wartości to, co ma z nią zrobić aplikacja. Za darmo, offline, CLI i GUI."
@@ -43,24 +43,34 @@ good:
   title: Wartości, które przechodzą walidację i zgadzają się ze sobą
   text: "Każdy identyfikator, który ma cyfrę kontrolną, ma ją poprawną, a numery kart to wyłącznie opublikowane numery testowe. Imiona, nazwiska, miasta i regiony pochodzą z list słów dla Stanów Zjednoczonych i Polski."
   cards:
-    - title: Ludzie
-      text: Imiona i nazwiska, które mogą iść za kolumną płci, oraz daty urodzenia.
-      generators: [first_name, last_name, gender, birth_date]
-    - title: Miejsca
-      text: Miasto, jego stan i kod ZIP, które do siebie pasują.
-      generators: [city, region, postal_code]
-    - title: Konta
-      text: Adresy e-mail z imienia i nazwiska z tego samego wiersza w domenach, które nie przyjmują poczty, hasła w postaci jawnej, które przyjmują typowe reguły haseł, hashe bcrypt hasła z tego samego wiersza i losowe UUID-y.
-      generators: [email, password, bcrypt, uuid]
-    - title: Produkty i płatności
-      text: Numery ISBN, kody kreskowe EAN, kody magazynowe SKU według wybranego wzoru, numery IMEI telefonów komórkowych, numery VIN pojazdów, kody walut, kody banków (BIC) wyłącznie w postaci testowej oraz numery kart wyłącznie z opublikowanych numerów testowych.
-      generators: [isbn, ean, sku, imei, vin, currency, bic, card]
-    - title: Stany Zjednoczone
-      text: Numery ubezpieczenia społecznego (SSN), które nie należą do nikogo, i numery rozliczeniowe banków (ABA).
-      generators: [ssn, aba]
-    - title: Polska
+    - shelf: people
+      title: Ludzie
+      text: Imiona i nazwiska, które mogą iść za kolumną płci, płeć oraz daty urodzenia.
+      examples: [first_name, last_name, gender, birth_date]
+    - shelf: places
+      title: Miejsca
+      text: Miasta i regiony z list słów każdego locale. W en-US miasto i jego stan zgadzają się z kodem ZIP z tego samego wiersza.
+      examples: [city, region]
+    - shelf: accounts
+      title: Konta
+      text: Adresy e-mail w domenach, które nie przyjmują poczty, hasła, które przyjmują typowe reguły haseł, i hashe bcrypt hasła z tego samego wiersza.
+      examples: [email, password, bcrypt]
+    - shelf: commerce
+      title: Handel
+      text: Kody walut oraz kody magazynowe SKU według wybranego wzoru.
+      examples: [currency, sku]
+    - shelf: international
+      title: Międzynarodowe
+      text: Numery ze standardów, które nie należą do jednego kraju, na przykład ISBN, kody kreskowe i numery VIN. Kody banków (BIC) są wyłącznie w postaci testowej, a numery kart pochodzą wyłącznie z opublikowanych numerów testowych.
+      examples: [isbn, ean, imei, vin, bic, card, uuid]
+    - shelf: US
+      title: Stany Zjednoczone
+      text: Numery ubezpieczenia społecznego (SSN), które nie należą do nikogo, numery rozliczeniowe banków (ABA) i kody ZIP zgodne z miastem i stanem z tego samego wiersza.
+      examples: [ssn, aba, postal_code]
+    - shelf: PL
+      title: Polska
       text: PESEL zgodny z datą urodzenia i płcią, numery dowodów osobistych, NIP, REGON i numery rachunków bankowych.
-      generators: [pesel, pl_id_card, nip, regon, iban]
+      examples: [pesel, pl_id_card, nip, regon, iban]
   quick: jedna wartość w sekundę
   link:
     text: Wszystkie generatory

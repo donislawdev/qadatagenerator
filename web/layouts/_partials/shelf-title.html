@@ -1,0 +1,25 @@
+{{- /*
+  The title of a card of generators on the home page, which is also the heading
+  of its section on the page of generators (DEC-373). Takes the card.
+
+  The window is in English only, so in English the title is the heading the
+  window shows for the group, from data/facts/cli.json, and a card that words
+  it itself stops the build: a reader looks for the same word on the Quick
+  value screen. Another language words its cards itself, and a card with no
+  title there stops the build too, rather than show an English word on a page
+  in another language.
+*/ -}}
+{{- $windowLanguage := "en" }}
+{{- $shelf := where hugo.Data.facts.cli.shelves "name" .shelf }}
+{{- if not $shelf }}
+  {{- errorf "a card of the home page in %s shows the group %q, which the program does not have" site.Language.Lang .shelf }}
+{{- end }}
+{{- $title := "" }}
+{{- if eq site.Language.Lang $windowLanguage }}
+  {{- if .title }}{{ errorf "the English card for the group %q has a title of its own, and it takes the window's heading %q instead" .shelf (index $shelf 0).heading }}{{ end }}
+  {{- $title = (index $shelf 0).heading }}
+{{- else }}
+  {{- if not .title }}{{ errorf "the card for the group %q in %s has no title" .shelf site.Language.Lang }}{{ end }}
+  {{- $title = .title }}
+{{- end }}
+{{- return $title }}

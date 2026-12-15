@@ -7,9 +7,11 @@ lead: "A generator fills a column. A recipe names one with `generator:`, and `qa
 
 ## Every generator
 
+The generators stand in the same groups as on the Quick value screen of the window.
+
 {{< generators >}}
 
-`qadg help generators` prints the same table from the program itself.
+`qadg help generators` prints the same generators from the program itself, in one table.
 
 ## Values that agree with each other
 

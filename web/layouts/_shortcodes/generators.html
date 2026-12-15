@@ -1,18 +1,34 @@
 {{- /*
   Every generator this build has, what it produces and the locales it cannot
   be filled in, from data/facts/cli.json, the way qadg help generators prints
-  them.
+  them, under the headings the window lists them under (DEC-373).
+
+  The groups and their order are the cards of the home page in the language
+  being built, and their headings come from shelf-title.html, so a group has
+  one name on the site. The home page stops the build when a group has no
+  card, and this stops it as well when a generator would be left out or shown
+  twice, because this page can be built on its own.
 */ -}}
 {{- $cli := hugo.Data.facts.cli }}
-<div class="table-wrap"><table>
+{{- $cards := site.Home.Params.good.cards }}
+{{- $shown := 0 }}
+{{- range $cards }}
+{{- $kinds := where $cli.generators "shelf" .shelf }}
+{{- $shown = add $shown (len $kinds) }}
+<h3 id="{{ partial "shelf-anchor.html" .shelf }}">{{ partial "shelf-title.html" . }}</h3>
+<div class="table-wrap"><table class="shared-columns">
   <thead><tr><th>{{ T "generators_name" }}</th><th>{{ T "generators_produces" }}</th>{{ range $cli.locales }}<th>{{ . }}</th>{{ end }}</tr></thead>
   <tbody>
-    {{- range $cli.generators }}
+    {{- range $kinds }}
     {{- $g := . }}
     <tr><td><code>{{ .name }}</code></td><td>{{ .produces }}</td>{{ range $cli.locales }}<td>{{ if index ($g.missing | default dict) . }}{{ T "no" }}{{ else }}{{ T "yes" }}{{ end }}</td>{{ end }}</tr>
     {{- end }}
   </tbody>
 </table></div>
+{{- end }}
+{{- if ne $shown (len $cli.generators) }}
+  {{- errorf "the page of generators in %s shows %d of the %d generators, so a heading of the program has no card on the home page or two cards share one" site.Language.Lang $shown (len $cli.generators) }}
+{{- end }}
 {{- range $cli.generators }}
 {{- $g := . }}
 {{- range $locale, $why := .missing }}

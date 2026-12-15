@@ -1,0 +1,6 @@
+{{- /*
+  The id of the section of the page of generators that lists one heading of
+  generators, from the word data/facts/cli.json keys it by. One partial, so the
+  cards of the home page and the sections they link to cannot disagree.
+*/ -}}
+{{- return printf "shelf-%s" (lower .) }}

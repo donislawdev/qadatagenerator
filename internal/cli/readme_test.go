@@ -16,6 +16,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/mutators"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
 // The README is the first page a stranger reads, and what it shows was copied
@@ -42,7 +43,8 @@ import (
 //	fixture NAME        makes NAME, a file the page treats as the reader's own
 //	response NAME FROM  writes the block to NAME as a response record, with every
 //	                    other row of FROM accepted
-//	generators          the table names every generator this build has
+//	generators          every group of generators this build has has one row, and
+//	                    the examples of a row all stand in its group
 //	layers              the table names every group this build has damage in
 //
 // In a block of output a line holding only ... stands for any number of lines,
@@ -524,12 +526,104 @@ func (w *readmeWalk) response(step readmeStep) []string {
 	return writeProblems(step.args[0], data)
 }
 
+// generators holds the table of groups: each row names generators of one group
+// as examples, and every group the window lists generators under has a row.
+//
+// # Why examples and not every generator
+//
+// Until 2026-12-15 the table named every generator, so every new one was a row
+// to write here, and at the hundreds this program is heading for the page
+// would be a list nobody reads (DEC-373). The website lists every generator
+// from the program's own facts, and the page links there.
+//
+// A row is matched to its group by the generators it names, and its first
+// column has to be the heading the window shows for that group, so a reader
+// finds the same word on the Quick value screen.
 func (w *readmeWalk) generators(step readmeStep) []string {
-	named, problem := namedInColumn(step.body, "Generator")
+	at, problem := columnsOf(tableCells(step.body[0]), "Group", "For example")
 	if problem != "" {
 		return []string{problem}
 	}
-	return sameNames("generator", named, values.New("", "guard").Names())
+	locale := values.Locales()[0]
+	has := values.New("", "guard")
+	var problems []string
+	rowOf := map[quick.Group]string{}
+	for _, row := range step.body[2:] {
+		cells := tableCells(row)
+		if at[1] >= len(cells) {
+			return []string{fmt.Sprintf("the row %q has no column of examples", row)}
+		}
+		group, groupProblems := groupOfRow(cells[at[0]], cells[at[1]], has, locale)
+		problems = append(problems, groupProblems...)
+		if group == (quick.Group{}) {
+			continue
+		}
+		if heading := windowHeading(group); cells[at[0]] != heading {
+			problems = append(problems, fmt.Sprintf("the row %q shows the group the window calls %q", cells[at[0]], heading))
+		}
+		if first, taken := rowOf[group]; taken {
+			problems = append(problems, fmt.Sprintf("the rows %q and %q both show the group %s", first, cells[at[0]], group.Name()))
+		}
+		rowOf[group] = cells[at[0]]
+	}
+	reported := map[quick.Group]bool{}
+	for _, name := range has.Names() {
+		group := quick.Describe(name, locale).Group
+		if _, shown := rowOf[group]; !shown && !reported[group] {
+			problems = append(problems, fmt.Sprintf("this build lists %s in the group %s, and the table has no row for it", name, group.Name()))
+			reported[group] = true
+		}
+	}
+	return problems
+}
+
+// namedGroup is the generators of one group under the heading the window shows.
+type namedGroup struct {
+	heading string
+	names   []string
+}
+
+// namesByGroup is every generator of this build, one entry for each group, in
+// the order the groups first appear among the names.
+func namesByGroup() []namedGroup {
+	locale := values.Locales()[0]
+	at := map[quick.Group]int{}
+	var grouped []namedGroup
+	for _, name := range values.New("", "guard").Names() {
+		group := quick.Describe(name, locale).Group
+		index, seen := at[group]
+		if !seen {
+			index = len(grouped)
+			at[group] = index
+			grouped = append(grouped, namedGroup{heading: windowHeading(group)})
+		}
+		grouped[index].names = append(grouped[index].names, name)
+	}
+	return grouped
+}
+
+// groupOfRow is the one group every generator a row names stands in.
+func groupOfRow(name, examples string, has values.Source, locale string) (quick.Group, []string) {
+	var group quick.Group
+	var problems []string
+	for _, match := range backticked.FindAllStringSubmatch(examples, -1) {
+		generator := match[1]
+		if !has.Known(generator) {
+			problems = append(problems, fmt.Sprintf("the row %q names the generator %s, which this build does not have", name, generator))
+			continue
+		}
+		of := quick.Describe(generator, locale).Group
+		if group == (quick.Group{}) {
+			group = of
+		} else if of != group {
+			problems = append(problems, fmt.Sprintf("the row %q names %s, which stands in the group %s and not in %s",
+				name, generator, of.Name(), group.Name()))
+		}
+	}
+	if group == (quick.Group{}) && len(problems) == 0 {
+		problems = append(problems, fmt.Sprintf("the row %q names no generator, so nothing tells which group it shows", name))
+	}
+	return group, problems
 }
 
 func (w *readmeWalk) layers(step readmeStep) []string {
@@ -749,14 +843,18 @@ func TestTheReadmeCheckGoesRedWhereThePageIsWrong(t *testing.T) {
 			"| Record | Column | Before | After | Your app should |", "|---|---|---|---|---|",
 			"| customer 3 | card | `4111111111111111` | `"+after+"` | reject |")
 	}
-	names := values.New("", "guard").Names()
-	generatorsTable := func(listed []string) string {
-		rows := []string{markerOf("generators"), "| Generator | Makes |", "|---|---|"}
-		for _, name := range listed {
-			rows = append(rows, "| `"+name+"` | values |")
+	byGroup := namesByGroup()
+	generatorsTable := func(listed []namedGroup) string {
+		rows := []string{markerOf("generators"), "| Group | For example | Makes |", "|---|---|---|"}
+		for _, group := range listed {
+			rows = append(rows, "| "+group.heading+" | `"+strings.Join(group.names, "`, `")+"` | values |")
 		}
 		return pageOf(rows...)
 	}
+	strayed := slices.Clone(byGroup)
+	strayed[0].names = append(slices.Clone(strayed[0].names), strayed[1].names[0])
+	renamed := slices.Clone(byGroup)
+	renamed[0].heading += " and more"
 	var groups []string
 	for _, id := range mutators.IDs() {
 		group, _, _ := strings.Cut(string(id), ".")
@@ -807,10 +905,18 @@ func TestTheReadmeCheckGoesRedWhereThePageIsWrong(t *testing.T) {
 			defectsTable("4111111111111112"),
 			defectsTable("4111111111111113"),
 			"is no applied entry"},
-		{"a generator left out of the table",
-			generatorsTable(names),
-			generatorsTable(names[:len(names)-1]),
-			"the table leaves it out"},
+		{"a group of generators left out of the table",
+			generatorsTable(byGroup),
+			generatorsTable(byGroup[:len(byGroup)-1]),
+			"the table has no row for it"},
+		{"an example on the row of another group",
+			generatorsTable(byGroup),
+			generatorsTable(strayed),
+			"and not in"},
+		{"a group under a heading the window does not show",
+			generatorsTable(byGroup),
+			generatorsTable(renamed),
+			"the window calls"},
 		{"a group of damage this build does not have",
 			layersTable(groups),
 			layersTable(append(slices.Clone(groups), "L9")),

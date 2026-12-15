@@ -98,15 +98,10 @@ const (
 // of the register has words in the catalogue, so a code never reaches the
 // screen.
 func (v *View) groupName(group quick.Group) string {
-	switch group.Kind {
-	case quick.GroupCountry:
-		return v.text.T(i18n.CountryKey(group.Country))
-	case quick.GroupInternational:
-		return v.text.T(i18n.ShelfKey(quick.GroupInternational))
-	case quick.GroupTopic:
-		return v.text.T(i18n.ShelfKey(group.Topic))
+	if group.Name() == "" {
+		return ""
 	}
-	return ""
+	return v.text.T(i18n.GroupKey(group.Name(), group.Kind == quick.GroupCountry))
 }
 
 // length is how long a value written in these masks is, in words: 11 digits,

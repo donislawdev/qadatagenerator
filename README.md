@@ -393,26 +393,24 @@ any computer. Where the driver works, the folder is never used.
 
 ## What it generates
 
+The generators stand in the same groups as on the Quick value screen of the window. Each group below names a few of
+them. [Every generator](https://qadatagenerator.donislawdev.com/docs/generators/) on the website lists all of them,
+with what each one produces.
+
 <!-- readme-check: generators -->
-| Generator | Makes |
-|---|---|
-| `first_name`, `last_name`, `gender`, `birth_date` | people. First and last names can follow the gender column |
-| `city`, `region`, `postal_code` | places. In `en-US` a city, its state and its ZIP code belong together. In `pl-PL` a town and a voivodeship are drawn apart, and there are no postal codes yet |
-| `card` | card numbers, only from the published test numbers |
-| `isbn`, `ean`, `imei`, `vin` | book numbers, barcodes, mobile phone identities and vehicle identification numbers |
-| `email` | email addresses such as `anna.nowak07@example.com`, made of the first and last name of the same row when it has them, at `example.com`, `example.net` or `example.org`, which take no mail |
-| `uuid` | random unique IDs in the form `919108f7-52d1-4320-9bac-f847db4148a8` (UUID version 4) |
-| `password` | passwords in plain text, 12 to 16 characters with a lowercase and an uppercase letter, a digit and one of `! # $ % & * + - = ? @ ^ _`. They come from the seed, so use them for tests only |
-| `bcrypt` | bcrypt hashes of a password, 60 characters starting with `$2a$`. In a table that also has a column with `generator: password`, each hash is the hash of the password in its row, so a test can sign in with that password. Without one, it hashes a password nobody sees. The cost is 4 unless you set it with `cost:` in a recipe or `--cost` with `qadg quick`, from 4 to 31. Each step up doubles the time a hash takes, so a high cost makes a large table slow to write. The salt comes from the seed, so the same seed gives the same hashes |
-| `ssn`, `aba` | US social security numbers and bank routing numbers |
-| `pesel`, `nip`, `regon`, `pl_id_card`, `iban` | Polish national ID, tax and business numbers, identity card numbers and Polish bank account numbers |
-| `currency` | currency codes of ISO 4217, such as `PLN`, `USD` or `JPY`. Every one of the 155 currencies in circulation is equally likely in every locale, so a `pl-PL` dataset does not get `PLN` more often than any other. Funds, precious metals and the codes `XTS` and `XXX` are never drawn |
-| `bic` | bank codes (BIC, also called SWIFT code) of a bank in the country of the locale, such as `KJGBPLT0` or `BNODPLL0XXX`. Every one is a test address with a 0 in the eighth place, which SWIFT never uses for a live one, so an application that accepts only live codes will refuse them |
-| `sku` | stock codes (SKU) in a pattern you choose, or three letters, a dash and five digits such as `KXR-40213` when you choose none. In a pattern `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written, so the pattern `PL-??-####` gives values such as `PL-SV-5753`. Set it with `pattern:` in a recipe or `--pattern` with `qadg quick`, in quotes both times, because a shell reads `#` `?` and `*` and in YAML a `#` after a space starts a comment. It is not a regular expression |
+| Group | For example | Makes |
+|---|---|---|
+| People | `first_name`, `last_name`, `gender`, `birth_date` | first and last names that can follow the gender column, and birth dates |
+| Places | `city`, `region` | cities and regions from the word lists of the locale. In `en-US` a city and its state agree with the ZIP code in the same row |
+| Accounts | `email`, `password`, `bcrypt` | email addresses made of the name in the same row at domains that take no mail, passwords in plain text, and bcrypt hashes of the password in the same row. Passwords come from the seed, so use them for tests only |
+| Commerce | `currency`, `sku` | currency codes, and stock codes in a pattern you choose |
+| International | `isbn`, `ean`, `imei`, `vin`, `bic`, `card`, `uuid` | numbers from standards that belong to no one country. Bank codes are test addresses only, and card numbers come only from the published test numbers |
+| United States | `ssn`, `aba`, `postal_code` | social security numbers that belong to nobody, bank routing numbers and ZIP codes |
+| Poland | `pesel`, `pl_id_card`, `nip`, `regon`, `iban` | national ID numbers that agree with the birth date and gender, identity card, tax and business numbers, and bank account numbers |
 
 Every identifier that has a check digit comes with a correct one. Names, cities and regions come from word lists for
 `en-US` and `pl-PL`, and `--locale` or `locale:` in a recipe picks one. `qadg help generators` prints
-the same list from the program itself.
+every generator from the program itself.
 
 ---
 

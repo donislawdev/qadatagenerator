@@ -117,6 +117,22 @@ type Group struct {
 	Topic string
 }
 
+// Name is the one word a group is known by outside this package: the country
+// code, international, or the topic. Empty for a group this build does not
+// know. The words of the window and the website are keyed by it, and the test
+// beside Topics keeps it from naming two groups at once.
+func (g Group) Name() string {
+	switch g.Kind {
+	case GroupCountry:
+		return g.Country
+	case GroupInternational:
+		return GroupInternational
+	case GroupTopic:
+		return g.Topic
+	}
+	return ""
+}
+
 // The kinds of group. There are three and there will stay three: a new shelf
 // is a new Topic, not a new kind of group, so nothing that sorts or words the
 // groups changes when one arrives (DEC-372).
