@@ -15,6 +15,9 @@ import (
 // across a program break the split at the first moment of inattention, and
 // nothing catches it, because the output still looks fine on a terminal.
 type streams struct {
+	// in is standard input, read only by inspect given - and nil in a run
+	// that has none.
+	in    io.Reader
 	data  io.Writer
 	log   io.Writer
 	color bool

@@ -74,7 +74,7 @@ func TestAFailureWithNothingToSayStillNamesItself(t *testing.T) {
 func TestEveryKindHasItsOwnName(t *testing.T) {
 	kinds := []fault.Kind{
 		fault.Unknown, fault.Runtime, fault.Usage, fault.Config,
-		fault.Expectation, fault.Data, fault.IO, fault.Interrupted, fault.Terminated,
+		fault.Expectation, fault.Data, fault.IO, fault.Interrupted, fault.Terminated, fault.Invalid,
 	}
 	seen := make(map[string]bool, len(kinds))
 	for _, kind := range kinds {

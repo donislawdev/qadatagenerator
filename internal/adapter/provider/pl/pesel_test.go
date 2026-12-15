@@ -345,6 +345,27 @@ func TestTheWorkedExampleFromTheMinistryIsReproduced(t *testing.T) {
 		t.Errorf("%s reads as %q, the source says female", published, gender)
 	}
 
+	// The parts are the structure RRMMDDPPPPK the source takes the number
+	// apart by, with the digit carrying the gender shown on its own.
+	parts, ok := pl.PESEL{}.Parts(published)
+	want := []provider.Part{
+		{Role: provider.PartBirthDate, Start: 0, End: 6},
+		{Role: provider.PartSerial, Start: 6, End: 9},
+		{Role: provider.PartGender, Start: 9, End: 10},
+		{Role: provider.PartCheckDigit, Start: 10, End: 11},
+	}
+	if !ok || len(parts) != len(want) {
+		t.Fatalf("%s was taken apart into %+v", published, parts)
+	}
+	for at := range want {
+		if parts[at] != want[at] {
+			t.Errorf("part %d of %s is %+v, the structure says %+v", at, published, parts[at], want[at])
+		}
+	}
+	if _, ok := (pl.PESEL{}).Parts("0207080362"); ok {
+		t.Error("ten digits were taken apart as a PESEL")
+	}
+
 	// 0*1=0, 2*3=6, 0*7=0, 7*9=63, 0*1=0, 8*3=24, 0*7=0, 3*9=27, 6*1=6, 2*3=6
 	products := []int{0, 6, 0, 63, 0, 24, 0, 27, 6, 6}
 	weights := []int{1, 3, 7, 9, 1, 3, 7, 9, 1, 3}

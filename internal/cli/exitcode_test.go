@@ -23,6 +23,7 @@ func TestTableMatchesTheContract(t *testing.T) {
 		{4, "EXPECTATION"},
 		{5, "DATA"},
 		{6, "IO"},
+		{7, "INVALID"},
 		{130, "INTERRUPTED"},
 		{143, "TERMINATED"},
 	}
@@ -42,7 +43,7 @@ func TestTableMatchesTheContract(t *testing.T) {
 func TestEveryKindHasACode(t *testing.T) {
 	kinds := []fault.Kind{
 		fault.Runtime, fault.Usage, fault.Config, fault.Expectation,
-		fault.Data, fault.IO, fault.Interrupted, fault.Terminated,
+		fault.Data, fault.IO, fault.Interrupted, fault.Terminated, fault.Invalid,
 	}
 	used := make(map[exitCode]fault.Kind, len(kinds))
 	for _, kind := range kinds {

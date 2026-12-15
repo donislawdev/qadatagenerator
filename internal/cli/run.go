@@ -30,6 +30,9 @@ import (
 type Environment struct {
 	// Args are the arguments after the program name.
 	Args []string
+	// Stdin is read by the one verb that takes values a line at a time, and
+	// only when it is given - as its argument (DEC-379). Nil reads as empty.
+	Stdin io.Reader
 	// Stdout carries data.
 	Stdout io.Writer
 	// Stderr carries the log.
@@ -114,6 +117,7 @@ func dispatch(env Environment) int {
 	parseErr := set.Parse(env.Args)
 
 	out := &streams{
+		in:    env.Stdin,
 		data:  env.Stdout,
 		log:   env.Stderr,
 		color: env.StderrIsTerminal && !colorTurnedOff(env.Args) && !env.NoColorRequested,

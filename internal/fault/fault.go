@@ -62,6 +62,13 @@ const (
 
 	// Terminated means the system stopped the run.
 	Terminated
+
+	// Invalid means a value handed to inspect is not valid, is not one this
+	// build recognises, or reads two ways that disagree. Like Expectation it
+	// is a finding about somebody's data rather than a failure of this tool,
+	// and only inspect returns it (DEC-379). Last, so that no kind before it
+	// changes its number.
+	Invalid
 )
 
 // String returns the name used in logs and in the exit code table. The names
@@ -84,6 +91,8 @@ func (k Kind) String() string {
 		return "INTERRUPTED"
 	case Terminated:
 		return "TERMINATED"
+	case Invalid:
+		return "INVALID"
 	default:
 		return "UNKNOWN"
 	}

@@ -179,6 +179,12 @@ var layerRules = []layerRule{
 			"which it cannot do while knowing either",
 	},
 	{
+		pkg:       "internal/inspect",
+		forbidden: []string{"internal/cli", "internal/gui"},
+		why: "the mode inspecting values gives one answer to both surfaces, which it cannot " +
+			"do while knowing either (DEC-379)",
+	},
+	{
 		pkg:       "internal/produce",
 		forbidden: []string{"internal/cli", "internal/gui"},
 		why: "answering what a recipe would produce is the same answer on both surfaces, " +

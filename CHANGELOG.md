@@ -31,6 +31,23 @@ repository once they are released.
 
 ### Added
 
+- `qadg inspect` says whether values are correct and why not, such as
+  `qadg inspect 44051401459`, which answers that the check digit is 9 and
+  should be 8. Each value gets a line with the value, the kind it was read as,
+  the answer and the reason, apart by tabs. One value is also broken into its
+  parts: for a PESEL the date of birth, gender digit and check digit, for an
+  IBAN the country, check digits, bank number and account number. For a value
+  that is correct it says whether it could belong to somebody. `qadg inspect -`
+  reads a list from standard input, one value to a line, and leaves out list
+  markers such as `1.` or `-`, so a list pasted from a chat works as it is.
+  `--kind pesel` reads every value as that kind. Without it each value says
+  what it is, and a value that fits no kind on its own is read as the kind most
+  of the list is. It checks how a value is written and whether its check
+  digits agree. It never asks a register whether the number was issued.
+- A new exit code, 7 `INVALID`, which only `qadg inspect` returns: at least one
+  value is wrong, unrecognised, or reads as two kinds that disagree. A value
+  whose kind this build does not check, such as an IBAN from outside Poland,
+  ends with 0 and is counted apart.
 - `qadg help <generator>` describes one generator, such as `qadg help pesel`:
   what it produces, how a value is written and how long it is, whether a wrong
   character is caught by a check digit, whether a value could belong to

@@ -252,11 +252,16 @@ var WindowReach = map[string]Claim{
 // surfaces, and the ceiling below is that distance written as a number so that
 // it cannot grow by accident.
 //
-// It is empty since 2026-09-24, and that is the state it was for rather than a
+// It was empty from 2026-09-24, and that is the state it is for rather than a
 // register nobody fills: every capability of the command line has an answer in
 // the window or a reason in MediumOnly. A new flag goes red in both directions
 // until somebody says which of the three it belongs in.
-var NotYetInWindow = map[string]string{}
+var NotYetInWindow = map[string]string{
+	"inspect": "the screen that checks values pasted into it (DEC-379), which comes in the step " +
+		"after the verb. Both arrive in the same piece of work, and the verb went first because it " +
+		"is the half that can be checked without a window",
+	"inspect --kind": "the same screen, as the control that names the kind every value is read as",
+}
 
 // MediumOnly is what belongs to a terminal rather than to the product, with the
 // reason each one has no counterpart in a window.
@@ -307,7 +312,11 @@ var MediumOnly = map[string]string{
 // the policy of a recipe and gained the extra form of the manifest (DEC-252).
 // The last three went together: the seed and the form of the output as the
 // lines of the recipe the run reads, the manifest as a control.
-const NotYetCeiling = 0
+//
+// It stands at 2 from 2026-12-15, when inspect arrived on the command line one
+// step ahead of its screen. The screen is the next step of the same decision
+// (DEC-379) and takes both back to 0.
+const NotYetCeiling = 2
 
 // MediumOnlyCeiling caps the exceptions for the same reason, one number lower
 // than nothing: three flags say how the output looks, and a fourth would be a

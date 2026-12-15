@@ -115,6 +115,7 @@ var RefusalKinds = map[string]string{
 	"internal/app/generate.checkKey Data":                    "the fields of the primary key can make fewer different keys than the table has rows, which is the same answer as checkDomains for the key held whole",
 	"internal/app/generate.tableRun.walkUnique Data":         "a unique field ran out of values while drawing, which is the definition of a valid recipe that cannot be satisfied. Called uniqueValue until 2026-10-26, when running out of luck began to walk to a free value where the values are known",
 	"internal/app/generate.keySet.walk Data":                 "the primary key ran out of keys while building rows again, the same answer as walkUnique for the key held whole",
+	"internal/cli.inspectTooMuch Data":                       "the text or the values handed to inspect are more than one request reads. They are the payload being checked rather than an instruction somebody wrote, so they stay on the side a source file past its limits is on (DEC-172, DEC-379)",
 }
 
 // FaultSite is one place in the product that refuses with a kind, named the way

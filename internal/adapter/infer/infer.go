@@ -35,6 +35,7 @@
 package infer
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -213,58 +214,23 @@ func look(sample dataset.Sample, schemes []provider.Provider) Finding {
 }
 
 // narrowestOf returns the one accepted scheme that declares itself inside every
-// other accepted scheme, if exactly one does.
-//
-// # Why a declaration and never a comparison of the validators
-//
-// Both validators accepting the sample is the reason this is asked at all, so
-// it cannot also be the evidence that one set holds the other. A column of
-// American Express test numbers is accepted by the payment card and by the
-// equipment identity, and neither is inside the other, so a rule reading
-// containment off the column would have chosen one of them for no reason. The
-// scheme says what its definition puts it inside (provider.Narrower), and only
-// that is read (DEC-269).
-//
-// Every other accepted scheme has to be named, not just one of them. A third
-// scheme accepting the column and named by nobody is a disagreement this
-// cannot settle, so it stays a refusal. A chain of three would need the
-// narrowest to name both of the others, and the failure of forgetting one is
-// the refusal this replaced, never a wrong scheme.
+// other accepted scheme, if exactly one does. The rule and why it reads a
+// declaration rather than the validators are provider.Narrowest, which the mode
+// inspecting a value asks as well. A third scheme accepting the column and named
+// by nobody stays a refusal here, and a chain of three would need the narrowest
+// to name both of the others: the failure of forgetting one is the refusal this
+// replaced, never a wrong scheme.
 func narrowestOf(accepted []string, schemes []provider.Provider) (string, bool) {
-	var found []string
-	for _, candidate := range accepted {
-		if insideAllOthers(candidate, accepted, schemes) {
-			found = append(found, candidate)
-		}
-	}
-	if len(found) != 1 {
-		return "", false
-	}
-	return found[0], true
-}
-
-// insideAllOthers reports whether the named scheme declares every other
-// accepted scheme as one it lies inside.
-func insideAllOthers(candidate string, accepted []string, schemes []provider.Provider) bool {
-	declared := map[string]bool{}
+	var given []provider.Provider
 	for _, scheme := range schemes {
-		if scheme.ID() != candidate {
-			continue
-		}
-		narrower, ok := scheme.(provider.Narrower)
-		if !ok {
-			return false
-		}
-		for _, wider := range narrower.Within() {
-			declared[wider.ID()] = true
+		if slices.Contains(accepted, scheme.ID()) {
+			given = append(given, scheme)
 		}
 	}
-	for _, other := range others(accepted, candidate) {
-		if !declared[other] {
-			return false
-		}
+	if narrowest, ok := provider.Narrowest(given); ok {
+		return narrowest.ID(), true
 	}
-	return true
+	return "", false
 }
 
 // others returns the accepted schemes apart from the one named, in order.

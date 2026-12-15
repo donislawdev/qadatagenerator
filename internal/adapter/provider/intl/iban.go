@@ -78,6 +78,7 @@ var (
 	_ provider.Provider      = IBAN{}
 	_ provider.CheckDigited  = IBAN{}
 	_ provider.CountryScoped = IBAN{}
+	_ provider.Parted        = IBAN{}
 )
 
 const (
@@ -278,6 +279,37 @@ func (IBAN) CheckDigits(value string) ([]int, bool) {
 		return nil, false
 	}
 	return []int{parsed.offsets[ibanCountryLength], parsed.offsets[ibanCountryLength+1]}, true
+}
+
+// Parts says what the characters of the number are: the country, the check
+// digits, and for a Polish number of the Polish length the settlement number of
+// the bank and the account within it (regulation 7/2017, the constants above).
+// Every other number has an account part after its check digits and nothing
+// finer, because the national structure of another country is one this build
+// has not read at a source.
+//
+// The offsets are into the value as it was written, so a number written in
+// groups of four has its parts where the reader sees them, spaces inside.
+func (IBAN) Parts(value string) ([]provider.Part, bool) {
+	parsed, ok := parseIBAN(value)
+	if !ok {
+		return nil, false
+	}
+	stretch := func(role provider.PartRole, from, to int) provider.Part {
+		return provider.Part{Role: role, Start: parsed.offsets[from], End: parsed.offsets[to-1] + 1}
+	}
+	parts := []provider.Part{
+		stretch(provider.PartCountry, 0, ibanCountryLength),
+		stretch(provider.PartCheckDigit, ibanCountryLength, ibanPrefixLength),
+	}
+	whole := len(parsed.text)
+	if parsed.country() == polishCountry && whole == polishLength {
+		bankEnds := ibanPrefixLength + polishSettlementLength
+		return append(parts,
+			stretch(provider.PartBank, ibanPrefixLength, bankEnds),
+			stretch(provider.PartAccount, bankEnds, whole)), true
+	}
+	return append(parts, stretch(provider.PartAccount, ibanPrefixLength, whole)), true
 }
 
 // WithCheckDigits returns the value with its check digits recomputed, in the

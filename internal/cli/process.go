@@ -16,6 +16,7 @@ import (
 func FromProcess(args []string, stdout, stderr *os.File) Environment {
 	return Environment{
 		Args:             args,
+		Stdin:            os.Stdin,
 		Stdout:           stdout,
 		Stderr:           stderr,
 		StderrIsTerminal: isTerminal(stderr),

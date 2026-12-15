@@ -694,6 +694,35 @@ const (
 	// (provider.Public).
 	QuickAboutPublic      Key = "quick.about.public"
 	QuickAboutRangePublic Key = "quick.about.range.public"
+
+	// What the mode inspecting a value says about the parts of one value
+	// (provider.PartRole). Words for a closed set of roles the domain owns, so
+	// that no scheme can name a part nobody has a word for. The register that
+	// picks one per role lives in inspect/words, with the test holding it to
+	// every role in both directions.
+	InspectPartBirthDate  Key = "inspect.part.birth-date"
+	InspectPartSerial     Key = "inspect.part.serial"
+	InspectPartGender     Key = "inspect.part.gender"
+	InspectPartCheckDigit Key = "inspect.part.check-digit"
+	// InspectPartCheckDigits is the same part where it is two characters or
+	// more, as an account number's is.
+	InspectPartCheckDigits Key = "inspect.part.check-digits"
+	InspectPartCountry     Key = "inspect.part.country"
+	InspectPartBank        Key = "inspect.part.bank"
+	InspectPartAccount     Key = "inspect.part.account"
+	// 🔴 Whether ONE value somebody brought could belong to somebody. Said
+	// only of a valid value, and read off that value where the scheme can tell
+	// (a social security number inside or outside the block never assigned),
+	// which is why these are sentences of their own rather than the ones
+	// above about every value of a kind (DEC-379).
+	InspectHarbourNone     Key = "inspect.harbour.none"
+	InspectHarbourReserved Key = "inspect.harbour.reserved"
+	InspectHarbourUnissued Key = "inspect.harbour.unissued"
+	InspectHarbourTestOnly Key = "inspect.harbour.test-only"
+	InspectHarbourPublic   Key = "inspect.harbour.public"
+	// InspectBoundary is what every answer of the mode is not: it reads how a
+	// value is written and never asks a register whether it was issued.
+	InspectBoundary Key = "inspect.boundary"
 	// QuickAboutUnavailable heads the reason this build cannot produce the
 	// chosen kind in the chosen locale.
 	QuickAboutUnavailable Key = "quick.about.unavailable"
@@ -875,6 +904,10 @@ var windowKeys = []Key{
 	QuickAboutHarbour, QuickAboutUnissued, QuickAboutRangeUnissued, QuickAboutTestOnly, QuickAboutRangeTestOnly,
 	QuickAboutPublic, QuickAboutRangePublic,
 	QuickAboutUnavailable,
+	InspectPartBirthDate, InspectPartSerial, InspectPartGender, InspectPartCheckDigit, InspectPartCheckDigits,
+	InspectPartCountry, InspectPartBank, InspectPartAccount,
+	InspectHarbourNone, InspectHarbourReserved, InspectHarbourUnissued, InspectHarbourTestOnly,
+	InspectHarbourPublic, InspectBoundary,
 	QuickLabelGender, QuickLabelBorn,
 	QuickLabelLocale, QuickLabelSeed,
 	QuickGenderAny, QuickCopy, QuickCopyAll, QuickAgain, QuickCopied, QuickGenerate,

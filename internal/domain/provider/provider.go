@@ -482,6 +482,62 @@ func FitsMask(mask, value string) bool {
 	return true
 }
 
+// ShapedLike says whether a value has the form a mask describes, allowing one
+// slip: the same length, every character the mask writes literally where the
+// mask writes it, a letter or a digit in every varying place, and at most
+// ShapeSlips of those holding a letter where the mask says a digit or the
+// other way round.
+//
+// # Why a second question beside FitsMask
+//
+// Because a value somebody brings is often wrong in exactly one place. A PESEL
+// typed with the letter O for a nought fits no mask, and a person asking what
+// it is wants to hear that it is a PESEL with a letter in it rather than that
+// it is nothing. This is what lets the answer name the scheme the value was
+// meant to be. Whether it is one is still the validator's question.
+//
+// # Why one slip and not any number
+//
+// Because a form taking any letter or digit in any varying place is the form of
+// every word of its length: hello would be a postal code and 123456789 an
+// identity card, three digits standing where its letters go. One wrong
+// character is the mistake a check digit exists to catch, so one is what a
+// value may carry and still be read as its scheme.
+//
+// # Why punctuation is not a varying character
+//
+// Because then every mask without literals would take any string of its length.
+// An American social security number written 123-45-6789 is eleven characters,
+// as long as a PESEL, and would read as a PESEL with dashes in it. Punctuation
+// belongs to the form, so a form that writes none is not the form of a value
+// that has some.
+func ShapedLike(mask, value string) bool {
+	if len(mask) != len(value) {
+		return false
+	}
+	slips := 0
+	for i := 0; i < len(mask); i++ {
+		switch mask[i] {
+		case MaskDigit, MaskLetter, MaskAlnum:
+			if !isDigit(value[i]) && !isLetter(value[i]) {
+				return false
+			}
+			if (mask[i] == MaskDigit && !isDigit(value[i])) || (mask[i] == MaskLetter && !isLetter(value[i])) {
+				slips++
+			}
+		default:
+			if value[i] != mask[i] {
+				return false
+			}
+		}
+	}
+	return slips <= ShapeSlips
+}
+
+// ShapeSlips is how many varying places of a value may hold a letter where the
+// mask says a digit, or a digit where it says a letter, for ShapedLike.
+const ShapeSlips = 1
+
 // isDigit and isLetter are the two halves of a varying place. Either case of
 // letter fits, because a mask says where letters go and not how they are
 // written: the identity card writes capitals and the UUID small ones.
@@ -531,6 +587,53 @@ type Narrower interface {
 	Within() []Provider
 }
 
+// Narrowest returns the one scheme among those given that declares itself
+// inside every other one, if exactly one does.
+//
+// # Why a declaration and never a comparison of the validators
+//
+// Several validators accepting the same values is the reason this is asked at
+// all, so it cannot also be the evidence that one set holds the other. A column
+// of American Express test numbers is accepted by the payment card and by the
+// equipment identity, and neither is inside the other. The scheme says what its
+// definition puts it inside, and only that is read (DEC-269).
+//
+// Every other scheme has to be named, not just one of them. A third scheme
+// named by nobody is a disagreement this cannot settle, so the answer is no.
+// The one place this is answered, for the inference reading somebody's file and
+// for the mode inspecting a value, so the two cannot pick differently.
+func Narrowest(accepted []Provider) (Provider, bool) {
+	var found []Provider
+	for _, candidate := range accepted {
+		if insideAllOthers(candidate, accepted) {
+			found = append(found, candidate)
+		}
+	}
+	if len(found) != 1 {
+		return nil, false
+	}
+	return found[0], true
+}
+
+// insideAllOthers reports whether a scheme declares every other one given as a
+// scheme it lies inside.
+func insideAllOthers(candidate Provider, accepted []Provider) bool {
+	narrower, ok := candidate.(Narrower)
+	if !ok {
+		return false
+	}
+	declared := map[string]bool{}
+	for _, wider := range narrower.Within() {
+		declared[wider.ID()] = true
+	}
+	for _, other := range accepted {
+		if other.ID() != candidate.ID() && !declared[other.ID()] {
+			return false
+		}
+	}
+	return true
+}
+
 // DateEncoder is required of a provider declaring identifier.encodes-date.
 type DateEncoder interface {
 	// EncodedDate reads the date out of the value.
@@ -545,6 +648,64 @@ type DateEncoder interface {
 type GenderEncoder interface {
 	EncodedGender(value string) (Gender, bool)
 	WithGender(value string, gender Gender) (string, error)
+}
+
+// PartRole is what one stretch of a value is, in the terms of its scheme.
+//
+// A closed set of words rather than a sentence from each scheme, so that a
+// surface can word every role in its own language and a scheme cannot name a
+// part nobody has a word for. A scheme with a part none of these fits adds a
+// role here, and the guard beside the register of roles asks every surface for
+// its word.
+type PartRole string
+
+const (
+	// PartBirthDate is the stretch carrying a date of birth.
+	PartBirthDate PartRole = "birth-date"
+	// PartSerial is a number told apart from others issued on the same terms,
+	// such as the serial of people born on one day.
+	PartSerial PartRole = "serial"
+	// PartGender is the stretch whose value says the gender.
+	PartGender PartRole = "gender"
+	// PartCheckDigit is a digit computed from the rest of the value.
+	PartCheckDigit PartRole = "check-digit"
+	// PartCountry is the code of a country.
+	PartCountry PartRole = "country"
+	// PartBank is the number of a bank or of one of its branches.
+	PartBank PartRole = "bank"
+	// PartAccount is the number of an account within its bank or country.
+	PartAccount PartRole = "account"
+)
+
+// PartRoles are every role, in the order above, for a surface that has to word
+// each one and a guard that has to ask it to.
+func PartRoles() []PartRole {
+	return []PartRole{PartBirthDate, PartSerial, PartGender, PartCheckDigit,
+		PartCountry, PartBank, PartAccount}
+}
+
+// Part is one stretch of a value and what it is.
+type Part struct {
+	Role PartRole
+	// Start and End are byte offsets into the value as it was written, End
+	// excluded. As it was written, because a value with spaces in it carries
+	// its parts further along than the bare number does, and offsets into
+	// something else would underline the wrong characters.
+	Start, End int
+}
+
+// Parted is a scheme that can say what the parts of one of its values are.
+//
+// Optional, like Shaped. It exists for the person who brought a value and wants
+// to see what it is made of, and the parts are read from the definition of the
+// scheme rather than from what Generate happens to write. The guard beside the
+// register of generators holds every part to the bounds of the value, keeps the
+// parts in order and apart, and holds a check digit part to CheckDigits.
+type Parted interface {
+	// Parts names the parts of a value, in order, and whether the value has
+	// the form they are read from. A value of another form answers false
+	// rather than parts that describe something it is not.
+	Parts(value string) ([]Part, bool)
 }
 
 // RangeAware is required of a provider declaring identifier.reserved-range.

@@ -383,6 +383,45 @@ func TestTheCheckDigitPositionsFollowTheSpacing(t *testing.T) {
 	}
 }
 
+// The parts of a number written in groups of four cover the characters a reader
+// sees, spaces inside, and a Polish number names its bank. The text each part
+// covers, read without its spaces, is the stretch of the bare number the
+// regulation gives it.
+func TestThePartsOfAnAccountNumberFollowTheSpacing(t *testing.T) {
+	bare := generated(t, "iban parts", 4)
+	spaced := inGroupsOf(bare, 4)
+	want := []struct {
+		role provider.PartRole
+		text string
+	}{
+		{provider.PartCountry, bare[0:2]},
+		{provider.PartCheckDigit, bare[2:4]},
+		{provider.PartBank, bare[4:12]},
+		{provider.PartAccount, bare[12:]},
+	}
+	parts, ok := intl.IBAN{}.Parts(spaced)
+	if !ok || len(parts) != len(want) {
+		t.Fatalf("%q answered %v parts, %v", spaced, len(parts), ok)
+	}
+	for at, part := range parts {
+		covered := strings.ReplaceAll(spaced[part.Start:part.End], " ", "")
+		if part.Role != want[at].role || covered != want[at].text {
+			t.Errorf("part %d of %q is %s over %q, the regulation puts %s over %q",
+				at, spaced, part.Role, covered, want[at].role, want[at].text)
+		}
+	}
+
+	// Another country has an account part after its check digits and nothing
+	// finer, because its national structure was not read at a source.
+	foreign, ok := intl.IBAN{}.Parts("DE89370400440532013000")
+	if !ok || len(foreign) != 3 || foreign[2].Role != provider.PartAccount || foreign[2].End != 22 {
+		t.Errorf("a German number answered %+v, %v", foreign, ok)
+	}
+	if _, ok := (intl.IBAN{}).Parts("PL61-1090"); ok {
+		t.Error("a value that is not an account number was taken apart")
+	}
+}
+
 // Recomputing never refuses for arithmetic reasons, because the rule is a
 // subtraction rather than a lookup. That is the difference from the Polish tax
 // number, where about one body in eleven has no completing digit.

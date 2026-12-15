@@ -797,6 +797,20 @@ quick.about.test-only: Test values only
 quick.about.range.public: Every value is a real code that a public standard gives to a thing, such as a currency. It names no person, company or account, so nothing in it is about anybody.
 quick.about.public: Public codes
 quick.about.unavailable: Not available in this locale
+inspect.part.birth-date: Date of birth
+inspect.part.serial: Serial number
+inspect.part.gender: Gender digit
+inspect.part.check-digit: Check digit
+inspect.part.check-digits: Check digits
+inspect.part.country: Country
+inspect.part.bank: Bank number
+inspect.part.account: Account number
+inspect.harbour.none: Nothing marks this value as one that was never issued, so it may belong to somebody. Treat it as real data.
+inspect.harbour.reserved: This value is in a block the issuer never assigns, so it cannot belong to anybody.
+inspect.harbour.unissued: Nobody hands out values of this kind, so no register lists this one as anybody's.
+inspect.harbour.test-only: This is a test value, set aside for testing rather than for live use. That tells you what it is for, not that nobody else has the same one.
+inspect.harbour.public: This is a real code a public standard gives to a thing, such as a currency. It names no person, company or account.
+inspect.boundary: This checks how each value is written and whether its check digits agree. It does not ask any register whether the number was issued.
 quick.label.locale: Locale
 # tekst-ok: the same setting on the take screen and in the manifest browser, one word
 quick.label.seed: Seed

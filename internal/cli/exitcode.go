@@ -20,6 +20,7 @@ const (
 	codeExpectation exitCode = 4
 	codeData        exitCode = 5
 	codeIO          exitCode = 6
+	codeInvalid     exitCode = 7
 	codeInterrupted exitCode = 130
 	codeTerminated  exitCode = 143
 )
@@ -44,6 +45,7 @@ var exitTable = []exitEntry{
 	{codeExpectation, "EXPECTATION", "data was produced, but the application under test did not behave as the manifest says", fault.Expectation},
 	{codeData, "DATA", "the recipe is valid, but it cannot be satisfied", fault.Data},
 	{codeIO, "IO", "a read or a write failed", fault.IO},
+	{codeInvalid, "INVALID", "inspect was given a value that is not valid, not recognised, or read two ways", fault.Invalid},
 	{codeInterrupted, "INTERRUPTED", "stopped by the user", fault.Interrupted},
 	{codeTerminated, "TERMINATED", "stopped by the system", fault.Terminated},
 }

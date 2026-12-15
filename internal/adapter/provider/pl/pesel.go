@@ -65,6 +65,7 @@ var (
 	_ provider.CheckDigited  = PESEL{}
 	_ provider.DateEncoder   = PESEL{}
 	_ provider.GenderEncoder = PESEL{}
+	_ provider.Parted        = PESEL{}
 )
 
 const (
@@ -224,6 +225,30 @@ func (PESEL) CheckDigits(value string) ([]int, bool) {
 		return nil, false
 	}
 	return []int{checkPosition}, true
+}
+
+// datePlaces is how many digits the date of birth takes at the front, RRMMDD.
+const datePlaces = 6
+
+// Parts says what the digits of the number are, by the structure RRMMDDPPPPK
+// the type comment gives with its sources. The serial PPPP ends in the digit
+// that carries the gender, so that digit is a part of its own and the serial
+// is the three before it: a person reading the parts wants to see which digit
+// says the gender, and one part covering four digits would hide it.
+//
+// A value of another form answers false, and the form is asked of CheckDigits
+// rather than written twice, so the two cannot come to disagree about which
+// values have positions at all.
+func (p PESEL) Parts(value string) ([]provider.Part, bool) {
+	if _, ok := p.CheckDigits(value); !ok {
+		return nil, false
+	}
+	return []provider.Part{
+		{Role: provider.PartBirthDate, Start: 0, End: datePlaces},
+		{Role: provider.PartSerial, Start: datePlaces, End: genderPosition},
+		{Role: provider.PartGender, Start: genderPosition, End: checkPosition},
+		{Role: provider.PartCheckDigit, Start: checkPosition, End: length},
+	}, true
 }
 
 // WithCheckDigits returns the value with its check digit recomputed.

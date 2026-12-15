@@ -145,6 +145,19 @@
       ]
     },
     {
+      "name": "inspect",
+      "arguments": "<value>... | -",
+      "summary": "Say whether values are correct, and why not.",
+      "what": "Says of each value whether it is correct for its kind, which kind it was read as, and why it is wrong where it is. Values come as arguments, or one to a line from standard input after -, where list markers such as 1. or - are left out. One value is also broken into its parts. It checks how a value is written and whether its check digits agree, and never asks a register whether the number was issued. It ends with INVALID when a value is wrong, unrecognised or reads as several kinds that disagree.",
+      "example": "qadg inspect 44051401458",
+      "flags": [
+        {
+          "name": "--kind <generator>",
+          "summary": "Read every value as this kind rather than letting each value say what it is. The kinds with a rule a value can break are the ones it takes."
+        }
+      ]
+    },
+    {
       "name": "help",
       "arguments": "[<command>|generators|<generator>]",
       "summary": "Print this text, the help of one command, or what this build can generate.",
@@ -218,6 +231,11 @@
       "code": 6,
       "name": "IO",
       "meaning": "a read or a write failed"
+    },
+    {
+      "code": 7,
+      "name": "INVALID",
+      "meaning": "inspect was given a value that is not valid, not recognised, or read two ways"
     },
     {
       "code": 130,

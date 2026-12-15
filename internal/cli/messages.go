@@ -111,6 +111,15 @@ const (
 	// The help of this verb says so rather than leaving it to be found out.
 	commandQuick = "quick"
 
+	// commandInspect is the name as typed, and a public contract from the
+	// release that carries it, for the same reason as the ones above it
+	// (DEC-379).
+	//
+	// 🔴 It is the only verb that reads standard input, and only when given -,
+	// and the only one that returns INVALID: it reports on values somebody
+	// brought rather than on its own work, as verify reports on an application.
+	commandInspect = "inspect"
+
 	// commandHelp is the name as typed, and a public contract for the same
 	// reason as the two above it.
 	//
@@ -672,6 +681,21 @@ var commandDocs = []commandDoc{
 			refusedElsewhere(genderFlagDoc),
 			refusedElsewhere(birthDateFlagDoc),
 		}, settingFlagDocs()...),
+	},
+	{
+		name:      commandInspect,
+		summary:   "Say whether values are correct, and why not.",
+		arguments: "<value>... | -",
+		what: "Says of each value whether it is correct for its kind, which kind it was read as, and\n" +
+			"why it is wrong where it is. Values come as arguments, or one to a line from standard\n" +
+			"input after -, where list markers such as 1. or - are left out. One value is also broken\n" +
+			"into its parts. It checks how a value is written and whether its check digits agree, and\n" +
+			"never asks a register whether the number was issued. It ends with INVALID when a value\n" +
+			"is wrong, unrecognised or reads as several kinds that disagree.",
+		example: "qadg inspect 44051401458",
+		flags: []flagDoc{
+			{"--kind <generator>", []string{"--kind"}, "Read every value as this kind rather than letting each value say what it is. The kinds with a rule a value can break are the ones it takes."},
+		},
 	},
 	{
 		name:      commandHelp,
