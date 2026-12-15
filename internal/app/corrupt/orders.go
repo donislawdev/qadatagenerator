@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
@@ -319,7 +320,7 @@ func (s *Selector) fieldFor(entry catalog.Entry, entity string, row int) (string
 	if !aimsAtAField(entry) {
 		return "", nil
 	}
-	covered, typed, available := s.candidates(entry, entity)
+	covered, schemed, typed, available := s.candidates(entry, entity)
 	if len(covered) > 0 {
 		// Drawn rather than taken in order, so that two entries aimed at the
 		// same kind of field do not always land on the same column.
@@ -352,7 +353,12 @@ func (s *Selector) fieldFor(entry catalog.Entry, entity string, row int) (string
 	// else would have the manifest say the type is wrong when it is not.
 	// Dropping the order instead would be the silence this product exists to
 	// find.
-	for _, nearest := range [][]string{typed, available} {
+	//
+	// Damage that asks the scheme of a column misses nearest on a column that
+	// has a scheme, so those go before the rest of the right type. It matters
+	// since L3.range.unassigned covers text as well (DEC-375): the first column
+	// of text in a dataset of names and a social security number is a name.
+	for _, nearest := range [][]string{schemed, typed, available} {
 		if len(nearest) > 0 {
 			return nearest[0], nil
 		}
@@ -361,8 +367,9 @@ func (s *Selector) fieldFor(entry catalog.Entry, entity string, row int) (string
 }
 
 // candidates sorts the columns of an entity by how well they suit an entry:
-// those it covers outright, those of the right type following the wrong scheme,
-// and the rest. Columns the policy excluded are in none of them.
+// those it covers outright, those of the right type that have a scheme when the
+// entry asks a scheme, those of the right type, and the rest. Columns the policy
+// excluded are in none of them.
 //
 // Both halves of what the entry covers are asked, because either alone picks
 // wrongly. A dataset carrying a national identifier and a social security number
@@ -370,7 +377,8 @@ func (s *Selector) fieldFor(entry catalog.Entry, entity string, row int) (string
 // meaningful in one of them: asked about the type only, this would draw between
 // them and refuse half the time while a column it could have damaged sat beside
 // it.
-func (s *Selector) candidates(entry catalog.Entry, entity string) (covered, typed, available []string) {
+func (s *Selector) candidates(entry catalog.Entry, entity string) (covered, schemed, typed, available []string) {
+	asksTheScheme := len(capability.SchemeScoped(entry.Requires)) > 0
 	for _, field := range s.view.FieldsOf(entity) {
 		if s.excluded(field.Name) {
 			continue
@@ -380,6 +388,9 @@ func (s *Selector) candidates(entry catalog.Entry, entity string) (covered, type
 			continue
 		}
 		typed = append(typed, field.Name)
+		if asksTheScheme && field.Scheme != "" {
+			schemed = append(schemed, field.Name)
+		}
 		// The column has to suit the entry in every way: its type, the schemes
 		// the entry names, what the column declares about itself, and what its
 		// scheme declares. The third is what stops damage about a maximum
@@ -390,7 +401,7 @@ func (s *Selector) candidates(entry catalog.Entry, entity string) (covered, type
 			covered = append(covered, field.Name)
 		}
 	}
-	return covered, typed, available
+	return covered, schemed, typed, available
 }
 
 // excluded reports whether the policy told this column to be left alone.

@@ -1,0 +1,92 @@
+[
+  {
+    "seed": "release-2026-12",
+    "entity": "payment",
+    "row": 0,
+    "field": "currency",
+    "purpose": "value",
+    "value": "EGP",
+    "moved": "AAP"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "payment",
+    "row": 1,
+    "field": "currency",
+    "purpose": "value",
+    "value": "MMK",
+    "moved": "AAK"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "payment",
+    "row": 2,
+    "field": "currency",
+    "purpose": "value",
+    "value": "WST",
+    "moved": "AAT"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "payment",
+    "row": 7,
+    "field": "currency",
+    "purpose": "value",
+    "value": "STN",
+    "moved": "AAN"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "payment",
+    "row": 42,
+    "field": "currency",
+    "purpose": "value",
+    "value": "NZD",
+    "moved": "AAD"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "payment",
+    "row": 999,
+    "field": "currency",
+    "purpose": "value",
+    "value": "BMD",
+    "moved": "AAD"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "payment",
+    "row": 1000000,
+    "field": "currency",
+    "purpose": "value",
+    "value": "BTN",
+    "moved": "AAN"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "payment",
+    "row": 0,
+    "field": "currency",
+    "purpose": "value",
+    "value": "HTG",
+    "moved": "AAG"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "payment",
+    "row": 1,
+    "field": "currency",
+    "purpose": "value",
+    "value": "UZS",
+    "moved": "AAS"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "payment",
+    "row": 5,
+    "field": "currency",
+    "purpose": "value",
+    "value": "GMD",
+    "moved": "AAD"
+  }
+]

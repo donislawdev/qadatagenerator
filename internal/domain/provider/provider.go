@@ -616,6 +616,29 @@ type Unissued interface {
 	Unissued() bool
 }
 
+// Public is a scheme whose values are the codes a public standard gives to
+// things rather than to anybody: a currency, a country, a language. Every one
+// of them is really issued and in use, and none of them says anything about a
+// person, a company or an account. The code of a currency is one (DEC-375).
+//
+// # Why this is a fourth answer and not a missing harbour
+//
+// The question a harbour answers is whether a value could belong to somebody,
+// and rule nine of the handbook is about that question. A scheme with a
+// registrar of personal or company numbers either keeps a block it never
+// issues from or it does not, and a value outside such a block may be somebody's.
+// The code of a currency belongs to nobody, so a surface asking only about a
+// harbour would tell a person to treat EUR as real data, which is advice about
+// a risk that does not exist.
+//
+// Optional, like Shaped. A scheme that does not implement it may identify
+// somebody.
+type Public interface {
+	// Public reports that every value of this scheme names a thing and never a
+	// person, a company or an account.
+	Public() bool
+}
+
 // TestForm is a scheme that generates test values only: values set aside for
 // testing, by the issuer of the scheme or by the systems that take it. Two
 // schemes are. A BIC with a zero in its eighth place is an address of the

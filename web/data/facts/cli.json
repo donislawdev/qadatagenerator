@@ -276,8 +276,8 @@
     },
     {
       "name": "currency",
-      "produces": "string",
-      "shelf": "commerce"
+      "produces": "string (currency)",
+      "shelf": "international"
     },
     {
       "name": "ean",

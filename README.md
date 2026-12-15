@@ -403,8 +403,8 @@ with what each one produces.
 | People | `first_name`, `last_name`, `gender`, `birth_date` | first and last names that can follow the gender column, and birth dates |
 | Places | `city`, `region` | cities and regions from the word lists of the locale. In `en-US` a city and its state agree with the ZIP code in the same row |
 | Accounts | `email`, `password`, `bcrypt` | email addresses made of the name in the same row at domains that take no mail, passwords in plain text, and bcrypt hashes of the password in the same row. Passwords come from the seed, so use them for tests only |
-| Commerce | `currency`, `sku` | currency codes, and stock codes in a pattern you choose |
-| International | `isbn`, `ean`, `imei`, `vin`, `bic`, `card`, `uuid` | numbers from standards that belong to no one country. Bank codes are test addresses only, and card numbers come only from the published test numbers |
+| Commerce | `sku` | stock codes in a pattern you choose |
+| International | `isbn`, `ean`, `imei`, `vin`, `bic`, `card`, `uuid`, `currency` | numbers and codes from standards that belong to no one country. Bank codes are test addresses only, card numbers come only from the published test numbers, and currency codes are the ISO 4217 codes of currencies in circulation |
 | United States | `ssn`, `aba`, `postal_code` | social security numbers that belong to nobody, bank routing numbers and ZIP codes |
 | Poland | `pesel`, `pl_id_card`, `nip`, `regon`, `iban` | national ID numbers that agree with the birth date and gender, identity card, tax and business numbers, and bank account numbers |
 

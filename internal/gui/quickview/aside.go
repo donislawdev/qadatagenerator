@@ -225,7 +225,10 @@ func (v *View) checkDigit(about quick.Description) fyne.CanvasObject {
 // is a test value gets an answer of its own for the same reason
 // (provider.TestForm): a test value may be somebody's, so it is no harbour,
 // and it is set aside for testing, so the warning to treat it as real data
-// would be wrong as well.
+// would be wrong as well. A scheme of public codes gets the fourth
+// (provider.Public): a currency code is issued and in use, so it is no harbour,
+// and it names nobody, so the warning would tell a person to guard EUR as if it
+// were somebody's data (DEC-375).
 func (v *View) reservedRange(about quick.Description) fyne.CanvasObject {
 	said, mark := i18n.QuickAboutRangeNone, paint.Pill(
 		v.text.T(i18n.QuickAboutRange), palette.StateWarning, paint.IconWarn)
@@ -239,6 +242,9 @@ func (v *View) reservedRange(about quick.Description) fyne.CanvasObject {
 	case about.TestForm:
 		said, mark = i18n.QuickAboutRangeTestOnly, paint.Pill(
 			v.text.T(i18n.QuickAboutTestOnly), palette.StateSuccess, paint.IconCheck)
+	case about.Public:
+		said, mark = i18n.QuickAboutRangePublic, paint.Pill(
+			v.text.T(i18n.QuickAboutPublic), palette.StateSuccess, paint.IconCheck)
 	}
 	return paint.Column(palette.NameStepHairline,
 		paint.Row(palette.NameStepHairline, mark, paint.Spacer()),

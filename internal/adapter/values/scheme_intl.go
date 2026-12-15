@@ -12,6 +12,8 @@ const (
 	ISBN = "isbn"
 	Card = "card"
 	UUID = "uuid"
+
+	Currency = "currency"
 )
 
 // internationalSchemes are the kinds whose provider is in the package intl.
@@ -28,4 +30,11 @@ var internationalSchemes = map[string]generator{
 	// entries as a word list does and a unique column can count them.
 	Card: {entries: cardNumbers, behind: intl.Card{}, fieldType: TypeIdentifier},
 	UUID: {produce: fromProvider(intl.UUID{}), behind: intl.UUID{}, fieldType: TypeIdentifier},
+	// Drawn from a list like the card, and the one scheme whose column is text
+	// rather than an identifier (DEC-375). A code of three letters is damaged
+	// the way any short text is, left empty, made too long, written with
+	// characters it should not hold, and the scheme adds the one damage only it
+	// can make: a code no currency is ever given. As an identifier it would
+	// lose the first three to gain the fourth.
+	Currency: {entries: currencies, behind: intl.Currency{}, fieldType: TypeString},
 }

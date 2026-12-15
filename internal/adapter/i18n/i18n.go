@@ -680,6 +680,13 @@ const (
 	// (provider.TestForm).
 	QuickAboutTestOnly      Key = "quick.about.test-only"
 	QuickAboutRangeTestOnly Key = "quick.about.range.test-only"
+	// QuickAboutPublic is the badge on a kind whose every value is a code a
+	// public standard gives to a thing, and QuickAboutRangePublic the sentence
+	// under it. The code is issued and in use, so it is not a harbour, and it
+	// names nobody, so the warning for no harbour would be wrong too
+	// (provider.Public).
+	QuickAboutPublic      Key = "quick.about.public"
+	QuickAboutRangePublic Key = "quick.about.range.public"
 	// QuickAboutUnavailable heads the reason this build cannot produce the
 	// chosen kind in the chosen locale.
 	QuickAboutUnavailable Key = "quick.about.unavailable"
@@ -859,6 +866,7 @@ var windowKeys = []Key{
 	QuickAboutCheckDigitCarried, QuickAboutCheckDigitNone,
 	QuickAboutRangeReserved, QuickAboutRangeNone,
 	QuickAboutHarbour, QuickAboutUnissued, QuickAboutRangeUnissued, QuickAboutTestOnly, QuickAboutRangeTestOnly,
+	QuickAboutPublic, QuickAboutRangePublic,
 	QuickAboutUnavailable,
 	QuickLabelGender, QuickLabelBorn,
 	QuickLabelLocale, QuickLabelSeed,

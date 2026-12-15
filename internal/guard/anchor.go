@@ -334,6 +334,27 @@ var Anchors = []Anchor{
 		Detail:   "the sentence is held in internal/oracle/bic.go, the place and the character are read out of it, and TestEveryBICIsATestAddressInTheCountryAskedFor holds every generated value to that reading",
 	},
 
+	// --- currency -----------------------------------------------------------
+	//
+	// Two rules of two kinds. Which codes are currencies in circulation is a
+	// list, so it is anchored on the list itself, compared whole. Which codes
+	// no currency is ever given is a conclusion from two standards, held in the
+	// oracle in the notation ISO 3166-1 prints and read there (DEC-375).
+	{
+		Rule:     "the 155 codes are the currencies of List One, the funds and the units with no minor unit left out",
+		Provider: "currency",
+		Source:   "ISO 4217 List One as published by SIX, the maintenance agency, list-one.xml dated 2026-09-17, read at six-group.com",
+		State:    ByMeasurement,
+		Detail:   "155 codes of the 178 on the list, after the 10 funds and the 13 with no minor unit, compared with the provider on 2026-12-15, none missing and none extra",
+	},
+	{
+		Rule:     "no currency is ever given a code beginning with AA, QM to QZ or ZZ, because ISO 3166-1 leaves those pairs to its users and ISO 4217 builds a national code from the country and keeps X for itself",
+		Provider: "currency",
+		Source:   "ISO 3166-1 on user-assigned code elements and ISO 4217 on how a code is built, as the English Wikipedia articles ISO 3166-1 alpha-2 and ISO 4217 give them citing the standards, read on 2026-12-15, when the pages of iso.org stopped an automated reader",
+		State:    ByQuotedSentence,
+		Detail:   "the series is held in the notation of ISO 3166-1 in internal/oracle/currency.go and expanded there, and TestValidateAgreesWithTheSeriesISOPrints walks every code of three capitals against it",
+	},
+
 	// --- ean ----------------------------------------------------------------
 	//
 	// The only scheme here anchored on two first party documents that were

@@ -1060,7 +1060,7 @@
 																		<container pos="0,173" size="481x24">
 																			<widget size="481x24" type="*widget.Label">
 																				<widget size="481x24" type="*widget.RichText">
-																					<text pos="4,4" size="95x16">currency - string</text>
+																					<text pos="4,4" size="158x16">currency - string (currency)</text>
 																				</widget>
 																			</widget>
 																		</container>

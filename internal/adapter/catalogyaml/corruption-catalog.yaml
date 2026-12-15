@@ -683,19 +683,19 @@ mutators:
     summary: >-
       Uses an identifier from a range the issuing authority does not assign.
     applies_to:
-      field_types: [identifier]
+      field_types: [identifier, string]
       formats: [any]
-      providers:
-        - US.ssn
-        - US.aba
+      providers: [any]
     parameters:
       - name: target
         default: structurally_never_issued
         description: >-
           Which never issued sub range the value moves into. The default picks
           a pattern that any competent validator refuses, such as a zero area,
-          a zero group or a zero serial. This is deliberately a different sub
-          range from the one generated valid data occupies.
+          a zero group or a zero serial of a social security number, or a
+          currency code beginning with letters no country is ever given. This
+          is deliberately a different sub range from the one generated valid
+          data occupies.
     expectation: rejection
     confidence: soft
     reversible: true
@@ -706,23 +706,31 @@ mutators:
       after: "000-12-3456"
       note: >-
         Confidence is soft because the check needs reference data rather than
-        an algorithm, and many systems do not hold that data.
+        an algorithm, and many systems do not hold that data. Applies only to a
+        column whose scheme declares identifier.unassigned-target, which is
+        what names the blocks a value can be moved into. A text column can have
+        such a scheme too, as a column of ISO 4217 currency codes does, and
+        there the value moves to a code beginning with two letters ISO 3166-1
+        leaves to its users.
     applicability_condition: >-
-      The base value and the target must sit in different never issued sub
-      ranges, and the tool guarantees this rather than checking for it.
-      Generated valid data occupies a sub range that looks entirely ordinary
-      and is caught only by a validator that knows the assignment rules. This
-      mutator moves the value into a sub range that any competent validator
+      The base value and the target must sit in different sub ranges, and the
+      tool guarantees this rather than checking for it. Where a scheme
+      generates valid data inside a never issued sub range, as the social
+      security number does, that sub range looks entirely ordinary and is
+      caught only by a validator that knows the assignment rules, so this
+      mutator moves the value into a different one that any competent validator
       refuses. Those are two different lines of defence and the split is what
-      makes the mutator applicable at all. When a caller supplies a base value
-      that already sits in the target sub range, the manifest records the
-      defect with applied set to false and a reason.
+      makes the mutator applicable at all. Where a scheme generates values that
+      are really in use, as a currency code is, the value moves out of use
+      altogether. When a caller supplies a base value that already sits in the
+      target sub range, the manifest records the defect with applied set to
+      false and a reason.
     limitation: >-
-      An application that validates identifier ranges will reject the generated
-      valid data as well, not only the corrupted rows. This is a consequence of
-      generating inside reserved ranges and it applies to every identifier that
-      has one. Say so in the interface rather than letting the user discover it
-      as a tool defect.
+      Where a scheme generates inside a reserved range, an application that
+      validates identifier ranges will reject the generated valid data as well,
+      not only the corrupted rows. This applies to every identifier that has
+      such a range. Say so in the interface rather than letting the user
+      discover it as a tool defect.
 
   - id: L3.sentinel.placeholder_value
     layer: L3
@@ -1600,7 +1608,7 @@ capabilities:
     supplied_by: provider
     description: >-
       Name the blocks a value can be moved into so that the result is not
-      assigned to anybody, and move it there. Separate from the range above
+      assigned to anybody or anything, and move it there. Separate from the range above
       because a scheme with no permanent block still supports the corruption,
       and asking the other question would refuse it every time for a scheme
       that generates inside a reserved range.

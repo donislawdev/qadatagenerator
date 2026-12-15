@@ -76,6 +76,11 @@ type Description struct {
 	// a test value is issued, so it is not a harbour, and it is not a value
 	// to treat as real data either.
 	TestForm bool
+	// Public says every value is a code a public standard gives to a thing,
+	// never to anybody (provider.Public). A currency code is one. A fourth
+	// answer beside the three above: the code is issued and in use, and there
+	// is nobody it could belong to (DEC-375).
+	Public bool
 	// ReadsGender and ReadsBirthDate are the settings this kind takes account
 	// of, which is why a surface offers those fields beside it.
 	ReadsGender    bool
@@ -225,6 +230,9 @@ func Describe(generator, locale string) Description {
 		about.Unissued = unissued.Unissued()
 	}
 	_, about.TestForm = numbering.(provider.TestForm)
+	if public, saysSo := numbering.(provider.Public); saysSo {
+		about.Public = public.Public()
+	}
 	for _, declared := range numbering.Capabilities() {
 		switch declared {
 		case capability.IdentifierCheckDigit:

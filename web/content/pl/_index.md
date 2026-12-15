@@ -1,5 +1,5 @@
 ---
-translatedFrom: 0fc8874657b65bcb88dce0961cbe33b996da1c61
+translatedFrom: c6853718c476bb3f3522a138b49b2aaa8224e80b
 title: QA Data Generator
 seoTitle: "Generator danych testowych: dobre i złe dane z odpowiedzią"
 description: "Realistyczne dane testowe z przepisu YAML, potem celowo popsute. Przy każdej popsutej wartości to, co ma z nią zrobić aplikacja. Za darmo, offline, CLI i GUI."
@@ -57,12 +57,12 @@ good:
       examples: [email, password, bcrypt]
     - shelf: commerce
       title: Handel
-      text: Kody walut oraz kody magazynowe SKU według wybranego wzoru.
-      examples: [currency, sku]
+      text: Kody magazynowe SKU według wybranego wzoru.
+      examples: [sku]
     - shelf: international
       title: Międzynarodowe
-      text: Numery ze standardów, które nie należą do jednego kraju, na przykład ISBN, kody kreskowe i numery VIN. Kody banków (BIC) są wyłącznie w postaci testowej, a numery kart pochodzą wyłącznie z opublikowanych numerów testowych.
-      examples: [isbn, ean, imei, vin, bic, card, uuid]
+      text: Numery i kody ze standardów, które nie należą do jednego kraju, na przykład ISBN, kody kreskowe, numery VIN i kody walut. Kody banków (BIC) są wyłącznie w postaci testowej, a numery kart pochodzą wyłącznie z opublikowanych numerów testowych.
+      examples: [isbn, ean, imei, vin, bic, card, uuid, currency]
     - shelf: US
       title: Stany Zjednoczone
       text: Numery ubezpieczenia społecznego (SSN), które nie należą do nikogo, numery rozliczeniowe banków (ABA) i kody ZIP zgodne z miastem i stanem z tego samego wiersza.

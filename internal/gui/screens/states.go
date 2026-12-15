@@ -174,6 +174,17 @@ func quickStatesOfAValue() []State {
 			Quick:  Quick{Generator: "bic", Seed: "for-the-picture"},
 		},
 		{
+			// The first scheme of public codes, the fourth answer the panel
+			// gives beside a harbour, no issuer and test values only, and the
+			// first scheme whose column is text rather than an identifier
+			// (DEC-375).
+			Name: "quick-currency",
+			Purpose: "a scheme of public codes, with a mask of 3 letters, no check digit and " +
+				"the answer that a code names nobody",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "currency", Seed: "for-the-picture"},
+		},
+		{
 			// The first kind with a setting of its own (DEC-363).
 			Name: "quick-sku",
 			Purpose: "a kind that takes a pattern, with the pattern field after Generate, " +

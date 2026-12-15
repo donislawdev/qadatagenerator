@@ -125,7 +125,9 @@ Provider identifiers become permanent at the first public release, on the same t
 
 **A capability that describes the values of one provider is asked of the field as well as of the run.** These are the `identifier.*` capabilities and `reference.postal-to-place`. A run that holds a PESEL can compute a check digit, and a column of US social security numbers in the same run still has none. So an implementation applies such an entry only to a field whose own provider declares every one of these capabilities the entry requires. A field that follows no provider declares none of them.
 
-This is why the two `L3.checksum` entries say `providers: [any]`. Which identifiers carry a check digit is a fact about each provider, declared once where the provider is defined, and a new provider with a check digit is covered without an edit of the catalog. An entry still names providers when its damage is written for those providers alone, such as a birth date read out of a PESEL. Both conditions then apply.
+This is why the two `L3.checksum` entries and `L3.range.unassigned` say `providers: [any]`. Which identifiers carry a check digit, and which schemes have a block a value can be moved into, are facts about each provider, declared once where the provider is defined, and a new provider is covered without an edit of the catalog. An entry still names providers when its damage is written for those providers alone, such as a birth date read out of a PESEL. Both conditions then apply.
+
+A provider is not limited to fields of type `identifier`. A column of ISO 4217 currency codes is text, because the damage written for short text suits it, and it still follows the `currency` provider, which declares `identifier.unassigned-target`. That is why `L3.range.unassigned` lists `string` beside `identifier` in `field_types`.
 
 ### Expectation
 

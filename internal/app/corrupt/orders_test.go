@@ -437,6 +437,60 @@ func TestDamageNeedingACheckDigitLandsOnASchemeThatHasOne(t *testing.T) {
 	}
 }
 
+// textBeforeAScheme is a dataset whose columns of text come before its one
+// column with a scheme, so the first column of a matching type is not the
+// nearest miss.
+type textBeforeAScheme struct{ schemeView }
+
+func (textBeforeAScheme) FieldsOf(string) []recipe.FieldInfo {
+	return []recipe.FieldInfo{
+		{Name: "name", Type: "string"},
+		{Name: "city", Type: "string"},
+		{Name: "ssn", Type: "identifier", Scheme: "US.ssn"},
+		{Name: "note", Type: "string"},
+	}
+}
+
+// 🔴 Damage that asks the scheme of a column, and that no column of the dataset
+// can take, is still recorded against the column nearest to taking it: one
+// that has a scheme, rather than the first column of a matching type.
+//
+// The entry covers text as well as identifiers, as L3.range.unassigned does
+// since currency codes are text (DEC-375). Without this, a dataset of names and
+// a social security number had that damage pinned to a column of names, and the
+// manifest pointed somebody at a name for damage that is about numbering.
+func TestDamageNoColumnCanTakeLandsOnAColumnWithAScheme(t *testing.T) {
+	described, problems := catalog.New("0.1", "draft", []catalog.Entry{{
+		ID: "L3.range.unassigned", Layer: "L3", Summary: "damage",
+		AppliesTo: catalog.AppliesTo{
+			FieldTypes: []string{"identifier", "string"}, Formats: []string{catalog.Any},
+			Providers: []string{catalog.Any},
+		},
+		Requires:    []capability.Name{capability.IdentifierUnassignedTarget},
+		Expectation: catalog.Rejection, Confidence: catalog.Hard,
+		Example: catalog.Example{Before: "before", After: "after"},
+	}})
+	if len(problems) > 0 {
+		t.Fatalf("the catalog for this test is not usable: %v", problems)
+	}
+	selector := selectorWith(t, recipe.Policy{Layers: []string{"L3"}, Rows: "100%"},
+		described, textBeforeAScheme{}, declaresOnly{})
+
+	seen := 0
+	for row := 0; row < 20; row++ {
+		for _, order := range selector.Orders("customer", row, 20) {
+			seen++
+			if order.Field != "ssn" {
+				t.Fatalf("%s was recorded against %q, where ssn is the one column with a scheme",
+					order.Mutator, order.Field)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Fatal("no order was produced, so nothing above was checked")
+	}
+}
+
 // 🔴 One kind of damage ordered on many rows spreads over every column it
 // covers, rather than landing on the same one for the whole run.
 //

@@ -22,8 +22,24 @@ repository once they are released.
   same identifiers as before. When it refuses the damage on a column without a
   check digit, the manifest now says that instead of listing the identifiers
   that have one.
+- For programs that read the published damage catalog: `L3.range.unassigned`
+  no longer lists the identifiers it applies to either. It says
+  `providers: [any]` and applies to text columns as well as identifiers, so a
+  program has to check `identifier.unassigned-target` against the scheme of
+  the column, the same way as for the check digit entries. Before, it named
+  US social security numbers and ABA routing numbers.
 
 ### Added
+
+- Damage for currency codes. `L3.range.unassigned` now also turns a currency
+  code into one no currency is ever given, such as `AAN` from `PLN`, and the
+  manifest marks the answer as one that depends on your application. It
+  applies when `qadg generate` makes the column. `qadg corrupt` does not tell a
+  column of currency codes from other text, so there the manifest records this
+  damage as not applied, with the reason.
+- On the Quick value screen, currency codes now say that they have no check
+  digit, and "Public codes": every value is a real code from a public standard
+  and names no person, company or account.
 
 - A `bcrypt` generator for password hashes, 60 characters starting with
   `$2a$`. In a recipe it hashes the password of its own row when the table has
@@ -38,6 +54,10 @@ repository once they are released.
 
 ### Changed
 
+- `currency` moved from the Commerce group to the International group, in the
+  window and on the website, because it now follows a standard of its own.
+  `qadg help generators` shows it as producing `string (currency)`. The codes
+  it draws for a given seed are the same as before.
 - The Quick value screen works out values without freezing the window. When
   they take longer than a quarter of a second, it says how many are ready so
   far and Generate turns into Stop. Stop keeps the values that were on screen

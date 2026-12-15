@@ -52,11 +52,11 @@ good:
       text: Email addresses at domains that take no mail, passwords that common password rules accept, and bcrypt hashes of the password in the same row.
       examples: [email, password, bcrypt]
     - shelf: commerce
-      text: Currency codes, and stock codes in a pattern you choose.
-      examples: [currency, sku]
+      text: Stock codes in a pattern you choose.
+      examples: [sku]
     - shelf: international
-      text: Numbers from standards that belong to no one country, such as book numbers, barcodes and vehicle identities. Bank codes are test addresses only, and card numbers come only from the published test numbers.
-      examples: [isbn, ean, imei, vin, bic, card, uuid]
+      text: Numbers and codes from standards that belong to no one country, such as book numbers, barcodes, vehicle identities and currency codes. Bank codes are test addresses only, and card numbers come only from the published test numbers.
+      examples: [isbn, ean, imei, vin, bic, card, uuid, currency]
     - shelf: US
       text: Social security numbers that belong to nobody, bank routing numbers, and ZIP codes that agree with the city and state in the same row.
       examples: [ssn, aba, postal_code]

@@ -38,7 +38,7 @@ const (
 	TopicPlaces   = "places"
 	TopicAccounts = "accounts"
 	// TopicCommerce is what a shop or an invoice holds that is not a person,
-	// a place or an account, such as a currency.
+	// a place or an account, such as the code of a product.
 	TopicCommerce = "commerce"
 )
 

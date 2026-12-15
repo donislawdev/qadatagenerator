@@ -794,6 +794,8 @@ quick.about.range.unissued: Nobody issues values of this scheme. Each one is dra
 quick.about.unissued: No issuer
 quick.about.range.test-only: Every value is a test value, set aside for testing rather than for live use, so an application that accepts only live values may refuse it. That tells you what the value is for, not that nobody else has the same one.
 quick.about.test-only: Test values only
+quick.about.range.public: Every value is a real code that a public standard gives to a thing, such as a currency. It names no person, company or account, so nothing in it is about anybody.
+quick.about.public: Public codes
 quick.about.unavailable: Not available in this locale
 quick.label.locale: Locale
 # tekst-ok: the same setting on the take screen and in the manifest browser, one word

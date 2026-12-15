@@ -1,5 +1,5 @@
 ---
-translatedFrom: a80a32655636280cae01cd69b37daeacc1714158
+translatedFrom: 501b1118166b112a22535e0f2a2d6b9948f162c6
 title: Generatory
 seoTitle: "Generatory: PESEL, NIP, REGON, IBAN, VIN, ISBN i inne"
 description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, IBAN, imiona, miejsca, e-maile, hasła, UUID, karty testowe, kody BIC i walut, SKU, ISBN, VIN i SSN."
@@ -39,7 +39,7 @@ UUID to wersja 4 z RFC 9562, losowa i zapisana małymi literami, a `type: uuid` 
 
 Kody banków (`bic`), nazywane też kodami SWIFT, należą do banku w kraju wybranego locale, na przykład `KJGBPLT0`. Każdy ma 0 na ósmym miejscu, co oznacza adres testowy, którego nigdy nie dostaje działający bank, więc aplikacja przyjmująca wyłącznie działające kody je odrzuci.
 
-Kody walut (`currency`) to trzy litery z ISO 4217, na przykład `PLN`, `USD` albo `JPY`. Każda waluta w obiegu jest tak samo prawdopodobna w każdym locale, więc zestaw `pl-PL` nie dostaje `PLN` częściej niż innych. Fundusze, metale szlachetne oraz kody `XTS` i `XXX` nigdy nie są losowane.
+Kody walut (`currency`) to trzy litery z ISO 4217, na przykład `PLN`, `USD` albo `JPY`. Każda waluta w obiegu jest tak samo prawdopodobna w każdym locale, więc zestaw `pl-PL` nie dostaje `PLN` częściej niż innych. Fundusze, metale szlachetne oraz kody `XTS` i `XXX` nigdy nie są losowane. Uszkodzenie wymierzone w kody, których nikt nie dostaje, zamienia kod na zaczynający się od `AA`, na przykład `PLN` na `AAN`. Żadna waluta nigdy nie dostaje kodu zaczynającego się od tych liter, więc aplikacja sprawdzająca kody z listą ISO 4217 powinna go odrzucić. Aplikacja sprawdzająca tylko, czy to trzy wielkie litery, go przyjmie, i dlatego manifest oznacza tę odpowiedź jako zależną od twojej aplikacji. To uszkodzenie trafia do kolumny zrobionej z przepisu. `qadg corrupt` nie odróżni w pliku kolumny kodów walut od innego tekstu, więc tam manifest zapisuje je jako niezastosowane, razem z powodem.
 
 Kody SKU (`sku`) to trzy wielkie litery, łącznik i pięć cyfr, na przykład `KXR-40213`, chyba że podasz wzór. We wzorze `#` to cyfra, `?` wielka litera, a `*` jedno albo drugie, a każdy inny znak zostaje taki, jak jest zapisany, więc `PL-??-####` daje wartości w rodzaju `PL-SV-5753`. Wzór podajesz jako `pattern:` obok `generator: sku` w przepisie albo jako `--pattern` przy `qadg quick`, za każdym razem w cudzysłowie, bo powłoka czyta `#`, `?` i `*`, a w YAML-u `#` po spacji zaczyna komentarz. Wzór nie jest wyrażeniem regularnym. Na ekranie Quick value przyjmuje go pole Pattern.
 
