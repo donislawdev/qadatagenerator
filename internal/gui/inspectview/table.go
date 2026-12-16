@@ -267,7 +267,7 @@ func (v *View) choose(answers *parts.KeyTable, cell widget.TableCellID) {
 // each answer: the valid and the not valid always, the rest when there are any.
 // A count that asks for attention is in its ink only when it is not nought.
 func (v *View) drawTally() {
-	var said fyne.CanvasObject = layout.NewSpacer()
+	said := layout.NewSpacer()
 	if v.answered && !v.found.Empty() && !v.found.Refused.Refused() {
 		sum := v.found.Result.Summary()
 		counts := []paint.Count{
