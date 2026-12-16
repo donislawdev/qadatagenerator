@@ -811,6 +811,47 @@ inspect.harbour.unissued: Nobody hands out values of this kind, so no register l
 inspect.harbour.test-only: This is a test value, set aside for testing rather than for live use. That tells you what it is for, not that nobody else has the same one.
 inspect.harbour.public: This is a real code a public standard gives to a thing, such as a currency. It names no person, company or account.
 inspect.boundary: This checks how each value is written and whether its check digits agree. It does not ask any register whether the number was issued.
+screen.inspect: Check values
+purpose.inspect: Paste values, one to a line, to see whether each is correct and, where it is not, why. They are checked as you type.
+inspect.heading.values: Values
+inspect.placeholder: Paste values here, one to a line
+inspect.label.kind: Read every value as
+inspect.kind.any: its own kind
+inspect.note.kind: With a kind picked, any other kind is not valid.
+inspect.heading.answers: Answers
+inspect.checking: Checking these values.
+inspect.column.line: Line
+inspect.column.value: Value
+inspect.column.kind: Kind
+inspect.column.answer: Answer
+inspect.column.why: Why
+inspect.wait: "Each value in the field gets a row here as soon as it is written, in these columns:"
+inspect.wait.line: The number of its line in the field.
+inspect.wait.value: The value, without the numbers or bullets of a list.
+inspect.wait.kind: What it was read as. A value with a check digit, such as a PESEL or an IBAN, says so by itself.
+inspect.wait.answer: Valid, not valid, not checked, not recognised or ambiguous.
+inspect.wait.why: What is wrong, in the words of the rule the value breaks.
+inspect.answer.valid: valid
+inspect.answer.invalid: not valid
+inspect.answer.unchecked: not checked
+inspect.answer.unrecognised: not recognised
+inspect.answer.ambiguous: ambiguous
+inspect.why.nothing: No kind this program checks is written like this. Pick a kind under the field to hear what is wrong with it.
+inspect.why.apart: Most of the other values are %s.
+inspect.why.disagree: It reads as %s, and these disagree about it. Pick a kind under the field to read it one way.
+inspect.heading.line: Line %d
+inspect.detail.choose: Choose a row of the table to see what its value is made of.
+inspect.should-be: should be %s
+inspect.detail.several: Its parts are shown once it reads as one kind. Pick a kind under the field.
+inspect.gender.female: female
+inspect.gender.male: male
+inspect.refused.unknown-kind: There is no kind called %s, so nothing was checked.
+inspect.refused.kind-without-scheme: Values of %s follow no rule a value can break, so there is nothing to check them against.
+inspect.refused.no-values: The field holds no values.
+inspect.refused.too-many: The field holds more than %d values, the most one check answers. Split the list and check it in parts.
+inspect.refused.too-long: The field holds more than %d MiB of text, the most one check reads. Split the list and check it in parts.
+inspect.crashed: Checking these values failed inside this program. This is a defect in this build rather than a problem with the values. Report it together with the values that produced it.
+inspect.command.stdin: "More than %d values, or one that begins with a dash: this line reads them from standard input, one to a line."
 quick.label.locale: Locale
 # tekst-ok: the same setting on the take screen and in the manifest browser, one word
 quick.label.seed: Seed

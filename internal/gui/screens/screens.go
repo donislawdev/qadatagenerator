@@ -42,6 +42,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/about"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/catalogue"
+	"github.com/donislawdev/qadatagenerator/internal/gui/inspectview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/manifestview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -266,6 +267,8 @@ type State struct {
 	// meaningless on any other screen and a state naming one of them by
 	// accident would be drawing a screen nobody asked for.
 	Quick Quick
+	// Values is what the Check values screen is given (inspect.go).
+	Values Values
 	// Checking leaves the judging of the recipe unanswered, which is the screen
 	// a person looks at while a large one is being read. It is the recipe
 	// editor's twin of Reading below, and separate for the same reason: the two
@@ -380,7 +383,8 @@ func Assemble(text i18n.Catalogue, data Data, state State) fyne.CanvasObject {
 	// buttons the window has, and they open nothing, for the reason the
 	// clipboard above is nothing. That they really reach the system is held by
 	// the package that opens them.
-	frame := shell.New(screenColumn(text, quickScreen, takeScreen, recipeScreen, view),
+	frame := shell.New(screenColumn(text, quickScreen, takeScreen, recipeScreen,
+		inspectScreen(text, state.Values), view),
 		WindowBrand(text, outward.Nowhere{}, background.ReadHere, func(string, string) {}))
 	settleScreens(state, data, quickScreen, held, takeScreen, recipeScreen, view)
 	frame.Open(state.Screen)
@@ -394,7 +398,7 @@ func Assemble(text i18n.Catalogue, data Data, state State) fyne.CanvasObject {
 // the limit on the length of a function. Assemble still makes every screen and
 // opens the one asked for, so what a state reaches is decided in one place.
 func screenColumn(text i18n.Catalogue, quickScreen *quickview.View, takeScreen *takeview.View,
-	recipeScreen *recipeview.View, view *manifestview.View) []shell.Screen {
+	recipeScreen *recipeview.View, valuesScreen *inspectview.View, view *manifestview.View) []shell.Screen {
 	// The order is the one the window itself uses, and it has to stay that way:
 	// these pictures are of the window, so a list in a different order here
 	// would record a window nobody opens. The reason for the order is at the
@@ -405,13 +409,15 @@ func screenColumn(text i18n.Catalogue, quickScreen *quickview.View, takeScreen *
 	// every state onto a different screen and nothing goes red, which is
 	// exactly what happened on 2026-09-08 and is written up at the constants.
 	making, checking := text.T(i18n.SidebarGroupMake), text.T(i18n.SidebarGroupCheck)
-	column := make([]shell.Screen, 5)
+	column := make([]shell.Screen, screenAbout+1)
 	column[screenQuick] = shell.Screen{Name: text.T(i18n.ScreenQuick), Group: making, Icon: paint.IconBolt,
 		Content: quickScreen.Content()}
 	column[screenTake] = shell.Screen{Name: text.T(i18n.ScreenTake), Group: making, Icon: paint.IconBreak,
 		Content: takeScreen.Content(), OnDropped: takeScreen.Dropped}
 	column[screenRecipe] = shell.Screen{Name: text.T(i18n.ScreenRecipe), Group: making, Icon: paint.IconRecipe,
 		Content: recipeScreen.Content(), OnDropped: recipeScreen.Dropped}
+	column[screenInspect] = shell.Screen{Name: text.T(i18n.ScreenInspect), Group: checking, Icon: paint.IconSearch,
+		Content: valuesScreen.Content()}
 	column[screenManifest] = shell.Screen{Name: text.T(i18n.ScreenManifest), Group: checking, Icon: paint.IconChecklist,
 		Content: view.Content()}
 	// 🔴 A way to write that writes nowhere, and the notices this build carries,

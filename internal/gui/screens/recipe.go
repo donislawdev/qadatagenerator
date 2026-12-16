@@ -273,7 +273,7 @@ func recipeStatesOfTheKeyboard() []State {
 			Purpose:  "the keyboard on the preview itself, which is where the arrow keys move a cell at a time",
 			Screen:   screenRecipe,
 			Recipe:   CleanRecipe,
-			Keyboard: Keyboard{Tabs: 15},
+			Keyboard: Keyboard{Tabs: 16},
 		},
 		{
 			Name: "recipe-focus-button",
@@ -282,14 +282,14 @@ func recipeStatesOfTheKeyboard() []State {
 			Screen:   screenRecipe,
 			Recipe:   CleanRecipe,
 			Into:     "a-directory",
-			Keyboard: Keyboard{Tabs: 14},
+			Keyboard: Keyboard{Tabs: 15},
 		},
 		{
 			Name: "recipe-focus-example",
 			Purpose: "the keyboard on the first of the examples to start from, which are in the card " +
 				"on the empty screen and nowhere else",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 15},
+			Keyboard: Keyboard{Tabs: 16},
 		},
 		{
 			Name: "recipe-focus-generators",
@@ -297,14 +297,14 @@ func recipeStatesOfTheKeyboard() []State {
 				"heading somebody opens rather than a wall of names nobody asked for, after " +
 				"one stop for every example above it",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 23},
+			Keyboard: Keyboard{Tabs: 24},
 		},
 		{
 			Name:     "recipe-focus-editor",
 			Purpose:  "the keyboard in the field the recipe is written in, which it can also leave",
 			Screen:   screenRecipe,
 			Recipe:   BrokenRecipe,
-			Keyboard: Keyboard{Tabs: 9},
+			Keyboard: Keyboard{Tabs: 10},
 		},
 		{
 			Name: "recipe-focus-save",
@@ -312,21 +312,21 @@ func recipeStatesOfTheKeyboard() []State {
 				"beside the heading of the field, which come before the field itself (DEC-342)",
 			Screen:   screenRecipe,
 			Recipe:   BrokenRecipe,
-			Keyboard: Keyboard{Tabs: 7},
+			Keyboard: Keyboard{Tabs: 8},
 		},
 		{
 			Name: "recipe-suggest",
 			Purpose: "the list under the caret saying what can be written there, each offer with " +
 				"what it means, opened by typing the way a code editor suggests (DEC-338)",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 9, Typed: "entities:\n  customer:\n    fields:\n      id: { generator: "},
+			Keyboard: Keyboard{Tabs: 10, Typed: "entities:\n  customer:\n    fields:\n      id: { generator: "},
 		},
 		{
 			Name:     "recipe-focus-answer",
 			Purpose:  "the keyboard on the card holding the answer, which the toolkit's own scrolling area never lets it reach",
 			Screen:   screenRecipe,
 			Recipe:   BrokenRecipe,
-			Keyboard: Keyboard{Tabs: 14},
+			Keyboard: Keyboard{Tabs: 15},
 		},
 	}
 }

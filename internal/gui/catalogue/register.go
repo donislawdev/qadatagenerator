@@ -359,8 +359,19 @@ func editors() []control {
 			{name: i18n.CatalogueEmpty, build: editor(nothing)},
 			{name: i18n.CatalogueLines, build: editor(severalLines)},
 			{name: i18n.CatalogueMarkedLine, build: markedEditor},
+			{name: i18n.CatalogueHinted, build: listEditor},
 		},
 	}}
+}
+
+// listEditor is the field the Check values screen takes a list of values in,
+// empty, so its hint is seen. It is the editor of a recipe in every state a
+// picture shows: what sets it apart is that Tab leaves it and a new line is
+// not indented, which the test beside parts.NewListEditor holds.
+func listEditor(text i18n.Catalogue, samples Samples) (any, fyne.CanvasObject) {
+	made := parts.NewListEditor(nil)
+	made.SetPlaceHolder(text.T(i18n.InspectPlaceholder))
+	return made, editorSized(made, samples)
 }
 
 // areas is the page of the controls that hold more than they show, or show

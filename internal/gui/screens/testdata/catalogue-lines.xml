@@ -386,7 +386,7 @@
 				<container pos="0,55" size="1122x844">
 					<container size="1122x844">
 						<container pos="32,24" size="1058x796">
-							<container size="1058x328">
+							<container size="1058x419">
 								<container size="1058x18">
 									<spacer pos="128,0" size="929x18"/>
 									<container size="128x18">
@@ -395,7 +395,7 @@
 										<spacer pos="0,18" size="128x0"/>
 									</container>
 								</container>
-								<container pos="0,34" size="1058x294">
+								<container pos="0,34" size="1058x385">
 									<container size="1058x22">
 										<container size="215x22">
 											<rectangle size="215x22"/>
@@ -1034,6 +1034,150 @@
 																					<widget pos="100,0" size="6x54" type="*widget.scrollBarArea">
 																						<widget pos="3,0" size="3x6" type="*widget.scrollBar">
 																							<rectangle fillColor="scrollbar" radius="3" size="3x6"/>
+																						</widget>
+																					</widget>
+																				</widget>
+																				<widget size="106x58" type="*parts.wheelLayer">
+																					<container size="106x58">
+																					</container>
+																				</widget>
+																			</widget>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+									<container pos="0,302" size="1058x82">
+										<container size="215x82">
+											<rectangle size="215x82"/>
+											<container size="215x82">
+												<spacer size="215x32"/>
+												<text pos="0,32" size="215x16">Empty, with a hint</text>
+												<spacer pos="0,49" size="215x32"/>
+											</container>
+										</container>
+										<container pos="215,0" size="842x82">
+											<container size="189x82">
+												<container pos="4,4" size="177x74">
+													<container size="177x74">
+														<container size="177x74">
+															<rectangle size="177x74"/>
+															<container size="177x74">
+																<container size="177x74">
+																	<rectangle fillColor="button" pos="1,1" radius="6" size="175x72" strokeColor="inputBorder" strokeWidth="2"/>
+																</container>
+																<container size="177x74">
+																	<container pos="8,8" size="161x58">
+																		<widget size="161x58" type="*parts.lineMarks">
+																			<container size="161x58">
+																				<text color="disabled" monospace pos="34,4" size="7x16">1</text>
+																			</container>
+																		</widget>
+																		<container size="161x58">
+																			<rectangle size="54x58"/>
+																			<widget pos="54,0" size="106x58" type="*parts.Editor">
+																				<widget pos="0,2" size="106x54" type="*widget.Scroll">
+																					<widget size="106x54" type="*widget.entryContent">
+																						<widget size="106x54" type="*widget.RichText">
+																							<text color="disabled" monospace pos="4,2" size="93x16">Paste values</text>
+																							<text color="disabled" monospace pos="4,18" size="93x16">here, one to</text>
+																							<text color="disabled" monospace pos="4,35" size="46x16">a line</text>
+																						</widget>
+																						<widget size="106x54" type="*widget.RichText">
+																							<text monospace pos="4,2" size="0x16"></text>
+																						</widget>
+																					</widget>
+																				</widget>
+																				<widget size="106x58" type="*parts.wheelLayer">
+																					<container size="106x58">
+																					</container>
+																				</widget>
+																			</widget>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+											</container>
+											<container pos="189,0" size="189x82">
+												<container pos="4,4" size="177x74">
+													<container size="177x74">
+														<container size="177x74">
+															<rectangle size="177x74"/>
+															<container size="177x74">
+																<container size="177x74">
+																	<rectangle fillColor="button" pos="1,1" radius="6" size="175x72" strokeColor="focus" strokeWidth="2"/>
+																</container>
+																<container size="177x74">
+																	<container pos="8,8" size="161x58">
+																		<widget size="161x58" type="*parts.lineMarks">
+																			<container size="161x58">
+																				<rectangle fillColor="rgba(37,51,72,255)" pos="54,4" size="106x16"/>
+																				<text monospace pos="34,4" size="7x16">1</text>
+																			</container>
+																		</widget>
+																		<container size="161x58">
+																			<rectangle size="54x58"/>
+																			<widget pos="54,0" size="106x58" type="*parts.Editor">
+																				<widget pos="0,2" size="106x54" type="*widget.Scroll">
+																					<widget size="106x54" type="*widget.entryContent">
+																						<widget size="106x54" type="*widget.RichText">
+																							<text color="disabled" monospace pos="4,2" size="93x16">Paste values</text>
+																							<text color="disabled" monospace pos="4,18" size="93x16">here, one to</text>
+																							<text color="disabled" monospace pos="4,35" size="46x16">a line</text>
+																						</widget>
+																						<widget size="106x54" type="*widget.RichText">
+																							<text monospace pos="4,2" size="0x16"></text>
+																						</widget>
+																						<rectangle fillColor="foreground" pos="3,2" size="2x16"/>
+																					</widget>
+																				</widget>
+																				<widget size="106x58" type="*parts.wheelLayer">
+																					<container size="106x58">
+																					</container>
+																				</widget>
+																			</widget>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+											</container>
+											<container pos="378,0" size="189x82">
+												<container pos="4,4" size="177x74">
+													<container size="177x74">
+														<container size="177x74">
+															<rectangle size="177x74"/>
+															<container size="177x74">
+																<rectangle fillColor="button" radius="6" size="177x74"/>
+																<container size="177x74">
+																	<container pos="8,8" size="161x58">
+																		<widget size="161x58" type="*parts.lineMarks">
+																			<container size="161x58">
+																				<text color="disabled" monospace pos="34,4" size="7x16">1</text>
+																			</container>
+																		</widget>
+																		<container size="161x58">
+																			<rectangle size="54x58"/>
+																			<widget pos="54,0" size="106x58" type="*parts.Editor">
+																				<widget pos="0,2" size="106x54" type="*widget.Scroll">
+																					<widget size="106x54" type="*widget.entryContent">
+																						<widget size="106x54" type="*widget.RichText">
+																							<text color="disabled" monospace pos="4,2" size="93x16">Paste values</text>
+																							<text color="disabled" monospace pos="4,18" size="93x16">here, one to</text>
+																							<text color="disabled" monospace pos="4,35" size="46x16">a line</text>
+																						</widget>
+																						<widget size="106x54" type="*widget.RichText">
+																							<text color="disabled" monospace pos="4,2" size="0x16"></text>
 																						</widget>
 																					</widget>
 																				</widget>

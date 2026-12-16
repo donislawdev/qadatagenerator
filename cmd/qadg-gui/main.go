@@ -34,6 +34,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/catalogue"
 	"github.com/donislawdev/qadatagenerator/internal/gui/fynetheme"
+	"github.com/donislawdev/qadatagenerator/internal/gui/inspectview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/manifestview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -329,10 +330,11 @@ func assemble(text i18n.Catalogue, window fyne.Window, clipboard quickview.Clipb
 	// screen here. A screen built to be read rather than shown has no
 	// application behind it, and the clipboard of the toolkit asks for one.
 	value := quickview.New(text, clipboard, background.Work{Read: work.Read, Every: work.Every})
+	values := inspectview.New(text, background.Work{Read: work.Read}, clipboard)
 
 	// The two pages outside this program open through the application, off
 	// the thread that draws, and are refused in the dialog above.
-	return shell.New(sidebar(text, window, value, damage, editor, browser, software, remembered),
+	return shell.New(sidebar(text, window, value, damage, editor, values, browser, software, remembered),
 		screens.WindowBrand(text, desktop, work.Read, refused)), nil
 }
 
@@ -362,7 +364,8 @@ func placesOfWork(window background.Window) background.Work {
 // a function. assemble decides which reader and which place of work each
 // screen gets, and this decides where each one stands.
 func sidebar(text i18n.Catalogue, window fyne.Window, value *quickview.View, damage *takeview.View,
-	editor *recipeview.View, browser *manifestview.View, software bool, remembered about.Kept) []shell.Screen {
+	editor *recipeview.View, values *inspectview.View, browser *manifestview.View, software bool,
+	remembered about.Kept) []shell.Screen {
 	// # Why this order, which changed on 2026-09-08
 	//
 	// The editor was first until then, and the reason was recorded here: it was
@@ -406,6 +409,8 @@ func sidebar(text i18n.Catalogue, window fyne.Window, value *quickview.View, dam
 			Content: damage.Content(), OnDropped: damage.Dropped},
 		{Name: text.T(i18n.ScreenRecipe), Group: making, Icon: paint.IconRecipe,
 			Content: editor.Content(), OnDropped: editor.Dropped},
+		{Name: text.T(i18n.ScreenInspect), Group: checking, Icon: paint.IconSearch,
+			Content: values.Content()},
 		{Name: text.T(i18n.ScreenManifest), Group: checking, Icon: paint.IconChecklist,
 			Content: browser.Content()},
 		{Name: text.T(i18n.ScreenAbout), Icon: paint.IconInfo,

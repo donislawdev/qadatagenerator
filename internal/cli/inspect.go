@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
-	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/inspect"
 	"github.com/donislawdev/qadatagenerator/internal/inspect/words"
@@ -169,7 +168,7 @@ func inspectRefused(out *streams, refusal inspect.Refusal) int {
 func inspectTooMuch(refusal inspect.Refusal, words refusalWords) error {
 	limit := strconv.Itoa(refusal.Limit) + problemInspectValuesUnit
 	if refusal.Kind == inspect.TooLong {
-		limit = strconv.Itoa(refusal.Limit>>20) + problemInspectBytesUnit
+		limit = strconv.Itoa(refusal.LimitInMiB()) + problemInspectBytesUnit
 	}
 	return fault.New(fault.Data, words.what+limit+problemInspectBecause+words.why).DoInstead(words.instead)
 }
@@ -236,66 +235,31 @@ func inspectReason(answer inspect.Answer) string {
 	return strings.Join(parts, " ")
 }
 
-// sentence ends a reason with one full stop, whether the scheme wrote one or
-// not, so that reasons placed side by side read as sentences.
-func sentence(reason string) string {
-	reason = strings.TrimSpace(reason)
-	if reason == "" {
-		return ""
-	}
-	return strings.TrimRight(reason, ".") + "."
-}
+// sentence is words.Sentence, the one rule both surfaces end a reason by.
+func sentence(reason string) string { return words.Sentence(reason) }
 
 // breakdownLines are the parts of one value, a line each, then the check
-// digits where no part shows them, then whether the value could be somebody's.
+// digits where no part shows them (words.Rows chooses the rows), then whether
+// the value could be somebody's. What a part says stands three spaces after
+// its characters, and the names are padded to one width so the parts line up.
 func breakdownLines(value string, broken inspect.Breakdown) []string {
-	var rows [][2]string
-	digitsShown := false
-	for _, part := range broken.Parts {
-		text := value[part.Start:part.End]
-		switch part.Role {
-		case provider.PartBirthDate:
-			if broken.HasBirthDate {
-				text += "   " + fmt.Sprintf("%04d-%02d-%02d", broken.BirthDate.Year, broken.BirthDate.Month, broken.BirthDate.Day)
-			}
-		case provider.PartGender:
-			if broken.Gender != "" {
-				text += "   " + string(broken.Gender)
-			}
-		case provider.PartCheckDigit:
-			digitsShown = true
-			text += shouldBe(broken.CheckDigits)
-		}
-		rows = append(rows, [2]string{words.Part(i18n.English, part), text})
-	}
-	if !digitsShown && len(broken.CheckDigits.At) > 0 {
-		label := i18n.English.T(i18n.InspectPartCheckDigit)
-		if len(broken.CheckDigits.At) > 1 {
-			label = i18n.English.T(i18n.InspectPartCheckDigits)
-		}
-		rows = append(rows, [2]string{label, broken.CheckDigits.Written + shouldBe(broken.CheckDigits)})
-	}
+	rows := words.Rows(i18n.English, value, broken)
 	width := 0
 	for _, row := range rows {
-		width = max(width, len(row[0]))
+		width = max(width, len(row.Name))
 	}
 	lines := make([]string, 0, len(rows)+1)
 	for _, row := range rows {
-		lines = append(lines, fmt.Sprintf("  %-*s   %s", width, row[0], row[1]))
+		text := row.Written
+		if row.Says != "" {
+			text += inspectSaysApart + row.Says
+		}
+		lines = append(lines, fmt.Sprintf("  %-*s   %s", width, row.Name, text))
 	}
 	if broken.HarbourAsked {
 		lines = append(lines, wrapped(i18n.English.T(words.Harbour(broken.Harbour))))
 	}
 	return lines
-}
-
-// shouldBe says what check digits the rest of a value calls for, where they
-// are not the ones written.
-func shouldBe(digits inspect.CheckDigits) string {
-	if digits.Correct == "" || digits.Correct == digits.Written {
-		return ""
-	}
-	return inspectShouldBe + digits.Correct
 }
 
 // sayInspected writes the count, the kind of the list and the limit of the
@@ -356,7 +320,7 @@ const (
 	inspectNameTheKind = "Some values read as several kinds that disagree. Name the kind with --kind to read every value one way."
 	inspectApart       = "Most of the other values read as %s."
 	inspectListKind    = "Values that did not settle their own kind were read as %s, the kind most of the values are."
-	inspectShouldBe    = "   should be "
+	inspectSaysApart   = "   "
 	// inspectNoKind stands in the second field of a value read as no kind, so
 	// that the line keeps its four fields.
 	inspectNoKind = "-"

@@ -19,45 +19,6 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
-// The screens in the order the column shows them, named so that a state says
-// WHICH screen it wants instead of a position that moves under it.
-//
-// 🔴 WHY THESE EXIST, AND IT IS MEASURED RATHER THAN TIDINESS. Until
-// 2026-09-08 every state carried a bare number. Reordering the column that day
-// repointed all forty-five of them at different screens, and NOT ONE TEST WENT
-// RED: the stored trees regenerated cleanly, so the state named for the recipe
-// editor happily recorded the screen that produces one value. What caught it
-// was reading the diff, where a hundred and fifty-three strings of recipe text
-// had quietly stopped appearing anywhere.
-//
-// A number pointing into a list somebody may reorder is a mine, and the guard
-// that stops it going off is not this comment: it is the test asserting that
-// each name below sits where its name says, which fails on a reorder instead
-// of recording the wrong window.
-const (
-	screenQuick = iota
-	screenTake
-	screenRecipe
-	screenManifest
-	screenAbout
-)
-
-// All is every state this window can be put into, for both screens.
-//
-// One list for both screens on purpose. A list written for one screen stays a
-// list of one screen forever, and nobody notices, because it is green.
-func All() []State {
-	states := recipeStates()
-	states = append(states, takeStates()...)
-	states = append(states, browserStates()...)
-	states = append(states, aboutStates()...)
-	states = append(states, quickStates()...)
-	states = append(states, quickStatesOfTheKeyboard()...)
-	states = append(states, quickStatesOfThePanel()...)
-	states = append(states, quickStatesOfThePointer()...)
-	return append(states, catalogueStates()...)
-}
-
 // quickStates are the states of the screen that produces one value.
 //
 // Every one of them names a seed. That screen draws a new seed whenever it is
@@ -259,10 +220,10 @@ func quickStatesOfARefusal() []State {
 				"at once and keeps the mark of the keyboard inside the red edge (B-363)",
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "pesel", Seed: "for-the-picture"},
-			// Stop 7 is the count field, from tools/klawiatura. End and two
+			// Stop 8 is the count field, from tools/klawiatura. End and two
 			// deletions clear the ten the screen opens on, wherever the caret
 			// arrived, and the nought is what is left.
-			Keyboard: Keyboard{Tabs: 7,
+			Keyboard: Keyboard{Tabs: 8,
 				Keys:  []fyne.KeyName{fyne.KeyEnd, fyne.KeyBackspace, fyne.KeyBackspace},
 				Typed: "0"},
 		},
@@ -289,7 +250,7 @@ func quickStatesOfTheKeyboard() []State {
 			Purpose:  "the keyboard on the list of kinds, which is the first control here",
 			Screen:   screenQuick,
 			Quick:    Quick{Generator: "pesel", Seed: "for-the-picture"},
-			Keyboard: Keyboard{Tabs: 6},
+			Keyboard: Keyboard{Tabs: 7},
 		},
 		{
 			Name:    "quick-focus-copy",
@@ -314,7 +275,7 @@ func quickStatesOfTheKeyboard() []State {
 			// 🔴 Twelve since B-367, because the choice of locale left the row
 			// beside a PESEL, which is the same in every locale. From
 			// tools/klawiatura again.
-			Keyboard: Keyboard{Tabs: 12},
+			Keyboard: Keyboard{Tabs: 13},
 		},
 		{
 			Name: "quick-focus-generate",
@@ -325,9 +286,9 @@ func quickStatesOfTheKeyboard() []State {
 			Purpose: "the keyboard on the button that produces, which is the one action this screen is for",
 			Screen:  screenQuick,
 			Quick:   Quick{Generator: "pesel", Seed: "for-the-picture"},
-			// Stop 9 from tools/klawiatura: Generate follows the seed, and the
+			// Stop 10 from tools/klawiatura: Generate follows the seed, and the
 			// gender and the date of birth stand after it (UX-GUI-019).
-			Keyboard: Keyboard{Tabs: 9},
+			Keyboard: Keyboard{Tabs: 10},
 		},
 	}
 }
@@ -356,28 +317,28 @@ func quickStatesOfThePanel() []State {
 			Purpose:  "the panel of kinds as it opens, with the chosen kind marked and the keyboard on it",
 			Screen:   screenQuick,
 			Quick:    pesel,
-			Keyboard: Keyboard{Tabs: 6, Keys: []fyne.KeyName{fyne.KeyReturn}},
+			Keyboard: Keyboard{Tabs: 7, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
 		{
 			Name:     "quick-kind-walked",
 			Purpose:  "the keyboard moved two kinds down from the chosen one, so the mark and the outline stand apart",
 			Screen:   screenQuick,
 			Quick:    pesel,
-			Keyboard: Keyboard{Tabs: 6, Keys: []fyne.KeyName{fyne.KeyReturn, fyne.KeyDown, fyne.KeyDown}},
+			Keyboard: Keyboard{Tabs: 7, Keys: []fyne.KeyName{fyne.KeyReturn, fyne.KeyDown, fyne.KeyDown}},
 		},
 		{
 			Name:     "quick-kind-filtered",
 			Purpose:  "a filter typed into the panel, leaving the Polish kinds under their heading and nothing else",
 			Screen:   screenQuick,
 			Quick:    pesel,
-			Keyboard: Keyboard{Tabs: 6, Keys: []fyne.KeyName{fyne.KeyReturn}, Typed: "pol"},
+			Keyboard: Keyboard{Tabs: 7, Keys: []fyne.KeyName{fyne.KeyReturn}, Typed: "pol"},
 		},
 		{
 			Name:     "quick-kind-nothing",
 			Purpose:  "a filter nothing matches, which the panel says in a sentence rather than by going blank",
 			Screen:   screenQuick,
 			Quick:    pesel,
-			Keyboard: Keyboard{Tabs: 6, Keys: []fyne.KeyName{fyne.KeyReturn}, Typed: "zzz"},
+			Keyboard: Keyboard{Tabs: 7, Keys: []fyne.KeyName{fyne.KeyReturn}, Typed: "zzz"},
 		},
 		{
 			Name:    "quick-locale-open",
@@ -385,10 +346,10 @@ func quickStatesOfThePanel() []State {
 			Screen:  screenQuick,
 			// A first name rather than the PESEL of the states above, because
 			// the choice of locale stands only beside a kind it changes (B-367).
-			// Stop 10, from tools/klawiatura: the locale stands after Generate
-			// (UX-GUI-019), and at 8 Enter lands on the seed field instead.
+			// Stop 11, from tools/klawiatura: the locale stands after Generate
+			// (UX-GUI-019), and at 9 Enter lands on the seed field instead.
 			Quick:    Quick{Generator: "first_name", Seed: "for-the-picture"},
-			Keyboard: Keyboard{Tabs: 10, Keys: []fyne.KeyName{fyne.KeyReturn}},
+			Keyboard: Keyboard{Tabs: 11, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
 	}
 }
@@ -506,7 +467,7 @@ func quickStatesOfThePointerOnAControl() []State {
 				"less under one than a button does",
 			Screen:  screenQuick,
 			Quick:   Quick{Seed: "for-the-picture"},
-			Pointer: Pointer{Tabs: 6},
+			Pointer: Pointer{Tabs: 7},
 		},
 		{
 			Name: "quick-pointer-quiet-pressed",
@@ -514,7 +475,7 @@ func quickStatesOfThePointerOnAControl() []State {
 				"moves rather than its ground",
 			Screen:  screenQuick,
 			Quick:   Quick{Seed: "for-the-picture"},
-			Pointer: Pointer{Tabs: 10, Pressed: true},
+			Pointer: Pointer{Tabs: 11, Pressed: true},
 		},
 		{
 			Name: "quick-pointer-primary",
@@ -522,7 +483,7 @@ func quickStatesOfThePointerOnAControl() []State {
 				"here whose label changes colour with its fill",
 			Screen:  screenQuick,
 			Quick:   Quick{Seed: "for-the-picture"},
-			Pointer: Pointer{Tabs: 9},
+			Pointer: Pointer{Tabs: 10},
 		},
 		{
 			Name: "quick-pointer-primary-pressed",
@@ -530,7 +491,7 @@ func quickStatesOfThePointerOnAControl() []State {
 				"offers a button that has to carry a label",
 			Screen:  screenQuick,
 			Quick:   Quick{Seed: "for-the-picture"},
-			Pointer: Pointer{Tabs: 9, Pressed: true},
+			Pointer: Pointer{Tabs: 10, Pressed: true},
 		},
 	}
 }
@@ -639,7 +600,7 @@ func takeStateOfThePointer() []State {
 			// Seven, from tools/klawiatura on this state: five names in the
 			// column, the scrolling column of steps, and then the first
 			// control of the first step.
-			Pointer: Pointer{Tabs: 7},
+			Pointer: Pointer{Tabs: 8},
 		},
 	}
 }
@@ -656,7 +617,7 @@ func takeStatesOfTheKeyboard() []State {
 			Screen:      screenTake,
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 7},
+			Keyboard:    Keyboard{Tabs: 8},
 		},
 		// 🔴 Every count below is from tools/klawiatura on 2026-10-21, the day
 		// the screen became three numbered steps (DEC-261) and its walk changed
@@ -673,7 +634,7 @@ func takeStatesOfTheKeyboard() []State {
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
 			Options:     true,
-			Keyboard:    Keyboard{Tabs: 17},
+			Keyboard:    Keyboard{Tabs: 18},
 		},
 		{
 			Name: "take-focus-choice",
@@ -683,7 +644,7 @@ func takeStatesOfTheKeyboard() []State {
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
 			Options:     true,
-			Keyboard:    Keyboard{Tabs: 18},
+			Keyboard:    Keyboard{Tabs: 19},
 		},
 		{
 			Name: "take-focus-pane",
@@ -693,7 +654,7 @@ func takeStatesOfTheKeyboard() []State {
 			Screen:      screenTake,
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 21},
+			Keyboard:    Keyboard{Tabs: 22},
 		},
 		{
 			Name: "take-focus-damage",
@@ -702,7 +663,7 @@ func takeStatesOfTheKeyboard() []State {
 			Screen:      screenTake,
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 20},
+			Keyboard:    Keyboard{Tabs: 21},
 		},
 	}
 }
@@ -749,7 +710,7 @@ func takeStatesOfARun() []State {
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
 			Ran:         RanInFlight,
-			Keyboard:    Keyboard{Tabs: 8},
+			Keyboard:    Keyboard{Tabs: 9},
 		},
 	}
 }
@@ -896,7 +857,7 @@ func browserStates() []State {
 			Purpose:       "the keyboard on the button that opens a manifest",
 			Screen:        screenManifest,
 			NeedsManifest: true,
-			Keyboard:      Keyboard{Tabs: 6},
+			Keyboard:      Keyboard{Tabs: 7},
 		},
 		{
 			// Tabs derived with tools/klawiatura on 2026-09-23: five screens,
@@ -908,13 +869,14 @@ func browserStates() []State {
 			// 10 since 2026-12-01, derived with tools/klawiatura the same way:
 			// the button saying what a response file holds stands after the
 			// two of the band while no response is open, and the chooser over
-			// the table after it (DEC-350).
+			// the table after it (DEC-350). 11 since 2026-12-16, when the
+			// sidebar gained the Check values screen ahead of this one.
 			Name:          "browser-focus-cell",
 			Purpose:       "the keyboard inside the table, three rows down and one column across, and the card reading that entry out",
 			Screen:        screenManifest,
 			NeedsManifest: true,
 			Keyboard: Keyboard{
-				Tabs: 10,
+				Tabs: 11,
 				Keys: []fyne.KeyName{fyne.KeyDown, fyne.KeyDown, fyne.KeyDown, fyne.KeyRight},
 			},
 		},
@@ -939,14 +901,14 @@ func aboutStates() []State {
 			Name:     "about-focus-name",
 			Purpose:  "the keyboard on the name of the screen being read",
 			Screen:   screenAbout,
-			Keyboard: Keyboard{Tabs: 5},
+			Keyboard: Keyboard{Tabs: 6},
 		},
 		{
 			Name: "about-focus-body",
 			Purpose: "the keyboard in the text of the screen, which the toolkit's own " +
 				"scrolling area never allows it to reach",
 			Screen:   screenAbout,
-			Keyboard: Keyboard{Tabs: 8},
+			Keyboard: Keyboard{Tabs: 9},
 		},
 		{
 			Name: "about-scrolled",
@@ -954,7 +916,7 @@ func aboutStates() []State {
 				"alone, which is three quarters of it that a mouse used to be needed for",
 			Screen: screenAbout,
 			Keyboard: Keyboard{
-				Tabs: 8,
+				Tabs: 9,
 				Keys: []fyne.KeyName{fyne.KeyPageDown, fyne.KeyPageDown},
 			},
 		},

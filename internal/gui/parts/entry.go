@@ -103,6 +103,10 @@ type Editor struct {
 	// keyboard is whether this field holds the keyboard, which the toolkit
 	// keeps in a field of its own nobody else can read.
 	keyboard bool
+	// list says the field holds a list, one value to a line, rather than a
+	// recipe: Tab leaves it like any other control and a new line begins at its
+	// start (NewListEditor).
+	list bool
 
 	// hints is the list under the caret saying what can be written there
 	// (suggest.go, DEC-338), and nil for an editor nobody turned it on for.
@@ -167,15 +171,38 @@ func NewEditor(changed func(string)) *Editor {
 	return editor
 }
 
+// NewListEditor builds a multi line field for a list of values, one to a line,
+// which Tab leaves like any other control.
+//
+// # Why a variant of the recipe editor rather than the toolkit's field
+//
+// A list pasted from somewhere else is read by the line, and the person reading
+// the answers about it looks for a value by the number of its line, so the
+// column of line numbers and the marks on the lines are what this field is for.
+// Those are the recipe editor's, and so are its grounds, its ring and the way
+// it answers the wheel, so a second field would be a second copy of all of it.
+//
+// What differs is the keyboard. Indenting means nothing in a list, so the one
+// reason the recipe editor keeps Tab is gone, and a field that kept it anyway
+// would make a person press Esc first for nothing. A new line begins at its
+// start, because the spaces the line before began with are not part of any
+// value.
+func NewListEditor(changed func(string)) *Editor {
+	editor := NewEditor(changed)
+	editor.list = true
+	return editor
+}
+
 // AcceptsTab takes the Tab key, so that the driver hands it to TypedKey below
-// rather than moving the focus on.
+// rather than moving the focus on. A field holding a list does not, and the
+// driver moves the focus on as it does from every other control.
 //
 // The driver reaches this by asserting fyne.Tabbable on whatever the canvas has
 // focused (internal/driver/glfw/window.go:710 of v2.8.2), and Shift+Tab takes
 // the same road (:777). What is focused is this type, because this type is what
 // goes into the container, so the assertion finds this answer rather than the
 // embedded one.
-func (e *Editor) AcceptsTab() bool { return true }
+func (e *Editor) AcceptsTab() bool { return !e.list }
 
 // TypedKey indents on Tab, takes the indent back on Shift+Tab, arms the way out
 // on Esc, indents the line Enter begins, and hands every other key to the
@@ -206,7 +233,9 @@ func (e *Editor) TypedKey(key *fyne.KeyEvent) {
 		// deeper after a line that opens a block (indentAfter, DEC-337).
 		e.leaving = false
 		e.Entry.TypedKey(key)
-		e.indentNewLine()
+		if !e.list {
+			e.indentNewLine()
+		}
 	default:
 		e.leaving = false
 		e.Entry.TypedKey(key)
@@ -231,7 +260,10 @@ func (e *Editor) tab() {
 		return
 	}
 	shifted := held&fyne.KeyModifierShift != 0
-	if e.leaving {
+	// A list hands Tab back to the driver, which moves the focus without
+	// calling this. Something that delivers the key here anyway is answered
+	// the same way.
+	if e.leaving || e.list {
 		e.leaving = false
 		e.leave(shifted)
 		return

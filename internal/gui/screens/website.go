@@ -58,7 +58,7 @@ func Website(recipe string) []State {
 			// One stop short lands on the chooser, and the keys open its list
 			// over the table.
 			Keyboard: Keyboard{
-				Tabs: 9,
+				Tabs: 10,
 				Keys: []fyne.KeyName{fyne.KeyDown, fyne.KeyDown, fyne.KeyDown},
 			},
 		},

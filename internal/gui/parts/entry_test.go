@@ -15,8 +15,14 @@ import (
 // so that a test can ask where the keyboard goes.
 func editorBetween(t *testing.T, text string, size fyne.Size) (*Editor, *Button, *Button, fyne.Canvas) {
 	t.Helper()
+	return fieldBetween(t, NewEditor(nil), text, size)
+}
+
+// fieldBetween is editorBetween for an editor made elsewhere, the list one
+// among them.
+func fieldBetween(t *testing.T, editor *Editor, text string, size fyne.Size) (*Editor, *Button, *Button, fyne.Canvas) {
+	t.Helper()
 	before := NewButton("before", func() {})
-	editor := NewEditor(nil)
 	after := NewButton("after", func() {})
 	window := test.NewWindow(container.NewVBox(before, editor, after))
 	t.Cleanup(window.Close)
@@ -121,6 +127,44 @@ func TestTabIndentsByTwoSpacesWhereTheCaretIs(t *testing.T) {
 	}
 	if got, want := editor.CursorTextOffset(), len("entities:\n  "); got != want {
 		t.Errorf("the caret is at %d after the indent, want %d, right after the two spaces", got, want)
+	}
+}
+
+// A field holding a list lets Tab and Shift+Tab move the keyboard on and back
+// at once, with no Esc first, and begins a new line at its start, since
+// indenting means nothing in a list (NewListEditor).
+//
+// The recipe editor is pressed the same way first and has to indent, which is
+// the canary: a press that never reached the field, or a list field built as a
+// recipe one, would pass the list half of this test and fail this half.
+func TestTabLeavesAFieldHoldingAListAndANewLineIsNotIndented(t *testing.T) {
+	recipe, _, _, canvas := editorBetween(t, "  - a\n", fyne.NewSize(400, 300))
+	placeCaret(recipe, len("  - a"))
+	recipe.TypedKey(&fyne.KeyEvent{Name: fyne.KeyReturn})
+	pressTab(t, canvas, false)
+	if canvas.Focused() != fyne.Focusable(recipe) || !strings.HasPrefix(recipe.Text, "  - a\n  ") {
+		t.Fatalf("the recipe editor did not indent after Enter and keep Tab (%q), so the list "+
+			"half of this test would prove nothing", recipe.Text)
+	}
+
+	list, before, after, canvas := fieldBetween(t, NewListEditor(nil), "  44051401458", fyne.NewSize(400, 300))
+	placeCaret(list, len("  44051401458"))
+	list.TypedKey(&fyne.KeyEvent{Name: fyne.KeyReturn})
+	if want := "  44051401458\n"; list.Text != want {
+		t.Errorf("Enter in a list made %q, want %q, a new line at its start", list.Text, want)
+	}
+	pressTab(t, canvas, false)
+	if canvas.Focused() != fyne.Focusable(after) {
+		t.Errorf("Tab left the keyboard on %T rather than on the control after the list", canvas.Focused())
+	}
+	canvas.Focus(list)
+	pressTab(t, canvas, true)
+	if canvas.Focused() != fyne.Focusable(before) {
+		t.Errorf("Shift+Tab left the keyboard on %T rather than on the control before the list", canvas.Focused())
+	}
+	list.TypedKey(&fyne.KeyEvent{Name: fyne.KeyTab})
+	if strings.ContainsAny(list.Text, "\t") || list.Text != "  44051401458\n" {
+		t.Errorf("Tab delivered to the list changed it: %q", list.Text)
 	}
 }
 

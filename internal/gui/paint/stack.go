@@ -69,6 +69,34 @@ func Row(step string, children ...fyne.CanvasObject) *fyne.Container {
 	return container.New(layout.NewCustomPaddedHBoxLayout(theme.StepOf(step)), children...)
 }
 
+// Dot stands between two facts or two counts written on one line, as it does
+// between the version and the promise at the foot of the sidebar.
+//
+// A mark rather than a word, so it is not a key of the catalogue: no language
+// this window may be translated into reads it differently. It is here because
+// three screens write it, and two copies of one mark were two places to change
+// it.
+const Dot = "·"
+
+// Count is one number of a line of counts, with its words, and the ink it is
+// written in.
+type Count struct{ Words, Ink string }
+
+// Counts is a line of counts with a dot between each pair, in body type: what
+// stands at the end of the heading of a table on the manifest browser and the
+// Check values screen. The dot is quiet and each count has its own ink, so a
+// count that matters can be written in the colour that says so.
+func Counts(counts ...Count) *fyne.Container {
+	drawn := make([]fyne.CanvasObject, 0, len(counts)+len(counts))
+	for at, count := range counts {
+		if at > 0 {
+			drawn = append(drawn, Text(Dot, theme.TypeBody, theme.TextSecondary))
+		}
+		drawn = append(drawn, Text(count.Words, theme.TypeBody, count.Ink))
+	}
+	return Row(theme.NameStepTight, drawn...)
+}
+
 // Lead puts something at the left at the width it asks for, and hands the rest
 // of the width to what stands beside it.
 //

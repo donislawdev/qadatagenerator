@@ -51,6 +51,10 @@ func TestEveryNameTheWindowPrintsIsOneTheCommandLineTakes(t *testing.T) {
 				"line looks right and is refused", flag)
 		}
 	}
+	if commandline.StandardInput != standardInput {
+		t.Errorf("the window writes %q for a list read from standard input and inspect reads %q",
+			commandline.StandardInput, standardInput)
+	}
 	// The settings of a generator are written as flags named after them rather
 	// than from the list above, so they are held here one by one.
 	for _, name := range quick.SettingNames() {

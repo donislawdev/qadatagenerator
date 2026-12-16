@@ -32,6 +32,26 @@ func TestALinePastedFromAListKeepsOnlyItsValue(t *testing.T) {
 	}
 }
 
+// The window numbers the lines of its field, so a value has to carry the line
+// it stood on, counted past the lines Lines leaves out: a fence, an empty line,
+// a line of spaces, and a line ended by a carriage return and a line feed,
+// which is one line and not two.
+func TestAValueKeepsTheLineItStoodOn(t *testing.T) {
+	pasted := "\xef\xbb\xbf```\r\n" + "1. 44051401458\r\n" + "\n" + "\t  \n" + "EUR\n" + "```\n" + "-5"
+	got, refused := inspect.List(pasted)
+	if refused.Refused() {
+		t.Fatalf("refused: %+v", refused)
+	}
+	want := []inspect.Listed{{Value: "44051401458", Line: 2}, {Value: "EUR", Line: 5}, {Value: "-5", Line: 7}}
+	if !slices.Equal(got, want) {
+		t.Errorf("listed\n%+v\nwant\n%+v", got, want)
+	}
+	values, _ := inspect.Lines(pasted)
+	if len(values) != len(got) {
+		t.Errorf("Lines gave %d values and List %d", len(values), len(got))
+	}
+}
+
 func TestTextPastTheLimitIsRefusedRatherThanRead(t *testing.T) {
 	_, refused := inspect.Lines(strings.Repeat("1", inspect.MaxBytes+1))
 	if refused.Kind != inspect.TooLong || refused.Limit != inspect.MaxBytes {

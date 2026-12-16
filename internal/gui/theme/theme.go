@@ -337,6 +337,64 @@ const EntryRowsAtLeast = 4
 // four.
 const EntryDetailHeight float32 = 132
 
+// InspectValueChars is how many characters of a value one line of the field of
+// the Check values screen shows, which is how wide that field's column is,
+// measured on the face the field writes in rather than written as pixels.
+//
+// # Why this number
+//
+// Twenty-two holds a German account number, a card number written in groups of
+// four, a VIN and every identifier of a person this build checks, on one line
+// each. A longer value, such as a Polish account number or a UUID, folds onto
+// the next line of the field under the same line number, and the card under the
+// table shows it whole.
+//
+// Not wider, and this was measured on the first render of the screen on
+// 2026-12-16: at 32 characters the field took so much of a window of the size
+// it opens in that the table beside it could not show its five columns, and
+// the column of reasons, the one a person reads the table for, was cut to a
+// sliver behind a sideways scroll. The field is where values go in, and the
+// table is where they are read, so the width goes to the table.
+const InspectValueChars = 22
+
+// InspectCellChars is how many characters of a value its column of the answers
+// table shows before cutting it with an ellipsis, in the face the column writes
+// values in.
+//
+// Sixteen holds a PESEL, a NIP written with dashes, an EAN-13 and a card number
+// of sixteen digits whole. A longer value is cut there and stands whole in the
+// field and in the card under the table. A choice with a reason, not a
+// measurement, made so that the column of reasons keeps its floor at the size
+// the window opens in.
+const InspectCellChars = 16
+
+// InspectWhyFloor is the narrowest the column of reasons of the answers table
+// gets. It takes whatever the other columns leave, and in a window too narrow
+// for that it keeps this much and the table scrolls sideways, rather than
+// crushing the one column a person reads the table for. The width of the
+// first few words of a reason. A choice with a reason, not a measurement, to be
+// checked against the render of the screen at the size the window opens in.
+const InspectWhyFloor float32 = 160
+
+// InspectCommandValues is the most values the line for a terminal at the foot
+// of the Check values screen carries as arguments. Past this many the line
+// reads them from standard input and the sentence under it says so.
+//
+// The line is there to be read before it is pasted, and a line of a thousand
+// values is one nobody reads. Ten is the number of values the Quick value
+// screen opens on, so the two screens of single values speak of the same
+// length of list. A choice with a reason, not a measurement.
+const InspectCommandValues = 10
+
+// InspectDetailLines is how tall the card under the answers table is, in lines
+// of body type with the gap between two lines of the card. Fixed rather than
+// hugging what it says, for the reason the manifest browser's card is
+// (EntryDetailHeight): the card follows the row the keyboard is on, and a card
+// changing height on every arrow key would move the foot of the table. Eight
+// holds the line of the value, its reading with the reason, and the four parts
+// of a PESEL, and the card scrolls for more.
+const InspectDetailLines = 8
+
 // UnansweredRunsShown is how many runs of rows the card of the records nobody
 // answered for names for one table before it counts the rest (DEC-350).
 //

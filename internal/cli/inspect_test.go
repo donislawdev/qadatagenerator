@@ -85,7 +85,10 @@ func TestEveryAnswerLineKeepsItsFourFields(t *testing.T) {
 
 func TestOneValueIsBrokenIntoItsParts(t *testing.T) {
 	got := run("inspect", cliPeselBroken)
-	for _, said := range []string{"Date of birth", "1944-05-14", "Check digit", "9" + inspectShouldBe + "8"} {
+	// Written out rather than assembled from the constants the line is built
+	// from, so that the line a person reads is what is held, whichever code
+	// chooses its rows (words.Rows).
+	for _, said := range []string{"Date of birth", "1944-05-14", "Check digit", "9   should be 8"} {
 		if !strings.Contains(got.data, said) {
 			t.Errorf("the parts of %s do not say %q: %q", cliPeselBroken, said, got.data)
 		}

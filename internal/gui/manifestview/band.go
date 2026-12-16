@@ -218,11 +218,10 @@ func (v *View) named(path, words, ink string) fyne.CanvasObject {
 		paint.Text(dot+" "+words, palette.TypeBody, ink))
 }
 
-// dot stands between two facts about a file, as it does between the version
-// and the promise at the foot of the sidebar, and between is the dot with the
-// same room on both sides of it.
+// dot stands between two facts about a file (paint.Dot says where else), and
+// between is the dot with the same room on both sides of it.
 const (
-	dot     = "·"
+	dot     = paint.Dot
 	between = " " + dot + " "
 )
 

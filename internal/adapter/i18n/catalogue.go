@@ -105,4 +105,4 @@ var catalogueKeys = []Key{
 // Keys is every key the window may ask for, the screens and the catalogue of
 // controls together, so a test can close the register from the side the code
 // is on.
-var Keys = append(append([]Key{}, windowKeys...), catalogueKeys...)
+var Keys = append(append(append([]Key{}, windowKeys...), inspectKeys...), catalogueKeys...)

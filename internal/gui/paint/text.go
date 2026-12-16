@@ -1,6 +1,7 @@
 package paint
 
 import (
+	"math"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -216,6 +217,39 @@ func SetTableCell(cell fyne.CanvasObject, words string) {
 		return
 	}
 	text.Segments = []widget.RichTextSegment{&widget.TextSegment{Text: words}}
+	text.Refresh()
+}
+
+// TableCellWidth is how wide a cell TableCell made has to be to show words whole
+// in a style, its own padding included, measured on the face the cell draws
+// with rather than written as pixels, so that a column made wide enough for its
+// widest word stays wide enough when the text is scaled or translated.
+//
+// A cell that cuts with an ellipsis asks for no more than the ellipsis, so the
+// measure is taken on a cell that does not cut. Rounded up, for the reason
+// FieldWidth gives.
+func TableCellWidth(words string, style fyne.TextStyle) float32 {
+	whole := widget.NewRichText(&widget.TextSegment{Text: words,
+		Style: widget.RichTextStyle{Inline: true, TextStyle: style}})
+	return float32(math.Ceil(float64(whole.MinSize().Width)))
+}
+
+// SetTableCellIn writes words into a cell TableCell made, in one ink of the
+// theme and one style, for a table whose cells say what they mean by colour as
+// well as by word and mark the cell of the keyboard by weight (the Check values
+// screen).
+//
+// The ink and the style are written every time rather than only where there is
+// something to say, for the reason SetTableCell replaces the whole segment: a
+// cell comes from a pool, and a red word or a bold one left behind on it would
+// reappear under a row that has nothing to do with it.
+func SetTableCellIn(cell fyne.CanvasObject, words, ink string, style fyne.TextStyle) {
+	text, isCell := cell.(*widget.RichText)
+	if !isCell {
+		return
+	}
+	text.Segments = []widget.RichTextSegment{&widget.TextSegment{Text: words,
+		Style: widget.RichTextStyle{ColorName: fyne.ThemeColorName(ink), Inline: true, TextStyle: style}}}
 	text.Refresh()
 }
 

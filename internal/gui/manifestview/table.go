@@ -253,26 +253,26 @@ func (v *View) drawTally() {
 		said = paint.Text(v.text.T(i18n.ManifestLegendMark), palette.TypeLabel, palette.TextSecondary)
 	case v.hasResponse:
 		said = v.tallied(
-			tallyPart{strconv.Itoa(v.screen.Compared) + " " + v.text.T(i18n.ManifestFactsOf) + " " +
-				strconv.Itoa(len(v.screen.Rows)) + " " + v.text.T(i18n.ManifestTallyCompared), palette.TextSecondary},
-			tallyPart{strconv.Itoa(v.screen.Disagreed) + " " + v.text.T(i18n.ManifestTallyDisagree),
-				attention(v.screen.Disagreed, palette.StateDanger)},
-			tallyPart{strconv.Itoa(len(v.screen.Unsettled)) + " " + v.text.T(i18n.ManifestTallyNotSettled),
-				attention(len(v.screen.Unsettled), palette.StateWarning)})
+			tallyPart{Words: strconv.Itoa(v.screen.Compared) + " " + v.text.T(i18n.ManifestFactsOf) + " " +
+				strconv.Itoa(len(v.screen.Rows)) + " " + v.text.T(i18n.ManifestTallyCompared), Ink: palette.TextSecondary},
+			tallyPart{Words: strconv.Itoa(v.screen.Disagreed) + " " + v.text.T(i18n.ManifestTallyDisagree),
+				Ink: attention(v.screen.Disagreed, palette.StateDanger)},
+			tallyPart{Words: strconv.Itoa(len(v.screen.Unsettled)) + " " + v.text.T(i18n.ManifestTallyNotSettled),
+				Ink: attention(len(v.screen.Unsettled), palette.StateWarning)})
 	default:
 		notApplied := len(v.promised.Unapplied())
 		said = v.tallied(
-			tallyPart{strconv.Itoa(v.promised.Requested()) + " " + v.text.T(i18n.ManifestTallyOrdered), palette.TextSecondary},
-			tallyPart{strconv.Itoa(v.promised.Applied()) + " " + v.text.T(i18n.ManifestTallyApplied), palette.TextSecondary},
-			tallyPart{strconv.Itoa(notApplied) + " " + v.text.T(i18n.ManifestTallyNotApplied),
-				attention(notApplied, palette.StateWarning)})
+			tallyPart{Words: strconv.Itoa(v.promised.Requested()) + " " + v.text.T(i18n.ManifestTallyOrdered), Ink: palette.TextSecondary},
+			tallyPart{Words: strconv.Itoa(v.promised.Applied()) + " " + v.text.T(i18n.ManifestTallyApplied), Ink: palette.TextSecondary},
+			tallyPart{Words: strconv.Itoa(notApplied) + " " + v.text.T(i18n.ManifestTallyNotApplied),
+				Ink: attention(notApplied, palette.StateWarning)})
 	}
 	v.tally.Objects = []fyne.CanvasObject{said}
 	v.tally.Refresh()
 }
 
 // tallyPart is one count of the tally and the ink it is written in.
-type tallyPart struct{ words, ink string }
+type tallyPart = paint.Count
 
 // attention is the ink of a count that matters when it is not nought, and the
 // quiet ink when it is: "0 disagree" in red would be an alarm about nothing.
@@ -283,17 +283,8 @@ func attention(count int, ink string) string {
 	return ink
 }
 
-// tallied writes the counts with a dot between each pair.
-func (v *View) tallied(parts ...tallyPart) fyne.CanvasObject {
-	var drawn []fyne.CanvasObject
-	for at, part := range parts {
-		if at > 0 {
-			drawn = append(drawn, paint.Text(dot, palette.TypeBody, palette.TextSecondary))
-		}
-		drawn = append(drawn, paint.Text(part.words, palette.TypeBody, part.ink))
-	}
-	return paint.Row(palette.NameStepTight, drawn...)
-}
+// tallied writes the counts with a dot between each pair (paint.Counts).
+func (v *View) tallied(parts ...tallyPart) fyne.CanvasObject { return paint.Counts(parts...) }
 
 // painted is one phrase in the colour the model asked for, trimmed to whatever
 // width it is given.

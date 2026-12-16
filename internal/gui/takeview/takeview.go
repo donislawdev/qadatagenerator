@@ -537,9 +537,8 @@ func (v *View) named(path, words, ink string) fyne.CanvasObject {
 		paint.Text(dot+" "+words, palette.TypeBody, ink))
 }
 
-// dot stands between two facts about a file, as it does between the version
-// and the promise at the foot of the sidebar.
-const dot = "·"
+// dot stands between two facts about a file (paint.Dot says where else).
+const dot = paint.Dot
 
 // forgetLastRun clears what this screen says about a run that is now about
 // another file.

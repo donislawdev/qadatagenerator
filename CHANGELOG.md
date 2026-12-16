@@ -31,6 +31,15 @@ repository once they are released.
 
 ### Added
 
+- A new screen in the window, Check values, under Verify. Paste values into
+  the field, one to a line, and a table beside it answers each one as you
+  type: the kind it was read as, whether it is valid, and why not. Lines whose
+  value fails are marked in the field's margin, and the line numbers in the
+  table are the field's own, so a wrong value is easy to find. Pick a row, or
+  paste a single value, to see it broken into its parts below the table. Read
+  every value as picks one kind for the whole list, like `--kind`. The line at
+  the foot is the same check for a terminal, with a Copy command button. It
+  names up to ten values, and past ten it reads them from standard input.
 - `qadg inspect` says whether values are correct and why not, such as
   `qadg inspect 44051401459`, which answers that the check digit is 9 and
   should be 8. Each value gets a line with the value, the kind it was read as,

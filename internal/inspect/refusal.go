@@ -59,3 +59,12 @@ type Refusal struct {
 
 // Refused reports whether this is a refusal at all.
 func (r Refusal) Refused() bool { return r.Kind != NotRefused }
+
+// LimitInMiB is the limit in whole mebibytes, the unit every surface says a
+// limit of text in. MaxBytes is a whole number of them, so nothing is lost.
+// One method rather than a shift at each surface, so that the command line
+// and the window cannot say two different numbers.
+func (r Refusal) LimitInMiB() int { return r.Limit / mebibyte }
+
+// mebibyte is the unit LimitInMiB counts in.
+const mebibyte = 1 << 20

@@ -6,6 +6,7 @@ Quick value
 Damage a file
 Recipe
 VERIFY
+Check values
 Check results
 About
 Check results

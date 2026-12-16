@@ -40,6 +40,9 @@ const (
 	// anything: the manifest browser with a response record open is the same
 	// comparison qadg verify prints, and the line it shows names both files.
 	Verify = "verify"
+	// Inspect is the Check values screen, which answers the values in its field
+	// the way qadg inspect answers the values it is given.
+	Inspect = "inspect"
 )
 
 // The flags those verbs take.
@@ -51,6 +54,7 @@ const (
 	ExcludeFields = "--exclude-fields"
 	Format        = "--format"
 	Gender        = "--gender"
+	Kind          = "--kind"
 	Layers        = "--layers"
 	Locale        = "--locale"
 	Manifest      = "--manifest"
@@ -71,13 +75,18 @@ func Setting(name string) string { return "--" + name }
 
 // Verbs is every verb named above, so a test can close the register from the
 // side the constants are on.
-var Verbs = []string{Quick, Generate, Corrupt, Verify}
+var Verbs = []string{Quick, Generate, Corrupt, Verify, Inspect}
 
 // Flags is every flag named above, for the same reason.
 var Flags = []string{
-	BirthDate, Count, Delimiter, DryRun, ExcludeFields, Format, Gender, Layers,
+	BirthDate, Count, Delimiter, DryRun, ExcludeFields, Format, Gender, Kind, Layers,
 	Locale, Manifest, Out, Overwrite, PerRow, Rows, Seed,
 }
+
+// StandardInput is the argument that has a verb read its values from standard
+// input rather than from the line itself, which is what qadg inspect takes in
+// place of its values.
+const StandardInput = "-"
 
 // Line is a command being written out.
 //

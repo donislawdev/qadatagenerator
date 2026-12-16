@@ -49,19 +49,42 @@ const byteOrderMark = "\xef\xbb\xbf"
 // the value is checked whole and says why it fails, rather than having the
 // value guessed out of it (DEC-379).
 func Lines(text string) ([]string, Refusal) {
+	listed, refused := List(text)
+	if refused.Refused() {
+		return nil, refused
+	}
+	values := make([]string, len(listed))
+	for i, one := range listed {
+		values[i] = one.Value
+	}
+	return values, Refusal{}
+}
+
+// Listed is one value of a text and the line of the text it stood on, counted
+// from one.
+type Listed struct {
+	Value string
+	Line  int
+}
+
+// List is Lines with the line each value stood on, for a surface that points
+// back at the text it was handed: the window numbers the lines of its field,
+// and the lines Lines leaves out would otherwise put every value after them on
+// a number the field does not show.
+func List(text string) ([]Listed, Refusal) {
 	if len(text) > MaxBytes {
 		return nil, Refusal{Kind: TooLong, Limit: MaxBytes}
 	}
 	text = strings.TrimPrefix(text, byteOrderMark)
-	var values []string
-	for _, line := range strings.Split(text, "\n") {
+	var listed []Listed
+	for at, line := range strings.Split(text, "\n") {
 		value := strings.Trim(withoutMarker(strings.Trim(line, " \t\r")), " \t")
 		if value == "" || strings.HasPrefix(value, "```") {
 			continue
 		}
-		values = append(values, value)
+		listed = append(listed, Listed{Value: value, Line: at + 1})
 	}
-	return values, Refusal{}
+	return listed, Refusal{}
 }
 
 // bullets are the marks a list puts before an item instead of a number. The

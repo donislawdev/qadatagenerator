@@ -365,6 +365,7 @@ func TestEveryStateOpensTheScreenItsNameSays(t *testing.T) {
 		"quick":   screenQuick,
 		"take":    screenTake,
 		"recipe":  screenRecipe,
+		"inspect": screenInspect,
 		"browser": screenManifest,
 		"about":   screenAbout,
 	}
