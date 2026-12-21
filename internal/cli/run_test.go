@@ -418,13 +418,22 @@ func TestAcceptedFlagsMatchTheHelpText(t *testing.T) {
 	}
 }
 
+// crashingWriter comes apart in the middle of a write, so a crash is recovered
+// on the path a real one would take.
+//
+// It panics rather than leaving the channel nil. A call on a nil channel is a
+// fault raised by the processor, and Go 1.27.5 on Windows ends the whole
+// program instead of recovering one on some server processors, among them a
+// few of the machines CI runs on (golang/go issue 81238, met on 2026-12-21).
+type crashingWriter struct{}
+
+func (crashingWriter) Write([]byte) (int, error) { panic("the write came apart") }
+
 // Without this a crash leaves through Go's own exit code, which is the number
 // that means a wrong invocation here.
 func TestACrashEndsAsAToolFailureAndNotAsAUsageFailure(t *testing.T) {
 	var log bytes.Buffer
-	// A missing data channel is the degenerate input that reaches the write
-	// itself, so the recovery is exercised through a real path.
-	code := Run(Environment{Args: []string{"--version"}, Stderr: &log})
+	code := Run(Environment{Args: []string{"--version"}, Stdout: crashingWriter{}, Stderr: &log})
 	if code != int(codeRuntime) {
 		t.Fatalf("expected %d, got %d", codeRuntime, code)
 	}
@@ -434,7 +443,7 @@ func TestACrashEndsAsAToolFailureAndNotAsAUsageFailure(t *testing.T) {
 }
 
 func TestACrashWithNowhereToReportItStillEndsWithTheRightCode(t *testing.T) {
-	if code := Run(Environment{Args: []string{"--version"}}); code != int(codeRuntime) {
+	if code := Run(Environment{Args: []string{"--version"}, Stdout: crashingWriter{}}); code != int(codeRuntime) {
 		t.Fatalf("expected %d, got %d", codeRuntime, code)
 	}
 }
