@@ -24,7 +24,7 @@ type ProofState string
 const (
 	// ByMutation means the mutation list carries an entry that breaks the
 	// protected behaviour, and the named test goes red when it runs. This is
-	// the strongest of the three.
+	// the strongest of them.
 	ByMutation ProofState = "mutation"
 	// ByProbe means the test shows in itself that it can go red. It runs its
 	// check on a fault planted inside the test and requires the check to
@@ -34,8 +34,17 @@ const (
 	// that keeps a promise about the user's data, network, secrets or
 	// permissions.
 	ByProbe ProofState = "probe"
+	// SeenRed means the protected behaviour was broken once, the test was
+	// seen to go red, and the fault is not kept. The test runs as before.
+	// What is lost is only being told if a later change made it unable to
+	// fail, and that is the trade for how a screen looks and answers and for
+	// the wording of a message, where each kept fault is a line of code to
+	// rewrite whenever the screen changes. It is not for the data the tool
+	// writes, the damage, the manifest, or a promise about the user's files,
+	// network or permissions.
+	SeenRed ProofState = "seen red"
 	// Unproven means nobody has shown this one can fail. Said out loud so
-	// that it does not read like the other two. This list may only shrink.
+	// that it does not read like the others. This list may only shrink.
 	Unproven ProofState = "unproven"
 )
 
@@ -70,7 +79,7 @@ const UnprovenCeiling = 0
 
 // CountByProof returns how many guards are in each state.
 func CountByProof() map[ProofState]int {
-	counts := make(map[ProofState]int, 3)
+	counts := make(map[ProofState]int, 4)
 	for _, guard := range Guards {
 		counts[guard.Proof]++
 	}

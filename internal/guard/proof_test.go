@@ -128,10 +128,10 @@ func TestTheUnprovenListOnlyShrinks(t *testing.T) {
 			"Prove one instead of raising the ceiling, which is what the ceiling is for.",
 			counts[Unproven], UnprovenCeiling)
 	}
-	if total := counts[ByMutation] + counts[ByProbe] + counts[Unproven]; total != len(Guards) {
+	if total := counts[ByMutation] + counts[ByProbe] + counts[SeenRed] + counts[Unproven]; total != len(Guards) {
 		t.Fatalf("%d guards carry a state this check knows and the register holds %d, "+
 			"so some entry has a state nobody counts", total, len(Guards))
 	}
-	t.Logf("proven by mutation %d, proven by probe %d, unproven %d",
-		counts[ByMutation], counts[ByProbe], counts[Unproven])
+	t.Logf("proven by mutation %d, proven by probe %d, seen red once %d, unproven %d",
+		counts[ByMutation], counts[ByProbe], counts[SeenRed], counts[Unproven])
 }
