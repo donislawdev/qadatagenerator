@@ -116,6 +116,10 @@ repository once they are released.
 - The tool is now built with Go 1.27.5, which fixes security issues in the
   Go standard library, among them `encoding/json` and `net/http`. Building it
   from source now needs Go 1.27.5 or newer.
+- The window is now built on version 2.8.5 of the Fyne toolkit. It fixes a
+  flaw on Windows where the text of a notification could run PowerShell
+  commands. The window never shows notifications, so the flaw could not be
+  reached through this tool, but the fixed code is the code that now ships.
 
 ## [0.3.0] - 2026-12-09
 

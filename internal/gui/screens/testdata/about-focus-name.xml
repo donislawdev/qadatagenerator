@@ -751,7 +751,7 @@
 															<container pos="555,0" size="494x16">
 																<container size="261x16">
 																	<rectangle size="261x16"/>
-																	<text color="disabled" size="261x16">v2.8.4</text>
+																	<text color="disabled" size="261x16">v2.8.5</text>
 																</container>
 																<container pos="277,0" size="123x16">
 																	<rectangle size="123x16"/>
@@ -759,7 +759,7 @@
 																</container>
 																<container pos="417,0" size="77x16">
 																	<rectangle size="77x16"/>
-																	<text color="disabled" size="77x16">2026-12-08</text>
+																	<text color="disabled" size="77x16">2026-12-21</text>
 																</container>
 															</container>
 														</container>
