@@ -221,7 +221,13 @@ type listedPackage struct {
 // all of that and beside what go:embed takes in. What a C toolchain's linker
 // adds of its own is not in this tree, so it is not asked here.
 func TestTheNoticesCoverWhatTheBinaryLinks(t *testing.T) {
-	root := rootOrFail(t)
+	// go list answers with links followed, so a checkout below a linked
+	// directory, such as /tmp on macOS, has to be named the same way before
+	// the two are compared.
+	root, err := filepath.EvalSymlinks(rootOrFail(t))
+	if err != nil {
+		t.Fatalf("the module root cannot be followed to where it really is: %v", err)
+	}
 	goroot := goEnv(t, root, "GOROOT")
 	// The first word only: a toolchain built with an experiment adds it after
 	// a space, and the release is not built with one.
