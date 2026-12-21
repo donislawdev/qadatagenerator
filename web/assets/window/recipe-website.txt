@@ -95,11 +95,11 @@ customer.csv, payment.csv, expectation-manifest.json and run-note.json
 Choose a directory first. This window writes nowhere until you say where.
 DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED
 Field format (L2)
-3 of 9
+5 of 10
 Value meaning (L3)
-3 of 7
+5 of 9
 Valid but unusual values (REV)
-4 of 7
+5 of 8
 A real run writes one manifest entry for every ordered defect, applied or not.
 The rows below are shown before the policy damages them. The files a run
 writes carry the damage, and the manifest says which rows and how.
@@ -196,7 +196,7 @@ customer
 6243030000000001
 666-30-3256
 WHAT WAS NOT CHECKED (3)
-policy.layers: 6 kinds of damage in L2 - described in the catalog and not
+policy.layers: 5 kinds of damage in L2 - described in the catalog and not
 implemented in this build yet, so the manifest will record every one as not
 applied
 policy.layers: 4 kinds of damage in L3 - described in the catalog and not

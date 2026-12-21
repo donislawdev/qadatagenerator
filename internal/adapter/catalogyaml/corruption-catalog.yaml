@@ -30,8 +30,9 @@
 # rather than a record of anything, and it must not be treated as one.
 #
 # Ethics, applied to every example here: email addresses use reserved
-# documentation domains, payment card numbers are absent, and no value is meant
-# to resemble a real person.
+# documentation domains, a payment card number is one that at least two payment
+# providers publish for testing, and no value is meant to resemble a real
+# person.
 #
 # Prose in this file uses the flat hyphen and no semicolons. The semicolons in
 # L1.csv.wrong_delimiter are test data rather than prose, which is the one
@@ -410,25 +411,30 @@ mutators:
     summary: >-
       Writes a date that is correctly formatted and does not exist.
     applies_to:
-      field_types: [date, datetime]
+      field_types: [date, datetime, string]
       formats: [any]
       providers: [any]
     parameters:
       - name: kind
         default: day_out_of_month
         description: >-
-          One of day_out_of_month, month_out_of_range or false_leap_day.
+          One of day_out_of_month, month_out_of_range or false_leap_day. A date
+          written without a day, such as the expiry date of a payment card,
+          gets a month out of range whichever of them is given.
     expectation: rejection
     confidence: hard
     reversible: true
     requires:
-      - date.arithmetic
+      - schema.calendar-date
     example:
       before: "2025-02-28"
       after: "2025-02-30"
       note: >-
-        The false_leap_day variant uses 29 February of a non leap year, which
-        catches calendars that treat every fourth year as a leap year.
+        The month_out_of_range variant writes month 13 or month 00, so 03/31
+        becomes 13/31 or 00/31. The false_leap_day variant uses 29 February of
+        a non leap year, which catches calendars that treat every fourth year
+        as a leap year. A field of text is damaged only where the schema knows
+        that it holds dates.
 
   - id: L2.date.wrong_format
     layer: L2
@@ -509,6 +515,32 @@ mutators:
         not affected. The real world case behind this entry forced a
         nomenclature committee to rename twenty seven human genes, because
         their symbols kept turning into dates.
+
+  - id: L2.identifier.too_short
+    layer: L2
+    summary: >-
+      Leaves one character out of an identifier, so that it is shorter than a
+      correct one.
+    applies_to:
+      field_types: [identifier]
+      formats: [any]
+      providers: [any]
+    parameters: []
+    expectation: rejection
+    confidence: hard
+    reversible: true
+    requires:
+      - schema.field-type
+    example:
+      before: "4111111111111111"
+      after: "411111111111111"
+      note: >-
+        The last letter or digit goes, and separators stay. Where a scheme has
+        more than one length, what is left may be a correct value of another
+        one: a payment card number has from ten digits to nineteen. A mutator
+        therefore has to check after itself and leave out another character
+        when the check digit still holds, because the expectation above cannot
+        be promised over a value that is correct.
 
   # =========================================================================
   # L3 - domain semantics
@@ -599,6 +631,36 @@ mutators:
         with a reason. That is what keeps the expectation above from being
         promised over a value that is arithmetically sound.
 
+  - id: L3.checksum.lost_precision
+    layer: L3
+    summary: >-
+      Turns every digit after the fifteenth into a zero, which is what a
+      spreadsheet does to a long identifier it reads as a number.
+    applies_to:
+      field_types: [identifier]
+      formats: [any]
+      providers:
+        - card
+    parameters:
+      - name: kept_digits
+        default: 15
+        description: >-
+          How many digits survive. Microsoft Excel keeps fifteen.
+    expectation: rejection
+    confidence: hard
+    reversible: true
+    requires:
+      - identifier.check-digit
+    example:
+      before: "4242424242424242"
+      after: "4242424242424240"
+      note: >-
+        The number looks whole, so nobody notices until a payment fails. A
+        value of fifteen digits or fewer survives a spreadsheet, and so does a
+        longer one that already ends in zeros. Those are recorded with applied
+        set to false. That is also why a file spoiled this way is spoiled in
+        some rows and not in others.
+
   - id: L3.national_id.impossible_date
     layer: L3
     summary: >-
@@ -652,6 +714,33 @@ mutators:
         Confidence is soft because the check belongs to the application. The
         default offset of one day is deliberate. A birth date a century ahead
         is caught by any range check, a birth date tomorrow is not.
+
+  - id: L3.date.expired
+    layer: L3
+    summary: >-
+      Moves the expiry date of a payment card into a year that has passed.
+    applies_to:
+      field_types: [string]
+      formats: [any]
+      providers: [any]
+    parameters:
+      - name: year
+        default: 2020
+        description: >-
+          The year to write. It is fixed rather than counted back from today,
+          so that the same seed gives the same file whenever it is run.
+    expectation: rejection
+    confidence: soft
+    reversible: true
+    requires:
+      - schema.card-expiry
+    example:
+      before: "03/31"
+      after: "03/20"
+      note: >-
+        Confidence is soft because it depends on what the application does with
+        the card. A payment form should refuse it, and a history of payments
+        rightly keeps cards that have expired since.
 
   - id: L3.currency.wrong_scale
     layer: L3
@@ -845,6 +934,30 @@ mutators:
         Not the same as L3.postal.nonexistent. There the code does not exist at
         all and one field reveals it. Here the code is real and only the pair
         is wrong.
+
+  - id: L4.coherence.security_code_vs_card
+    layer: L4
+    summary: >-
+      Gives the security code of a payment card, called CVC or CVV, a length
+      the card in the same record does not use.
+    applies_to:
+      field_types: [string]
+      formats: [any]
+      providers: [any]
+    parameters: []
+    expectation: rejection
+    confidence: soft
+    reversible: true
+    requires:
+      - schema.card-security-code
+    example:
+      before: "378282246310005 1234"
+      after: "378282246310005 123"
+      note: >-
+        The code changes and the number does not. American Express prints four
+        digits and the other brands print three, so either length is right for
+        some card and only the pair is wrong. Confidence is soft because an
+        application may leave this check to its payment provider.
 
   - id: L4.order.dates_reversed
     layer: L4
@@ -1433,6 +1546,34 @@ mutators:
         L3.range.unassigned, which moves a value into a different unassigned
         block and expects rejection.
 
+  - id: REV.identifier.grouped
+    layer: REV
+    summary: >-
+      Writes a correct identifier in the groups it is printed in, with a space
+      between them.
+    applies_to:
+      field_types: [identifier]
+      formats: [any]
+      providers: [any]
+    parameters:
+      - name: separator
+        default: " "
+        description: What stands between the groups.
+    expectation: acceptance
+    confidence: soft
+    reversible: true
+    requires:
+      - identifier.printed-groups
+    example:
+      before: "4111111111111111"
+      after: "4111 1111 1111 1111"
+      note: >-
+        A person copies a payment card number the way the card shows it, and a
+        form that counts characters or takes digits alone refuses it.
+        Confidence is soft because whether spaces are dropped is a decision of
+        the application, and an interface between two systems may rightly ask
+        for digits alone.
+
   - id: REV.amount.negative_legal
     layer: REV
     summary: >-
@@ -1566,6 +1707,24 @@ capabilities:
       Know which fields hold surnames, alone or together with the given name in
       one value, as opposed to given names alone or other text.
 
+  schema.calendar-date:
+    supplied_by: schema
+    description: >-
+      Know which fields hold dates, by their type or, for a field of text, by
+      what the schema says it holds.
+
+  schema.card-expiry:
+    supplied_by: schema
+    description: >-
+      Know which fields hold the expiry date of a payment card, as opposed to
+      other dates and other text.
+
+  schema.card-security-code:
+    supplied_by: schema
+    description: >-
+      Know which field holds the security code of a payment card, and which
+      field of the same record holds the number of that card.
+
   date.arithmetic:
     supplied_by: provider
     description: >-
@@ -1612,6 +1771,12 @@ capabilities:
       because a scheme with no permanent block still supports the corruption,
       and asking the other question would refuse it every time for a scheme
       that generates inside a reserved range.
+
+  identifier.printed-groups:
+    supplied_by: provider
+    description: >-
+      Know the groups a value is printed in for a person to read, such as the
+      fours of a payment card number, and write a value in them.
 
   reference.postal-to-place:
     supplied_by: provider

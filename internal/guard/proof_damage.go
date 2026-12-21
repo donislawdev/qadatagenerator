@@ -174,7 +174,7 @@ var damageGuards = []Guard{
 	// policy cover a line of defence rather than sample it, and drawing the row
 	// from the seed is determinism applied to damage rather than to values.
 	{"every kind of damage is ordered before any repeats", "TestEveryKindOfDamageIsOrderedBeforeAnyRepeats", "internal/app/corrupt", ByMutation},
-	{"which rows are damaged follows from the seed", "TestAShareOfRowsDamagesAboutThatShare", "internal/app/corrupt", ByMutation},
+	{"which rows are damaged follows from the seed", "TestAShareSpreadsItsRowsByTheSeed", "internal/domain/seed", ByProbe},
 	{"a column the policy excluded is never damaged", "TestAnExcludedColumnIsNeverAimedAt", "internal/app/corrupt", ByMutation},
 	{"an exclusion emptying any entity is refused before the run, and not only one emptying the first", "TestAnExclusionThatEmptiesAnyEntityIsRefused", "internal/app/corrupt", ByMutation},
 	{"damage is aimed at a column of the scheme it covers when the dataset has one", "TestDamageMeantForOneSchemeLandsOnThatScheme", "internal/app/corrupt", ByMutation},

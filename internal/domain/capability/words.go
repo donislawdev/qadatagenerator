@@ -52,6 +52,7 @@ var runWords = map[Name]string{
 	IdentifierEncodesGender:    "an identifier that encodes a gender (such as a PESEL)",
 	IdentifierReservedRange:    "an identifier with a block that is never issued (such as an EAN barcode number)",
 	IdentifierUnassignedTarget: "an identifier with a block nobody is assigned (such as an ABA routing number)",
+	IdentifierPrintedGroups:    "an identifier printed in groups of digits (such as a payment card number)",
 	ReferencePostalToPlace:     "a list of which postal codes belong to which places",
 	ProviderEmail:              "e-mail addresses made by this tool",
 	CurrencyMinorUnits:         "amounts of money in a currency this tool knows",
@@ -68,12 +69,15 @@ var runWords = map[Name]string{
 // columnWords says what a column has to be for each capability that belongs to
 // a column.
 var columnWords = map[Name]string{
-	SchemaMaxLength:      "with a declared maximum length",
-	SchemaEnumValues:     "with a declared list of allowed values",
-	SchemaRequiredFields: "declared as required",
-	SchemaPersonName:     "known to hold people's names",
-	SchemaSurname:        "known to hold surnames",
-	KeyUnique:            "declared as unique",
+	SchemaMaxLength:        "with a declared maximum length",
+	SchemaEnumValues:       "with a declared list of allowed values",
+	SchemaRequiredFields:   "declared as required",
+	SchemaPersonName:       "known to hold people's names",
+	SchemaSurname:          "known to hold surnames",
+	SchemaCalendarDate:     "known to hold dates",
+	SchemaCardExpiry:       "known to hold the expiry date of a payment card",
+	SchemaCardSecurityCode: "known to hold the security code of the payment card in the same row",
+	KeyUnique:              "declared as unique",
 }
 
 // Words says what a capability is, as the thing a damage needs: "a column known

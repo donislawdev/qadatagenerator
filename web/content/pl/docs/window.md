@@ -1,5 +1,5 @@
 ---
-translatedFrom: 28d0ece18d37804fc7e83768a5c0076250c0dd1f
+translatedFrom: 23e8b85af462674fc94133068d92ea59b5b762a2
 title: Okno
 seoTitle: "Okno programu: cztery ekrany"
 description: "Quick value, Recipe, Damage a file i Check results: co robi każdy ekran okna i które polecenie robi to samo."
@@ -38,8 +38,8 @@ Otwórz plik CSV, zobacz, co zawiera każda kolumna i dlaczego, wybierz, co pops
 
 Otwórz manifest, przejdź przez każde zamówione uszkodzenie i porównaj je z tym, co zrobiła twoja aplikacja. Ekran robi to samo co `qadg verify`.
 
-{{< window name="browser-website" alt="Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 61" >}}
-Manifest tamtego przebiegu obok tego, co aplikacja zrobiła z każdym wierszem. Wiersz 61 to numer karty z dwiema zamienionymi cyframi, który aplikacja przyjęła, choć powinna go odrzucić. Wpisy oznaczone `not built yet` to rodzaje uszkodzeń, które ta wersja opisuje, ale jeszcze ich nie wykonuje.
+{{< window name="browser-website" alt="Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 49" >}}
+Manifest tamtego przebiegu obok tego, co aplikacja zrobiła z każdym wierszem. Wiersz 49 to numer karty z dwiema zamienionymi cyframi, który aplikacja przyjęła, choć powinna go odrzucić. Wpisy oznaczone `not built yet` to rodzaje uszkodzeń, które ta wersja opisuje, ale jeszcze ich nie wykonuje.
 {{< /window >}}
 
 ## About

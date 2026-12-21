@@ -28,8 +28,42 @@ repository once they are released.
   program has to check `identifier.unassigned-target` against the scheme of
   the column, the same way as for the check digit entries. Before, it named
   US social security numbers and ABA routing numbers.
+- The same recipe and seed damage other values than 0.3.0 did, because there
+  are six more kinds of damage to choose from. This is true of `qadg generate`
+  with a `policy`, `qadg corrupt` and the window. The data itself is the same,
+  and so are the rows chosen for damage. If a test of yours names a damaged row
+  and what happened to it, read the new manifest and update that test.
+- For programs that read the published damage catalog: `L2.date.impossible`
+  now applies to text columns as well as dates, and requires
+  `schema.calendar-date`. A program has to check that the column holds dates
+  before it damages one, because a column of text can hold anything.
 
 ### Added
+
+- Damage for payment cards, which the manifest explains like any other:
+  - a number one character short, such as `411111111111111`. This one also
+    works on other identifiers, such as a PESEL or an IBAN.
+  - a number a spreadsheet has spoiled, with every digit after the fifteenth
+    turned into 0, as Excel does: `4242424242424240`.
+  - a correct number written in groups, `4111 1111 1111 1111`, which a form
+    should accept because people type it the way the card shows it.
+  - a security code of the wrong length for the card in its row, such as three
+    digits beside an American Express number.
+  - an expiry date that has passed, `03/20`. The year is always 2020, so the
+    same seed gives the same file next year.
+  - an expiry date in month 13 or month 00, such as `13/31`.
+
+  In the catalog they are `L2.identifier.too_short`,
+  `L3.checksum.lost_precision`, `REV.identifier.grouped`,
+  `L4.coherence.security_code_vs_card`, `L3.date.expired` and
+  `L2.date.impossible`. Whatever they do to a card number, the result is either
+  one of the published test numbers in groups or a number that fails its check
+  digit, never a number that could be somebody's card.
+- `qadg corrupt` and the Damage a file screen recognise the security codes and
+  expiry dates of cards by their header, such as `cvc`, `cvv`, `expiry_date` or
+  `valid_thru`, in a file with exactly one column of card numbers. The reason
+  shown for the column says so. Under another header, or without a column of
+  card numbers, they are treated as text.
 
 - A new screen in the window, Check values, under Verify. Paste values into
   the field, one to a line, and a table beside it answers each one as you
@@ -135,6 +169,11 @@ repository once they are released.
 
 ### Fixed
 
+- Damage to birth dates in data made from a recipe now includes dates that do
+  not exist, such as 31 November. Until now the manifest listed
+  `L2.date.impossible` as damage this version could not carry out. In a file of
+  your own `qadg corrupt` still reads a column of birth dates as text, so there
+  the damage reaches only the expiry dates of cards.
 - When a column is too short for any currency code or test card number, the
   message no longer names the locale, because these lists are the same in
   every locale.

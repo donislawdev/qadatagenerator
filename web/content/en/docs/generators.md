@@ -33,6 +33,8 @@ Security codes (`card_cvc`), also called CVV or CID, have four digits for Americ
 
 Expiry dates (`card_expiry`) are a month and a year, such as `03/31`. The years run from 2030 to 2039, and `first_year:` and `last_year:` move that range, both years included. The dates never depend on today, so the same recipe and seed give the same ones next year. For cards that have expired, give years that are over, such as `first_year: 2020` and `last_year: 2023`. To write the whole year, as in `03/2031`, give `year_digits: 4`. With `qadg quick` the same settings are `--first-year`, `--last-year` and `--year-digits`. Import this column as text too, because Excel changes a value such as `12/2` to `2-Dec`. Stripe and Checkout.com say any future date works with their test cards, but Adyen gives `03/2030` with its own, so a form connected to Adyen can refuse other dates.
 
+To test what your form does with bad card details, add `policy:` to the recipe. The program can make a number one digit short, a security code of the wrong length for its card, a date in month 13 or a card that has expired. [What it breaks](/docs/damage/) lists them all.
+
 ## Email addresses, passwords and UUIDs
 
 Email addresses end in `example.com`, `example.net` or `example.org`. These domains are set aside for documentation and take no mail, so a message your test sends to one reaches nobody. Accents are taken off the letters, so a Polish name gives a plain address. `max_length` shortens an address to no fewer than 13 characters, and a shorter limit is refused before anything is written.

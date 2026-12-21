@@ -73,19 +73,19 @@ groups:
   text: "Choose which kinds to apply, in the window or with `--layers`. The manifest holds the answer for every single value, and the badge shows the usual one."
   cards:
     - code: L2
-      text: Makes a value longer than its column allows, empties a required field, puts letters in a number.
+      text: Makes a value longer than its column allows, empties a required field, writes a date that does not exist.
       answer: reject
     - code: L3
-      text: Moves a check digit by one, swaps two digits, takes a number from a block that is never issued.
+      text: Moves a check digit by one, swaps two digits, spoils a card number the way a spreadsheet does, lets a card expire.
       answer: reject
     - code: L4
-      text: Makes a Polish national ID number disagree with the birth date or gender beside it.
+      text: Makes a Polish national ID number disagree with the birth date beside it, or a card security code with the card.
       answer: reject
     - code: UNI
       text: Adds an emoji, an invisible zero-width space, a Turkish dotless ı, or writes the same text in another Unicode form.
       answer: "~ your rules"
     - code: REV
-      text: "Puts in a real name that careless validation refuses: O'Brien, José, 美咲, Null."
+      text: "Puts in a real name that careless validation refuses: O'Brien, José, 美咲, Null. Writes a card number in groups."
       answer: accept
   link:
     text: Every kind of damage
@@ -132,7 +132,7 @@ window:
       text: Open a manifest, go through every ordered defect, and compare it with what your application did.
       command: "`qadg verify`"
       shot: browser-website
-      alt: The Check results screen comparing a manifest with what an application did, with row 61 read out in full
+      alt: The Check results screen comparing a manifest with what an application did, with row 49 read out in full
   link:
     text: The window
     page: /docs/window

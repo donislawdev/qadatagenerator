@@ -43,11 +43,11 @@ Defects ordered
 50
 DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED
 Field format (L2)
-3 of 9
+5 of 10
 Value meaning (L3)
-3 of 7
+5 of 9
 Valid but unusual values (REV)
-4 of 7
+5 of 8
 Unicode characters (UNI)
 6 of 6
 FILES THIS WOULD WRITE

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
 )
 
@@ -109,10 +110,14 @@ func TestARecipeWithAPolicyProducesAManifestBesideTheData(t *testing.T) {
 // ones this build cannot carry out.
 //
 // This is the sentence the whole step was built to make true. A build that
-// silently left out the fifty one it has no implementation for would produce a
+// silently left out the ones it has no implementation for would produce a
 // manifest that reads like a complete run, which is the exact failure this
 // product exists to find in other people's tools.
 func TestEveryDescribedKindOfDamageReachesTheManifest(t *testing.T) {
+	described, err := catalogyaml.Load()
+	if err != nil {
+		t.Fatalf("cannot read the catalog: %v", err)
+	}
 	document, _, _ := readManifest(t, policyRecipe(t))
 
 	named := map[string]bool{}
@@ -129,8 +134,8 @@ func TestEveryDescribedKindOfDamageReachesTheManifest(t *testing.T) {
 	}
 	// The recipe names every layer the catalog carries entries in, and damages
 	// every row, so each described kind has a turn before any repeats.
-	if len(named) < 52 {
-		t.Errorf("only %d kinds of damage reached the manifest, and the catalog describes 52", len(named))
+	if len(named) != described.Len() {
+		t.Errorf("%d kinds of damage reached the manifest, and the catalog describes %d", len(named), described.Len())
 	}
 	if unapplied == 0 {
 		t.Error("nothing was refused, which cannot be true while one mutator is implemented")

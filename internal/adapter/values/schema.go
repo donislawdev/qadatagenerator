@@ -2,6 +2,7 @@ package values
 
 import (
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
+	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
 
@@ -42,9 +43,9 @@ func SchemaOf(rec recipe.Recipe, source Source) Schema {
 //
 // A recipe field names exactly one of type, generator or expression, so a field
 // with a generator carries no type at all. Left that way, the engine asks each
-// catalog entry whether it covers a field of no type, and only the two entries
-// using the reserved word any can say yes. Fifty of the fifty two would then be
-// inapplicable to an ordinary recipe for a reason nobody chose.
+// catalog entry whether it covers a field of no type, and only the few entries
+// using the reserved word any can say yes. Nearly all of the catalog would then
+// be inapplicable to an ordinary recipe for a reason nobody chose.
 func (s Schema) FieldsOf(entity string) []recipe.FieldInfo {
 	fields := s.rec.FieldsOf(entity)
 	found, known := s.rec.Entity(entity)
@@ -95,8 +96,34 @@ func (s Schema) FieldsOf(entity string) []recipe.FieldInfo {
 		if part, names := s.source.NamePartOf(field.Generator); names {
 			fields[i].NamePart = part
 		}
+		if part, holds := s.source.CardPartOf(field.Generator); holds {
+			fields[i].CardPart = part
+		}
+		if fields[i].CardPart == recipe.CardSecurityCode {
+			fields[i].CardIn = s.cardFollowedBy(found, field.Name)
+		}
 	}
 	return fields
+}
+
+// cardFollowedBy names the column of card numbers a column follows, or nothing
+// when it follows none. The rules a run keeps answer it, so a code is damaged
+// against the very card it was drawn for, and a table with two cards and no
+// rule choosing one leaves the code beside neither.
+func (s Schema) cardFollowedBy(entity recipe.Entity, column string) string {
+	card := ""
+	for _, rule := range generate.Rules(entity, s.source) {
+		if rule.Field != column {
+			continue
+		}
+		for _, with := range rule.With {
+			followed, _ := entity.Field(with)
+			if role, plays := s.source.RoleOf(followed.Generator); plays && role == provider.RoleCardNumber {
+				card = with
+			}
+		}
+	}
+	return card
 }
 
 // The rest of the view is the recipe's own answer, passed through. They are

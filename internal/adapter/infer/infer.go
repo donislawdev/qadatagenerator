@@ -26,12 +26,17 @@
 // So this answers two questions, identifier with its scheme, or text, and says
 // out loud that it answered no others.
 //
-// # The one exception, and why it is the header and not the values
+// # The two exceptions, and why they are the header and not the values
 //
 // A column of text whose header is one of a short list of words for a given
 // name or a surname is taken to hold that part of people's names. No value
 // can prove it, so this is a statement read rather than a fact found, and the
 // basis of such a column says so. The reasons and the list are in names.go.
+//
+// The security code and the expiry date of a payment card are read off their
+// headers the same way, and only in a file holding exactly one column of card
+// numbers, because that column is what says the words are about a card. The
+// reasons and the lists are in cards.go.
 package infer
 
 import (
@@ -153,6 +158,7 @@ func From(table dataset.Table, samples []dataset.Sample, schemes []provider.Prov
 	for _, scheme := range selfChecking {
 		carriers[scheme.ID()] = scheme
 	}
+	built.cardPartsBeside(carriers)
 	around := neighbourhoodOf(table.Columns, byName)
 	for _, finding := range built.findings {
 		if finding.Scheme == "" {
@@ -333,6 +339,9 @@ func NotInferred() []string {
 		// expect them recognised under Nachname too.
 		"people's names, except in a column whose header is a common English or Polish word " +
 			"for a given name, a surname or a full name, such as first_name, nazwisko or full_name",
+		"the security code and the expiry date of a payment card, except in a column with a " +
+			"common English or Polish header for one, such as cvc or expiry_date, in a file with " +
+			"exactly one column of card numbers",
 		"numeric, date and postal column types, because a column of digits is not a column " +
 			"of numbers",
 	}

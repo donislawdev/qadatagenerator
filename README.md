@@ -46,9 +46,10 @@ finds out it exists.
 - **Identifiers that pass validation** - card numbers, ISBN, EAN, IMEI, VIN, US social security and
   routing numbers, and national numbers for Poland, all with correct check digits. Card numbers are
   only the published test numbers.
-- **Damage on purpose, with the answer** - a check digit off by one, two digits swapped, a value
-  longer than its column allows, an empty required field, an emoji, an invisible zero-width space.
-  Each damaged value goes into the manifest with what your application should do about it.
+- **Damage on purpose, with the answer** - a check digit off by one, two digits swapped, a card
+  number a spreadsheet has spoiled, a date that does not exist, a value longer than its column
+  allows, an empty required field, an emoji, an invisible zero-width space. Each damaged value goes
+  into the manifest with what your application should do about it.
 - **Valid values your app may wrongly refuse** - O'Brien, José, 美咲 and the surname Null are real
   names, and the manifest says they should be accepted. A false rejection turns away a real customer.
 - **Damage a file you already have** - point `qadg corrupt` at a CSV file. It works out what each
@@ -201,14 +202,16 @@ The data comes out as before, with damage in 5% of the rows, and beside it is
 <!-- readme-check: defects data/expectation-manifest.json -->
 | Record | Column | Before | After | Your app should |
 |---|---|---|---|---|
-| payment 264 | card | `5555555555554444` | `5555555555554445` | reject |
-| payment 333 | card | `3530111333300000` | `3530113133300000` | reject |
-| customer 236 | last_name | `Coffey` | `Coffeyyyyyyyyyyyyyyyyyyyyyyyyyy` | reject |
-| customer 216 | ssn | `666-96-4729` | `000-96-4729` | ~ reject |
-| customer 189 | first_name | `Thomas` | empty | ~ reject |
-| customer 103 | last_name | `Gordon` | `D'Arcy` | accept |
-| customer 624 | first_name | `Wesley` | `美咲` | accept |
-| customer 308 | last_name | `May` | `Null` | accept |
+| payment 1421 | card | `6011111111111117` | `6011111111111118` | reject |
+| payment 1380 | card | `5555555555554444` | `5555555555554440` | reject |
+| customer 308 | birth_date | `2000-11-19` | `2000-11-31` | reject |
+| customer 617 | last_name | `Lucero` | `Luceroooooooooooooooooooooooooo` | reject |
+| customer 94 | ssn | `666-08-3965` | `000-08-3965` | ~ reject |
+| customer 59 | last_name | `Rivas` | empty | ~ reject |
+| customer 494 | last_name | `Ochoa` | `D'Arcy` | accept |
+| customer 19 | last_name | `Wolfe` | `欧阳` | accept |
+| customer 177 | last_name | `Berry` | `Null` | accept |
+| payment 981 | card | `378282246310005` | `3782 822463 10005` | ~ accept |
 
 `~` marks an answer that depends on the rules of your own application. `qadg verify` reports a
 disagreement on one of those and does not fail on it.
@@ -229,7 +232,7 @@ customers: 1000 rows, 6 columns, nothing declared what any of them holds
        card taken for a column of card values, because every one of 1000 values of this column was accepted by the card validator, and by no other scheme carrying a check digit
 ...
 customers.corrupted.csv and expectation-manifest.json written to .
-50 defects ordered, 18 applied, manifest in expectation-manifest.json
+50 defects ordered, 19 applied, manifest in expectation-manifest.json
 ...
 ```
 
@@ -248,9 +251,9 @@ one entry per row. A few lines at the end of your test can write it. Three of th
 {
   "spec_version": "0.2",
   "rows": [
-    { "row": 60, "verdict": "accepted" },
-    { "row": 61, "verdict": "accepted" },
-    { "row": 846, "verdict": "rejected", "code": "INVALID_NAME" }
+    { "row": 48, "verdict": "accepted" },
+    { "row": 49, "verdict": "accepted" },
+    { "row": 293, "verdict": "rejected", "code": "INVALID_NAME" }
   ]
 }
 ```
@@ -262,15 +265,15 @@ qadg verify expectation-manifest.json response.json
 
 <!-- readme-check: output -->
 ```
-compared 18 entries against what the application did
-warning: row 61, card: accepted although it should have been rejected. The value was taken. ...
+compared 19 entries against what the application did
+warning: row 49, card: accepted although it should have been rejected. The value was taken. ...
 ...
-warning: row 846, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
+warning: row 293, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
 ...
 ```
 
-It ends with exit code 4. Row 61 is a card number with two digits swapped that got in, and row 846
-is O'Brien, who was turned away. The whole format of that record is in
+It ends with exit code 4. Row 49 is a card number with two digits swapped that got in, and row 293
+is O'Connor, who was turned away. The whole format of that record is in
 [spec/application-response.md](spec/application-response.md).
 
 ### In the window
@@ -422,11 +425,11 @@ Damage comes in groups. The window shows the name, `--layers` and `layers:` take
 <!-- readme-check: layers -->
 | Group | Code | What it does to a value | Your app should |
 |---|---|---|---|
-| Field format | `L2` | makes it longer than its column allows, empties a required field, puts letters in a number | reject |
-| Value meaning | `L3` | moves a check digit by one, swaps two digits, takes a number from a block that is never issued | reject |
-| Rules between fields | `L4` | makes a Polish national ID number disagree with the birth date or gender beside it | reject |
+| Field format | `L2` | makes it longer than its column allows, leaves one character out of an identifier, empties a required field, puts letters in a number, writes a date that does not exist such as 30 February or month 13 | reject |
+| Value meaning | `L3` | moves a check digit by one, swaps two digits, turns the last digit of a card number into a zero the way a spreadsheet does, moves a card expiry date into the past, takes a number from a block that is never issued | reject |
+| Rules between fields | `L4` | makes a Polish national ID number disagree with the birth date or gender beside it, gives a card security code a length the card beside it does not use | reject |
 | Unicode characters | `UNI` | adds an emoji, a family emoji built from several characters, an invisible zero-width space, a Turkish dotless ı, or writes the same text in another Unicode form | depends on your rules, marked `~` |
-| Valid but unusual values | `REV` | puts in a real name that careless validation refuses: O'Brien, José, 美咲, Null | accept |
+| Valid but unusual values | `REV` | puts in a real name that careless validation refuses: O'Brien, José, 美咲, Null, or writes a card number in groups the way the card shows it | accept |
 
 The manifest has the answer for every single value, so the last column is only the usual case.
 

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/intl"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/pl"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/us"
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
@@ -19,9 +20,9 @@ import (
 //
 // Every entry carries a before and after pair, and the architecture turns those
 // pairs into tests so that the specification cannot drift away from the
-// behaviour. Most of them cannot be produced and compared, because this build
-// implements two of the fifty two kinds of damage described. What can be done
-// for the rest is the half that needs only the providers: where an example is an
+// behaviour. Many of them cannot be produced and compared, because the catalog
+// describes more damage than this build implements. What can be done for the
+// rest is the half that needs only the providers: where an example is an
 // identifier of a scheme this build can compute, the values are checked against
 // that scheme.
 //
@@ -146,6 +147,29 @@ var claims = map[catalog.ID]claim{
 		}
 	}},
 
+	// The three written for payment cards. The number they start from has to be
+	// one providers publish for testing, because the file is read by people who
+	// copy what is in it.
+	"L2.identifier.too_short": {check: func(t *testing.T, e catalog.Entry) {
+		requirePublishedCard(t, e.Example.Before)
+		if len(e.Example.After) != len(e.Example.Before)-1 || !(intl.Card{}).RulesOut(e.Example.After) {
+			t.Errorf("after %q is not a card number one digit short that no form of the scheme takes", e.Example.After)
+		}
+	}},
+	"L3.checksum.lost_precision": {check: func(t *testing.T, e catalog.Entry) {
+		requirePublishedCard(t, e.Example.Before)
+		if !(intl.Card{}).RulesOut(e.Example.After) {
+			t.Errorf("after %q is still a card number, so nothing was lost that anybody could notice", e.Example.After)
+		}
+	}},
+	"REV.identifier.grouped": {check: func(t *testing.T, e catalog.Entry) {
+		requirePublishedCard(t, e.Example.Before)
+		if strings.ReplaceAll(e.Example.After, " ", "") != e.Example.Before {
+			t.Errorf("after %q does not hold the digits of before %q, and only the way it is written changes",
+				e.Example.After, e.Example.Before)
+		}
+	}},
+
 	"L4.coherence.postal_vs_city": {
 		unchecked: "the example is a Polish pair, and there is no PL.postal in this build. " +
 			"Where the Polish postal registry comes from is an open question, because the " +
@@ -257,6 +281,13 @@ func TestTheIdentifiersInThePublishedManifestExampleAreSound(t *testing.T) {
 func area(value string) string {
 	digits := regexp.MustCompile(`\d`).FindAllString(value, 3)
 	return strings.Join(digits, "")
+}
+
+func requirePublishedCard(t *testing.T, value string) {
+	t.Helper()
+	if !(intl.Card{}).InTestForm(value) {
+		t.Errorf("before %q is not a test number this build knows two payment providers publish", value)
+	}
 }
 
 func requireValidPESEL(t *testing.T, which, value string) {

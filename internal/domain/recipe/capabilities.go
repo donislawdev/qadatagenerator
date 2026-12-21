@@ -89,4 +89,29 @@ func gatherField(field FieldInfo, found map[capability.Name]bool) {
 	if field.NamePart == Surname || field.NamePart == FullName {
 		found[capability.SchemaSurname] = true
 	}
+	gatherCardPart(field, found)
+}
+
+// The field types whose every value is a date, as the catalog names them.
+const (
+	typeDate     = "date"
+	typeDateTime = "datetime"
+)
+
+// gatherCardPart records what a field supplies about a payment card, and
+// whether it holds dates, which the expiry of a card is one of.
+//
+// A security code counts only beside the number of its card. On its own any
+// three digits are a fine code, so there would be nothing for damage to put out
+// of step with.
+func gatherCardPart(field FieldInfo, found map[capability.Name]bool) {
+	if field.CardPart == CardSecurityCode && field.CardIn != "" {
+		found[capability.SchemaCardSecurityCode] = true
+	}
+	if field.CardPart == CardExpiryDate {
+		found[capability.SchemaCardExpiry] = true
+	}
+	if field.CardPart == CardExpiryDate || field.Type == typeDate || field.Type == typeDateTime {
+		found[capability.SchemaCalendarDate] = true
+	}
 }

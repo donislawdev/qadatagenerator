@@ -88,16 +88,8 @@ func (checksumTransposedDigits) Damage(target mutator.Target) mutator.Outcome {
 }
 
 // whatStopsATransposition answers with the scheme to damage against, or with
-// nothing and the refusal to record instead.
-//
-// 🔴 The value has to be correct before this runs, or the entry would credit a
-// swap with a rejection that was already going to happen. In the mode that
-// damages somebody else's file the incoming value is whatever they had, so this
-// is a real state and not a defensive one.
-//
-// Unsupported is refused for the reason the provider contract gives: a form the
-// build recognises and does not check is neither approved nor faulted, and
-// damaging it would put a claim in the manifest that nobody verified.
+// nothing and the refusal to record instead: a position this build cannot swap
+// at, or a value that was not correct to begin with (soundScheme).
 func whatStopsATransposition(target mutator.Target) (provider.Provider, mutator.Outcome) {
 	where, given := target.Params.Text(positionParameter)
 	if !given {
@@ -109,24 +101,7 @@ func whatStopsATransposition(target mutator.Target) (provider.Provider, mutator.
 			"%q is not a position this build can swap at, because the only one it carries is %q, "+
 				"which draws the pair from the seed", where, randomPosition))
 	}
-	scheme := target.Provider
-	if scheme == nil {
-		return nil, mutator.Skipped(
-			"the column follows no numbering scheme this build can check, and a swap nobody can " +
-				"check is a rejection nobody can promise")
-	}
-	before := scheme.Validate(target.Value)
-	switch {
-	case before.Unsupported:
-		return nil, mutator.Skipped(fmt.Sprintf(
-			"%s recognises this form of its scheme and does not check it, so a swap in it would "+
-				"break nothing anybody could verify. %s", scheme.ID(), before.Reason))
-	case !before.Valid:
-		return nil, mutator.Skipped(fmt.Sprintf(
-			"the value did not satisfy %s before this ran, so a swap cannot be what makes an "+
-				"application reject it. %s", scheme.ID(), before.Reason))
-	}
-	return scheme, mutator.Outcome{}
+	return soundScheme(target, "a swap")
 }
 
 // nothingHereToTranspose tells the two empty cases apart, because they are two

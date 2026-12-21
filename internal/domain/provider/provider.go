@@ -836,6 +836,49 @@ type TestForm interface {
 	InTestForm(value string) bool
 }
 
+// PartlyChecked is a scheme with forms this build recognises and does not
+// check, which can still say of some values that no form of the scheme has them.
+//
+// # Why this is not a verdict
+//
+// Validate answers for one value read on its own, and for a form it does not
+// check the honest answer is Unsupported. Damage asks something narrower: a
+// value was correct, one thing in it was changed, and the manifest is about to
+// promise that an application refuses the result. A payment card number one
+// digit short has a length some other brand uses, so Validate passes it over,
+// and what settles the promise is whether the digits still satisfy the formula
+// every checked form uses.
+//
+// Optional, like Shaped. A scheme without it is taken at its verdict, and a
+// value it passed over is then never promised as rejected.
+type PartlyChecked interface {
+	// RulesOut reports whether a value cannot be a correct one in any form of
+	// the scheme, the forms this build does not check included.
+	RulesOut(value string) bool
+}
+
+// SecurityCoded is a scheme whose value stands beside a short code of its own,
+// the way a payment card number stands beside the code called CVC or CVV.
+//
+// Optional, like Shaped. It is how damage to a code learns what the number
+// beside it needs without knowing anything about cards.
+type SecurityCoded interface {
+	// SecurityCodeDigits is how many digits the code beside that value has.
+	SecurityCodeDigits(value string) int
+}
+
+// PrintedInGroups is required of a provider declaring
+// identifier.printed-groups.
+//
+// The provider does the writing, because the groups belong to the scheme and
+// sometimes to the value: a number of American Express is printed in groups of
+// four, six and five, and other card numbers in fours.
+type PrintedInGroups interface {
+	// Grouped returns a correct value in the groups it is printed in, with the
+	// separator between them.
+	Grouped(value, separator string) string
+}
+
 // UnassignedWritable is required of a provider declaring
 // identifier.unassigned-target.
 //
@@ -928,6 +971,10 @@ var implied = map[capability.Name]func(Provider) bool{
 	},
 	capability.IdentifierReservedRange: func(p Provider) bool {
 		_, ok := p.(RangeAware)
+		return ok
+	},
+	capability.IdentifierPrintedGroups: func(p Provider) bool {
+		_, ok := p.(PrintedInGroups)
 		return ok
 	},
 	capability.ReferencePostalToPlace: func(p Provider) bool {

@@ -1,5 +1,5 @@
 ---
-translatedFrom: f4c61c8b696da2b2eb4b98187e6bd9bf481ad290
+translatedFrom: fb585b76302535d90a4eb8496ca2480a31a4a77e
 title: Sprawdź, co zrobiła aplikacja
 seoTitle: "Porównaj to, co zrobiła aplikacja, z manifestem"
 description: "Zapisz, co twoja aplikacja zrobiła z każdym wierszem, a qadg verify wypisze każdy wiersz niezgodny z manifestem, z kodem wyjścia, na którym build może paść."
@@ -18,7 +18,7 @@ Zaimportuj popsuty plik do aplikacji i zapisz, co zrobiła z każdym wierszem, j
 
 {{< readme marker="run exit=4" kind="run" output="output" outputNth="3" exit="4" >}}
 
-Kończy się kodem wyjścia 4. Wiersz 61 to numer karty z dwiema zamienionymi cyframi, który przeszedł, a wiersz 846 to O'Brien, którego odrzucono. Pipeline może paść na tym kodzie. [Użycie w CI](/docs/ci/) opisuje każdy kod wyjścia.
+Kończy się kodem wyjścia 4. Wiersz 49 to numer karty z dwiema zamienionymi cyframi, który przeszedł, a wiersz 293 to O'Connor, którego odrzucono. Pipeline może paść na tym kodzie. [Użycie w CI](/docs/ci/) opisuje każdy kod wyjścia.
 
 Odpowiedź oznaczona w manifeście `~` zależy od reguł twojej aplikacji, więc `verify` zgłasza przy niej rozbieżność, ale nie kończy się z jej powodu błędem.
 

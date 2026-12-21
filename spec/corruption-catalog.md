@@ -125,7 +125,9 @@ Provider identifiers become permanent at the first public release, on the same t
 
 **A capability that describes the values of one provider is asked of the field as well as of the run.** These are the `identifier.*` capabilities and `reference.postal-to-place`. A run that holds a PESEL can compute a check digit, and a column of US social security numbers in the same run still has none. So an implementation applies such an entry only to a field whose own provider declares every one of these capabilities the entry requires. A field that follows no provider declares none of them.
 
-This is why the two `L3.checksum` entries and `L3.range.unassigned` say `providers: [any]`. Which identifiers carry a check digit, and which schemes have a block a value can be moved into, are facts about each provider, declared once where the provider is defined, and a new provider is covered without an edit of the catalog. An entry still names providers when its damage is written for those providers alone, such as a birth date read out of a PESEL. Both conditions then apply.
+This is why `L3.checksum.off_by_one`, `L3.checksum.transposed_digits` and `L3.range.unassigned` say `providers: [any]`. Which identifiers carry a check digit, and which schemes have a block a value can be moved into, are facts about each provider, declared once where the provider is defined, and a new provider is covered without an edit of the catalog. An entry still names providers when its damage is written for those providers alone, such as a birth date read out of a PESEL, or a card number long enough for a spreadsheet to spoil. Both conditions then apply.
+
+**A capability that says what a column holds is asked of that column too.** These are among the `schema.*` capabilities, such as `schema.surname`, `schema.calendar-date` and `schema.card-expiry`. Many columns of text can look alike to `field_types` and mean different things, so an entry that lists `string` and requires one of them reaches only the columns the schema knows to hold that.
 
 A provider is not limited to fields of type `identifier`. A column of ISO 4217 currency codes is text, because the damage written for short text suits it, and it still follows the `currency` provider, which declares `identifier.unassigned-target`. That is why `L3.range.unassigned` lists `string` beside `identifier` in `field_types`.
 
@@ -215,8 +217,13 @@ The full catalog is larger. This is the set an implementation should support fir
 | `L2.number.comma_decimal_separator` | rejection | soft |
 | `L2.coercion.text_to_date` | acceptance | soft |
 | `L2.coercion.text_to_number` | acceptance | soft |
+| `L2.identifier.too_short` | rejection | hard |
 
 `L2.string.exceeds_maxlength` overshoots by exactly one character by default. That is the classic boundary and the most common place where a length check is written with an off by one error.
+
+`L2.date.impossible` also reaches a date written without a day, such as the expiry date of a payment card. There is no day to put out of its month, so the month goes to 13 or 00 instead.
+
+`L2.identifier.too_short` leaves one character out, the last one unless the rest would still be a correct value. A payment card number has from ten digits to nineteen, so one digit fewer is not always too short, and a mutator has to check what is left before it promises a rejection.
 
 ### `L3` domain semantics
 
@@ -224,8 +231,10 @@ The full catalog is larger. This is the set an implementation should support fir
 |---|---|---|
 | `L3.checksum.off_by_one` | rejection | hard |
 | `L3.checksum.transposed_digits` | rejection | hard |
+| `L3.checksum.lost_precision` | rejection | hard |
 | `L3.national_id.impossible_date` | rejection | hard |
 | `L3.date.future_birthdate` | rejection | soft |
+| `L3.date.expired` | rejection | soft |
 | `L3.currency.wrong_scale` | rejection | hard |
 | `L3.range.unassigned` | rejection | soft |
 | `L3.sentinel.placeholder_value` | warning | soft |
@@ -236,6 +245,10 @@ The full catalog is larger. This is the set an implementation should support fir
 
 `L3.checksum.transposed_digits` swaps two adjacent digits, which is the most common human typing mistake. Some check digit algorithms do not detect it, and which transpositions they miss depends on the two digits rather than on where they sit. A mutator therefore has to check after itself and record the damage as not applied wherever the value is still correct. The expectation above stays hard because an entry that was not applied carries nothing for a test to send.
 
+`L3.checksum.lost_precision` is what a spreadsheet does to a card number it reads as a number. Microsoft Excel keeps fifteen digits and writes zeros for the rest, so the number keeps its length and stops being correct.
+
+`L3.date.expired` is soft because a payment form should refuse a card that has expired, and a history of payments rightly keeps one.
+
 ### `L4` business rules
 
 | `id` | Expectation | Confidence |
@@ -243,6 +256,7 @@ The full catalog is larger. This is the set an implementation should support fir
 | `L4.coherence.national_id_vs_birthdate` | rejection | soft |
 | `L4.coherence.national_id_vs_gender` | rejection | soft |
 | `L4.coherence.postal_vs_city` | rejection | soft |
+| `L4.coherence.security_code_vs_card` | rejection | soft |
 | `L4.order.dates_reversed` | rejection | soft |
 | `L4.sum.invoice_total_mismatch` | rejection | soft |
 | `L4.range.discount_over_100` | rejection | soft |
@@ -291,6 +305,9 @@ Every entry here is `soft` on purpose. Business rules belong to the system under
 | `REV.name.cjk` | acceptance | hard |
 | `REV.amount.negative_legal` | acceptance | soft |
 | `REV.identifier.reserved_range` | acceptance | soft |
+| `REV.identifier.grouped` | acceptance | soft |
+
+`REV.identifier.grouped` writes a card number the way the card shows it, such as `4111 1111 1111 1111`. The digits are the same, and a form that counts characters refuses a person who copied what they saw.
 
 `REV.amount.negative_legal` is the first entry in this module that is not a piece of text about a person. Until it was added, `REV` covered email addresses, names and addresses and nothing else, while the documented cases of valid data being refused included a market price below zero and a national identifier that no longer carries a check digit. A module named for valid data that gets refused has no reason to stop at text.
 

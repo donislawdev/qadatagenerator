@@ -5,6 +5,7 @@ description: "Card numbers for testing a payment form: eight test numbers that p
 lead: "Eight card numbers that payment providers publish for testing, each with a correct Luhn check digit, and broken ones your payment form should refuse."
 sources:
   - "Test card numbers in the documentation of Stripe, Braintree, Adyen and Checkout.com, read on 2 November 2026."
+  - "Keeping leading zeros and large numbers, Microsoft Support, read on 21 December 2026."
 ---
 
 ## Where the numbers come from
@@ -28,3 +29,7 @@ With only eight numbers behind it, a longer list repeats them. `--count 1000` gi
 ## What your form should do with a broken one
 
 Refuse it before it reaches the payment provider. On these eight numbers a changed digit always fails the Luhn check, and so does swapping two different digits side by side, so your form can catch both.
+
+A spreadsheet breaks card numbers too. Excel keeps 15 significant digits, so in a column it reads as numbers the last digit of a 16-digit card number becomes 0. The Luhn check catches every one of these eight that changes. The two American Express numbers have 15 digits and the JCB number ends in 0 already, so those three come out as they went in.
+
+A number written in groups, such as `4111 1111 1111 1111`, is a correct one. People type it that way because the card shows it that way, so take the spaces out before you check it.

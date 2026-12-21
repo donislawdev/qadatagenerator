@@ -1,11 +1,12 @@
 ---
-translatedFrom: 2e358bbab703954a15641255cf165885e36bf485
+translatedFrom: e33d3f0ca3ad9ff8bfdf4ed5360b7ced32ecaf8a
 title: Numery kart testowych
 seoTitle: "Numery kart testowych, które przechodzą walidację"
 description: "Numery kart do testów formularza płatności: osiem numerów testowych publikowanych przez operatorów płatności, z poprawną cyfrą Luhna, i zepsute do odrzucenia."
 lead: "Osiem numerów kart, które operatorzy płatności publikują do testów, każdy z poprawną cyfrą kontrolną Luhna, i zepsute, które formularz płatności ma odrzucić."
 sources:
   - "Numery kart testowych w dokumentacji Stripe, Braintree, Adyen i Checkout.com, czytane 2 listopada 2026."
+  - "Keeping leading zeros and large numbers, Microsoft Support, czytane 21 grudnia 2026."
 ---
 
 ## Skąd są te numery
@@ -29,3 +30,7 @@ Za tym poleceniem stoi tylko osiem numerów, więc dłuższa lista je powtarza. 
 ## Co formularz ma zrobić z zepsutym
 
 Odrzucić go, zanim trafi do operatora płatności. Na tych ośmiu numerach zmiana jednej cyfry zawsze psuje sumę Luhna, tak samo jak zamiana miejscami dwóch różnych sąsiednich cyfr, więc formularz może wyłapać oba błędy.
+
+Numery kart psuje też arkusz kalkulacyjny. Excel przechowuje 15 cyfr znaczących, więc w kolumnie, którą czyta jako liczby, ostatnia cyfra 16-cyfrowego numeru karty zamienia się w 0. Suma Luhna wyłapuje każdy z tych ośmiu numerów, który się przez to zmienia. Oba numery American Express mają 15 cyfr, a numer JCB i tak kończy się zerem, więc te trzy wychodzą z arkusza bez zmian.
+
+Numer zapisany w grupach, na przykład `4111 1111 1111 1111`, jest poprawny. Ludzie wpisują go w ten sposób, bo tak wygląda na karcie, więc usuń spacje, zanim go sprawdzisz.

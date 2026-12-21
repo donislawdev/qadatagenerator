@@ -78,10 +78,13 @@ type Card struct{}
 // Contract checks. There is deliberately no RangeAware here, for the reason
 // given above.
 var (
-	_ provider.Provider     = Card{}
-	_ provider.CheckDigited = Card{}
-	_ provider.Shaped       = Card{}
-	_ provider.TestForm     = Card{}
+	_ provider.Provider        = Card{}
+	_ provider.CheckDigited    = Card{}
+	_ provider.Shaped          = Card{}
+	_ provider.TestForm        = Card{}
+	_ provider.PartlyChecked   = Card{}
+	_ provider.PrintedInGroups = Card{}
+	_ provider.SecurityCoded   = Card{}
 )
 
 // cardTestNumber is one number this build writes, with the providers that
@@ -204,12 +207,12 @@ func (Card) Masks() []string {
 
 // Capabilities are what this provider brings.
 //
-// One. The check digit is what the catalog asks of this scheme. There is no
-// reserved range for the reason set out on the type, and no claim about dates
-// or gender, because a card number encodes an issuer and an account and
-// neither is a value a recipe holds in another column.
+// The check digit, and the groups a number is printed in. There is no reserved
+// range for the reason set out on the type, and no claim about dates or gender,
+// because a card number encodes an issuer and an account and neither is a value
+// a recipe holds in another column.
 func (Card) Capabilities() []capability.Name {
-	return []capability.Name{capability.IdentifierCheckDigit}
+	return []capability.Name{capability.IdentifierCheckDigit, capability.IdentifierPrintedGroups}
 }
 
 // Published returns the numbers this build writes, in a copy the caller may
@@ -361,6 +364,23 @@ func (Card) Validate(value string) provider.Verdict {
 			provider.Show(value[last:]), provider.Show(string(want))))
 	}
 	return provider.Valid()
+}
+
+// RulesOut reports whether a value cannot be a card number in any form, those
+// Validate passes over included.
+//
+// A length this build does not check is ruled out by the formula of Luhn alone.
+// Validate does not go that far, because the source calls the formula the one
+// most often used rather than the one always used, so a number somebody brings
+// is not called wrong by it. A number one digit away from a correct one is
+// another matter: it is nobody's correct number, and this is what tells it from
+// the one in ten that satisfies the formula at its new length by chance.
+func (c Card) RulesOut(value string) bool {
+	verdict := c.Validate(value)
+	if verdict.Unsupported {
+		return value[len(value)-1] != cardCheckDigit(value)
+	}
+	return !verdict.Valid
 }
 
 // CheckDigits says where the check digit sits, in a form this build checks.

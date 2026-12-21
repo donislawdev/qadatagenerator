@@ -25,8 +25,8 @@ import (
 //
 // # Why the mutator is taken in order rather than drawn
 //
-// Drawing from fifty two entries across fifty two orders leaves about a third
-// of them untouched, which is the coupon collector rather than bad luck.
+// Drawing as many orders as there are entries leaves about a third of the
+// entries untouched, which is the coupon collector rather than bad luck.
 // Somebody writing layers: [L2, L3] is asking for the line of defence to be
 // covered, not sampled, so every described kind of damage gets its entry in the
 // manifest before any of them repeats.
@@ -130,8 +130,8 @@ func perRowOf(policy recipe.Policy) int {
 // all, the largest layer held both ends of the walk and the two steps across
 // the seam landed in it twice.
 //
-// Measured 2026-11-13 on the catalog's eight layers of 5, 5, 9, 7, 7, 6, 6 and
-// 7 entries: from every one of the 52 starting places, three and four
+// Measured 2026-11-13 on the catalog as it stood then, eight layers of 5, 5, 9,
+// 7, 7, 6, 6 and 7 entries: from every one of the 52 starting places, three and four
 // consecutive steps meet as many layers, and five steps at least four. Taking
 // the layers in turn, round after round, gave three layers from 50 of the 52,
 // because only the largest layers are left at the end of the last rounds.
@@ -174,8 +174,8 @@ func walkOf(layers [][]catalog.Entry) []catalog.Entry {
 // # Why this is a failure at the start rather than an entry per order
 //
 // A policy whose exclusions leave an entity with no fields orders damage that
-// can never land, and saying so once is worth more than saying it fifty two
-// times in a manifest. It is also the shape of a typo: a name in
+// can never land, and saying so once is worth more than saying it once for
+// every kind of damage in a manifest. It is also the shape of a typo: a name in
 // exclude_fields that matches nothing looks identical to one that matches
 // everything, and only the arithmetic tells them apart.
 //
@@ -312,10 +312,10 @@ func (s *Selector) chosen(entity string, row int) bool {
 // in the first. It answers empty when the entry damages something other than a
 // field.
 //
-// Eight of the fifty two entries declare that they apply to no field type at
-// all: four at L0, three at L1 and one at L5. Those damage the bytes, the
-// container or the set, so naming a column for them would put a location in the
-// manifest that the specification says such a layer does not carry.
+// Some entries at L0, L1 and L5 declare that they apply to no field type at
+// all. Those damage the bytes, the container or the set, so naming a column for
+// them would put a location in the manifest that the specification says such a
+// layer does not carry.
 func (s *Selector) fieldFor(entry catalog.Entry, entity string, row int) (string, []string) {
 	if !aimsAtAField(entry) {
 		return "", nil

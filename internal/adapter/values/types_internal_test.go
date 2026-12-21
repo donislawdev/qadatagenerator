@@ -9,8 +9,8 @@ import "testing"
 // A fourteenth generator was added to the registry and not to the map of types
 // that stood beside it then. Nothing failed. The column it fills carries no
 // type, an entry of the catalog covers an untyped column only through the
-// reserved word any, and two of the fifty two entries use it. So the new scheme
-// silently left fifty entries inapplicable. The type is a field of the entry
+// reserved word any, and few entries use it. So the new scheme silently left
+// nearly the whole catalog inapplicable. The type is a field of the entry
 // since 2026-12-15 (DEC-372), so it cannot be left in another file, but it can
 // still be left out of the entry, and this is what notices.
 func TestEveryGeneratorSaysWhatKindOfValueItProduces(t *testing.T) {

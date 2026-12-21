@@ -1,5 +1,5 @@
 ---
-translatedFrom: fa8ef5bd9899fd15886690f843527bd46035b5b7
+translatedFrom: 39f509cd723e699d20fe122be0260e15749243d4
 title: Generatory
 seoTitle: "Generatory: PESEL, NIP, REGON, IBAN, VIN, ISBN i inne"
 description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, IBAN, imiona, miejsca, e-maile, hasła, UUID, karty testowe, kody BIC i walut, SKU, ISBN, VIN i SSN."
@@ -33,6 +33,8 @@ Numery kart (`card`) mają 16 cyfr, a w American Express 15. Żeby losować nume
 Kody bezpieczeństwa (`card_cvc`), nazywane też CVV albo CID, mają cztery cyfry w American Express i trzy w każdej innej marce. W tabeli z kolumną `card` każdy kod idzie za kartą ze swojego wiersza. Bez takiej kolumny idzie za `brand:`, a gdy marki też nie podasz, ma trzy cyfry. Kod może zaczynać się od 0, więc importuj tę kolumnę jako tekst: odczytany jako liczba `072` zamienia się w `72`. Kody są losowe. Stripe i Checkout.com piszą, że z ich kartami testowymi działa dowolny kod o właściwej długości, ale Adyen podaje przy swoich jeden stały kod, więc formularz połączony z Adyen może te odrzucić.
 
 Daty ważności (`card_expiry`) to miesiąc i rok, na przykład `03/31`. Lata są od 2030 do 2039, a `first_year:` i `last_year:` przesuwają ten zakres, oba lata włącznie. Daty nigdy nie zależą od dzisiejszej, więc ten sam przepis i seed dadzą za rok te same. Jeśli potrzebujesz kart po terminie, podaj lata, które już minęły, na przykład `first_year: 2020` i `last_year: 2023`. Żeby zapisać cały rok, jak w `03/2031`, podaj `year_digits: 4`. Przy `qadg quick` te same ustawienia to `--first-year`, `--last-year` i `--year-digits`. Tę kolumnę też importuj jako tekst, bo Excel zamienia wartość taką jak `12/2` na datę `2-Dec`. Stripe i Checkout.com piszą, że z ich kartami testowymi działa dowolna przyszła data, ale Adyen podaje przy swoich `03/2030`, więc formularz połączony z Adyen może odrzucić inne daty.
+
+Żeby sprawdzić, co formularz robi ze złymi danymi karty, dodaj do przepisu `policy:`. Program umie zrobić numer krótszy o cyfrę, kod bezpieczeństwa o długości niepasującej do karty, datę z miesiącem 13 i kartę po terminie. [Co psuje](/docs/damage/) wymienia wszystkie uszkodzenia.
 
 ## Adresy e-mail, hasła i UUID
 

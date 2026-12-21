@@ -1,5 +1,5 @@
 ---
-translatedFrom: a207e1eeafcd65b185fe94d9db3cf488b11bcf0d
+translatedFrom: 68fc381ee05d3ae4f951c2e83069f91cd608670c
 title: Popsuj plik, który już masz
 seoTitle: "Popsuj plik CSV, który już masz"
 description: "Uruchom qadg corrupt na pliku CSV. Program ustala, co zawiera każda kolumna, mówi dlaczego, psuje kopię i zapisuje, co aplikacja ma zrobić z każdą wartością."
@@ -15,6 +15,8 @@ Twój plik zostaje taki, jaki był. Popsuta kopia to `customers.corrupted.csv`, 
 ## Co program ustala o twoich kolumnach
 
 Nic w zwykłym pliku CSV nie mówi, co zawiera kolumna, więc `qadg corrupt` patrzy na wartości i na nagłówek. Kolumnę, której każda wartość przechodzi walidację numeru karty i nie przechodzi walidacji żadnego innego systemu z cyfrą kontrolną, uznaje za numery kart. Dla każdej kolumny program mówi, co ustalił i dlaczego, jak w liniach wyżej, i wypisuje to, czego nie umiał ustalić, zamiast zgadywać.
+
+Kody bezpieczeństwa i daty ważności kart program rozpoznaje po nagłówku, bo same wartości mogłyby być czymkolwiek. Jeśli plik ma dokładnie jedną kolumnę z numerami kart, a obok niej kolumnę o nazwie `cvc`, `cvv`, `kod_cvc`, `expiry`, `expiry_date`, `valid_thru` albo `data_ważności`, program psuje te wartości jak dane karty. Pod każdym innym nagłówkiem traktuje je jak zwykły tekst.
 
 Uszkodzenie, które wymaga rodzaju kolumny, jakiego twój plik nie ma, trafia do manifestu jako niezastosowane, z powodem.
 

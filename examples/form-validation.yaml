@@ -3,10 +3,10 @@
 #
 # Names are required and have a longest length, and the PESEL has to agree with
 # the birth date and the gender. The damage breaks rules like these, such as a
-# name past its longest length or a PESEL that disagrees with the birth date or
-# the gender beside it. The manifest names every broken value and says your form
-# should reject it. It also lists the damage this build could not carry out,
-# with the reason.
+# name past its longest length, a birth date that does not exist, or a PESEL
+# that disagrees with the birth date or the gender beside it. The manifest names
+# every broken value and says your form should reject it. It also lists the
+# damage this build could not carry out, with the reason.
 #
 #   qadg generate form-validation.yaml
 #

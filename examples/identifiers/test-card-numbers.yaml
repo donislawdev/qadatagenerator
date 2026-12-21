@@ -2,9 +2,10 @@
 # of the rows.
 #
 # Every card number is one of the test numbers payment providers publish, never
-# a number that only passes the check digit. The damage changes a digit or swaps
-# two, and the manifest says your form should reject each one. It also lists the
-# damage this build could not carry out, with the reason.
+# a number that only passes the check digit. The damage changes a digit, swaps
+# two or turns the last one into 0 the way a spreadsheet does, and the manifest
+# says your form should reject each one. It also lists the damage this build
+# could not carry out, with the reason.
 #
 #   qadg generate test-card-numbers.yaml
 #

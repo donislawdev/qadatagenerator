@@ -68,6 +68,13 @@ var nameParts = map[string]recipe.NamePart{
 	LastName:  recipe.Surname,
 }
 
+// cardParts maps a generator onto what it produces about a payment card. The
+// number itself is absent, because its scheme already says what it is.
+var cardParts = map[string]recipe.CardPart{
+	CardCVC:    recipe.CardSecurityCode,
+	CardExpiry: recipe.CardExpiryDate,
+}
+
 // The field types the catalog uses in applies_to. They are constants here
 // because the corruption engine matches on them, so a typo would silently make
 // every mutator inapplicable to a column rather than fail to build.
@@ -205,6 +212,13 @@ func (s Source) RoleOf(generator string) (string, bool) {
 func (s Source) NamePartOf(generator string) (recipe.NamePart, bool) {
 	part, names := nameParts[generator]
 	return part, names
+}
+
+// CardPartOf says what a generator produces about a payment card besides its
+// number, and whether it produces anything of the kind.
+func (s Source) CardPartOf(generator string) (recipe.CardPart, bool) {
+	part, holds := cardParts[generator]
+	return part, holds
 }
 
 // TypeOf says what kind of value a generator produces, and whether this build
@@ -614,13 +628,13 @@ type generator struct {
 	// generator carried no type at all, because a recipe field names exactly
 	// one of type, generator or expression. The engine asks the entry whether
 	// it covers the field type, an empty type matches nothing except the
-	// reserved word any, and only two of the fifty two entries carry that. So
-	// a recipe written the ordinary way, with generators, left fifty of the
-	// fifty two entries inapplicable for a reason nobody had chosen.
+	// reserved word any, and only a few entries carry that. So a recipe
+	// written the ordinary way, with generators, left nearly the whole catalog
+	// inapplicable for a reason nobody had chosen.
 	//
 	// It was a map beside the registry until 2026-12-15 (DEC-372), and a
 	// generator was once added to the registry and not to the map, which left
-	// fifty entries inapplicable to its column with no failure anywhere. A
+	// that damage inapplicable to its column with no failure anywhere. A
 	// field of the entry cannot be left behind that way.
 	fieldType string
 	// The shelf a generator with no scheme stands on is not a field: the file

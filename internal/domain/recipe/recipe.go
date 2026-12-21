@@ -406,7 +406,28 @@ type FieldInfo struct {
 	// the generator in a recipe and the header in somebody else's file, and
 	// the engine never learns which of the two it was.
 	NamePart NamePart
+	// CardPart is what the column holds about a payment card besides its
+	// number, empty when it holds nothing of the kind. A security code and an
+	// expiry date are text like any other, so the type cannot answer for them
+	// either. It is set the same two ways as NamePart.
+	CardPart CardPart
+	// CardIn names the column of the same record holding the number of that
+	// card, empty when there is none, or when nothing says which of several it
+	// is. A code is of the right length only for a card, so damage to one has
+	// to see the other.
+	CardIn string
 }
+
+// CardPart is something a record holds about a payment card besides its number.
+type CardPart string
+
+// The parts of a card a column can hold.
+const (
+	// CardSecurityCode is the short code printed on the card, called CVC or CVV.
+	CardSecurityCode CardPart = "security_code"
+	// CardExpiryDate is the month and the year the card expires in.
+	CardExpiryDate CardPart = "expiry_date"
+)
 
 // NamePart is the part of a person's name a column holds, or the whole of it.
 type NamePart string

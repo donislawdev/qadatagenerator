@@ -15,6 +15,8 @@ Your file stays as it was. The damaged copy is `customers.corrupted.csv`, writte
 
 Nothing in a plain CSV file says what a column holds, so `qadg corrupt` looks at the values, and at the header. A column whose every value passes the card validator, and no other scheme with a check digit, is taken for card numbers. For every column it says what it decided and why, as in the lines above, and it lists what it could not work out rather than guessing.
 
+Security codes and expiry dates of payment cards are known by their header, because the values alone could be anything. A file with exactly one column of card numbers can have a column called `cvc`, `cvv`, `security_code`, `expiry`, `expiry_date` or `valid_thru` beside it, and the program then damages those values as card details. Under any other header they are treated as plain text.
+
 Damage that needs a kind of column your file does not have is listed in the manifest as not applied, with the reason.
 
 ## Choose what to damage

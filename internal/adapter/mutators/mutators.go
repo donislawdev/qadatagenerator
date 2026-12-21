@@ -47,6 +47,12 @@ var registry = map[catalog.ID]mutator.Mutator{
 	nameDiacriticsID:           nameDiacritics{},
 	nameNullSurnameID:          nameNullSurname{},
 	nameCJKID:                  nameCJK{},
+	identifierTooShortID:       identifierTooShort{},
+	checksumLostPrecisionID:    checksumLostPrecision{},
+	identifierGroupedID:        identifierGrouped{},
+	dateImpossibleID:           dateImpossible{},
+	dateExpiredID:              dateExpired{},
+	securityCodeVsCardID:       securityCodeVsCard{},
 }
 
 // Brings is what the damage in this build carries with it, so that every run

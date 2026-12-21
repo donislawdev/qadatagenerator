@@ -90,6 +90,14 @@ type Target struct {
 	// registry of damage behind a port, and this is the second one through the
 	// same door.
 	Provider provider.Provider
+	// Beside is the value of the same row this one belongs to, empty when the
+	// column names none (recipe.FieldInfo.CardIn).
+	//
+	// Damage that puts two columns out of step has to know the other one. A
+	// security code of four digits is wrong beside one card and right beside
+	// another, and a file somebody brings may hold pairs that disagree already,
+	// where changing the code could put it right.
+	Beside Neighbour
 	// Params are the knobs, with the catalog's defaults already applied.
 	//
 	// The catalog is the only thing that fills them. This said "and the
@@ -100,6 +108,13 @@ type Target struct {
 	// is worse than no sentence, because it reads as a feature to whoever goes
 	// looking for one.
 	Params Parameters
+}
+
+// Neighbour is a value in another column of the same row, as it stands when the
+// damage runs, with the numbering scheme behind that column.
+type Neighbour struct {
+	Value    string
+	Provider provider.Provider
 }
 
 // Parameters are a mutator's knobs.

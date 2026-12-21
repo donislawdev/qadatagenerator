@@ -6,6 +6,6 @@ lead: "The table of [test numbers](/examples/test-numbers/), with a broken value
 weight: 6
 ---
 
-The damage is the kind a person makes typing a number, or a system makes copying one: a check digit moved by one, two digits swapped, a routing number from a block that is never issued. Each keeps the length and the characters of a valid number, so only a real check catches it.
+The damage is the kind a person makes typing a number, or a system makes copying one: a check digit moved by one, two digits swapped, a card number whose last digit a spreadsheet turned into 0, a routing number from a block that is never issued. Each keeps the length and the characters of a valid number, so only a real check catches it.
 
 Import the file, then give [`qadg verify`](/docs/verify/) the manifest and what your application did with each row. It lists every row where your application did something other than what the manifest says.

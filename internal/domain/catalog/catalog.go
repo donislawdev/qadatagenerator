@@ -272,9 +272,9 @@ func (e Entry) CoversFieldType(fieldType string) bool {
 // correct value that contradicted its own row and said nothing.
 //
 // The entry already names the schemes it covers, so this reads a published
-// field rather than a second list. Eight of the fifty two entries name schemes
-// and the rest say any, which is what makes this a question about eight entries
-// rather than a gate in front of all of them.
+// field rather than a second list. A few entries name schemes and the rest say
+// any, which is what makes this a question about those few rather than a gate
+// in front of all of them.
 //
 // A field belonging to no scheme answers no to every entry that names one,
 // which is the same answer as naming the wrong scheme and is correct for the

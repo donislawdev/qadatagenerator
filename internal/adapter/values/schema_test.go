@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
 
@@ -30,9 +31,9 @@ func typeOfField(t *testing.T, view recipe.SchemaView, entity, field string) str
 // A field described by a generator gets the type that generator produces.
 //
 // Without this the corruption engine sees a column of no type, and an entry
-// only covers such a column when it uses the reserved word any. Two of the
-// fifty two entries do, so an ordinary recipe would leave fifty of them
-// inapplicable for a reason nobody chose.
+// only covers such a column when it uses the reserved word any. Few entries do,
+// so an ordinary recipe would leave nearly all of them inapplicable for a
+// reason nobody chose.
 func TestAFieldWithAGeneratorGetsTheTypeThatGeneratorProduces(t *testing.T) {
 	source := values.New("pl-PL", "schema")
 	view := values.SchemaOf(shaped(
@@ -146,6 +147,60 @@ func TestAFieldDrawnFromNamesSaysWhichPartOfAName(t *testing.T) {
 	for _, info := range view.FieldsOf("customer") {
 		if info.NamePart != want[info.Name] {
 			t.Errorf("%s came out holding %q, want %q", info.Name, info.NamePart, want[info.Name])
+		}
+	}
+}
+
+// 🔴 A field of security codes or of expiry dates says so, and a code names the
+// column of the card it was drawn for.
+//
+// With two cards in the table and no rule choosing one, a code follows neither,
+// so it names neither and damage that needs its card is refused. An expiry date
+// follows no card at all.
+func TestAFieldDrawnForACardSaysWhatItHoldsAndWhoseItIs(t *testing.T) {
+	source := values.New("pl-PL", "schema")
+	one := values.SchemaOf(shaped(
+		recipe.Field{Name: "pan", Generator: values.Card},
+		recipe.Field{Name: "code", Generator: values.CardCVC},
+		recipe.Field{Name: "until", Generator: values.CardExpiry},
+		recipe.Field{Name: "town", Generator: "city"},
+	), source)
+	want := map[string][2]string{
+		"pan": {}, "town": {},
+		"code":  {string(recipe.CardSecurityCode), "pan"},
+		"until": {string(recipe.CardExpiryDate), ""},
+	}
+	for _, info := range one.FieldsOf("customer") {
+		if got := [2]string{string(info.CardPart), info.CardIn}; got != want[info.Name] {
+			t.Errorf("%s came out holding %q of the cards in %q, want %q", info.Name, got[0], got[1], want[info.Name])
+		}
+	}
+
+	two := values.SchemaOf(shaped(
+		recipe.Field{Name: "first", Generator: values.Card},
+		recipe.Field{Name: "second", Generator: values.Card},
+		recipe.Field{Name: "code", Generator: values.CardCVC},
+	), source)
+	for _, info := range two.FieldsOf("customer") {
+		if info.CardIn != "" {
+			t.Errorf("%s names %q as its card in a table with two and no rule", info.Name, info.CardIn)
+		}
+	}
+}
+
+// A birth date is a date by its type, and an expiry date by what it holds, so
+// damage to dates reaches both and leaves other text alone.
+func TestAFieldOfDatesIsKnownToHoldDates(t *testing.T) {
+	view := values.SchemaOf(shaped(
+		recipe.Field{Name: "born", Generator: values.BirthDate},
+		recipe.Field{Name: "until", Generator: values.CardExpiry},
+		recipe.Field{Name: "town", Generator: "city"},
+	), values.New("pl-PL", "schema"))
+	want := map[string]bool{"born": true, "until": true, "town": false}
+	for _, info := range view.FieldsOf("customer") {
+		supplied := capability.NewSet(recipe.CapabilitiesOfField(info)...)
+		if got := len(supplied.Missing([]capability.Name{capability.SchemaCalendarDate})) == 0; got != want[info.Name] {
+			t.Errorf("%s answers %v for holding dates, want %v", info.Name, got, want[info.Name])
 		}
 	}
 }

@@ -780,6 +780,24 @@
   ],
   "damage": [
     {
+      "id": "L2.date.impossible",
+      "group": "L2",
+      "summary": "Writes a date that is correctly formatted and does not exist.",
+      "expectation": "rejection",
+      "confidence": "hard",
+      "before": "2025-02-28",
+      "after": "2025-02-30"
+    },
+    {
+      "id": "L2.identifier.too_short",
+      "group": "L2",
+      "summary": "Leaves one character out of an identifier, so that it is shorter than a correct one.",
+      "expectation": "rejection",
+      "confidence": "hard",
+      "before": "4111111111111111",
+      "after": "411111111111111"
+    },
+    {
       "id": "L2.string.empty",
       "group": "L2",
       "summary": "Replaces a text value with an empty string.",
@@ -807,6 +825,15 @@
       "after": "n/a"
     },
     {
+      "id": "L3.checksum.lost_precision",
+      "group": "L3",
+      "summary": "Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.",
+      "expectation": "rejection",
+      "confidence": "hard",
+      "before": "4242424242424242",
+      "after": "4242424242424240"
+    },
+    {
       "id": "L3.checksum.off_by_one",
       "group": "L3",
       "summary": "Changes one digit so the format stays valid and the check digit no longer matches.",
@@ -823,6 +850,15 @@
       "confidence": "hard",
       "before": "1234563218",
       "after": "1234653218"
+    },
+    {
+      "id": "L3.date.expired",
+      "group": "L3",
+      "summary": "Moves the expiry date of a payment card into a year that has passed.",
+      "expectation": "rejection",
+      "confidence": "soft",
+      "before": "03/31",
+      "after": "03/20"
     },
     {
       "id": "L3.range.unassigned",
@@ -850,6 +886,24 @@
       "confidence": "soft",
       "before": "85011412345",
       "after": "85011412352"
+    },
+    {
+      "id": "L4.coherence.security_code_vs_card",
+      "group": "L4",
+      "summary": "Gives the security code of a payment card, called CVC or CVV, a length the card in the same record does not use.",
+      "expectation": "rejection",
+      "confidence": "soft",
+      "before": "378282246310005 1234",
+      "after": "378282246310005 123"
+    },
+    {
+      "id": "REV.identifier.grouped",
+      "group": "REV",
+      "summary": "Writes a correct identifier in the groups it is printed in, with a space between them.",
+      "expectation": "acceptance",
+      "confidence": "soft",
+      "before": "4111111111111111",
+      "after": "4111 1111 1111 1111"
     },
     {
       "id": "REV.name.apostrophe",

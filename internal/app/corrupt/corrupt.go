@@ -128,15 +128,16 @@ func New(described catalog.Catalog, implementations Mutators, schemes Providers,
 // original otherwise, so a caller that writes the result back is correct in
 // both cases without asking which it got.
 func (e Engine) Apply(order Order, field recipe.FieldInfo, value string, at seed.Coordinate) (string, manifest.Defect) {
-	damaged, entry, _ := e.attempt(order, field, value, at)
+	damaged, entry, _ := e.attempt(order, Cell{Field: field, Value: value, At: at}, mutator.Neighbour{})
 	return damaged, entry
 }
 
-// attempt is Apply that also says whether the damage declined for what the
-// value itself shows, or would have overrun the column, which are the refusals
-// another column might not repeat.
-func (e Engine) attempt(order Order, field recipe.FieldInfo, value string,
-	at seed.Coordinate) (string, manifest.Defect, bool) {
+// attempt is Apply on one cell that also hands the damage the value the cell
+// belongs to, and says whether the damage declined for what the value itself
+// shows, or would have overrun the column, which are the refusals another
+// column might not repeat.
+func (e Engine) attempt(order Order, on Cell, beside mutator.Neighbour) (string, manifest.Defect, bool) {
+	field, value := on.Field, on.Value
 	entry, described := e.catalog.Lookup(order.Mutator)
 	if !described {
 		return value, undescribed(order), false
@@ -161,10 +162,11 @@ func (e Engine) attempt(order Order, field recipe.FieldInfo, value string,
 	outcome := damage.Damage(mutator.Target{
 		Value:    value,
 		Field:    field,
-		At:       at,
+		At:       on.At,
 		Source:   e.source,
 		Params:   parametersOf(entry),
 		Provider: e.schemeOf(field),
+		Beside:   beside,
 	})
 	if !outcome.Applied() {
 		return value, refused(entry, order, manifest.DeclinedByMutator, outcome.Reason()), outcome.ValueUnfit()
@@ -267,8 +269,7 @@ type Change struct {
 // When every column finds its value unfit, the entry is the refusal from the
 // column drawn first, because that is where the order was aimed.
 func (e Engine) ApplyInRow(order Order, cell func(field string) (Cell, bool)) (manifest.Defect, Change, bool) {
-	found, addressed := cell(order.Field)
-	first := e.applyAt(order, order.Field, found, addressed)
+	first, _ := e.applyAt(order, order.Field, cell)
 	if !first.unfit {
 		return first.entry, first.change, first.wrote
 	}
@@ -281,12 +282,12 @@ func (e Engine) ApplyInRow(order Order, cell func(field string) (Cell, bool)) (m
 		}, int64(len(remaining))))
 		next := remaining[drawn]
 		remaining = slices.Delete(remaining, drawn, drawn+1)
-		found, addressed := cell(next)
+		attempt, addressed := e.applyAt(order, next, cell)
 		if !addressed {
 			continue
 		}
 		tried = true
-		if attempt := e.applyAt(order, next, found, addressed); !attempt.unfit {
+		if !attempt.unfit {
 			return attempt.entry, attempt.change, attempt.wrote
 		}
 	}
@@ -314,19 +315,35 @@ type attemptAt struct {
 	unfit bool
 }
 
-// applyAt carries out an order on one named column.
+// applyAt carries out an order on one named column of a row, and says whether
+// the row has that column.
 //
 // Damage aimed at no column of this row still gets an answer from the engine,
 // and the answer is an entry with a reason. Nothing is written back then, since
 // there is no cell to write it to.
-func (e Engine) applyAt(order Order, field string, found Cell, addressed bool) attemptAt {
+func (e Engine) applyAt(order Order, field string, cell func(field string) (Cell, bool)) (attemptAt, bool) {
 	aimed := order
 	aimed.Field, aimed.Instead = field, nil
-	value, entry, unfit := e.attempt(aimed, found.Field, found.Value, found.At)
+	found, addressed := cell(field)
+	value, entry, unfit := e.attempt(aimed, found, e.besideOf(found.Field, cell))
 	if !addressed || !entry.Applied {
-		return attemptAt{entry: entry, unfit: unfit}
+		return attemptAt{entry: entry, unfit: unfit}, addressed
 	}
-	return attemptAt{entry: entry, change: Change{Field: field, Value: value}, wrote: true}
+	return attemptAt{entry: entry, change: Change{Field: field, Value: value}, wrote: true}, true
+}
+
+// besideOf is the value of the same row a column belongs to, as it stands now,
+// so an earlier order of this row that damaged it is seen. It is empty for a
+// column that belongs to none.
+func (e Engine) besideOf(field recipe.FieldInfo, cell func(field string) (Cell, bool)) mutator.Neighbour {
+	if field.CardIn == "" {
+		return mutator.Neighbour{}
+	}
+	found, addressed := cell(field.CardIn)
+	if !addressed {
+		return mutator.Neighbour{}
+	}
+	return mutator.Neighbour{Value: found.Value, Provider: e.schemeOf(found.Field)}
 }
 
 // schemeOf returns the provider behind a column, or nothing.

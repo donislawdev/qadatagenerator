@@ -13,7 +13,7 @@ of rows in CSV or JSON
 Good data
  - SSN, VIN, ISBN, IMEI, PESEL and 9 more
 Bad data
- - 18 ways to break a value
+ - 24 ways to break a value
 The right answer
  - accept or reject, in a file your CI reads
 Free, GPL-3.0  ·  works offline  ·  Windows, macOS, Linux
@@ -31,14 +31,14 @@ accept
 bad and tricky data
 expectation-manifest.json
 isbn  ·  check digit off by one
-9786935210363
+9786714517805
 →
-9786935210364
+9786714517806
 reject
 isbn  ·  two digits swapped
-9786981485937
+9786935210363
 →
-9786981485973
+9786935210336
 reject
 last_name  ·  a real surname, Null
 Smith

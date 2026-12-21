@@ -183,7 +183,7 @@ func TestTheWalkStartsWhereTheSeedSays(t *testing.T) {
 	for i := 0; i < 20; i++ {
 		starts[firstOf(fmt.Sprintf("seed %d", i))] = true
 	}
-	// Twenty draws over 52 places reach about seventeen of them.
+	// Twenty draws over this many places reach most of twenty different ones.
 	if len(starts) < 5 {
 		t.Errorf("twenty seeds started the walk at only %d entries", len(starts))
 	}

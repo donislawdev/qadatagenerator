@@ -100,22 +100,26 @@ const (
 	FormatCSV               Name = "format.csv"
 	FormatJSON              Name = "format.json"
 
-	SchemaFieldType      Name = "schema.field-type"
-	SchemaMaxLength      Name = "schema.max-length"
-	SchemaEnumValues     Name = "schema.enum-values"
-	SchemaRequiredFields Name = "schema.required-fields"
-	SchemaFieldRelations Name = "schema.field-relations"
-	SchemaPersonName     Name = "schema.person-name"
-	SchemaSurname        Name = "schema.surname"
-	RelationForeignKey   Name = "relation.foreign-key"
-	KeyPrimary           Name = "key.primary"
-	KeyUnique            Name = "key.unique"
+	SchemaFieldType        Name = "schema.field-type"
+	SchemaMaxLength        Name = "schema.max-length"
+	SchemaEnumValues       Name = "schema.enum-values"
+	SchemaRequiredFields   Name = "schema.required-fields"
+	SchemaFieldRelations   Name = "schema.field-relations"
+	SchemaPersonName       Name = "schema.person-name"
+	SchemaSurname          Name = "schema.surname"
+	SchemaCalendarDate     Name = "schema.calendar-date"
+	SchemaCardExpiry       Name = "schema.card-expiry"
+	SchemaCardSecurityCode Name = "schema.card-security-code"
+	RelationForeignKey     Name = "relation.foreign-key"
+	KeyPrimary             Name = "key.primary"
+	KeyUnique              Name = "key.unique"
 
 	IdentifierCheckDigit       Name = "identifier.check-digit"
 	IdentifierEncodesDate      Name = "identifier.encodes-date"
 	IdentifierEncodesGender    Name = "identifier.encodes-gender"
 	IdentifierReservedRange    Name = "identifier.reserved-range"
 	IdentifierUnassignedTarget Name = "identifier.unassigned-target"
+	IdentifierPrintedGroups    Name = "identifier.printed-groups"
 	ReferencePostalToPlace     Name = "reference.postal-to-place"
 	ProviderEmail              Name = "provider.email"
 	CurrencyMinorUnits         Name = "currency.minor-units"
@@ -139,22 +143,26 @@ var suppliers = map[Name]Supplier{
 	FormatCSV:               Writer,
 	FormatJSON:              Writer,
 
-	SchemaFieldType:      Schema,
-	SchemaMaxLength:      Schema,
-	SchemaEnumValues:     Schema,
-	SchemaRequiredFields: Schema,
-	SchemaFieldRelations: Schema,
-	SchemaPersonName:     Schema,
-	SchemaSurname:        Schema,
-	RelationForeignKey:   Schema,
-	KeyPrimary:           Schema,
-	KeyUnique:            Schema,
+	SchemaFieldType:        Schema,
+	SchemaMaxLength:        Schema,
+	SchemaEnumValues:       Schema,
+	SchemaRequiredFields:   Schema,
+	SchemaFieldRelations:   Schema,
+	SchemaPersonName:       Schema,
+	SchemaSurname:          Schema,
+	SchemaCalendarDate:     Schema,
+	SchemaCardExpiry:       Schema,
+	SchemaCardSecurityCode: Schema,
+	RelationForeignKey:     Schema,
+	KeyPrimary:             Schema,
+	KeyUnique:              Schema,
 
 	IdentifierCheckDigit:       Provider,
 	IdentifierEncodesDate:      Provider,
 	IdentifierEncodesGender:    Provider,
 	IdentifierReservedRange:    Provider,
 	IdentifierUnassignedTarget: Provider,
+	IdentifierPrintedGroups:    Provider,
 	ReferencePostalToPlace:     Provider,
 	ProviderEmail:              Provider,
 	CurrencyMinorUnits:         Provider,
@@ -194,13 +202,20 @@ var suppliers = map[Name]Supplier{
 // a product code, so it has to land on a column that holds names. A run
 // carrying the capability says only that some column does, which is the same
 // trap as a maximum length.
+//
+// The security code and the expiry date of a payment card are here for the same
+// reason, and so is holding dates at all: an expiry date is text by type, and
+// month thirteen is a defect in it and in no other column of text.
 var fieldScoped = map[Name]bool{
-	SchemaMaxLength:      true,
-	SchemaEnumValues:     true,
-	SchemaRequiredFields: true,
-	SchemaPersonName:     true,
-	SchemaSurname:        true,
-	KeyUnique:            true,
+	SchemaMaxLength:        true,
+	SchemaEnumValues:       true,
+	SchemaRequiredFields:   true,
+	SchemaPersonName:       true,
+	SchemaSurname:          true,
+	SchemaCalendarDate:     true,
+	SchemaCardExpiry:       true,
+	SchemaCardSecurityCode: true,
+	KeyUnique:              true,
 }
 
 // schemeScoped is every capability a numbering scheme declares about its own
@@ -224,6 +239,7 @@ var schemeScoped = map[Name]bool{
 	IdentifierEncodesGender:    true,
 	IdentifierReservedRange:    true,
 	IdentifierUnassignedTarget: true,
+	IdentifierPrintedGroups:    true,
 	ReferencePostalToPlace:     true,
 }
 
