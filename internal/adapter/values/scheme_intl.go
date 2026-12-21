@@ -27,8 +27,10 @@ var internationalSchemes = map[string]generator{
 	IMEI: {produce: fromProvider(intl.IMEI{}), behind: intl.IMEI{}, fieldType: TypeIdentifier},
 	ISBN: {produce: fromProvider(intl.ISBN{}), behind: intl.ISBN{}, fieldType: TypeIdentifier},
 	// The one scheme drawn from a list rather than computed, so it names its
-	// entries as a word list does and a unique column can count them.
-	Card: {entries: cardNumbers, behind: intl.Card{}, fieldType: TypeIdentifier},
+	// entries as a word list does and a unique column can count them. The
+	// brand and the grouping choose among that list (card.go).
+	Card: {entries: cardNumbers, behind: intl.Card{}, fieldType: TypeIdentifier,
+		settings: []setting{cardBrand, cardGrouping}},
 	UUID: {produce: fromProvider(intl.UUID{}), behind: intl.UUID{}, fieldType: TypeIdentifier},
 	// Drawn from a list like the card, and the one scheme whose column is text
 	// rather than an identifier (DEC-375). A code of three letters is damaged

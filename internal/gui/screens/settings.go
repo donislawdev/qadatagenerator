@@ -1,0 +1,57 @@
+package screens
+
+// The states of the Quick value screen beside a kind that declares a setting:
+// the field or the list of the setting, and a value of it refused.
+//
+// A file of their own because states.go stands past the ceiling on the length
+// of a file (B-473), which may be lowered and never raised, and every
+// generator that declares a setting brings a state here.
+
+import "github.com/donislawdev/qadatagenerator/internal/quick"
+
+// quickStatesOfASetting are that screen beside a kind that takes a setting.
+func quickStatesOfASetting() []State {
+	return []State{
+		{
+			// The first kind with a setting of its own (DEC-363).
+			Name: "quick-sku",
+			Purpose: "a kind that takes a pattern, with the pattern field after Generate, " +
+				"its default as the placeholder and the language of a pattern under it",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "sku", Seed: "for-the-picture"},
+		},
+		{
+			// The first setting that takes a whole number (DEC-367, DEC-368).
+			Name: "quick-bcrypt",
+			Purpose: "a kind that takes a cost, with a field of digits as wide as the highest " +
+				"cost, the default as the placeholder and what a higher cost does under it",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "bcrypt", Seed: "for-the-picture", HowMany: "3"},
+		},
+		{
+			// The first settings offered as lists (DEC-380).
+			Name: "quick-card-grouped",
+			Purpose: "a card with the brand and the grouping chosen, two lists after Generate, the " +
+				"brand named as it writes itself and the numbers in groups of four, six and five",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "card", Seed: "for-the-picture", HowMany: "4",
+				Settings: map[string]string{quick.SettingBrand: "amex", quick.SettingGrouping: "spaces"}},
+		},
+		{
+			// A cost outside the format, refused with its bounds and the field marked.
+			Name:    "quick-bcrypt-refused",
+			Purpose: "a cost of 32, refused with the bounds of the format and the cost field marked",
+			Screen:  screenQuick,
+			Quick: Quick{Generator: "bcrypt", Seed: "for-the-picture", HowMany: "3",
+				Settings: map[string]string{quick.SettingCost: "32"}},
+		},
+		{
+			Name: "quick-pattern-refused",
+			Purpose: "a pattern with nothing to draw, refused in the words of its field, which " +
+				"turns red with its note while the values from before stay",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "sku", Seed: "for-the-picture",
+				Settings: map[string]string{quick.SettingPattern: "SKU"}},
+		},
+	}
+}

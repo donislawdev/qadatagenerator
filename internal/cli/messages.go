@@ -10,7 +10,6 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
-	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
 // manifestFlagDoc is what --manifest does, for both verbs that write a
@@ -480,11 +479,13 @@ const (
 	kindRecipeHeading     = "In a recipe:"
 	// kindReadOnlyIn follows a flag a kind reads in some locales only.
 	kindReadOnlyIn = "Read in %s only."
-	// kindSettingWhole and kindSettingText follow what a setting changes, with
-	// the bounds and the default its declaration gives for this generator.
-	kindSettingWhole = "A whole number from %d to %d, %s when not given."
-	kindSettingText  = "Up to %d characters, %q when not given."
-	kindExampleNone  = "No example: "
+	// kindSettingWhole, kindSettingText and kindSettingChoice follow what a
+	// setting changes, with the bounds, the list and the default its
+	// declaration gives for this generator.
+	kindSettingWhole  = "A whole number from %d to %d, %s when not given."
+	kindSettingText   = "Up to %d characters, %q when not given."
+	kindSettingChoice = "One of %s, %s when not given."
+	kindExampleNone   = "No example: "
 	// quickSettingFor is a setting flag in the help of quick, naming whose it
 	// is and the page that says what it may be.
 	quickSettingFor    = "For %s only. qadg help %s says what it may be."
@@ -724,26 +725,7 @@ func refusedElsewhere(doc flagDoc) flagDoc {
 	return doc
 }
 
-// settingDoc is what the command line says about one setting of a generator.
-type settingDoc struct {
-	// value is what follows the flag in the help, such as <pattern>.
-	value string
-	// what says what the setting changes, in sentences that name no generator
-	// and no bound. Which generators take it comes from the register and the
-	// bounds and the default from its declaration (DEC-367), so neither can go
-	// stale here the way "from 4 to 31" could when it was written into this
-	// sentence.
-	what string
-}
-
-// settingDocs are the words of every setting, one entry per name, read by the
-// help of quick and by the page of each generator that takes the setting. The
-// test beside this file holds them to the settings this build declares in
-// both directions.
-var settingDocs = map[string]settingDoc{
-	quick.SettingPattern: {"<pattern>", "The shape of each value: # for a digit, ? for a capital letter, * for either, anything else as written, such as \"PL-??-####\". Quote it, because a shell reads # ? and *. It is not a regular expression."},
-	quick.SettingCost:    {"<number>", "How much work each hash takes. Each step up doubles the time, so a high cost with a large --count is slow."},
-}
+// The words of the settings of a generator stand in settings.go.
 
 // commandDocFor returns what a verb says about itself.
 func commandDocFor(name string) (commandDoc, bool) {

@@ -771,21 +771,7 @@ const (
 	// nothing (UX-GUI-018). It is kept to one line of the column at the size
 	// the window opens at, because a second line pushes the list down by one.
 	QuickSameValues Key = "quick.same-values"
-	// The field a setting of the chosen kind is typed into, with one set of
-	// words for each setting (the quick screen holds which set is whose).
-	// QuickLabelPattern names the field, QuickNotePattern stands under it and
-	// says the language a pattern is written in, and QuickRefusedPattern
-	// answers a pattern the generator refused or a paste the field left out,
-	// with the most characters a pattern takes put into it.
-	QuickLabelPattern   Key = "quick.label.pattern"
-	QuickNotePattern    Key = "quick.note.pattern"
-	QuickRefusedPattern Key = "quick.refused.pattern"
-	// QuickLabelCost, QuickNoteCost and QuickRefusedCost are the same three
-	// for the cost of a bcrypt hash. The note says what a higher cost does to
-	// the wait, which is what a person choosing one needs to know.
-	QuickLabelCost   Key = "quick.label.cost"
-	QuickNoteCost    Key = "quick.note.cost"
-	QuickRefusedCost Key = "quick.refused.cost"
+	// The words of the settings of a generator stand in settings.go.
 
 	// The refusals this mode can produce, in the words of this surface.
 	//
@@ -884,8 +870,7 @@ var windowKeys = []Key{
 	QuickRefusedGenerator, QuickRefusedRole, QuickRefusedGender, QuickRefusedDate,
 	QuickRefusedUnavailable, QuickRefusedCount, QuickRefusedCountShape, QuickRefusedCountMany,
 	QuickRefusedSeedLong, QuickRefusedKept, QuickPastedNone, QuickSameValues,
-	QuickLabelPattern, QuickNotePattern, QuickRefusedPattern, QuickRefusedSetting, QuickRefusedSettingValue,
-	QuickLabelCost, QuickNoteCost, QuickRefusedCost,
+	QuickRefusedSetting, QuickRefusedSettingValue,
 	QuickPickPrompt, QuickPickKinds, QuickPickMatches, QuickPickEnter, QuickPickNothing,
 	CommandHeading, CommandCopy, CommandCopied,
 	PurposeTake, PurposeRecipe, PurposeManifest, PurposeAbout, AboutSaveJSON,

@@ -1,6 +1,8 @@
 package values
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/intl"
@@ -69,5 +71,69 @@ func TestALimitOnLengthChoosesAmongTheCards(t *testing.T) {
 	})
 	if err == nil {
 		t.Error("a field of fourteen characters was given a card number, and none of them is that short")
+	}
+}
+
+// cardRequest asks for the card of one row with the settings given.
+func cardRequest(row int64, settings ...string) generate.Request {
+	req := generate.Request{Generator: Card,
+		At: seed.Coordinate{Entity: "payment", Row: row, Field: "card", Purpose: "value"}}
+	for i := 0; i+1 < len(settings); i += 2 {
+		req.Settings = append(req.Settings, recipe.Parameter{Name: settings[i], Value: settings[i+1]})
+	}
+	return req
+}
+
+// A brand draws that brand's numbers alone and a grouping writes them in the
+// groups a card prints them in, so every value is still a published number
+// once its separators are taken out. A unique column counts the numbers of the
+// brand it was given, under a key of its own, so a limit on length remembered
+// for one list is never handed to another (fitted.go).
+func TestABrandAndAGroupingChooseAmongTheCards(t *testing.T) {
+	source := New("en-US", "card-brand")
+	amex := (intl.Card{}).PublishedOf("amex")
+	drawn := map[string]bool{}
+	for row := int64(0); row < 100; row++ {
+		value, err := source.Produce(cardRequest(row, SettingBrand, "amex", SettingGrouping, groupingHyphens))
+		if err != nil {
+			t.Fatalf("row %d: %v", row, err)
+		}
+		if !slices.Contains(amex, strings.ReplaceAll(value, "-", "")) || len(value) != 17 ||
+			strings.Count(value, "-") != 2 {
+			t.Fatalf("row %d drew %s for American Express grouped with hyphens", row, value)
+		}
+		drawn[value] = true
+	}
+	if len(drawn) != len(amex) {
+		t.Errorf("a hundred rows drew %d of the %d American Express numbers", len(drawn), len(amex))
+	}
+	for brand, want := range map[string]int{anyBrand: 8, "visa": 2, "jcb": 1} {
+		domain, known := source.DomainOf(cardRequest(0, SettingBrand, brand))
+		if !known || domain.Size != int64(want) {
+			t.Errorf("a unique column of %s counts %d numbers (known %v), and the list holds %d",
+				brand, domain.Size, known, want)
+		}
+	}
+	whole, _ := source.DomainOf(cardRequest(0))
+	grouped, _ := source.DomainOf(cardRequest(0, SettingGrouping, groupingSpaces))
+	if whole.Key == grouped.Key || whole.Key != Card {
+		t.Errorf("the lists are kept under %q and %q", whole.Key, grouped.Key)
+	}
+}
+
+// A grouped number is longer than a number written together, so a field of
+// sixteen characters takes none of them and the refusal says which list it
+// looked in. A brand the list does not hold is refused naming the setting.
+func TestACardSettingThatCannotBeMetIsRefused(t *testing.T) {
+	source := New("en-US", "card-refused")
+	limited := cardRequest(0, SettingGrouping, groupingSpaces)
+	limited.MaxLength, limited.HasMaxLength, limited.Unit = 16, true, string(recipe.Characters)
+	_, err := source.Produce(limited)
+	if err == nil || !strings.Contains(err.Error(), "grouped with spaces") {
+		t.Errorf("a field of sixteen was given a grouped number, or refused without saying why: %v", err)
+	}
+	_, err = source.Produce(cardRequest(0, SettingBrand, "diners"))
+	if err == nil || !strings.Contains(err.Error(), `brand is "diners"`) {
+		t.Errorf("a brand nobody listed was taken, or refused without naming it: %v", err)
 	}
 }

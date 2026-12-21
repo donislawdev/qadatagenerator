@@ -164,6 +164,15 @@ var WindowReach = map[string]Claim{
 			"default as its placeholder and what a higher cost does to the wait under it",
 		Test: "TestACostReachesTheHashAndOneOutsideItsBoundsIsRefused",
 	},
+	"quick --brand": {
+		Screen: "the brand, a list shown only beside a kind that takes one, opening on any and " +
+			"naming each brand as it writes itself",
+		Test: "TestABrandAndAGroupingAreChosenOnlyBesideACard",
+	},
+	"quick --grouping": {
+		Screen: "the grouping, a list shown only beside a kind that takes one, opening on none",
+		Test:   "TestABrandAndAGroupingAreChosenOnlyBesideACard",
+	},
 	"corrupt --seed": {
 		Screen: "the seed, which the screen fills with the one the mode uses when nobody says",
 		Test:   "TestEverySettingOnTheScreenReachesTheRun",

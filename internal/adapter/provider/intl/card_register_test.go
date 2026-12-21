@@ -34,7 +34,7 @@ func TestEveryPublishedNumberHasTwoProvidersBehindIt(t *testing.T) {
 // the brand of the fifteen digit form, and every other brand here is sixteen.
 func TestEveryPublishedNumberHasTheFormOfItsBrand(t *testing.T) {
 	for _, published := range cardPublished {
-		amex := published.brand == "American Express"
+		amex := published.brand == cardAmex
 		switch {
 		case amex && len(published.number) != cardAmexLength:
 			t.Errorf("%s is written beside American Express and is %d digits", published.number, len(published.number))

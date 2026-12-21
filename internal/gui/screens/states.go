@@ -13,10 +13,11 @@ package screens
 // anywhere else.
 
 import (
+	"slices"
+
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/gui/manifestview"
-	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
 // quickStates are the states of the screen that produces one value.
@@ -25,7 +26,7 @@ import (
 // asked without one, which is what it is for and what makes a picture of it
 // worthless as a guard unless the seed is fixed here.
 func quickStates() []State {
-	return append(quickStatesOfAValue(), quickStatesOfARefusal()...)
+	return slices.Concat(quickStatesOfAValue(), quickStatesOfASetting(), quickStatesOfARefusal())
 }
 
 // quickStatesOfAValue are that screen with values on it.
@@ -146,30 +147,6 @@ func quickStatesOfAValue() []State {
 			Quick:  Quick{Generator: "currency", Seed: "for-the-picture"},
 		},
 		{
-			// The first kind with a setting of its own (DEC-363).
-			Name: "quick-sku",
-			Purpose: "a kind that takes a pattern, with the pattern field after Generate, " +
-				"its default as the placeholder and the language of a pattern under it",
-			Screen: screenQuick,
-			Quick:  Quick{Generator: "sku", Seed: "for-the-picture"},
-		},
-		{
-			// The first setting that takes a whole number (DEC-367, DEC-368).
-			Name: "quick-bcrypt",
-			Purpose: "a kind that takes a cost, with a field of digits as wide as the highest " +
-				"cost, the default as the placeholder and what a higher cost does under it",
-			Screen: screenQuick,
-			Quick:  Quick{Generator: "bcrypt", Seed: "for-the-picture", HowMany: "3"},
-		},
-		{
-			// A cost outside the format, refused with its bounds and the field marked.
-			Name:    "quick-bcrypt-refused",
-			Purpose: "a cost of 32, refused with the bounds of the format and the cost field marked",
-			Screen:  screenQuick,
-			Quick: Quick{Generator: "bcrypt", Seed: "for-the-picture", HowMany: "3",
-				Settings: map[string]string{"cost": "32"}},
-		},
-		{
 			// Values of some kinds take long enough to wait for (DEC-368).
 			Name: "quick-working",
 			Purpose: "Again pressed and the values not ready a quarter of a second later: Stop " +
@@ -205,14 +182,6 @@ func quickStatesOfARefusal() []State {
 				"request before it, which stay and are said to be from before",
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "pesel", Born: "05-05-1980", Seed: "for-the-picture"},
-		},
-		{
-			Name: "quick-pattern-refused",
-			Purpose: "a pattern with nothing to draw, refused in the words of its field, which " +
-				"turns red with its note while the values from before stay",
-			Screen: screenQuick,
-			Quick: Quick{Generator: "sku", Seed: "for-the-picture",
-				Settings: map[string]string{quick.SettingPattern: "SKU"}},
 		},
 		{
 			Name: "quick-count-typed",

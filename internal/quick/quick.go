@@ -248,6 +248,10 @@ const (
 	SettingPattern = values.SettingPattern
 	// SettingCost gives how much work a hash takes.
 	SettingCost = values.SettingCost
+	// SettingBrand gives the brand of payment card a value is drawn for.
+	SettingBrand = values.SettingBrand
+	// SettingGrouping gives how the digits of a card number are written.
+	SettingGrouping = values.SettingGrouping
 )
 
 // Setting is one setting as a surface offers it: its kind, its default, and
@@ -256,8 +260,9 @@ type Setting = values.Setting
 
 // The kinds of value a setting takes.
 const (
-	SettingText  = values.SettingText
-	SettingWhole = values.SettingWhole
+	SettingText   = values.SettingText
+	SettingWhole  = values.SettingWhole
+	SettingChoice = values.SettingChoice
 )
 
 // SettingOf is one setting of that generator, with that generator's default

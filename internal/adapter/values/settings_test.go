@@ -28,9 +28,14 @@ func TestEverySettingIsCompleteForItsKind(t *testing.T) {
 		"bad_fall":  {{name: "d", kind: SettingWhole, fallback: "40", least: 4, most: 31}},
 		"one":       {{name: "e", kind: SettingWhole, fallback: "4", least: 4, most: 31}},
 		"two":       {skuPattern, {name: "e", kind: SettingText, fallback: "x", check: func(string) error { return nil }, longest: 1, takes: patternTakes}},
+		"no_list":   {{name: "f", kind: SettingChoice, fallback: "x"}},
+		"twice":     {{name: "g", kind: SettingChoice, fallback: "x", choices: []string{"x", "y", "x"}}},
+		"off_list":  {{name: "h", kind: SettingChoice, fallback: "z", choices: []string{"x", "y"}}},
+		"list_a":    {{name: "i", kind: SettingChoice, fallback: "x", choices: []string{"x", "y"}}},
+		"list_b":    {{name: "i", kind: SettingChoice, fallback: "x", choices: []string{"x"}}},
 	}
-	if gaps := settingGaps(planted); len(gaps) != 5 {
-		t.Errorf("five broken declarations gave %d findings: %v", len(gaps), gaps)
+	if gaps := settingGaps(planted); len(gaps) != 9 {
+		t.Errorf("nine broken declarations gave %d findings: %v", len(gaps), gaps)
 	}
 }
 
@@ -38,22 +43,12 @@ func TestEverySettingIsCompleteForItsKind(t *testing.T) {
 func settingGaps(declared map[string][]setting) []string {
 	var gaps []string
 	kinds := map[string]string{}
+	lists := map[string][]string{}
 	for _, generator := range slices.Sorted(maps.Keys(declared)) {
 		for _, one := range declared[generator] {
 			where := generator + " " + one.name
-			switch one.kind {
-			case SettingText:
-				if one.check == nil || one.longest <= 0 || one.takes == nil {
-					gaps = append(gaps, where+" is text and does not say how it is checked, how long it is or what it takes")
-					continue
-				}
-			case SettingWhole:
-				if one.least > one.most {
-					gaps = append(gaps, where+" takes whole numbers from above its top")
-					continue
-				}
-			default:
-				gaps = append(gaps, where+" has no kind")
+			if gap := kindGap(one); gap != "" {
+				gaps = append(gaps, where+gap)
 				continue
 			}
 			if err := one.verdict(one.fallback); err != nil {
@@ -63,9 +58,79 @@ func settingGaps(declared map[string][]setting) []string {
 				gaps = append(gaps, one.name+" is "+earlier+" for one generator and "+one.kind+" for "+generator)
 			}
 			kinds[one.name] = one.kind
+			// A name means one thing (DEC-366), and the window offers a choice
+			// from the list every generator taking it shares (SettingNamed).
+			if earlier, seen := lists[one.name]; seen && !slices.Equal(earlier, one.choices) {
+				gaps = append(gaps, one.name+" offers "+strings.Join(earlier, " ")+" for one generator and "+
+					strings.Join(one.choices, " ")+" for "+generator)
+			}
+			lists[one.name] = one.choices
 		}
 	}
 	return gaps
+}
+
+// kindGap is what a declaration lacks for its kind, empty when nothing.
+func kindGap(one setting) string {
+	switch one.kind {
+	case SettingText:
+		if one.check == nil || one.longest <= 0 || one.takes == nil {
+			return " is text and does not say how it is checked, how long it is or what it takes"
+		}
+	case SettingWhole:
+		if one.least > one.most {
+			return " takes whole numbers from above its top"
+		}
+	case SettingChoice:
+		if len(one.choices) == 0 {
+			return " is a choice with nothing to choose from"
+		}
+		if len(slices.Compact(slices.Sorted(slices.Values(one.choices)))) != len(one.choices) {
+			return " lists one of its choices twice"
+		}
+	default:
+		return " has no kind"
+	}
+	return ""
+}
+
+// A choice takes the words of its list as written and nothing else, and its
+// refusal names the setting, the value, every choice and the default. Its field
+// is as long as the longest word and takes only the letters the words hold.
+func TestAChoiceSettingTakesItsListAndNothingElse(t *testing.T) {
+	for _, taken := range cardGrouping.choices {
+		if err := cardGrouping.verdict(taken); err != nil {
+			t.Errorf("%q was refused: %v", taken, err)
+		}
+	}
+	for _, refused := range []string{"", "Spaces", " spaces", "space", "tabs"} {
+		err := cardGrouping.verdict(refused)
+		if err == nil {
+			t.Errorf("%q was taken, and is not one of %v", refused, cardGrouping.choices)
+			continue
+		}
+		says, instead := err.Error(), fault.InsteadOf(err)
+		if fault.KindOf(err) != fault.Config || !strings.Contains(says, "grouping") ||
+			!strings.Contains(says, "none, spaces, hyphens") || !strings.Contains(instead, "leave grouping out for none") {
+			t.Errorf("%q was refused as %v: %q, instead %q", refused, fault.KindOf(err), says, instead)
+		}
+	}
+	shape := cardGrouping.spec()
+	if shape.Kind != SettingChoice || shape.Longest != len("hyphens") || shape.Default != groupingNone ||
+		!slices.Equal(shape.Choices, cardGrouping.choices) {
+		t.Errorf("the spec is %+v", shape)
+	}
+	for character, takes := range map[rune]bool{'s': true, 'y': true, 'z': false, 'S': false, ' ': false} {
+		if shape.Takes(character) != takes {
+			t.Errorf("the field takes %q: %v, and should %v", character, !takes, takes)
+		}
+	}
+	// The list offered is a copy, so a surface sorting it cannot reorder the
+	// declaration.
+	shape.Choices[0] = "changed"
+	if cardGrouping.choices[0] != groupingNone {
+		t.Error("changing the offered list changed the declaration")
+	}
 }
 
 // A whole number is taken between its bounds and in base ten, and anything

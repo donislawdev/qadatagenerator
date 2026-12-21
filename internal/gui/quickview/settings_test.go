@@ -37,7 +37,11 @@ func settingFieldGaps(register map[string]settingField) []string {
 		switch {
 		case !held:
 			gaps = append(gaps, "the setting "+name+" has no field worded on the Quick value screen")
-		case words.label == "" || words.note == "" || words.refused == "":
+		case words.label == "":
+			gaps = append(gaps, "the field of the setting "+name+" has no label")
+		case settingShape(name).Kind == quick.SettingChoice:
+			gaps = append(gaps, choiceGaps(name, words)...)
+		case words.note == "" || words.refused == "":
 			gaps = append(gaps, "the field of the setting "+name+" is worded only in part")
 		case words.sample == "" && settingShape(name).Kind != quick.SettingWhole:
 			// A whole number is as wide as its digits (fieldSample), and text
@@ -61,6 +65,80 @@ func settingFieldGaps(register map[string]settingField) []string {
 		}
 	}
 	return gaps
+}
+
+// choiceGaps is every way the words of a list fail its declared choices: a
+// choice the list would show as an empty line, and a word for a choice nobody
+// declares.
+func choiceGaps(name string, words settingField) []string {
+	var gaps []string
+	choices := settingShape(name).Choices
+	for _, choice := range choices {
+		if words.choices[choice] == "" {
+			gaps = append(gaps, "the list of the setting "+name+" has no words for "+choice)
+		}
+	}
+	for choice := range words.choices {
+		if !slices.Contains(choices, choice) {
+			gaps = append(gaps, "the list of the setting "+name+" words "+choice+", which it does not offer")
+		}
+	}
+	return gaps
+}
+
+// The canary of the words of a list: one choice left unworded and one worded
+// that the declaration does not offer are both found.
+func TestEveryChoiceOfAListIsWorded(t *testing.T) {
+	planted := settingFields[quick.SettingBrand]
+	planted.choices = maps.Clone(planted.choices)
+	delete(planted.choices, "visa")
+	planted.choices["diners"] = i18n.QuickBrandAny
+	if gaps := choiceGaps(quick.SettingBrand, planted); len(gaps) != 2 {
+		t.Errorf("a list with one choice unworded and one extra gave %d findings: %v", len(gaps), gaps)
+	}
+}
+
+// The brand and the grouping are lists only beside a card. Choosing in them
+// draws the card numbers of that brand in those groups, and the line at the
+// foot carries each only while it is not the default (DEC-380).
+func TestABrandAndAGroupingAreChosenOnlyBesideACard(t *testing.T) {
+	view := New(i18n.English, &heldClipboard{}, here)
+	view.UseSeed("for-the-test")
+	view.Choose("sku")
+	if view.Shows(quick.SettingBrand) || view.Shows(quick.SettingGrouping) {
+		t.Error("a SKU takes no brand and no grouping and a list is on screen")
+	}
+
+	view.Choose("card")
+	if !view.Shows(quick.SettingBrand) || !view.Shows(quick.SettingGrouping) {
+		t.Fatal("a card takes a brand and a grouping and a list is not on screen")
+	}
+	if got := view.settingLists[quick.SettingBrand].Selected; got != view.text.T(i18n.QuickBrandAny) {
+		t.Errorf("the brand list opens on %q rather than on the default", got)
+	}
+	if strings.Contains(view.command.Text, "--brand") || strings.Contains(view.command.Text, "--grouping") {
+		t.Errorf("the defaults were put on the line: %q", view.command.Text)
+	}
+	shapedLike(t, view, `^[0-9]{15,16}$`)
+
+	view.SetSetting(quick.SettingBrand, "amex")
+	view.SetSetting(quick.SettingGrouping, "spaces")
+	shapedLike(t, view, `^3[47][0-9]{2} [0-9]{6} [0-9]{5}$`)
+	if !strings.Contains(view.command.Text, "--brand amex") || !strings.Contains(view.command.Text, "--grouping spaces") {
+		t.Errorf("the line at the foot does not carry the choices: %q", view.command.Text)
+	}
+	if got := view.settingLists[quick.SettingBrand].Selected; got != "American Express" {
+		t.Errorf("the brand list shows %q for amex", got)
+	}
+
+	// A kind that takes neither leaves both out of the request and the line,
+	// and coming back draws with them again.
+	view.Choose("sku")
+	if strings.Contains(view.command.Text, "--brand") || view.Value() == "" {
+		t.Errorf("a brand nobody can see reached a SKU: %q, %q", view.command.Text, view.Told())
+	}
+	view.Choose("card")
+	shapedLike(t, view, `^3[47][0-9]{2} [0-9]{6} [0-9]{5}$`)
 }
 
 // The pattern is a field only beside a kind that takes one, the values are

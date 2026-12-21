@@ -87,11 +87,22 @@ repository once they are released.
   screen a hash longer than the list has room for ends in an ellipsis, and
   copying it still copies all of it.
 
+- `card` can draw the test card numbers of one brand and write them in groups.
+  `brand` is `any` when it is not given, or one of `visa`, `mastercard`,
+  `amex`, `discover`, `jcb` and `unionpay`. `grouping` is `none` when it is not
+  given, or `spaces` or `hyphens`, which split the number the way a card is
+  printed: groups of four, and 4, 6 and 5 for American Express, such as
+  `3782 822463 10005`. Both are keys in a recipe, `--brand` and `--grouping` for
+  `qadg quick` and the Brand and Grouping lists on the Quick value screen. A
+  grouped number is no longer a plain card number to the rest of the tool.
+  Damage to its check digit is not applied, and the manifest says why for each
+  such defect. `qadg corrupt` reads a column of grouped numbers as plain text.
+
 ### Changed
 
-- `qadg help quick` lists `--pattern` and `--cost` in one line each, with the
-  generators that take them, and sends you to `qadg help <generator>` for what
-  each may be.
+- `qadg help quick` lists `--pattern`, `--cost`, `--brand` and `--grouping` in
+  one line each, with the generators that take them, and sends you to
+  `qadg help <generator>` for what each may be.
 - `currency` moved from the Commerce group to the International group, in the
   window and on the website, because it now follows a standard of its own.
   `qadg help generators` shows it as producing `string (currency)`. The codes

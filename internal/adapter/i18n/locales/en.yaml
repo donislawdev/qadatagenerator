@@ -889,6 +889,18 @@ quick.refused.pattern: "A pattern needs at least one # (a digit), ? (a capital l
 quick.label.cost: Cost
 quick.note.cost: Each step up doubles the wait
 quick.refused.cost: "The cost is a whole number from %d to %d. Leave the field empty for %s."
+quick.label.brand: Brand
+quick.brand.any: any
+quick.brand.visa: Visa
+quick.brand.mastercard: Mastercard
+quick.brand.amex: American Express
+quick.brand.discover: Discover
+quick.brand.jcb: JCB
+quick.brand.unionpay: UnionPay
+quick.label.grouping: Grouping
+quick.grouping.none: none
+quick.grouping.spaces: spaces
+quick.grouping.hyphens: hyphens
 quick.refused.setting: That value takes no setting of this name.
 quick.refused.setting-value: What that field holds cannot be used for this value.
 quick.group.international: International

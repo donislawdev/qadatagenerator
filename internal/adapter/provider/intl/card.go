@@ -52,11 +52,12 @@ import (
 //
 // So Valid is given to the two forms this build writes: sixteen digits, and
 // fifteen beginning 34 or 37, which American Express gives in its merchant
-// guide as the shape of its numbers. Any other length up to nineteen digits is
-// a card number too, the providers publish fourteen and nineteen digit ones, and
-// such a value is Unsupported: recognised and not checked, so neither approved
-// nor faulted, and the corruption engine leaves it alone rather than claiming a
-// rejection nobody verified.
+// guide as the shape of its numbers. Any other length from ten digits to
+// nineteen is a card number too, the providers publish fourteen and nineteen
+// digit ones, and such a value is Unsupported: recognised and not checked, so
+// neither approved nor faulted, and the corruption engine leaves it alone rather
+// than claiming a rejection nobody verified. Fewer than ten digits is no card
+// number at all (cardShortest says where that comes from), so it is refused.
 //
 // Validate is written from those rules rather than from the list. A test
 // number of some other provider in somebody's file is accepted and can be
@@ -86,9 +87,38 @@ var (
 // cardTestNumber is one number this build writes, with the providers that
 // publish it as a test number.
 type cardTestNumber struct {
-	number      string
+	number string
+	// brand is the key of the brand the providers give the number under.
 	brand       string
 	publishedBy []string
+}
+
+// CardBrand is a brand the published numbers belong to.
+type CardBrand struct {
+	// Key names the brand where a person writes it, in a recipe or after a
+	// flag. One word in lower case, so it needs no quoting anywhere.
+	Key string
+	// Name is the brand as it writes itself, such as American Express.
+	Name string
+}
+
+// The brands of the published numbers, by the key a person writes.
+const (
+	cardVisa       = "visa"
+	cardMastercard = "mastercard"
+	cardAmex       = "amex"
+	cardDiscover   = "discover"
+	cardJCB        = "jcb"
+	cardUnionPay   = "unionpay"
+)
+
+// cardBrands are the brands the published numbers belong to, in the order the
+// list first names them, which is the order a setting offers them in. The test
+// beside this file holds every number to one of them and every one of them to
+// at least one number, so no brand can be chosen and come up empty.
+var cardBrands = []CardBrand{
+	{cardVisa, "Visa"}, {cardMastercard, "Mastercard"}, {cardAmex, "American Express"},
+	{cardDiscover, "Discover"}, {cardJCB, "JCB"}, {cardUnionPay, "UnionPay"},
 }
 
 // The four providers whose test documentation was read on 2026-11-02.
@@ -107,14 +137,14 @@ const (
 // against. The providers are data rather than a comment so that the test beside
 // this file can hold every number to that.
 var cardPublished = []cardTestNumber{
-	{"4242424242424242", "Visa", []string{cardStripe, cardCheckout}},
-	{"4111111111111111", "Visa", []string{cardBraintree, cardAdyen}},
-	{"5555555555554444", "Mastercard", []string{cardStripe, cardBraintree, cardAdyen}},
-	{"378282246310005", "American Express", []string{cardStripe, cardBraintree}},
-	{"371449635398431", "American Express", []string{cardStripe, cardBraintree}},
-	{"6011111111111117", "Discover", []string{cardStripe, cardCheckout}},
-	{"3530111333300000", "JCB", []string{cardBraintree, cardCheckout}},
-	{"6243030000000001", "UnionPay", []string{cardBraintree, cardAdyen}},
+	{"4242424242424242", cardVisa, []string{cardStripe, cardCheckout}},
+	{"4111111111111111", cardVisa, []string{cardBraintree, cardAdyen}},
+	{"5555555555554444", cardMastercard, []string{cardStripe, cardBraintree, cardAdyen}},
+	{"378282246310005", cardAmex, []string{cardStripe, cardBraintree}},
+	{"371449635398431", cardAmex, []string{cardStripe, cardBraintree}},
+	{"6011111111111117", cardDiscover, []string{cardStripe, cardCheckout}},
+	{"3530111333300000", cardJCB, []string{cardBraintree, cardCheckout}},
+	{"6243030000000001", cardUnionPay, []string{cardBraintree, cardAdyen}},
 }
 
 const (
@@ -122,6 +152,17 @@ const (
 	cardLength = 16
 	// cardAmexLength is the form American Express gives its numbers.
 	cardAmexLength = 15
+	// cardShortest is the fewest digits a card number has. The registration
+	// authority of ISO/IEC 7812, the American Bankers Association, draws the
+	// number in its note on issuer identification numbers as an issuer
+	// identification number of eight digits, an account number of one to ten
+	// and the check digit, read on 2026-12-16. So ten to nineteen, and a value
+	// shorter than ten is refused rather than passed over: seven digits are
+	// nobody's card, and calling them a card nobody checked let qadg inspect
+	// end with nought on them (B-471).
+	cardShortest = 10
+	// cardGroup is how many digits a printed card number groups together.
+	cardGroup = 4
 	// cardLongest is the longest number the four providers publish, and none
 	// of them publishes a longer one. A value longer than this is refused
 	// rather than passed over.
@@ -133,6 +174,12 @@ const (
 // cardAmexPrefixes begin every American Express number, as its merchant guide
 // writes them.
 var cardAmexPrefixes = []string{"34", "37"}
+
+// cardAmexGroups are the lengths of the groups American Express prints its
+// numbers in. Its merchant guide says its numbers "consist of 15 digits in a
+// four-six-five formation", in the sentence internal/oracle/card.go quotes
+// (DEC-268).
+var cardAmexGroups = []int{4, 6, 5}
 
 // ID names this provider.
 //
@@ -173,6 +220,58 @@ func (Card) Published() []string {
 	return numbers
 }
 
+// PublishedOf returns the numbers of one brand, named by its key, in the order
+// Published gives them, and none for a key no brand has.
+func (Card) PublishedOf(brand string) []string {
+	var numbers []string
+	for _, published := range cardPublished {
+		if published.brand == brand {
+			numbers = append(numbers, published.number)
+		}
+	}
+	return numbers
+}
+
+// Brands returns the brands of the published numbers, in a copy the caller may
+// keep.
+func (Card) Brands() []CardBrand {
+	return append([]CardBrand(nil), cardBrands...)
+}
+
+// Grouped writes a number in the groups it is printed in, with the separator
+// between them: four, six and five for American Express, and fours for the
+// rest.
+//
+// Fours because that is how a sixteen digit number is written for a person to
+// read, as Microsoft's page on keeping large numbers in Excel writes the card
+// number it gives as an example (read on 2026-12-21). A number of another
+// length is grouped in fours from the left as well, its last group shorter. No
+// number this build writes has one.
+func (Card) Grouped(number, separator string) string {
+	var written strings.Builder
+	at := 0
+	for i, size := range cardGroupsOf(number) {
+		if i > 0 {
+			written.WriteString(separator)
+		}
+		written.WriteString(number[at : at+size])
+		at += size
+	}
+	return written.String()
+}
+
+// cardGroupsOf are the lengths of the groups a number is printed in.
+func cardGroupsOf(number string) []int {
+	if len(number) == cardAmexLength && cardChecked(number) {
+		return cardAmexGroups
+	}
+	var sizes []int
+	for rest := len(number); rest > 0; rest -= cardGroup {
+		sizes = append(sizes, min(cardGroup, rest))
+	}
+	return sizes
+}
+
 // InTestForm reports whether a value is one of the numbers this build writes,
 // each of which at least two providers publish as a test number.
 //
@@ -210,6 +309,11 @@ func (Card) Validate(value string) provider.Verdict {
 		return provider.Invalid(fmt.Sprintf(
 			"position %d of %s is not a digit, and a card number is digits throughout",
 			at+1, provider.Show(value)))
+	}
+	if len(value) < cardShortest {
+		return provider.Invalid(fmt.Sprintf(
+			"%s is %d digits, and a card number has at least %d",
+			provider.Show(value), len(value), cardShortest))
 	}
 	if len(value) > cardLongest {
 		return provider.Invalid(fmt.Sprintf(

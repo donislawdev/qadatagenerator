@@ -1,5 +1,7 @@
 package i18n
 
+import "slices"
+
 // The keys of the catalogue of controls, the view qadg-gui opens with
 // -catalogue (DEC-253).
 //
@@ -105,4 +107,4 @@ var catalogueKeys = []Key{
 // Keys is every key the window may ask for, the screens and the catalogue of
 // controls together, so a test can close the register from the side the code
 // is on.
-var Keys = append(append(append([]Key{}, windowKeys...), inspectKeys...), catalogueKeys...)
+var Keys = slices.Concat(windowKeys, inspectKeys, settingKeys, catalogueKeys)

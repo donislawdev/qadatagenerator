@@ -146,8 +146,9 @@ func roleFlagDocsOf(generator string) []flagDoc {
 }
 
 // settingFlagDocsOf are the flags of the settings one kind takes, with what
-// each changes and what it may be. The bounds and the default are read from
-// the declaration of the setting for this kind, so they cannot go stale here.
+// each changes and what it may be. The bounds, the list and the default are
+// read from the declaration of the setting for this kind, so they cannot go
+// stale here.
 func settingFlagDocsOf(generator string) []flagDoc {
 	var docs []flagDoc
 	for _, name := range quick.SettingsOf(generator) {
@@ -157,6 +158,8 @@ func settingFlagDocsOf(generator string) []flagDoc {
 		switch {
 		case declared.Kind == quick.SettingWhole:
 			what += " " + fmt.Sprintf(kindSettingWhole, declared.Least, declared.Most, declared.Default)
+		case declared.Kind == quick.SettingChoice:
+			what += " " + fmt.Sprintf(kindSettingChoice, strings.Join(declared.Choices, ", "), declared.Default)
 		case declared.Longest > 0:
 			what += " " + fmt.Sprintf(kindSettingText, declared.Longest, declared.Default)
 		}

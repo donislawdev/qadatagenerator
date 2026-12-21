@@ -82,8 +82,10 @@ type View struct {
 	seedBox *parts.FieldEntry
 	// settingBoxes is the field of every setting a generator of this build
 	// declares, by its name (settings.go). Each is on screen only beside a
-	// kind that takes it, under its name in showing.
+	// kind that takes it, under its name in showing. settingLists is the same
+	// for a setting offered as a choice, which is chosen rather than typed.
 	settingBoxes map[string]*parts.FieldEntry
+	settingLists map[string]*parts.Select
 
 	copy  *parts.Button
 	again *parts.Button

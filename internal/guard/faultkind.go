@@ -75,6 +75,7 @@ var RefusalKinds = map[string]string{
 	"internal/adapter/values.checkPattern Config":            "the pattern the recipe or the command gives has nothing to draw, a character a pattern does not take, or a beginning a spreadsheet reads as a formula, so the pattern as written is what has to change",
 	"internal/adapter/values.patternFits Config":             "the recipe limits a field to fewer characters than every value of its pattern has, so max_length or the pattern in the declaration is what has to change",
 	"internal/adapter/values.setting.checkWhole Config":      "the recipe or the command gives a setting that takes a whole number something that is not one, or one outside its bounds, so the value as written is what has to change",
+	"internal/adapter/values.setting.checkChoice Config":     "the recipe or the command gives a setting that takes one of a list a word that is not on it, so the value as written is what has to change",
 	"internal/adapter/values.bcryptFits Config":              "the recipe limits a bcrypt hash to fewer characters than every hash has, so max_length in the declaration is what has to change",
 	"internal/adapter/values.Source.bcryptPassword Config":   "the password a bcrypt hash is made from is longer than bcrypt reads. The generator of passwords never draws one, so it came from a list the recipe wrote under values, and that list is what has to change",
 	"internal/app/corrupt.Selector.somethingToDamage Config": "the policy excludes every field there is, so the policy asks for damage it has itself made impossible",

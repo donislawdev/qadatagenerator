@@ -1,6 +1,7 @@
 package intl_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -110,6 +111,59 @@ func TestEveryGeneratedCardIsAPublishedTestNumber(t *testing.T) {
 	}
 }
 
+// Every published number is filed under exactly one brand and every brand has a
+// number. A brand with no number would let a person choose it and get only a
+// refusal. That the brand agrees with the form of each number is held beside
+// the list (card_register_test.go).
+func TestEveryBrandHasItsNumbersAndEveryNumberItsBrand(t *testing.T) {
+	card := intl.Card{}
+	var filed []string
+	for _, brand := range card.Brands() {
+		if brand.Name == "" || brand.Key != strings.ToLower(brand.Key) || strings.ContainsAny(brand.Key, " -_") {
+			t.Errorf("the brand %+v is not one lower case word with a name", brand)
+		}
+		numbers := card.PublishedOf(brand.Key)
+		if len(numbers) == 0 {
+			t.Errorf("the brand %s has no number, so choosing it could only be refused", brand.Key)
+		}
+		filed = append(filed, numbers...)
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(filed)), slices.Sorted(slices.Values(card.Published()))) {
+		t.Errorf("the brands file %v, and the list holds %v", filed, card.Published())
+	}
+	if numbers := card.PublishedOf("diners"); numbers != nil {
+		t.Errorf("a brand nobody listed gave %v", numbers)
+	}
+}
+
+// A number is grouped the way it is printed: fours, and four, six and five for
+// American Express. Taking the separators out gives the number back.
+func TestACardNumberIsGroupedTheWayItIsPrinted(t *testing.T) {
+	card := intl.Card{}
+	for number, want := range map[string]string{
+		"4242424242424242": "4242 4242 4242 4242",
+		"6011111111111117": "6011 1111 1111 1117",
+		"378282246310005":  "3782 822463 10005",
+		"371449635398431":  "3714 496353 98431",
+		// Fifteen digits outside American Express are not its form.
+		"100000000000000": "1000 0000 0000 000",
+	} {
+		if got := card.Grouped(number, " "); got != want {
+			t.Errorf("%s was grouped as %q, and is printed %q", number, got, want)
+		}
+	}
+	if got := card.Grouped("378282246310005", "-"); got != "3782-822463-10005" {
+		t.Errorf("the separator was not the one given: %q", got)
+	}
+	for _, number := range card.Published() {
+		for _, separator := range []string{" ", "-"} {
+			if back := strings.ReplaceAll(card.Grouped(number, separator), separator, ""); back != number {
+				t.Errorf("%s grouped with %q and taken apart again is %s", number, separator, back)
+			}
+		}
+	}
+}
+
 // The claim this provider does make, that every number it writes is a test
 // number, and the canary that keeps it a claim about the list: a run of
 // noughts satisfies the check digit and the validator, and nobody published
@@ -174,13 +228,20 @@ func TestAnEquipmentIdentityIsNotACardThisBuildChecks(t *testing.T) {
 	}
 }
 
-// Other lengths are card numbers too, and they are passed over rather than
-// called wrong, whatever their check digit says.
+// Other lengths from ten digits to nineteen are card numbers too, and they are
+// passed over rather than called wrong, whatever their check digit says. Fewer
+// than ten digits is no card number, so it is refused, which is what lets
+// qadg inspect call seven digits unrecognised (B-471).
 func TestOtherFormsArePassedOverRatherThanCalledWrong(t *testing.T) {
 	for n := 1; n <= 19; n++ {
 		value := zeros(n)
 		verdict := (intl.Card{}).Validate(value)
 		switch {
+		case n < 10:
+			if verdict.Valid || verdict.Unsupported || !strings.Contains(verdict.Reason, "at least 10") {
+				t.Errorf("%d noughts were answered valid=%v unsupported=%v (%s), where fewer than ten "+
+					"digits are refused as no card number", n, verdict.Valid, verdict.Unsupported, verdict.Reason)
+			}
 		case n == 16:
 			if !verdict.Valid {
 				t.Errorf("sixteen noughts satisfy the check digit and were refused: %s", verdict.Reason)

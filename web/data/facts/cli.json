@@ -135,8 +135,16 @@
           "summary": "The date of birth the value has to agree with. Refused for a generator that takes no account of it."
         },
         {
+          "name": "--brand <brand>",
+          "summary": "For card only. qadg help card says what it may be."
+        },
+        {
           "name": "--cost <number>",
           "summary": "For bcrypt only. qadg help bcrypt says what it may be."
+        },
+        {
+          "name": "--grouping <grouping>",
+          "summary": "For card only. qadg help card says what it may be."
         },
         {
           "name": "--pattern <pattern>",
@@ -320,6 +328,18 @@
       "name": "card",
       "produces": "identifier (card)",
       "shelf": "international",
+      "settings": [
+        {
+          "name": "brand",
+          "kind": "choice",
+          "default": "any"
+        },
+        {
+          "name": "grouping",
+          "kind": "choice",
+          "default": "none"
+        }
+      ],
       "title": "Test payment card number",
       "masks": [
         "000000000000000",
@@ -329,6 +349,16 @@
       "checkDigit": true,
       "harbour": "Test values only",
       "harbourSaid": "Every value is a test value, set aside for testing rather than for live use, so an application that accepts only live values may refuse it. That tells you what the value is for, not that nobody else has the same one.",
+      "flags": [
+        {
+          "name": "--brand <brand>",
+          "summary": "The card brand to draw for. American Express card numbers have 15 digits and the other brands 16. One of any, visa, mastercard, amex, discover, jcb, unionpay, any when not given."
+        },
+        {
+          "name": "--grouping <grouping>",
+          "summary": "How the digits of a card number are written: together, or in groups separated by spaces or hyphens. The groups are four digits each, and 4, 6 and 5 for American Express. One of none, spaces, hyphens, none when not given."
+        }
+      ],
       "example": "qadg quick card --seed example",
       "exampleValue": "4242424242424242"
     },

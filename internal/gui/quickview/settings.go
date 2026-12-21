@@ -41,6 +41,11 @@ type settingField struct {
 	// sample is the shape of a value the field is as wide as, for a setting
 	// of text. A whole number is as wide as its upper bound (fieldSample).
 	sample string
+	// choices word every choice of a setting offered as a list, by the choice
+	// as a recipe and the command line write it. Such a setting is chosen like
+	// the locale and the gender: it has a label and no note, and no refusal,
+	// because a list offers only what the generator takes.
+	choices map[string]i18n.Key
 }
 
 // settingFields is the register, one entry per setting name.
@@ -52,6 +57,14 @@ var settingFields = map[string]settingField{
 	quick.SettingCost: {
 		label: i18n.QuickLabelCost, note: i18n.QuickNoteCost, refused: i18n.QuickRefusedCost,
 	},
+	quick.SettingBrand: {label: i18n.QuickLabelBrand, choices: map[string]i18n.Key{
+		"any": i18n.QuickBrandAny, "visa": i18n.QuickBrandVisa, "mastercard": i18n.QuickBrandMastercard,
+		"amex": i18n.QuickBrandAmex, "discover": i18n.QuickBrandDiscover, "jcb": i18n.QuickBrandJCB,
+		"unionpay": i18n.QuickBrandUnionPay,
+	}},
+	quick.SettingGrouping: {label: i18n.QuickLabelGrouping, choices: map[string]i18n.Key{
+		"none": i18n.QuickGroupingNone, "spaces": i18n.QuickGroupingSpaces, "hyphens": i18n.QuickGroupingHyphens,
+	}},
 }
 
 // fieldSample is what the field of a setting is as wide as: the sample its
@@ -82,7 +95,12 @@ func settingShape(name string) quick.Setting {
 // beside a kind that takes that setting.
 func (v *View) buildSettingFields() {
 	v.settingBoxes = map[string]*parts.FieldEntry{}
+	v.settingLists = map[string]*parts.Select{}
 	for _, name := range quick.SettingNames() {
+		if settingShape(name).Kind == quick.SettingChoice {
+			v.settingLists[name] = v.buildSettingList(name)
+			continue
+		}
 		box := parts.NewFieldEntry()
 		// Typed, so it waits for the button like the seed does (DEC-235).
 		box.OnSubmitted = func(string) { v.apply() }
@@ -100,9 +118,46 @@ func (v *View) buildSettingFields() {
 	}
 }
 
+// buildSettingList makes the list of a setting offered as a choice, its words
+// in the order the declaration gives the choices and the default of the first
+// generator taking it chosen.
+//
+// Chosen through Selected rather than SetSelected, because SetSelected runs the
+// callback and the callback draws, and this runs before anything a drawing
+// reads exists (New says what that cost the gender once). Choosing from it
+// produces at once, as the locale and the gender do.
+func (v *View) buildSettingList(name string) *parts.Select {
+	shape := settingShape(name)
+	words := make([]string, len(shape.Choices))
+	for i, choice := range shape.Choices {
+		words[i] = v.choiceWords(name, choice)
+	}
+	list := parts.NewSelect(words, func(string) { v.draw() })
+	list.Selected = v.choiceWords(name, quick.SettingDefault(quick.TakersOf(name)[0], name))
+	return list
+}
+
+// choiceWords is how the list of a setting shows one of its choices.
+func (v *View) choiceWords(name, choice string) string {
+	return v.text.T(settingFields[name].choices[choice])
+}
+
+// chosen is the choice the list of a setting has selected, as the command line
+// writes it, and empty when nothing is.
+func (v *View) chosen(name string) string {
+	selected := v.settingLists[name].Selected
+	for _, choice := range settingShape(name).Choices {
+		if v.choiceWords(name, choice) == selected {
+			return choice
+		}
+	}
+	return ""
+}
+
 // showSettings marks which settings the kind takes as shown, and puts the
 // generator's own default in each of their fields as the placeholder, so an
-// empty field says what it will be drawn in.
+// empty field says what it will be drawn in. A list keeps what it shows,
+// which is always a choice the generator takes.
 //
 // The placeholder is set on every draw rather than when the row is built,
 // because two kinds taking the same setting keep the same row and may fall back
@@ -125,6 +180,10 @@ func (v *View) settingFieldsShown(showing map[string]bool) []fyne.CanvasObject {
 			continue
 		}
 		words := settingFields[name]
+		if list, chosen := v.settingLists[name]; chosen {
+			shown = append(shown, labelled(v.text.T(words.label), list.OnScreen()))
+			continue
+		}
 		shown = append(shown, labelled(v.text.T(words.label),
 			paint.AtLeast(paint.FieldWidth(fieldSample(name)), 0,
 				parts.Noted(v.settingBoxes[name], v.text.T(words.note)))))
@@ -138,12 +197,19 @@ func (v *View) settingFieldsShown(showing map[string]bool) []fyne.CanvasObject {
 // field the kind does not take is not on screen and asks for nothing (B-365).
 //
 // Taken as typed rather than trimmed, because a space is a character a pattern
-// keeps, and the command line takes it the same way.
+// keeps, and the command line takes it the same way. A list showing the
+// default of the kind on screen is left out for the reason an empty field is.
 func (v *View) settingsAsked() map[string]string {
 	asked := map[string]string{}
 	for name, box := range v.settingBoxes {
 		if v.showing[name] && box.Text != "" {
 			asked[name] = box.Text
+		}
+	}
+	for name := range v.settingLists {
+		choice := v.chosen(name)
+		if v.showing[name] && choice != "" && choice != quick.SettingDefault(v.chooser.Selected, name) {
+			asked[name] = choice
 		}
 	}
 	return asked
@@ -187,8 +253,14 @@ func (v *View) settingRefusedSays(name string) string {
 }
 
 // SetSetting types a value into the field of that setting and applies it, the
-// field plus the button, as SetBorn does for the date.
+// field plus the button, as SetBorn does for the date. For a setting offered as
+// a list it chooses that value, as the command line writes it, and choosing
+// draws on its own.
 func (v *View) SetSetting(name, value string) {
+	if list, held := v.settingLists[name]; held {
+		list.SetSelected(v.choiceWords(name, value))
+		return
+	}
 	if box, held := v.settingBoxes[name]; held {
 		box.SetText(value)
 	}
