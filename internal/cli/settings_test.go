@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donislawdev/qadatagenerator/internal/commandline"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
@@ -55,6 +56,43 @@ func TestQuickRefusesAPatternItCannotUse(t *testing.T) {
 	}
 }
 
+// A setting of two words is typed with a hyphen, as every other flag of two
+// words is, and a refusal names it the way it is typed. What somebody typed as
+// a value is quoted back as it was, underscore and all.
+func TestASettingOfTwoWordsIsTypedAndNamedWithAHyphen(t *testing.T) {
+	got := run("quick", "card_expiry", "--first-year", "2031", "--last-year", "2031", "--year-digits", "4",
+		"--count", "5", "--seed", "s")
+	if got.code != 0 {
+		t.Fatalf("the run ended with %d: %s", got.code, got.log)
+	}
+	shape := regexp.MustCompile(`^(0[1-9]|1[0-2])/2031$`)
+	for _, line := range strings.Split(strings.TrimSpace(got.data), "\n") {
+		if !shape.MatchString(strings.TrimSpace(line)) {
+			t.Errorf("%q is not a month of 2031 with the year written whole", line)
+		}
+	}
+	for _, c := range []struct {
+		args []string
+		says []string
+	}{
+		{[]string{"--first-year", "2035", "--last-year", "2031"}, []string{
+			"--last-year cannot be used: first-year is 2035 and last-year is 2031", labelTry + "write a first-year that is not after last-year"}},
+		{[]string{"--first-year", "1999"}, []string{
+			"--first-year cannot be used: first-year is 1999", "from 2000 to 2099, or leave first-year out for 2030"}},
+		{[]string{"--first-year", "last_year"}, []string{`first-year is "last_year"`}},
+	} {
+		got := run(append([]string{"quick", "card_expiry"}, c.args...)...)
+		if got.code != int(codeUsage) || got.data != "" {
+			t.Errorf("%v ended with %d and wrote %q", c.args, got.code, got.data)
+		}
+		for _, said := range c.says {
+			if !strings.Contains(got.log, said) {
+				t.Errorf("%v does not say %q: %q", c.args, said, got.log)
+			}
+		}
+	}
+}
+
 // A setting is a flag of quick named after it, so a setting named like a flag
 // every command has would take that flag over. One named like a flag of quick
 // itself stops the program as the flags are declared, which the first line
@@ -72,7 +110,7 @@ func TestNoSettingIsNamedLikeAFlagQuickAlreadyHas(t *testing.T) {
 		t.Fatal("the flags this test holds the settings against are not where it looks")
 	}
 	for _, name := range quick.SettingNames() {
-		if slices.Contains(taken, "--"+name) {
+		if slices.Contains(taken, commandline.Setting(name)) {
 			t.Errorf("the setting %s is named like a flag quick already has", name)
 		}
 	}

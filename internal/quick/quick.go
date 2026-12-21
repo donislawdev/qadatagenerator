@@ -238,6 +238,10 @@ func SettingDefault(generator, name string) string {
 // so a surface can hold its words for each of them to the declarations.
 func SettingNames() []string { return values.SettingNames() }
 
+// SettingsJoined names every setting that can be refused against another one
+// (SettingsDisagree), sorted, so a surface can hold its words to them.
+func SettingsJoined() []string { return values.SettingsJoined() }
+
 // TakersOf names the generators that take a setting, sorted, so a surface
 // listing a setting can say whose it is rather than only that it exists.
 func TakersOf(name string) []string { return takersOf(values.New("", ""), name) }
@@ -252,6 +256,12 @@ const (
 	SettingBrand = values.SettingBrand
 	// SettingGrouping gives how the digits of a card number are written.
 	SettingGrouping = values.SettingGrouping
+	// SettingFirstYear and SettingLastYear give the years a date is drawn
+	// from, both included.
+	SettingFirstYear = values.SettingFirstYear
+	SettingLastYear  = values.SettingLastYear
+	// SettingYearDigits gives how many digits the year of a date has.
+	SettingYearDigits = values.SettingYearDigits
 )
 
 // Setting is one setting as a surface offers it: its kind, its default, and

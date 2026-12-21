@@ -78,6 +78,8 @@ var RefusalKinds = map[string]string{
 	"internal/adapter/values.setting.checkChoice Config":     "the recipe or the command gives a setting that takes one of a list a word that is not on it, so the value as written is what has to change",
 	"internal/adapter/values.bcryptFits Config":              "the recipe limits a bcrypt hash to fewer characters than every hash has, so max_length in the declaration is what has to change",
 	"internal/adapter/values.cardCVCFits Config":             "the recipe limits a card security code to fewer characters than the code of its card has, so max_length or the brand of the cards in the declaration is what has to change",
+	"internal/adapter/values.expiryYearsInOrder Config":      "the recipe or the command gives a first year after the last one, so one of the two years as written is what has to change",
+	"internal/adapter/values.expiry.fits Config":             "the recipe limits an expiry date to fewer characters than every date has, so max_length or the digits of the year in the declaration is what has to change",
 	"internal/adapter/values.Source.bcryptPassword Config":   "the password a bcrypt hash is made from is longer than bcrypt reads. The generator of passwords never draws one, so it came from a list the recipe wrote under values, and that list is what has to change",
 	"internal/app/corrupt.Selector.somethingToDamage Config": "the policy excludes every field there is, so the policy asks for damage it has itself made impossible",
 	"internal/app/corrupt.UsablePerRow Config":               "per_row names something the engine does not know, which is a value in the policy",

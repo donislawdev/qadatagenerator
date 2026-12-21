@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
@@ -145,6 +146,48 @@ func (costing) CheckSetting(_, _, value string) error {
 }
 
 func (costing) WholeNumber(generator, name string) bool { return generator == "hash" && name == "cost" }
+
+func (costing) CheckTogether(string, []recipe.Parameter) (string, error) { return "", nil }
+
+// Two years that each pass and stand in the wrong order are one problem, on
+// the line of the last one, or of the first when the recipe gives no last. A
+// year refused on its own is not refused a second time for the order.
+func TestYearsInTheWrongOrderAreAProblemOnOneLine(t *testing.T) {
+	read := decode(t, `
+version: "0.1"
+entities:
+  payment:
+    fields:
+      both:
+        generator: card_expiry
+        first_year: 2035
+        last_year: 2031
+      alone: { generator: card_expiry, first_year: 2045 }
+      outside: { generator: card_expiry, first_year: 2100, last_year: 2031 }
+      fine: { generator: card_expiry, first_year: 2031, last_year: 2031, year_digits: 4 }
+`).ReadBy(generatorsOfThisBuild)
+	if len(read.Problems) != 3 {
+		t.Fatalf("two pairs out of order and a year out of bounds gave %d problems: %+v", len(read.Problems), read.Problems)
+	}
+	for i, want := range []struct {
+		where string
+		line  int
+		says  string
+	}{
+		// Problems come sorted by the place they stand at.
+		{"entities.payment.fields.alone.first_year", 10, "first_year is 2045 and last_year is 2039 when it is not given"},
+		{"entities.payment.fields.both.last_year", 9, "first_year is 2035 and last_year is 2031"},
+		{"entities.payment.fields.outside.first_year", 11, "a whole number from 2000 to 2099"},
+	} {
+		found := read.Problems[i]
+		if found.Where != want.where || found.Line != want.line || !strings.Contains(found.What, want.says) || found.Hint == "" {
+			t.Errorf("problem %d is %+v, and should stand at %s on line %d and say %q", i, found, want.where, want.line, want.says)
+		}
+	}
+	if len(read.Unchecked) != 0 {
+		t.Errorf("settings card_expiry takes are reported as unchecked: %+v", read.Unchecked)
+	}
+}
 
 // A whole number written in quotes is refused the way count: "10" is, on its
 // line and with the number to write instead. Written as a number it is

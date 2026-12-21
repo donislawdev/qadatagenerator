@@ -173,6 +173,21 @@ var WindowReach = map[string]Claim{
 		Screen: "the grouping, a list shown only beside a kind that takes one, opening on none",
 		Test:   "TestABrandAndAGroupingAreChosenOnlyBesideACard",
 	},
+	"quick --first-year": {
+		Screen: "the first year, a field of digits shown only beside a kind that takes one, with " +
+			"the default as its placeholder and what a past year gives under it",
+		Test: "TestTheYearsAndTheirDigitsReachAnExpiryDate",
+	},
+	"quick --last-year": {
+		Screen: "the last year, a field of digits beside the first one, which says that the year " +
+			"itself is included, and is marked when the two are in the wrong order",
+		Test: "TestTheYearsAndTheirDigitsReachAnExpiryDate",
+	},
+	"quick --year-digits": {
+		Screen: "how a date is written, a list shown only beside a kind that takes it, whose " +
+			"choices are the two forms a payment form uses, MM/YY and MM/YYYY",
+		Test: "TestTheYearsAndTheirDigitsReachAnExpiryDate",
+	},
 	"corrupt --seed": {
 		Screen: "the seed, which the screen fills with the one the mode uses when nobody says",
 		Test:   "TestEverySettingOnTheScreenReachesTheRun",

@@ -22,6 +22,10 @@ type Settings interface {
 	// WholeNumber reports whether that setting takes a whole number, which
 	// the recipe has to write as a number rather than as text (DEC-367).
 	WholeNumber(generator, name string) bool
+	// CheckTogether refuses settings that each pass CheckSetting and do not
+	// fit each other, and names the one to change. It is asked only once every
+	// setting of the field has passed.
+	CheckTogether(generator string, given []recipe.Parameter) (string, error)
 }
 
 // ReadBy hands every generator setting of the recipe to the generator it was
@@ -47,30 +51,8 @@ func (r Result) ReadBy(settings Settings) Result {
 	verdicts := map[string]string{}
 	for _, entity := range r.Recipe.Entities {
 		for _, field := range entity.Fields {
-			var taken []string
-			if field.Generator != "" {
-				taken = settings.SettingsOf(field.Generator)
-			}
-			for _, given := range field.Parameters {
-				place := "entities." + entity.Name + ".fields." + field.Name + "." + given.Name
-				if !slices.Contains(taken, given.Name) {
-					verdicts[shorten(place)] = notTaken(field.Generator, taken)
-					continue
-				}
-				verdicts[shorten(place)] = ""
-				if quoted, ok := writtenAsText(settings, field.Generator, given); ok {
-					problems = append(problems, quoted.at(place, r.Lines[place]))
-					continue
-				}
-				if err := settings.CheckSetting(field.Generator, given.Name, given.Value); err != nil {
-					problems = append(problems, recipe.Problem{
-						Where: shorten(place),
-						What:  shorten(err.Error()),
-						Hint:  shorten(fault.InsteadOf(err)),
-						Line:  r.Lines[place],
-					})
-				}
-			}
+			under := "entities." + entity.Name + ".fields." + field.Name + "."
+			problems = append(problems, r.readField(settings, field, under, verdicts)...)
 		}
 	}
 
@@ -90,6 +72,52 @@ func (r Result) ReadBy(settings Settings) Result {
 	r.Unchecked = unchecked
 	r.Recipe.Unchecked = unchecked
 	return r
+}
+
+// readField hands the settings of one field to its generator, notes in verdicts
+// why each one stays unchecked, or that it does not, and answers with what was
+// refused. under is the place of the field, which the name of a setting ends.
+//
+// The settings are asked about together only once each has passed alone, so a
+// year written wrong is one problem and not two.
+func (r Result) readField(settings Settings, field recipe.Field, under string, verdicts map[string]string) []recipe.Problem {
+	var taken []string
+	if field.Generator != "" {
+		taken = settings.SettingsOf(field.Generator)
+	}
+	var problems []recipe.Problem
+	for _, given := range field.Parameters {
+		place := under + given.Name
+		if !slices.Contains(taken, given.Name) {
+			verdicts[shorten(place)] = notTaken(field.Generator, taken)
+			continue
+		}
+		verdicts[shorten(place)] = ""
+		if quoted, ok := writtenAsText(settings, field.Generator, given); ok {
+			problems = append(problems, quoted.at(place, r.Lines[place]))
+			continue
+		}
+		if err := settings.CheckSetting(field.Generator, given.Name, given.Value); err != nil {
+			problems = append(problems, r.refused(place, err))
+		}
+	}
+	if len(problems) > 0 || len(taken) == 0 {
+		return problems
+	}
+	if name, err := settings.CheckTogether(field.Generator, field.Parameters); err != nil {
+		problems = append(problems, r.refused(under+name, err))
+	}
+	return problems
+}
+
+// refused is what a generator refused, as a problem on the line of the setting.
+func (r Result) refused(place string, err error) recipe.Problem {
+	return recipe.Problem{
+		Where: shorten(place),
+		What:  shorten(err.Error()),
+		Hint:  shorten(fault.InsteadOf(err)),
+		Line:  r.Lines[place],
+	}
 }
 
 // quotedNumber is a whole number a recipe wrote as text.

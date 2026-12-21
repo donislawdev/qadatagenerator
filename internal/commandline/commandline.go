@@ -71,7 +71,10 @@ const (
 // flag for every setting a generator declares, named after it, and a list of
 // constants here would be a second list to keep beside that one. The guard
 // beside the help holds every setting's flag to the help of quick.
-func Setting(name string) string { return "--" + name }
+//
+// A setting of two words has an underscore in a recipe and a hyphen here,
+// first_year and --first-year, as per_row of a recipe is --per-row.
+func Setting(name string) string { return "--" + strings.ReplaceAll(name, "_", "-") }
 
 // Verbs is every verb named above, so a test can close the register from the
 // side the constants are on.

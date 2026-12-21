@@ -47,6 +47,24 @@ func quickStatesOfASetting() []State {
 				Settings: map[string]string{quick.SettingBrand: "amex"}},
 		},
 		{
+			// The first kind with three settings, two typed and one chosen.
+			Name: "quick-card-expiry",
+			Purpose: "expiry dates of one year with the year written whole: two fields of years " +
+				"with their notes and the list of the ways of writing a date after Generate",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "card_expiry", Seed: "for-the-picture",
+				Settings: map[string]string{quick.SettingLastYear: "2031", quick.SettingYearDigits: "4"}},
+		},
+		{
+			// Two settings that pass alone and not together.
+			Name: "quick-card-expiry-refused",
+			Purpose: "a first year after the last one, refused in a sentence about both, with the " +
+				"last year marked",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "card_expiry", Seed: "for-the-picture",
+				Settings: map[string]string{quick.SettingFirstYear: "2035", quick.SettingLastYear: "2031"}},
+		},
+		{
 			// A cost outside the format, refused with its bounds and the field marked.
 			Name:    "quick-bcrypt-refused",
 			Purpose: "a cost of 32, refused with the bounds of the format and the cost field marked",

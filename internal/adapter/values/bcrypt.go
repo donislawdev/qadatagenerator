@@ -80,14 +80,9 @@ func (s Source) bcrypt(req generate.Request) (string, error) {
 	if err := bcryptFits(req); err != nil {
 		return "", err
 	}
-	written, err := bcryptCost.valueIn(req)
+	cost, err := bcryptCost.wholeIn(req)
 	if err != nil {
 		return "", err
-	}
-	cost, err := strconv.Atoi(written)
-	if err != nil {
-		// valueIn has checked it already. Reaching here is a defect.
-		return "", fmt.Errorf("cost %q passed its check and is not a number: %w", written, err)
 	}
 	password, err := s.bcryptPassword(req)
 	if err != nil {

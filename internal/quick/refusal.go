@@ -80,6 +80,14 @@ const (
 	// what was given, Setting the setting, and Reason why it was refused, in
 	// the words of the generator.
 	SettingRefused
+	// SettingsDisagree gives several settings values that each pass alone and
+	// do not fit each other, such as a first year after the last one. Setting
+	// is the one to change and Reason says why, in the words of the generator,
+	// which name them all.
+	//
+	// Apart from SettingRefused because a window answers that one with the
+	// bounds of the field, and here every field holds a value inside its own.
+	SettingsDisagree
 
 	// kindsEnd is not a refusal. It stands after the last one so that Kinds
 	// counts up to it rather than keeping a second list of the kinds above,
@@ -280,7 +288,8 @@ func Check(req Request) Refusal {
 
 // checkSettings refuses a setting the chosen generator does not take, for the
 // reason a bound role nothing reads is refused, and a value it would refuse to
-// draw from, before anything is drawn.
+// draw from, before anything is drawn. Once each has passed, it refuses the
+// ones that do not fit each other.
 func checkSettings(source values.Source, req Request) Refusal {
 	taken := source.SettingsOf(req.Generator)
 	for _, name := range slices.Sorted(maps.Keys(req.Settings)) {
@@ -291,6 +300,9 @@ func checkSettings(source values.Source, req Request) Refusal {
 		if err := source.CheckSetting(req.Generator, name, req.Settings[name]); err != nil {
 			return Refusal{Kind: SettingRefused, Value: req.Settings[name], Setting: name, Reason: err}
 		}
+	}
+	if name, err := source.CheckTogether(req.Generator, settingsOf(req.Settings)); err != nil {
+		return Refusal{Kind: SettingsDisagree, Value: req.Settings[name], Setting: name, Reason: err}
 	}
 	return Refusal{}
 }

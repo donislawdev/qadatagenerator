@@ -1,6 +1,7 @@
 package values
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"sort"
@@ -8,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
+	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
@@ -42,6 +44,13 @@ const (
 	// SettingGrouping is how the digits of a card number are written: all
 	// together, or in the groups a card prints them in (DEC-380).
 	SettingGrouping = "grouping"
+	// SettingFirstYear and SettingLastYear are the earliest and the latest
+	// year a date is drawn from, both included (DEC-380).
+	SettingFirstYear = "first_year"
+	SettingLastYear  = "last_year"
+	// SettingYearDigits is how many digits the year of a date is written in
+	// (DEC-380).
+	SettingYearDigits = "year_digits"
 )
 
 // The kinds of value a setting takes (DEC-367).
@@ -98,6 +107,17 @@ type setting struct {
 	// setting, for a generator that reads that role. Empty for a setting
 	// nothing in the row can overrule.
 	under string
+}
+
+// joint is a rule over several settings of one generator, for what none of them
+// can see alone, such as a first year after the last one.
+type joint struct {
+	// names are the settings the rule reads, any of which it can blame.
+	names []string
+	// check answers with the setting to change and why, or with no error when
+	// the settings fit. It is asked about values that each passed their own
+	// check, so that nothing is refused twice for one reason.
+	check func(req generate.Request) (string, error)
 }
 
 // Setting is one setting as a surface offers it: what kind of value it takes,
@@ -275,6 +295,34 @@ func (s Source) CheckSetting(generator, name, value string) error {
 	return declared.verdict(value)
 }
 
+// CheckTogether refuses settings of a generator that each pass CheckSetting and
+// do not fit each other, and names the one to change. Nil means the generator
+// will draw from them. A surface asks it after CheckSetting has passed every
+// one of them.
+func (s Source) CheckTogether(generator string, given []recipe.Parameter) (string, error) {
+	rule := producers[generator].together
+	if rule == nil {
+		return "", nil
+	}
+	return rule.check(generate.Request{Generator: generator, Settings: given})
+}
+
+// SettingsJoined names every setting a rule over several of them can refuse,
+// sorted and once each, so a surface that words a refusal for each setting can
+// be held to wording that one as well.
+func SettingsJoined() []string {
+	seen := map[string]bool{}
+	for _, known := range producers {
+		if known.together == nil {
+			continue
+		}
+		for _, name := range known.together.names {
+			seen[name] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(seen))
+}
+
 // SettingNames names every setting a generator of this build takes, sorted and
 // once each, for a surface that offers one control per setting.
 func SettingNames() []string {
@@ -319,4 +367,18 @@ func (declared setting) valueIn(req generate.Request) (string, error) {
 		return "", err
 	}
 	return value, nil
+}
+
+// wholeIn is valueIn for a setting that takes a whole number, as a number.
+func (declared setting) wholeIn(req generate.Request) (int, error) {
+	written, err := declared.valueIn(req)
+	if err != nil {
+		return 0, err
+	}
+	number, err := strconv.Atoi(written)
+	if err != nil {
+		// valueIn has checked it already. Reaching here is a defect.
+		return 0, fmt.Errorf("%s %q passed its check and is not a number: %w", declared.name, written, err)
+	}
+	return number, nil
 }

@@ -633,6 +633,7 @@ func (v *View) produce() {
 	// A press that met an empty field is refused, so the field says so too
 	// (UX-GUI-016). Typing turns the mark off again (countIsWrong).
 	v.howMany.SetInvalid(strings.TrimSpace(v.howMany.Text) == "" || v.countIsWrong(v.howMany.Text))
+	v.unmarkSettings()
 
 	asked, said, carried := v.judge(chosen)
 	if said != "" {
@@ -1209,4 +1210,6 @@ var refusedSays = map[quick.RefusalKind]i18n.Key{
 	// happen while every declared setting has one: wordRefusal says a refused
 	// setting in its own words first.
 	quick.SettingRefused: i18n.QuickRefusedSettingValue,
+	// The same: every pair this build can refuse has a sentence of its own.
+	quick.SettingsDisagree: i18n.QuickRefusedTogether,
 }

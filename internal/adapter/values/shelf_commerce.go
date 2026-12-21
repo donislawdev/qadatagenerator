@@ -6,8 +6,9 @@ import "github.com/donislawdev/qadatagenerator/internal/domain/provider"
 // account. A currency is one too, and it stands with the schemes of no
 // country instead, because a standard stands behind it (scheme_intl.go).
 const (
-	SKU     = "sku"
-	CardCVC = "card_cvc"
+	SKU        = "sku"
+	CardCVC    = "card_cvc"
+	CardExpiry = "card_expiry"
 )
 
 // commerce are the kinds on the shelf TopicCommerce.
@@ -23,4 +24,8 @@ var commerce = map[string]generator{
 	// can be wrong: only its length can, against the card beside it.
 	CardCVC: {produce: Source.cardCVC, reads: everywhere(provider.RoleCardNumber), fieldType: TypeString,
 		settings: []setting{cardBrand}},
+	// A month and a year from a range the recipe can move, never from today
+	// (card_expiry.go). A string rather than a date, because it names no day.
+	CardExpiry: {produce: Source.cardExpiry, fieldType: TypeString,
+		settings: []setting{expiryFirstYear, expiryLastYear, expiryYearDigits}, together: &expiryYearsJoined},
 }

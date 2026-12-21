@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donislawdev/qadatagenerator/internal/commandline"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
@@ -88,7 +89,7 @@ func declareQuick(set *flag.FlagSet) *quickFlags {
 	// the program, and the guard beside this file declares the set to show
 	// no setting is named like a flag this command already has.
 	for _, name := range quick.SettingNames() {
-		own.settings[name] = set.String(name, "", "")
+		own.settings[name] = set.String(settingFlag(name), "", "")
 	}
 	return own
 }
@@ -173,7 +174,7 @@ func boundBy(set *flag.FlagSet, gender, birthDate string) map[string]string {
 func settingsBy(set *flag.FlagSet, flags map[string]*string) map[string]string {
 	settings := map[string]string{}
 	for name, given := range flags {
-		if isSet(set, name) {
+		if isSet(set, settingFlag(name)) {
 			settings[name] = *given
 		}
 	}
@@ -232,6 +233,11 @@ var quickRefusalSays = map[quick.RefusalKind]refusalWords{
 		what: problemQuickSettingRefused, why: problemQuickSettingRefusedWhy,
 		instead: problemQuickSettingRefusedDo,
 	},
+	// The same words, because the generator's reason names both settings.
+	quick.SettingsDisagree: {
+		what: problemQuickSettingRefused, why: problemQuickSettingRefusedWhy,
+		instead: problemQuickSettingRefusedDo,
+	},
 }
 
 // quickRefusalOf turns a refusal of the mode into the four parts a person reads.
@@ -255,11 +261,18 @@ func quickRefusalOf(refusal quick.Refusal) problem {
 	case quick.Unavailable:
 		what += inLocale(refusal.Locale)
 	case quick.SettingNotRead:
-		what = "--" + refusal.Setting + words.what + refusal.Value
-	case quick.SettingRefused:
-		what = "--" + refusal.Setting + words.what + refusal.Reason.Error()
+		what = commandline.Setting(refusal.Setting) + words.what + refusal.Value
+	case quick.SettingRefused, quick.SettingsDisagree:
+		// The generator names a setting as a recipe writes it, and here it was
+		// typed as a flag. Only the names it can be about are respelled, so a
+		// value somebody typed is quoted back as they typed it.
+		named := []string{refusal.Setting}
+		if refusal.Kind == quick.SettingsDisagree {
+			named = quick.SettingNames()
+		}
+		what = commandline.Setting(refusal.Setting) + words.what + asFlags(refusal.Reason.Error(), named)
 		if said := fault.InsteadOf(refusal.Reason); said != "" {
-			instead = said
+			instead = asFlags(said, named)
 		}
 	}
 	// The register wins where it has an answer, because a refusal whose

@@ -26,6 +26,42 @@ func TestEverySettingHasAFieldWorded(t *testing.T) {
 	if gaps := settingFieldGaps(planted); len(gaps) != 2 {
 		t.Errorf("a register with one setting missing and one extra gave %d findings: %v", len(gaps), gaps)
 	}
+	// The same for the words of a pair: one missing, and one given to a
+	// setting nothing holds against another.
+	planted = maps.Clone(settingFields)
+	year, cost := planted[quick.SettingLastYear], planted[quick.SettingCost]
+	year.together, cost.together = "", i18n.QuickRefusedYears
+	planted[quick.SettingLastYear], planted[quick.SettingCost] = year, cost
+	if gaps := settingFieldGaps(planted); len(gaps) != 2 {
+		t.Errorf("a register with a pair unworded and one worded for nothing gave %d findings: %v", len(gaps), gaps)
+	}
+}
+
+// A note saying the bounds of a setting is true for every kind taking it,
+// because the row is kept when the kind changes to another with the same
+// settings and the note under the field stays as it was built.
+func TestANoteWithBoundsIsTrueForEveryKindTakingTheSetting(t *testing.T) {
+	noted := 0
+	for name, words := range settingFields {
+		if !words.noteBounds {
+			continue
+		}
+		noted++
+		takers := quick.TakersOf(name)
+		first, _ := quick.SettingOf(takers[0], name)
+		if first.Least >= first.Most {
+			t.Errorf("the note of %s says %d to %d", name, first.Least, first.Most)
+		}
+		for _, taker := range takers[1:] {
+			if own, _ := quick.SettingOf(taker, name); own.Least != first.Least || own.Most != first.Most {
+				t.Errorf("%s runs from %d to %d for %s and from %d to %d for %s, and its note says one of them",
+					name, first.Least, first.Most, takers[0], own.Least, own.Most, taker)
+			}
+		}
+	}
+	if noted == 0 {
+		t.Error("no note says the bounds of its setting, so nothing here was checked")
+	}
 }
 
 // settingFieldGaps is every way the register fails the declared settings.
@@ -47,6 +83,9 @@ func settingFieldGaps(register map[string]settingField) []string {
 			// A whole number is as wide as its digits (fieldSample), and text
 			// has no width without a sample.
 			gaps = append(gaps, "the field of the setting "+name+" has no sample to be as wide as")
+		}
+		if joined := slices.Contains(quick.SettingsJoined(), name); held && joined != (words.together != "") {
+			gaps = append(gaps, "the setting "+name+" can be refused against another one, or has words for it, and not both")
 		}
 		// What the field takes comes from the declaration, so a declaration
 		// that leaves it out would give a field that takes nothing.
@@ -149,6 +188,71 @@ func TestABrandAndAGroupingAreChosenOnlyBesideACard(t *testing.T) {
 	shapedLike(t, view, `^[0-9]{4}$`)
 	view.SetSetting(quick.SettingBrand, "visa")
 	shapedLike(t, view, `^[0-9]{3}$`)
+}
+
+// The years and the way of writing one reach the dates on screen and the line
+// at the foot, each only beside a kind that takes it (DEC-380).
+func TestTheYearsAndTheirDigitsReachAnExpiryDate(t *testing.T) {
+	view := New(i18n.English, &heldClipboard{}, here)
+	view.UseSeed("for-the-test")
+	settings := []string{quick.SettingFirstYear, quick.SettingLastYear, quick.SettingYearDigits}
+	view.Choose("card")
+	for _, name := range settings {
+		if view.Shows(name) {
+			t.Errorf("a card number takes no %s and its field is on screen", name)
+		}
+	}
+	view.Choose("card_expiry")
+	for _, name := range settings {
+		if !view.Shows(name) {
+			t.Fatalf("an expiry date takes %s and its field is not on screen", name)
+		}
+	}
+	if first, last := view.settingBoxes[quick.SettingFirstYear].PlaceHolder,
+		view.settingBoxes[quick.SettingLastYear].PlaceHolder; first != "2030" || last != "2039" {
+		t.Errorf("the empty fields show %q and %q rather than the years the dates are drawn from", first, last)
+	}
+	shapedLike(t, view, `^(0[1-9]|1[0-2])/3[0-9]$`)
+
+	view.SetSetting(quick.SettingFirstYear, "2038")
+	shapedLike(t, view, `^(0[1-9]|1[0-2])/3[89]$`)
+	view.SetSetting(quick.SettingLastYear, "2038")
+	view.SetSetting(quick.SettingYearDigits, "4")
+	shapedLike(t, view, `^(0[1-9]|1[0-2])/2038$`)
+	for _, carried := range []string{"--first-year 2038", "--last-year 2038", "--year-digits 4"} {
+		if !strings.Contains(view.command.Text, carried) {
+			t.Errorf("the line at the foot does not carry %s: %q", carried, view.command.Text)
+		}
+	}
+}
+
+// Two years in the wrong order are refused in the words of the pair rather than
+// with the bounds of one field, which both of them keep, and correcting either
+// one takes the mark off.
+func TestYearsInTheWrongOrderAreSaidAsAPairAndEitherOneMends(t *testing.T) {
+	view := New(i18n.English, &heldClipboard{}, here)
+	view.UseSeed("for-the-test")
+	view.Choose("card_expiry")
+	view.SetSetting(quick.SettingLastYear, "2032")
+	before := view.Value()
+	view.SetSetting(quick.SettingFirstYear, "2035")
+
+	first, last := view.settingBoxes[quick.SettingFirstYear], view.settingBoxes[quick.SettingLastYear]
+	if !strings.Contains(view.Told(), view.text.T(i18n.QuickRefusedYears)) || view.Value() != before {
+		t.Errorf("2035 to 2032 was answered with %q, and the values moved from %q to %q", view.Told(), before, view.Value())
+	}
+	if first.Invalid() || !last.Invalid() {
+		t.Errorf("the first year is marked %v and the last %v, and the last one is what is refused", first.Invalid(), last.Invalid())
+	}
+	view.SetSetting(quick.SettingFirstYear, "2031")
+	if last.Invalid() || view.Value() == before {
+		t.Errorf("the first year was mended and the last one is marked %v beside %q", last.Invalid(), view.Value())
+	}
+
+	view.SetSetting(quick.SettingFirstYear, "1999")
+	if !first.Invalid() || !strings.Contains(view.Told(), "from 2000 to 2099") {
+		t.Errorf("1999 was answered with %q and the field is marked %v", view.Told(), first.Invalid())
+	}
 }
 
 // The pattern is a field only beside a kind that takes one, the values are

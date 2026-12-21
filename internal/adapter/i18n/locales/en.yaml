@@ -901,6 +901,17 @@ quick.label.grouping: Grouping
 quick.grouping.none: none
 quick.grouping.spaces: spaces
 quick.grouping.hyphens: hyphens
+quick.label.first-year: First year
+quick.note.first-year: "%d to %d"
+quick.refused.first-year: "The first year is a whole number from %d to %d. Leave the field empty for %s."
+quick.label.last-year: Last year
+quick.note.last-year: First year or later
+quick.refused.last-year: "The last year is a whole number from %d to %d. Leave the field empty for %s."
+quick.refused.years: The first year is after the last year, so there is no date to draw. An empty field takes the year it shows.
+quick.label.year-digits: Written as
+quick.year-digits.two: MM/YY
+quick.year-digits.four: MM/YYYY
+quick.refused.together: What these fields hold does not fit together for this value.
 quick.refused.setting: That value takes no setting of this name.
 quick.refused.setting-value: What that field holds cannot be used for this value.
 quick.group.international: International
@@ -924,6 +935,7 @@ kind.bic: Test bank code (BIC/SWIFT)
 kind.birth_date: Date of birth
 kind.card: Test payment card number
 kind.card_cvc: Card security code (CVC)
+kind.card_expiry: Card expiry date
 kind.city: City or town
 kind.currency: Currency code (ISO 4217)
 kind.ean: Product barcode number

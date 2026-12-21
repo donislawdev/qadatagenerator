@@ -109,11 +109,21 @@ repository once they are released.
   random, so a payment provider that expects one fixed code with its test cards,
   as Adyen does, can refuse them.
 
+- A new generator, `card_expiry`, makes the expiry date of a payment card, such
+  as `03/31`. The years run from 2030 to 2039 and never depend on today, so a
+  dataset stays the same next year. `first_year` and `last_year` move the range,
+  both years included, so `first_year: 2020` with `last_year: 2023` gives cards
+  that have expired. `year_digits: 4` writes the whole year, as in `03/2031`.
+  These are keys in a recipe, `--first-year`, `--last-year` and `--year-digits`
+  for `qadg quick`, and two fields and a list on the Quick value screen. A first
+  year after the last one is refused before anything is written, and `qadg
+  validate` names the line.
+
 ### Changed
 
-- `qadg help quick` lists `--pattern`, `--cost`, `--brand` and `--grouping` in
-  one line each, with the generators that take them, and sends you to
-  `qadg help <generator>` for what each may be.
+- `qadg help quick` lists `--pattern`, `--cost` and the new flags for one
+  generator in one line each, with the generators that take them, and sends you
+  to `qadg help <generator>` for what each may be.
 - `currency` moved from the Commerce group to the International group, in the
   window and on the website, because it now follows a standard of its own.
   `qadg help generators` shows it as producing `string (currency)`. The codes

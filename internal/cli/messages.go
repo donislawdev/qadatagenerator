@@ -484,7 +484,7 @@ const (
 	// declaration gives for this generator.
 	kindSettingWhole  = "A whole number from %d to %d, %s when not given."
 	kindSettingText   = "Up to %d characters, %q when not given."
-	kindSettingChoice = "One of %s, %s when not given."
+	kindSettingChoice = "One of %s. When not given: %s."
 	kindExampleNone   = "No example: "
 	// quickSettingFor is a setting flag in the help of quick, naming whose it
 	// is and the page that says what it may be.

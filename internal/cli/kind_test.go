@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/commandline"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
@@ -153,7 +154,7 @@ func TestEverySettingIsWordedOnceOnTheCommandLine(t *testing.T) {
 	}
 	got := run(commandHelp, commandQuick)
 	for _, name := range quick.SettingNames() {
-		line := "--" + name + " " + settingDocs[name].value
+		line := commandline.Setting(name) + " " + settingDocs[name].value
 		for _, taker := range quick.TakersOf(name) {
 			if !strings.Contains(got.data, line) || !strings.Contains(got.data, taker) {
 				t.Errorf("the help of quick does not list %q as a setting of %s", line, taker)

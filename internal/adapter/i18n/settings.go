@@ -41,6 +41,28 @@ const (
 	QuickGroupingNone    Key = "quick.grouping.none"
 	QuickGroupingSpaces  Key = "quick.grouping.spaces"
 	QuickGroupingHyphens Key = "quick.grouping.hyphens"
+	// The first and the last year a date is drawn from: a label, a note and a
+	// refusal for each, and QuickRefusedYears for the two in the wrong order,
+	// where each holds a year inside its own bounds. A note is the rule of its
+	// field, because it turns red with the field, and it is short, because the
+	// field is as wide as the note and three of them stand in one row. The
+	// bounds are put into the first one where it says %d.
+	QuickLabelFirstYear   Key = "quick.label.first-year"
+	QuickNoteFirstYear    Key = "quick.note.first-year"
+	QuickRefusedFirstYear Key = "quick.refused.first-year"
+	QuickLabelLastYear    Key = "quick.label.last-year"
+	QuickNoteLastYear     Key = "quick.note.last-year"
+	QuickRefusedLastYear  Key = "quick.refused.last-year"
+	QuickRefusedYears     Key = "quick.refused.years"
+	// QuickLabelYearDigits names the list of the ways an expiry date is
+	// written, and the two after it are its choices, as a payment form shows
+	// them.
+	QuickLabelYearDigits Key = "quick.label.year-digits"
+	QuickYearDigitsTwo   Key = "quick.year-digits.two"
+	QuickYearDigitsFour  Key = "quick.year-digits.four"
+	// QuickRefusedTogether is several settings that do not fit each other,
+	// said only for a pair this screen has no sentence of its own for.
+	QuickRefusedTogether Key = "quick.refused.together"
 )
 
 // settingKeys is every key of this file. Keys, beside the keys of the other
@@ -51,4 +73,8 @@ var settingKeys = []Key{
 	QuickLabelBrand, QuickBrandAny, QuickBrandVisa, QuickBrandMastercard, QuickBrandAmex,
 	QuickBrandDiscover, QuickBrandJCB, QuickBrandUnionPay,
 	QuickLabelGrouping, QuickGroupingNone, QuickGroupingSpaces, QuickGroupingHyphens,
+	QuickLabelFirstYear, QuickNoteFirstYear, QuickRefusedFirstYear,
+	QuickLabelLastYear, QuickNoteLastYear, QuickRefusedLastYear, QuickRefusedYears,
+	QuickLabelYearDigits, QuickYearDigitsTwo, QuickYearDigitsFour,
+	QuickRefusedTogether,
 }

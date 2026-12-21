@@ -38,6 +38,16 @@ type settingField struct {
 	// the generator refused or a paste the field left out, with the most
 	// characters the field takes put in where it says %d.
 	label, note, refused i18n.Key
+	// noteBounds says that the note takes the bounds of a whole number where
+	// it says %d. They are read when the row is built and the row is kept
+	// between two kinds taking the same settings, so every kind taking such a
+	// setting has to have the same bounds, which the guard beside this file
+	// holds.
+	noteBounds bool
+	// together answers a value that is fine alone and does not fit the field
+	// beside it, such as a first year after the last one. Only a setting that
+	// can be refused that way has one (quick.SettingsJoined).
+	together i18n.Key
 	// sample is the shape of a value the field is as wide as, for a setting
 	// of text. A whole number is as wide as its upper bound (fieldSample).
 	sample string
@@ -64,6 +74,17 @@ var settingFields = map[string]settingField{
 	}},
 	quick.SettingGrouping: {label: i18n.QuickLabelGrouping, choices: map[string]i18n.Key{
 		"none": i18n.QuickGroupingNone, "spaces": i18n.QuickGroupingSpaces, "hyphens": i18n.QuickGroupingHyphens,
+	}},
+	quick.SettingFirstYear: {
+		label: i18n.QuickLabelFirstYear, note: i18n.QuickNoteFirstYear, refused: i18n.QuickRefusedFirstYear,
+		noteBounds: true, together: i18n.QuickRefusedYears,
+	},
+	quick.SettingLastYear: {
+		label: i18n.QuickLabelLastYear, note: i18n.QuickNoteLastYear, refused: i18n.QuickRefusedLastYear,
+		together: i18n.QuickRefusedYears,
+	},
+	quick.SettingYearDigits: {label: i18n.QuickLabelYearDigits, choices: map[string]i18n.Key{
+		"2": i18n.QuickYearDigitsTwo, "4": i18n.QuickYearDigitsFour,
 	}},
 }
 
@@ -186,9 +207,20 @@ func (v *View) settingFieldsShown(showing map[string]bool) []fyne.CanvasObject {
 		}
 		shown = append(shown, labelled(v.text.T(words.label),
 			paint.AtLeast(paint.FieldWidth(fieldSample(name)), 0,
-				parts.Noted(v.settingBoxes[name], v.text.T(words.note)))))
+				parts.Noted(v.settingBoxes[name], v.settingNote(name)))))
 	}
 	return shown
+}
+
+// settingNote is the line under the field of a setting, with the bounds of the
+// kind on screen put in where the note asks for them.
+func (v *View) settingNote(name string) string {
+	words := settingFields[name]
+	if !words.noteBounds {
+		return v.text.T(words.note)
+	}
+	own, _ := quick.SettingOf(v.chooser.Selected, name)
+	return fmt.Sprintf(v.text.T(words.note), own.Least, own.Most)
 }
 
 // settingsAsked are the settings the request carries: one for each field that
@@ -223,14 +255,30 @@ func sameSettings(one, other quick.Request) bool {
 // wordRefusal is a refusal of the mode in this screen's words. A setting the
 // generator refused is said in that setting's own words, and its field is
 // marked, so the sentence and the field that has to change are read together.
+// Settings that do not fit each other are said in the words of the pair.
 func (v *View) wordRefusal(refusal quick.Refusal) string {
-	if refusal.Kind == quick.SettingRefused {
-		if box, held := v.settingBoxes[refusal.Setting]; held {
-			box.SetInvalid(true)
-			return v.settingRefusedSays(refusal.Setting)
-		}
+	box, held := v.settingBoxes[refusal.Setting]
+	if held {
+		box.SetInvalid(true)
+	}
+	together := settingFields[refusal.Setting].together
+	switch {
+	case held && refusal.Kind == quick.SettingRefused:
+		return v.settingRefusedSays(refusal.Setting)
+	case held && refusal.Kind == quick.SettingsDisagree && together != "":
+		return v.text.T(together)
 	}
 	return v.text.T(refusedSays[refusal.Kind])
+}
+
+// unmarkSettings takes the mark of a refusal off every field of a setting,
+// before a press judges them all again. The next key does it for the field it
+// is typed into, and a pair out of order is put right in either of its two
+// fields, so the one that was marked could stay red over a value that is fine.
+func (v *View) unmarkSettings() {
+	for _, box := range v.settingBoxes {
+		box.SetInvalid(false)
+	}
 }
 
 // settingRefusedSays is the refusal of what a setting's field holds, with the

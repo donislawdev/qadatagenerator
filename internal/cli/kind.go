@@ -8,6 +8,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/commandline"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 	"github.com/donislawdev/qadatagenerator/internal/quick/words"
 )
@@ -163,7 +164,8 @@ func settingFlagDocsOf(generator string) []flagDoc {
 		case declared.Longest > 0:
 			what += " " + fmt.Sprintf(kindSettingText, declared.Longest, declared.Default)
 		}
-		docs = append(docs, flagDoc{"--" + name + " " + doc.value, []string{"--" + name}, what})
+		flag := commandline.Setting(name)
+		docs = append(docs, flagDoc{flag + " " + doc.value, []string{flag}, what})
 	}
 	return docs
 }
@@ -184,7 +186,8 @@ func settingFlagDocs() []flagDoc {
 		if len(takers) == 0 {
 			what = quickSettingNobody
 		}
-		docs = append(docs, flagDoc{"--" + name + " " + settingDocs[name].value, []string{"--" + name}, what})
+		flag := commandline.Setting(name)
+		docs = append(docs, flagDoc{flag + " " + settingDocs[name].value, []string{flag}, what})
 	}
 	return docs
 }

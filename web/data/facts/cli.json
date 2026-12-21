@@ -143,12 +143,24 @@
           "summary": "For bcrypt only. qadg help bcrypt says what it may be."
         },
         {
+          "name": "--first-year <year>",
+          "summary": "For card_expiry only. qadg help card_expiry says what it may be."
+        },
+        {
           "name": "--grouping <grouping>",
           "summary": "For card only. qadg help card says what it may be."
         },
         {
+          "name": "--last-year <year>",
+          "summary": "For card_expiry only. qadg help card_expiry says what it may be."
+        },
+        {
           "name": "--pattern <pattern>",
           "summary": "For sku only. qadg help sku says what it may be."
+        },
+        {
+          "name": "--year-digits <digits>",
+          "summary": "For card_expiry only. qadg help card_expiry says what it may be."
         }
       ]
     },
@@ -352,11 +364,11 @@
       "flags": [
         {
           "name": "--brand <brand>",
-          "summary": "The card brand to draw for. An American Express card has a number of 15 digits and a security code of 4. The other brands have 16 and 3. One of any, visa, mastercard, amex, discover, jcb, unionpay, any when not given."
+          "summary": "The card brand to draw for. An American Express card has a number of 15 digits and a security code of 4. The other brands have 16 and 3. One of any, visa, mastercard, amex, discover, jcb, unionpay. When not given: any."
         },
         {
           "name": "--grouping <grouping>",
-          "summary": "How the digits of a card number are written: together, or in groups separated by spaces or hyphens. The groups are four digits each, and 4, 6 and 5 for American Express. One of none, spaces, hyphens, none when not given."
+          "summary": "How the digits of a card number are written: together, or in groups separated by spaces or hyphens. The groups are four digits each, and 4, 6 and 5 for American Express. One of none, spaces, hyphens. When not given: none."
         }
       ],
       "example": "qadg quick card --seed example",
@@ -377,11 +389,54 @@
       "flags": [
         {
           "name": "--brand <brand>",
-          "summary": "The card brand to draw for. An American Express card has a number of 15 digits and a security code of 4. The other brands have 16 and 3. One of any, visa, mastercard, amex, discover, jcb, unionpay, any when not given."
+          "summary": "The card brand to draw for. An American Express card has a number of 15 digits and a security code of 4. The other brands have 16 and 3. One of any, visa, mastercard, amex, discover, jcb, unionpay. When not given: any."
         }
       ],
       "example": "qadg quick card_cvc --seed example",
       "exampleValue": "713"
+    },
+    {
+      "name": "card_expiry",
+      "produces": "string",
+      "shelf": "commerce",
+      "settings": [
+        {
+          "name": "first_year",
+          "kind": "integer",
+          "default": "2030",
+          "least": 2000,
+          "most": 2099
+        },
+        {
+          "name": "last_year",
+          "kind": "integer",
+          "default": "2039",
+          "least": 2000,
+          "most": 2099
+        },
+        {
+          "name": "year_digits",
+          "kind": "choice",
+          "default": "2"
+        }
+      ],
+      "title": "Card expiry date",
+      "flags": [
+        {
+          "name": "--first-year <year>",
+          "summary": "The earliest year a date is drawn from. It cannot be after --last-year. Years in the past give dates that are already over. A whole number from 2000 to 2099, 2030 when not given."
+        },
+        {
+          "name": "--last-year <year>",
+          "summary": "The latest year a date is drawn from. The dates never depend on today, so the same seed gives the same ones next year. A whole number from 2000 to 2099, 2039 when not given."
+        },
+        {
+          "name": "--year-digits <digits>",
+          "summary": "How many digits the year is written in: 03/31 with 2, 03/2031 with 4. One of 2, 4. When not given: 2."
+        }
+      ],
+      "example": "qadg quick card_expiry --seed example",
+      "exampleValue": "05/36"
     },
     {
       "name": "city",

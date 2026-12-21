@@ -630,6 +630,9 @@ type generator struct {
 	// may tell this generator beyond the keys every field has (settings.go).
 	// Nil for a generator that takes none, which is most of them.
 	settings []setting
+	// together is the rule over several of those settings at once, and nil
+	// when each can be judged alone.
+	together *joint
 }
 
 // nameLists answers whether a locale carries the lists an email address draws

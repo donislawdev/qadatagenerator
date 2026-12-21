@@ -65,6 +65,8 @@ func (s Source) DomainOf(req generate.Request) (generate.Domain, bool) {
 		return bcryptDomain(req)
 	case req.Generator == CardCVC:
 		return cardCVCDomain(req)
+	case req.Generator == CardExpiry:
+		return cardExpiryDomain(req)
 	}
 	return generate.Domain{}, false
 }
