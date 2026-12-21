@@ -38,6 +38,15 @@ func quickStatesOfASetting() []State {
 				Settings: map[string]string{quick.SettingBrand: "amex", quick.SettingGrouping: "spaces"}},
 		},
 		{
+			// One setting offered as a list, with nothing beside it.
+			Name: "quick-card-cvc",
+			Purpose: "security codes of American Express cards, with the list of brands alone after " +
+				"Generate and codes of four digits, a nought in front kept",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "card_cvc", Seed: "for-the-picture",
+				Settings: map[string]string{quick.SettingBrand: "amex"}},
+		},
+		{
 			// A cost outside the format, refused with its bounds and the field marked.
 			Name:    "quick-bcrypt-refused",
 			Purpose: "a cost of 32, refused with the bounds of the format and the cost field marked",

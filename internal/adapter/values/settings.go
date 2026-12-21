@@ -94,6 +94,10 @@ type setting struct {
 	// choices are what a choice takes, in the order a surface offers them.
 	// The fallback is one of them, which the guard beside this file holds.
 	choices []string
+	// under is the role whose value in the row decides instead of this
+	// setting, for a generator that reads that role. Empty for a setting
+	// nothing in the row can overrule.
+	under string
 }
 
 // Setting is one setting as a surface offers it: what kind of value it takes,
@@ -247,6 +251,18 @@ func (s Source) SettingsOf(generator string) []string {
 func (s Source) SettingDefault(generator, name string) (string, bool) {
 	declared, takes := settingOf(generator, name)
 	return declared.fallback, takes
+}
+
+// RoleOverSetting is the role whose value in the row decides instead of that
+// setting of that generator, and whether there is one. A generator that takes
+// the same setting and does not read the role is never overruled: a card is
+// what its brand says, and the security code beside it is what the card says.
+func (s Source) RoleOverSetting(generator, name string) (string, bool) {
+	declared, takes := settingOf(generator, name)
+	if !takes || declared.under == "" || !s.ReadsRole(generator, declared.under) {
+		return "", false
+	}
+	return declared.under, true
 }
 
 // CheckSetting refuses a value of a setting, or the setting itself when the

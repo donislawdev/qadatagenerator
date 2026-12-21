@@ -163,6 +163,12 @@ const (
 	cardShortest = 10
 	// cardGroup is how many digits a printed card number groups together.
 	cardGroup = 4
+	// cardSecurityCode and cardAmexSecurityCode are how many digits the
+	// security code of a card has. Stripe, Braintree and Checkout.com each say
+	// three, and four for American Express, in their documentation of test
+	// cards (read on 2026-12-16).
+	cardSecurityCode     = 3
+	cardAmexSecurityCode = 4
 	// cardLongest is the longest number the four providers publish, and none
 	// of them publishes a longer one. A value longer than this is refused
 	// rather than passed over.
@@ -258,6 +264,27 @@ func (Card) Grouped(number, separator string) string {
 		at += size
 	}
 	return written.String()
+}
+
+// SecurityCodeDigits is how many digits the security code of a card with that
+// number has: four for American Express, three for every other number and for
+// none at all.
+//
+// The number may be written in groups, because a column of grouped numbers is
+// still a column of cards, so whatever stands between the digits is passed
+// over. It is told by the form American Express gives its numbers rather than
+// by the list of published ones, for the reason Validate is written that way.
+func (Card) SecurityCodeDigits(number string) int {
+	digits := strings.Map(func(char rune) rune {
+		if char < '0' || char > '9' {
+			return -1
+		}
+		return char
+	}, number)
+	if len(digits) == cardAmexLength && cardChecked(digits) {
+		return cardAmexSecurityCode
+	}
+	return cardSecurityCode
 }
 
 // cardGroupsOf are the lengths of the groups a number is printed in.

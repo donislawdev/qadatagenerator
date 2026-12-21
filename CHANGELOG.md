@@ -98,6 +98,17 @@ repository once they are released.
   Damage to its check digit is not applied, and the manifest says why for each
   such defect. `qadg corrupt` reads a column of grouped numbers as plain text.
 
+- A new generator, `card_cvc`, makes the security code a payment form asks for
+  beside the card number, also called CVV or CID. In a table with a `card`
+  column each code fits the card in its row, with no rule to write: four digits
+  beside an American Express number and three beside any other. Without a card
+  column the length follows `brand`, a key in a recipe, `--brand` for
+  `qadg quick` and the Brand list on the Quick value screen. If a recipe gives
+  `brand` to a code that already follows a card, `qadg validate` and the Recipe
+  screen say that it is used only in rows where the card is empty. The codes are
+  random, so a payment provider that expects one fixed code with its test cards,
+  as Adyen does, can refuse them.
+
 ### Changed
 
 - `qadg help quick` lists `--pattern`, `--cost`, `--brand` and `--grouping` in

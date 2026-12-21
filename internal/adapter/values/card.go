@@ -3,6 +3,7 @@ package values
 import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/provider/intl"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
+	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 )
 
 // The payment card and the two things a person can tell it: which brand the
@@ -29,8 +30,10 @@ const anyBrand = "any"
 
 // cardBrand is the brand a card is drawn for. Any by default, so a recipe that
 // says nothing draws from every published number, as it did before the setting.
+// A security code takes it as well, and there the card of the row stands over
+// it (card_cvc.go).
 var cardBrand = setting{name: SettingBrand, kind: SettingChoice, fallback: anyBrand,
-	choices: cardBrandChoices()}
+	choices: cardBrandChoices(), under: provider.RoleCardNumber}
 
 // cardGrouping is how a card's digits are written. All together by default,
 // which is how a number is stored and how it was written before the setting.

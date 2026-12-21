@@ -1,5 +1,5 @@
 ---
-translatedFrom: b57c685f6d4b8f2b3d13fb01dd648de9b76fcb39
+translatedFrom: adb80155b0aebc336b0e85b6c281deaa44693df1
 title: Generatory
 seoTitle: "Generatory: PESEL, NIP, REGON, IBAN, VIN, ISBN i inne"
 description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, IBAN, imiona, miejsca, e-maile, hasła, UUID, karty testowe, kody BIC i walut, SKU, ISBN, VIN i SSN."
@@ -20,10 +20,17 @@ Generatory stoją w tych samych grupach co na ekranie Quick value w oknie. Każd
 - **Miejsca.** W `en-US` miasto, jego stan i kod ZIP pasują do siebie. W `pl-PL` miejscowość i województwo są losowane osobno, a kodów pocztowych jeszcze nie ma.
 - **PESEL.** Numer PESEL niesie tę samą datę urodzenia i płeć co kolumny obok niego.
 - **Adresy e-mail.** Adres powstaje z imienia i nazwiska z tego samego wiersza, bez dodatkowej reguły: wiersz z Adamem Małyszkiem dostaje adres w rodzaju `amalyszek@example.org`. Wiersz bez tych kolumn dostaje imię i nazwisko wylosowane dla samego adresu.
+- **Kody bezpieczeństwa kart.** Kod ma tyle cyfr, ile wymaga karta z tego samego wiersza, bez dodatkowej reguły: cztery obok numeru American Express i trzy obok każdego innego.
 
 ## Cyfry kontrolne i numery testowe
 
 Każdy identyfikator, który ma cyfrę kontrolną, ma ją poprawną. Numery kart to wyłącznie numery testowe publikowane przez operatorów płatności, nigdy numer wymyślony tak, żeby przeszedł cyfrę kontrolną. Numery SSN zaczynają się od 666, czyli od obszaru, którego nigdy się nie przydziela, więc wygenerowany SSN nie może należeć do nikogo. Aplikacja, która sprawdza obszar, odrzuci je, także w poprawnych wierszach. [Identyfikatory](/identifiers/) opisują każdą cyfrę kontrolną i to, które numery mogą pokryć się z prawdziwymi.
+
+## Karty płatnicze
+
+Numery kart (`card`) mają 16 cyfr, a w American Express 15. Żeby losować numery jednej marki, podaj `brand:` w przepisie albo `--brand` przy `qadg quick`: `visa`, `mastercard`, `amex`, `discover`, `jcb` lub `unionpay`. Żeby zapisać cyfry w grupach, tak jak na karcie, podaj `grouping: spaces`, co daje `3782 822463 10005`, albo `grouping: hyphens`, czyli łączniki zamiast spacji. Na ekranie Quick value oba ustawienia to listy obok wybranego generatora.
+
+Kody bezpieczeństwa (`card_cvc`), nazywane też CVV albo CID, mają cztery cyfry w American Express i trzy w każdej innej marce. W tabeli z kolumną `card` każdy kod idzie za kartą ze swojego wiersza. Bez takiej kolumny idzie za `brand:`, a gdy marki też nie podasz, ma trzy cyfry. Kod może zaczynać się od 0, więc importuj tę kolumnę jako tekst: odczytany jako liczba `072` zamienia się w `72`. Kody są losowe. Stripe i Checkout.com piszą, że z ich kartami testowymi działa dowolny kod o właściwej długości, ale Adyen podaje przy swoich jeden stały kod, więc formularz połączony z Adyen może te odrzucić.
 
 ## Adresy e-mail, hasła i UUID
 

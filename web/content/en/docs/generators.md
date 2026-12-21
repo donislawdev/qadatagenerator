@@ -19,10 +19,17 @@ The generators stand in the same groups as on the Quick value screen of the wind
 - **Places.** In `en-US` a city, its state and its ZIP code belong together. In `pl-PL` a town and a voivodeship are drawn apart, and there are no postal codes yet.
 - **Polish national ID numbers.** A PESEL carries the same birth date and gender as the columns beside it.
 - **Email addresses.** An address is made of the first and last name of its row, with no rule needed: a row for Adam Małyszek gets an address such as `amalyszek@example.org`. A row without those columns gets a name drawn for the address.
+- **Card security codes.** A code is as long as the card in its row asks for, with no rule needed: four digits beside an American Express number and three beside any other.
 
 ## Check digits and test numbers
 
 Every identifier that has a check digit comes with a correct one. Card numbers are only the test numbers payment providers publish, never a number made up to pass the check digit. Social security numbers start with 666, an area that is never issued, so a generated SSN cannot be anybody's. An application that checks the area will refuse them, valid rows included. [Identifiers](/identifiers/) explains every check digit, and which numbers can match real ones.
+
+## Payment cards
+
+Card numbers (`card`) have 16 digits, or 15 for American Express. To draw the numbers of one brand, give `brand:` in a recipe or `--brand` with `qadg quick`: `visa`, `mastercard`, `amex`, `discover`, `jcb` or `unionpay`. To write the digits in groups, the way a card is printed, give `grouping: spaces`, as in `3782 822463 10005`, or `grouping: hyphens`. On the Quick value screen both are lists beside the chosen generator.
+
+Security codes (`card_cvc`), also called CVV or CID, have four digits for American Express and three for every other brand. In a table with a `card` column each code follows the card in its row. Without one it follows `brand:`, and has three digits when there is no brand either. A code can begin with 0, so import the column as text: read as a number, `072` turns into `72`. The codes are random. Stripe and Checkout.com say any code of the right length works with their test cards, but Adyen gives one fixed code with its own, so a form connected to Adyen can refuse these.
 
 ## Email addresses, passwords and UUIDs
 

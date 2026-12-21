@@ -52,6 +52,9 @@ var roles = map[string]string{
 	// A password is what a bcrypt hash is made from (DEC-368), and nothing
 	// else reads it.
 	Password: provider.RolePassword,
+	// A card number is what a security code takes its length from (DEC-380),
+	// and nothing else reads it.
+	Card: provider.RoleCardNumber,
 }
 
 // nameParts maps a generator of people's names onto the part of a name it

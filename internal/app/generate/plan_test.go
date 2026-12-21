@@ -74,6 +74,8 @@ func (v knownValues) RoleOf(string) (string, bool) { return "", false }
 
 func (v knownValues) RolesRead(string) []string { return nil }
 
+func (v knownValues) RoleOverSetting(string, string) (string, bool) { return "", false }
+
 func (v knownValues) TypeOf(generator string) (string, bool) {
 	kind, ok := v.types[generator]
 	return kind, ok

@@ -136,7 +136,7 @@
         },
         {
           "name": "--brand <brand>",
-          "summary": "For card only. qadg help card says what it may be."
+          "summary": "For card and card_cvc only. qadg help <generator> says what it may be."
         },
         {
           "name": "--cost <number>",
@@ -352,7 +352,7 @@
       "flags": [
         {
           "name": "--brand <brand>",
-          "summary": "The card brand to draw for. American Express card numbers have 15 digits and the other brands 16. One of any, visa, mastercard, amex, discover, jcb, unionpay, any when not given."
+          "summary": "The card brand to draw for. An American Express card has a number of 15 digits and a security code of 4. The other brands have 16 and 3. One of any, visa, mastercard, amex, discover, jcb, unionpay, any when not given."
         },
         {
           "name": "--grouping <grouping>",
@@ -361,6 +361,27 @@
       ],
       "example": "qadg quick card --seed example",
       "exampleValue": "4242424242424242"
+    },
+    {
+      "name": "card_cvc",
+      "produces": "string",
+      "shelf": "commerce",
+      "settings": [
+        {
+          "name": "brand",
+          "kind": "choice",
+          "default": "any"
+        }
+      ],
+      "title": "Card security code (CVC)",
+      "flags": [
+        {
+          "name": "--brand <brand>",
+          "summary": "The card brand to draw for. An American Express card has a number of 15 digits and a security code of 4. The other brands have 16 and 3. One of any, visa, mastercard, amex, discover, jcb, unionpay, any when not given."
+        }
+      ],
+      "example": "qadg quick card_cvc --seed example",
+      "exampleValue": "713"
     },
     {
       "name": "city",

@@ -232,6 +232,12 @@ type Values interface {
 	// name reads the gender, and only the source knows which generator reads
 	// what, and in Polish a surname reads it while in English it does not.
 	RolesRead(generator string) []string
+	// RoleOverSetting returns the role whose value in the row decides instead
+	// of that setting of that generator, and whether there is one.
+	//
+	// A security code told to be for a brand follows the card beside it all
+	// the same, so the setting does nothing there and the plan says so.
+	RoleOverSetting(generator, setting string) (string, bool)
 	// DomainOf returns every value the request can produce in the field it
 	// describes, after its limit on length and its agreement with the row, and
 	// whether the source knows them all.

@@ -139,6 +139,16 @@ func TestABrandAndAGroupingAreChosenOnlyBesideACard(t *testing.T) {
 	}
 	view.Choose("card")
 	shapedLike(t, view, `^3[47][0-9]{2} [0-9]{6} [0-9]{5}$`)
+
+	// A security code takes the brand and no grouping, and four digits are
+	// what an American Express card has.
+	view.Choose("card_cvc")
+	if !view.Shows(quick.SettingBrand) || view.Shows(quick.SettingGrouping) {
+		t.Error("a security code takes a brand alone and the screen shows something else")
+	}
+	shapedLike(t, view, `^[0-9]{4}$`)
+	view.SetSetting(quick.SettingBrand, "visa")
+	shapedLike(t, view, `^[0-9]{3}$`)
 }
 
 // The pattern is a field only beside a kind that takes one, the values are

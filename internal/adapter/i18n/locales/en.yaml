@@ -923,6 +923,7 @@ kind.bcrypt: Password hash (bcrypt)
 kind.bic: Test bank code (BIC/SWIFT)
 kind.birth_date: Date of birth
 kind.card: Test payment card number
+kind.card_cvc: Card security code (CVC)
 kind.city: City or town
 kind.currency: Currency code (ISO 4217)
 kind.ean: Product barcode number

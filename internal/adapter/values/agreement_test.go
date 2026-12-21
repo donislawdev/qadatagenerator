@@ -221,6 +221,43 @@ func TestARuleTheGeneratorIgnoresIsNamedInThePlan(t *testing.T) {
 	}
 }
 
+// A security code follows the card of its row with no rule written, and in a
+// row whose card is blank it follows its own brand. The plan says the brand is
+// read only there, and says nothing where nothing overrules it.
+func TestASecurityCodeFollowsTheCardOfItsRowAndThePlanSaysWhenItsBrandIsRead(t *testing.T) {
+	card, code := field("card", "card"), field("cvc", "card_cvc")
+	card.EmptyShare, card.HasEmptyShare = 40, true
+	code.Parameters = []recipe.Parameter{{Name: values.SettingBrand, Value: "amex"}}
+	plan, rows := produced(t, person(100, []recipe.Field{code, card}))
+	lengths := map[string]int{}
+	for i, row := range rows {
+		kind, want := "other", 3
+		switch {
+		case row["card"] == "":
+			kind, want = "blank", 4
+		case len(row["card"]) == 15:
+			kind, want = "amex", 4
+		}
+		lengths[kind]++
+		if len(row["cvc"]) != want {
+			t.Errorf("row %d: the code %q beside the card %q, want %d digits", i, row["cvc"], row["card"], want)
+		}
+	}
+	if len(lengths) != 3 {
+		t.Fatalf("the rows hold only these kinds of card, so a case was never reached: %v", lengths)
+	}
+	said := "cvc follows card in the same row, so its brand is used only in a row where card is empty"
+	if !noted(plan, said) {
+		t.Errorf("the plan does not say the brand gives way: %+v", plan.Notes)
+	}
+	alone, _ := produced(t, person(1, []recipe.Field{code}))
+	card.Parameters = code.Parameters
+	silent, _ := produced(t, person(1, []recipe.Field{card, field("cvc", "card_cvc")}))
+	if len(alone.Notes)+len(silent.Notes) != 0 {
+		t.Errorf("a brand nothing overrules was noted: %+v, %+v", alone.Notes, silent.Notes)
+	}
+}
+
 // A rule resting on a column another rule binds is drawn after that rule, so the
 // value agrees with what the column holds in the end (DEC-283). The same recipe
 // was refused while a run resolved one level, and the gender here is bound by a

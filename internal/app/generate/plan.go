@@ -165,6 +165,7 @@ func Prepare(rec recipe.Recipe, values Values, stop Halt) (Plan, error) {
 		total += planned.Rows
 		plan.Notes = append(plan.Notes, notesFor(entity, values)...)
 		plan.Notes = append(plan.Notes, unsure(entity, values)...)
+		plan.Notes = append(plan.Notes, overruled(entity, values)...)
 		for _, rule := range implied(entity, values) {
 			plan.Implied = append(plan.Implied, Implied{Entity: entity.Name, Rule: rule})
 		}

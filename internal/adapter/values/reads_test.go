@@ -47,6 +47,25 @@ func TestEveryGeneratorReadsExactlyTheRolesTheRegisterSays(t *testing.T) {
 		// account of them has to move (DEC-340).
 		provider.RoleGivenName: {"Anna", "Robert"},
 		provider.RoleSurname:   {"Nowak", "Smith"},
+		// Two passwords, so a hash of the one in the row has to move (DEC-368).
+		provider.RolePassword: {"one-password", "another-password"},
+		// A Visa and an American Express, whose security codes differ in
+		// length, so a code taking any account of the card has to move
+		// (DEC-380).
+		provider.RoleCardNumber: {"4242424242424242", "378282246310005"},
+	}
+	// A role with no pair here would be claimed and never measured, which is
+	// how the password stood from 2026-12-14 to 2026-12-21.
+	for _, locale := range Locales() {
+		source := New(locale, "reads-register")
+		for _, generator := range source.Names() {
+			for _, role := range source.RolesRead(generator) {
+				if _, paired := contrasts[role]; !paired {
+					t.Errorf("%s reads %s and this test has no two values of it to measure that with",
+						generator, role)
+				}
+			}
+		}
 	}
 
 	// Every locale, because the register answers per locale and a surname

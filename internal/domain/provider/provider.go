@@ -191,6 +191,9 @@ const (
 	// bcrypt hash is made from, so that the hash in a row verifies against the
 	// password beside it (DEC-368).
 	RolePassword = "password"
+	// RoleCardNumber is the number of the payment card a row describes, which
+	// the security code beside it takes its length from (DEC-380).
+	RoleCardNumber = "card_number"
 )
 
 // Agreement is the values a generated value has to be consistent with, keyed

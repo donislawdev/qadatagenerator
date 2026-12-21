@@ -137,6 +137,33 @@ func unsure(entity recipe.Entity, values Values) []Note {
 	return notes
 }
 
+// overruled notes every setting a field is given that a column of its row
+// decides instead, such as the brand of a security code beside a card.
+//
+// The setting still answers for a row that leaves that column empty, so the
+// note says when it is read rather than that it never is.
+func overruled(entity recipe.Entity, values Values) []Note {
+	var notes []Note
+	for _, rule := range Rules(entity, values) {
+		subject, _ := entity.Field(rule.Field)
+		for _, given := range subject.Parameters {
+			role, decided := values.RoleOverSetting(subject.Generator, given.Name)
+			if !decided {
+				continue
+			}
+			for _, with := range rule.With {
+				if !rolesOf(entity, values, []string{with})[role] {
+					continue
+				}
+				notes = append(notes, Note{"entities." + entity.Name + ".fields." + subject.Name + "." + given.Name,
+					subject.Name + " follows " + with + " in the same row, so its " + given.Name +
+						" is used only in a row where " + with + " is empty"})
+			}
+		}
+	}
+	return notes
+}
+
 // rolesOf returns the roles the named columns play.
 func rolesOf(entity recipe.Entity, values Values, names []string) map[string]bool {
 	roles := map[string]bool{}
