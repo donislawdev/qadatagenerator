@@ -63,6 +63,8 @@ var damageGuards = []Guard{
 	// cannot answer that, so the entry is asked which schemes it covers and the
 	// schema says which one a column follows.
 	{"a value damaged at its check digit is one its own scheme refuses", "TestEverySchemeThisDamageCoversStopsAcceptingTheDamagedValue", "internal/adapter/mutators", ByMutation},
+	{"damage never turns a card number into one somebody could hold", "TestDamageNeverMakesACardNumberSomebodyCouldHold", "internal/adapter/mutators", ByProbe},
+	{"damage that puts the check digit of a card right after itself is seen", "TestDamageThatMendsTheCheckDigitOfACardIsSeen", "internal/adapter/mutators", ByProbe},
 	{"the published example is what this build produces", "TestTheCatalogExampleIsWhatThisMutatorProduces", "internal/adapter/mutators", ByMutation},
 	{"damage refuses a position where the expectation it declares is not certain", "TestChecksumDamageThatCannotBeDoneIsRefusedWithAReason", "internal/adapter/mutators", ByMutation},
 	{"damage meant for named schemes cannot be aimed at another", "TestTheEntrySaysWhichSchemesItSuits", "internal/domain/catalog", ByMutation},
