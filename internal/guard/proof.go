@@ -30,101 +30,27 @@ import "slices"
 // It is deliberately not every test in the project. A test that checks one
 // function does its arithmetic is not a guard. A guard is a test standing
 // between the product and a promise it makes to somebody outside it.
-var Guards = slices.Concat(toolGuards, windowGuards, damageGuards, releaseGuards)
+var Guards = slices.Concat(structureGuards, toolGuards, windowGuards, damageGuards, releaseGuards)
 
 // toolGuards is the part of the register about the tool itself and about the
-// first pillar: the architecture, the identifiers, the engine that writes
-// correct data, and the command line somebody's pipeline meets. The window has
-// a part of its own, windowGuards in proof_window.go, and so has what a release
-// carries beside the binaries, releaseGuards in proof_release.go.
+// first pillar: the refusals, the identifiers, the engine that writes correct
+// data, and the command line somebody's pipeline meets.
 //
 // # Why the register is in several files rather than one
 //
-// It reached the ceiling on the size of a file on 2026-09-05, at 500 lines of
-// code against a limit of 500, and the limit may be lowered but never raised.
-// A register is not ordinary code in this respect: code can be shortened, and a
-// register grows with the number of things it describes, so the only move
-// available is to cut it. The cut is at the seam between the two pillars this
-// product is built on rather than at an arbitrary line, so that a new entry has
-// an obvious home. The second cut, on 2026-10-28 at 509 lines, took the window
-// out of this part, because it is one surface with sections of its own.
+// Code can be shortened, and a register grows with the number of things it
+// describes, so the only move available is to cut it. Each cut is at a seam of
+// the product rather than at an arbitrary line, so that a new entry has an
+// obvious home: how the program is built in proof_structure.go, the window in
+// proof_window.go, the damage and the manifest in proof_damage.go, and what a
+// release carries beside the binaries in proof_release.go.
 //
 // Every tool that reads this register reads every proof*.go of this package,
 // which is what keeps a part from going quietly uncounted.
 var toolGuards = []Guard{
-	// --- the architecture guards, all of them in this package ---------------
+	// --- which kind of failure a refusal is ---------------------------------
 	{"every refusal either side of the boundary between exit code 3 and 5 says why it is there", "TestEveryRefusalEitherSideOfTheBoundarySaysWhy", "internal/guard", ByMutation},
 	{"a reason in that register is an argument rather than the kind said twice", "TestEveryReasonInTheRegisterSaysSomething", "internal/guard", ByMutation},
-	{"no package can reach outside this machine", "TestRepositoryOpensNothing", "internal/guard", ByMutation},
-	{"the scanner sees an import that reaches outside", "TestNetworkCatchesAnImportThatReachesOutside", "internal/guard", ByProbe},
-	{"parsing an address is not talking to one", "TestNetworkAllowsAddressParsing", "internal/guard", ByProbe},
-	{"network code outside the standard library is caught too", "TestTheNetworkGuardSeesNetworkPackagesOutsideTheStandardLibrary", "internal/guard", ByProbe},
-	{"a name that merely looks like a network package is not a finding", "TestTheNetworkGuardDoesNotFireOnNamesThatMerelyLookAlike", "internal/guard", ByProbe},
-	{"the scanner reports a dependency that reaches outside", "TestNetworkReportsADependencyThatReachesOutside", "internal/guard", ByProbe},
-	{"the limit of the import scan is stated where it runs", "TestTheNetworkGuardOnlySeesImportsWrittenHere", "internal/guard", ByProbe},
-	{"the dependency rule holds across the whole tree", "TestRepositoryRespectsTheLayers", "internal/guard", ByMutation},
-	{"the scanner sees the domain reaching upwards", "TestLayersCatchesTheDomainReachingUpwards", "internal/guard", ByMutation},
-	{"the scanner sees a use case reaching an adapter", "TestLayersCatchesAUseCaseReachingAnAdapter", "internal/guard", ByMutation},
-	{"the scanner sees the base package depending on ours", "TestLayersCatchesTheBasePackageDependingOnUs", "internal/guard", ByProbe},
-	{"a package may be split into files without the rule noticing", "TestLayersAllowsAPackageToImportItsOwnSubpackage", "internal/guard", ByProbe},
-	{"an indirect import is found, not only a direct one", "TestReachFindsAnIndirectPath", "internal/guard", ByProbe},
-	{"the command line binary never pulls in the window", "TestCommandLineBinaryNeverReachesTheWindow", "internal/guard", ByMutation},
-	{"the window is present enough for that isolation to mean something", "TestTheWindowIsPresentEnoughForTheIsolationToMeanSomething", "internal/guard", ByProbe},
-	{"the guards themselves never ship inside the product", "TestGuardsShipWithNoBinary", "internal/guard", ByMutation},
-	{"the independent validators never ship inside the product", "TestTheIndependentValidatorsShipWithNoBinary", "internal/guard", ByMutation},
-	{"a test file importing a test only package is not a finding", "TestTestOnlyIgnoresTestFiles", "internal/guard", ByProbe},
-	{"a rule about a package that is gone is reported, not passed", "TestHasSeesTheDifferenceBetweenAbsentAndClean", "internal/guard", ByProbe},
-	{"the import scan actually read the tree from disk", "TestGuardsAreActuallyLoadedFromDisk", "internal/guard", ByProbe},
-	{"no concurrency enters the product without a decision", "TestTheProductStartsNoConcurrentWorkWithoutSayingSo", "internal/guard", ByMutation},
-	{"the scanner sees every way of starting concurrent work", "TestConcurrencyNoticesEachWayOfStartingWork", "internal/guard", ByMutation},
-	{"the scanner reads syntax rather than prose", "TestConcurrencyStaysQuietAboutProse", "internal/guard", ByMutation},
-	{"a file on the allow list is exempt and nothing else is", "TestConcurrencyRespectsTheAllowList", "internal/guard", ByProbe},
-	{"the concurrency scan actually reached the product", "TestTheConcurrencyScanReachesTheProduct", "internal/guard", ByProbe},
-
-	// --- the one exception to the ban on reaching the operating system -------
-	//
-	// The termination signal has no name outside package syscall, and that
-	// package is refused everywhere because it can do whatever the system can.
-	// The allowance is therefore a file and a list of identifiers rather than a
-	// package, and these guards close it from both ends.
-	{"the operating system is not reachable outside the one name that is allowed", "TestTheProductNamesSyscallOnlyWhereItIsAllowed", "internal/guard", ByMutation},
-	{"the exception covers one package in the network rule and no more", "TestTheNetworkRuleStillRefusesSyscallOutsideTheAllowedPackage", "internal/guard", ByMutation},
-	{"the scanner sees a file nobody allowed", "TestSyscallScannerSeesAFileNobodyAllowed", "internal/guard", ByProbe},
-	{"the scanner sees a name outside what the allowance covers", "TestSyscallScannerSeesANameOutsideTheAllowance", "internal/guard", ByProbe},
-	{"an allowance for a file that stopped using it is reported rather than left open", "TestSyscallAllowanceNeverNamesAFileThatDoesNotUseIt", "internal/guard", ByProbe},
-	{"a test may reach the system where the product may not", "TestSyscallScannerIgnoresTests", "internal/guard", ByProbe},
-	{"the scan actually reached the product", "TestTheSyscallScanReachesTheProduct", "internal/guard", ByProbe},
-	{"a name taken from syscall under another name of the package is still seen", "TestSyscallScannerFollowsThePackageUnderAnotherName", "internal/guard", ByProbe},
-
-	// --- C and the module of system calls, the same door wider (DEC-321) ------
-	//
-	// A file importing C can call any C function and write one above the
-	// import, and golang.org/x/sys does for every system what syscall does. The
-	// window calls Windows through C in one file, so that file is an allowance
-	// of names like the syscall ones, and its comment above the import may hold
-	// only build lines and system headers.
-	{"every way of calling the system is refused, and a look-alike is not", "TestTheNetworkGuardRefusesEveryWayOfCallingTheSystem", "internal/guard", ByProbe},
-	{"C is called only in the one file, and only for the names it lists", "TestTheProductCallsCOnlyWhereItIsAllowed", "internal/guard", ByMutation},
-	{"the scan for C actually reached the product", "TestTheCScanReachesTheProduct", "internal/guard", ByProbe},
-	{"a file calling C with no allowance, and a name beyond its entry, are seen", "TestCScannerSeesAFileNobodyAllowedAndANameBeyondItsEntry", "internal/guard", ByProbe},
-	{"C and flags written above the import are seen, and the named linker flag with system headers is not", "TestCScannerSeesCWrittenAboveTheImport", "internal/guard", ByProbe},
-	{"C a file may write is held to its listed words, and a directive, a hidden word or a call to an address is seen", "TestCScannerHoldsCAFileWritesToItsWords", "internal/guard", ByProbe},
-	{"the exception for C covers one package in the network rule and no more", "TestTheNetworkRuleStillRefusesCOutsideTheAllowedPackage", "internal/guard", ByProbe},
-
-	// --- what reaches the system with no import to show for it (DEC-322) ----
-	//
-	// The go command compiles assembly and C beside the Go files and links any
-	// .syso, the compiler obeys go:linkname, and unsafe can call any address.
-	// None of it is an import the rules above read, so each is read here.
-	{"the go command compiles nothing of ours beside Go but resources", "TestTheProductCompilesNothingBesideGoButResources", "internal/guard", ByProbe},
-	{"a file the go command compiles beside Go is seen, and a .syso beyond resources too", "TestTheScanBesideGoSeesWhatTheGoCommandCompiles", "internal/guard", ByProbe},
-	{"only the compiler directives on the list stand in our files", "TestTheProductWritesOnlyTheCompilerDirectivesItMay", "internal/guard", ByProbe},
-	{"a directive is seen wherever it stands, and what only looks like one is not", "TestTheDirectiveScanSeesWhatTheCompilerReads", "internal/guard", ByProbe},
-	{"unsafe is imported in the one file only, for the names it lists", "TestTheProductImportsUnsafeOnlyWhereItIsAllowed", "internal/guard", ByProbe},
-	{"a blank import of unsafe and a name beyond the entry are seen", "TestUnsafeScannerSeesABlankImportAndANameBeyondTheEntry", "internal/guard", ByProbe},
-	{"the exception for unsafe covers one package in the network rule and no more", "TestTheNetworkRuleStillRefusesUnsafeOutsideTheAllowedPackage", "internal/guard", ByProbe},
-	{"the session bus is spoken to in the one file only, for the names and strings it lists", "TestOnlyThePortalChooserSpeaksToTheBus", "internal/guard", ByProbe},
-	{"a file nobody allowed, a method beyond the entry and a stale string on the bus are seen", "TestTheBusScannerSeesAFileAMethodAndAStaleWord", "internal/guard", ByProbe},
 
 	// --- two runs into one directory ----------------------------------------
 	//

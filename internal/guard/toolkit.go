@@ -38,7 +38,31 @@ var ToolkitNetworkNames = map[string]string{
 	"LoadResourceFromURLString": "fetches a resource over the network",
 	"LoadResourceFromURL":       "fetches a resource over the network",
 	"OpenURL":                   "hands a URL to the desktop, which opens it outside this process",
+
+	// The toolkit reads an address of its own kind through whatever answers
+	// for the scheme, and it registers a client of the web for http and https
+	// itself (app/app.go, internal/repository/http.go, fyne v2.8.5, read on
+	// 2026-12-21). So making an address out of text is the step refused. A
+	// file has its own way, NewFileURI, which can name nothing but a file.
+	"ParseURI": uriOfAnyScheme,
+	"NewURI":   uriOfAnyScheme,
+
+	// A link opens its own address when it is pressed, without a call to
+	// OpenURL written anywhere here, and text read as Markdown makes links out
+	// of what it says.
+	"Hyperlink":               opensItsOwnLink,
+	"NewHyperlink":            opensItsOwnLink,
+	"NewHyperlinkWithStyle":   opensItsOwnLink,
+	"HyperlinkSegment":        opensItsOwnLink,
+	"NewRichTextFromMarkdown": opensItsOwnLink,
+	"ParseMarkdown":           opensItsOwnLink,
+	"AppendMarkdown":          opensItsOwnLink,
 }
+
+const (
+	uriOfAnyScheme  = "makes an address of any scheme out of text, and the toolkit reads http over the network"
+	opensItsOwnLink = "puts a link in the window, which hands its address to the desktop when it is pressed"
+)
 
 // WindowProgram is the program that opens the window. It links everything the
 // window does, so a call it made would be the window's call as much as one in

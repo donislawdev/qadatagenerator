@@ -16,67 +16,30 @@ import (
 
 // catalogueStates are the pages of the catalogue, one picture each.
 func catalogueStates() []State {
+	page := func(name string, screen int, purpose string) State {
+		return State{Name: name, Purpose: purpose, Screen: screen, Catalogue: true}
+	}
 	return []State{
-		{
-			Name:      "catalogue-buttons",
-			Purpose:   "every kind of button the screens build, in every state it can be seen in",
-			Screen:    catalogue.PageButtons,
-			Catalogue: true,
-		},
-		{
-			Name:      "catalogue-choosers",
-			Purpose:   "the chooser with nothing chosen, a value chosen and a value too long for it",
-			Screen:    catalogue.PageChoosers,
-			Catalogue: true,
-		},
-		{
-			Name:      "catalogue-checks",
-			Purpose:   "the check box ticked, not ticked and with a very long label",
-			Screen:    catalogue.PageChecks,
-			Catalogue: true,
-		},
-		{
-			Name:      "catalogue-text",
-			Purpose:   "the text field empty, empty with a hint, short, too long and too wide",
-			Screen:    catalogue.PageText,
-			Catalogue: true,
-		},
-		{
-			Name:      "catalogue-lines",
-			Purpose:   "the text of several lines, empty and with lines longer than it is wide",
-			Screen:    catalogue.PageLines,
-			Catalogue: true,
-		},
-		{
-			Name:      "catalogue-lists",
-			Purpose:   "the table, at rest and with the keyboard on it",
-			Screen:    catalogue.PageLists,
-			Catalogue: true,
-		},
-		{
-			Name:      "catalogue-values",
-			Purpose:   "the row of a value under the pointer, which no other picture shows, and the list of values holding more than it shows",
-			Screen:    catalogue.PageValues,
-			Catalogue: true,
-		},
-		{
-			Name:      "catalogue-areas",
-			Purpose:   "the scrolling area holding more than it shows and the section that opens",
-			Screen:    catalogue.PageAreas,
-			Catalogue: true,
-		},
-		{
-			Name:      "catalogue-commands",
-			Purpose:   "the command at the foot of a screen, longer than the window with the way to move along it, and with a sentence under it",
-			Screen:    catalogue.PageCommands,
-			Catalogue: true,
-		},
-		{
-			Name:      "catalogue-questions",
-			Purpose:   "the question a dialog asks, with the way out first and the main answer last and filled",
-			Screen:    catalogue.PageQuestions,
-			Catalogue: true,
-		},
+		page("catalogue-buttons", catalogue.PageButtons,
+			"every kind of button the screens build, in every state it can be seen in"),
+		page("catalogue-choosers", catalogue.PageChoosers,
+			"the chooser with nothing chosen, a value chosen and a value too long for it"),
+		page("catalogue-checks", catalogue.PageChecks,
+			"the check box ticked, not ticked and with a very long label"),
+		page("catalogue-text", catalogue.PageText,
+			"the text field empty, empty with a hint, short, too long and too wide"),
+		page("catalogue-lines", catalogue.PageLines,
+			"the text of several lines, empty and with lines longer than it is wide"),
+		page("catalogue-lists", catalogue.PageLists,
+			"the table, at rest and with the keyboard on it"),
+		page("catalogue-values", catalogue.PageValues,
+			"the row of a value under the pointer, which no other picture shows, and the list of values holding more than it shows"),
+		page("catalogue-areas", catalogue.PageAreas,
+			"the scrolling area holding more than it shows and the section that opens"),
+		page("catalogue-commands", catalogue.PageCommands,
+			"the command at the foot of a screen, longer than the window with the way to move along it, and with a sentence under it"),
+		page("catalogue-questions", catalogue.PageQuestions,
+			"the question a dialog asks, with the way out first and the main answer last and filled"),
 	}
 }
 

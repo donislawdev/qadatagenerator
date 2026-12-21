@@ -3,14 +3,26 @@ package screens
 // The states of the Quick value screen beside a kind that declares a setting:
 // the field or the list of the setting, and a value of it refused.
 //
-// A file of their own because states.go stands past the ceiling on the length
-// of a file (B-473), which may be lowered and never raised, and every
+// Apart from the other states of that screen in quick.go, because every
 // generator that declares a setting brings a state here.
 
-import "github.com/donislawdev/qadatagenerator/internal/quick"
+import (
+	"slices"
+
+	"github.com/donislawdev/qadatagenerator/internal/quick"
+)
 
 // quickStatesOfASetting are that screen beside a kind that takes a setting.
 func quickStatesOfASetting() []State {
+	return slices.Concat(
+		quickStatesOfASettingTyped(),
+		quickStatesOfASettingChosen(),
+		quickStatesOfASettingRefused(),
+	)
+}
+
+// quickStatesOfASettingTyped are the kinds whose setting is a field.
+func quickStatesOfASettingTyped() []State {
 	return []State{
 		{
 			// The first kind with a setting of its own (DEC-363).
@@ -28,6 +40,12 @@ func quickStatesOfASetting() []State {
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "bcrypt", Seed: "for-the-picture", HowMany: "3"},
 		},
+	}
+}
+
+// quickStatesOfASettingChosen are the kinds with a setting offered as a list.
+func quickStatesOfASettingChosen() []State {
+	return []State{
 		{
 			// The first settings offered as lists (DEC-380).
 			Name: "quick-card-grouped",
@@ -55,6 +73,13 @@ func quickStatesOfASetting() []State {
 			Quick: Quick{Generator: "card_expiry", Seed: "for-the-picture",
 				Settings: map[string]string{quick.SettingLastYear: "2031", quick.SettingYearDigits: "4"}},
 		},
+	}
+}
+
+// quickStatesOfASettingRefused are a value of a setting the kind cannot use,
+// with its field marked.
+func quickStatesOfASettingRefused() []State {
+	return []State{
 		{
 			// Two settings that pass alone and not together.
 			Name: "quick-card-expiry-refused",

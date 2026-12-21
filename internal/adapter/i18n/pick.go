@@ -1,9 +1,6 @@
 package i18n
 
 // The keys of the chooser of files and folders (DEC-351).
-//
-// A file of their own for the reason take.go gives: i18n.go stands at its
-// ceiling. They are listed in windowKeys there with every other key.
 const (
 	// PickEveryFile is the last kind of file a chooser offers, after the
 	// kinds the screen asked for, so that a file named in a way nobody
@@ -45,3 +42,12 @@ const (
 	// that is not a file on a disk of this computer.
 	PickNotHere Key = "pick.not-here"
 )
+
+// pickKeys is every key of this file. Keys, beside the keys of the screens, is
+// what the test closes.
+var pickKeys = []Key{
+	PickEveryFile, PickDamageTitle, PickOutTitle, PickManifestTitle, PickResponseTitle,
+	PickRecipeTitle, PickSaveAsTitle, PickReportTitle, PickSortText, PickSortRecipe, PickSortJSON,
+	PickSaveWhere, PickSaveField, PickSaveFolder, PickSaveNotWhole, PickSaveIsFolder,
+	PickSaveNoFolder, PickReplaceSays, PickWaiting, PickStop, PickNotHere,
+}

@@ -187,9 +187,11 @@ type walkUp struct {
 	ours  bool
 }
 
-// listedPackage is the part of "go list -json" this guard reads.
+// listedPackage is the part of "go list -json" this guard reads, and the one
+// in linked_test.go.
 type listedPackage struct {
 	ImportPath  string
+	Imports     []string
 	Dir         string
 	Standard    bool
 	GoFiles     []string

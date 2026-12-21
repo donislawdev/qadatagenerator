@@ -109,6 +109,34 @@ func open() (int, error) { return system.Socket(1, 2, 3) }
 	}
 }
 
+// A file allowed to load a library may load the files of the renderer and
+// nothing else, or the same name would load the library Windows carries for
+// talking to the web.
+func TestTheFileThatLoadsTheRendererLoadsNothingElse(t *testing.T) {
+	const loop = "\tfor _, path := range softwareFiles(dir) {\n\t\t_, _ = syscall.LoadDLL(path)\n\t}\n"
+	cases := []struct {
+		name, body string
+		findings   int
+	}{
+		{"the renderer", loop, 0},
+		{"a library by its name", loop + "\t_, _ = syscall.LoadDLL(\"wininet.dll\")\n", 1},
+		{"files somebody else named", strings.Replace(loop, "softwareFiles", "otherFiles", 1), 1},
+		{"a path changed on the way", strings.Replace(loop, "\t\t_, _", "\t\tpath = \"wininet.dll\"\n\t\t_, _", 1), 1},
+		{"a path declared again", strings.Replace(loop, "\t\t_, _", "\t\tpath := \"wininet.dll\"\n\t\t_, _", 1), 1},
+		{"the call kept for later", loop + "\tload := syscall.LoadDLL\n\t_, _ = load(\"wininet.dll\")\n", 1},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeGo(t, filepath.Join(dir, "load.go"), "package sample\n\nimport \"syscall\"\n\nfunc load(dir string) {\n"+test.body+"}\n")
+			findings := scanSyscalls(t, dir, map[string][]string{"load.go": {"LoadDLL"}})
+			if len(findings) != test.findings {
+				t.Errorf("wanted %d finding(s), got %d: %v", test.findings, len(findings), findings)
+			}
+		})
+	}
+}
+
 // An allowance for a file that stopped naming syscall is a door left open with
 // nobody looking at it, so the list has to close from that side too.
 func TestSyscallAllowanceNeverNamesAFileThatDoesNotUseIt(t *testing.T) {

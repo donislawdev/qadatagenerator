@@ -1,8 +1,6 @@
 package screens
 
-// The Check values screen in its states, apart from the other screens because
-// the file holding their list passed the ceiling on the size of a file, and a
-// list of states can only grow (states.go says so at its head).
+// The Check values screen in its states.
 
 import (
 	"errors"

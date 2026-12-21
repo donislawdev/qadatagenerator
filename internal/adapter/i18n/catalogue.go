@@ -5,13 +5,7 @@ import "slices"
 // The keys of the catalogue of controls, the view qadg-gui opens with
 // -catalogue (DEC-253).
 //
-// # Why a file of their own
-//
-// i18n.go was past the ceiling on the length of a file when they came, and a
-// ceiling may be lowered and never raised (the keys of the take screen left it
-// for take.go for the same reason). These keys are a register of their own as
-// well:
-// they name the controls of the window and their states, and nothing a person
+// They name the controls of the window and their states, and nothing a person
 // working with data ever reads. What stands ON the controls of the catalogue
 // is not here. The long text and the extreme values are samples, kept in
 // internal/gui/screens beside the sample recipes, because nobody translates a
@@ -107,4 +101,4 @@ var catalogueKeys = []Key{
 // Keys is every key the window may ask for, the screens and the catalogue of
 // controls together, so a test can close the register from the side the code
 // is on.
-var Keys = slices.Concat(windowKeys, inspectKeys, settingKeys, catalogueKeys)
+var Keys = slices.Concat(windowKeys, quickKeys, settingKeys, takeKeys, manifestKeys, inspectKeys, pickKeys, catalogueKeys)

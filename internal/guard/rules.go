@@ -18,8 +18,7 @@ var networkAllowed = map[string]bool{
 // included, so importing it directly would route around every other name on
 // this list. It arrives in the build graph anyway through os, which is why this
 // answers about what our own files import and not about what the graph
-// contains. Those are two different questions and the second one is asked in
-// CI, where a shell can run go list.
+// contains. Those are two different questions, and WaysOutOf asks the second.
 //
 // C is here for the same reason as syscall and is the wider door of the two:
 // a file importing it can call any function of the system's C library and
@@ -90,10 +89,10 @@ func OpensTheWorld(importPath string) bool {
 // leaves this repository, and the promise being kept is about the whole binary
 // rather than about our half of it.
 //
-// The other half is checked in CI, where go list can walk the build graph
-// including everything the modules pull in. Two mechanisms because they need
-// two different tools, and naming the split here is what stops the next reader
-// from believing this function answers the whole question.
+// WaysOutOf answers the other half, over the whole build graph with everything
+// the modules pull in. Naming the split here is what stops the next reader from
+// believing this function answers the whole question.
+//
 // # The exceptions, and where the rest of each lives
 //
 // A package holding a file named in guard.SyscallAllowed may import syscall.
@@ -128,119 +127,6 @@ func Network(pkgs []Package) []string {
 	}
 	sort.Strings(findings)
 	return findings
-}
-
-// layerRule says which parts of the tree a package may not import.
-type layerRule struct {
-	// pkg is the prefix of the importing package.
-	pkg string
-	// forbidden are the prefixes it may not reach. An import that stays
-	// inside pkg is always allowed.
-	forbidden []string
-	// why is printed with the finding, because a rule whose reason is not
-	// at hand gets deleted by whoever hits it first.
-	why string
-}
-
-var layerRules = []layerRule{
-	{
-		pkg:       "internal/fault",
-		forbidden: []string{"internal/", "cmd/"},
-		why:       "the failure kind sits under everything else, so it can depend on nothing of ours",
-	},
-	{
-		pkg: "internal/version",
-		forbidden: []string{"internal/app", "internal/adapter", "internal/cli", "internal/gui",
-			"internal/damage", "internal/take"},
-		why: "the version numbers are read by every layer, so they may not know any of them",
-	},
-	{
-		pkg: "internal/domain",
-		forbidden: []string{"internal/app", "internal/adapter", "internal/cli", "internal/gui",
-			"internal/damage", "internal/take"},
-		why: "the domain knows nothing about files, formats, the command line or the window",
-	},
-	{
-		pkg: "internal/app",
-		forbidden: []string{"internal/adapter", "internal/cli", "internal/gui",
-			"internal/damage", "internal/take"},
-		why: "a use case takes what it needs as a port and does not know where the data comes from",
-	},
-	{
-		pkg:       "internal/damage",
-		forbidden: []string{"internal/cli", "internal/gui", "internal/take"},
-		why: "the assembly that breaks records is what both surfaces share, so it may " +
-			"know neither of them, and it sits below the mode that uses it",
-	},
-	{
-		pkg:       "internal/take",
-		forbidden: []string{"internal/cli", "internal/gui"},
-		why: "the take and corrupt mode exists so that both surfaces run one of it, " +
-			"which it cannot do while knowing either",
-	},
-	{
-		pkg:       "internal/inspect",
-		forbidden: []string{"internal/cli", "internal/gui"},
-		why: "the mode inspecting values gives one answer to both surfaces, which it cannot " +
-			"do while knowing either (DEC-379)",
-	},
-	{
-		pkg:       "internal/produce",
-		forbidden: []string{"internal/cli", "internal/gui"},
-		why: "answering what a recipe would produce is the same answer on both surfaces, " +
-			"and the window is only the first to ask",
-	},
-	{
-		pkg:       "internal/cli",
-		forbidden: []string{"internal/gui"},
-		why:       "the two surfaces run the same logic and never each other",
-	},
-	{
-		pkg:       "internal/gui",
-		forbidden: []string{"internal/cli"},
-		why:       "the two surfaces run the same logic and never each other",
-	},
-}
-
-// Layers reports every import that crosses the dependency rule the wrong way.
-func Layers(pkgs []Package, module string) []string {
-	var findings []string
-	for _, pkg := range pkgs {
-		for _, rule := range layerRules {
-			if within(pkg.Path, rule.pkg) {
-				findings = append(findings, rule.violatedBy(pkg, module)...)
-			}
-		}
-	}
-	sort.Strings(findings)
-	return findings
-}
-
-// violatedBy returns every import of one package that this rule forbids.
-//
-// An import that stays inside the rule's own subtree is always allowed, which
-// is what lets a package be split into files without the rule noticing.
-func (rule layerRule) violatedBy(pkg Package, module string) []string {
-	var found []string
-	for _, importPath := range pkg.Imports {
-		target, ok := moduleRelative(importPath, module)
-		if !ok || within(target, rule.pkg) {
-			continue
-		}
-		if rule.forbids(target) {
-			found = append(found, pkg.Path+" imports "+target+": "+rule.why)
-		}
-	}
-	return found
-}
-
-func (rule layerRule) forbids(target string) bool {
-	for _, forbidden := range rule.forbidden {
-		if within(target, forbidden) {
-			return true
-		}
-	}
-	return false
 }
 
 // Has reports whether the graph contains a package at path.

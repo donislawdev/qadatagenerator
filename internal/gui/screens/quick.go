@@ -1,23 +1,20 @@
 package screens
 
-// The list of states, apart from the types and the assembly beside them.
+// The states of the Quick value screen. The ones beside a kind that takes a
+// setting are in settings.go.
 //
-// # Why this is a file of its own
+// # One file for the states of one screen
 //
-// screens.go reached the hard ceiling on the length of a file when the fifth
-// screen arrived, and the ceiling may be lowered and never raised. A list of
-// states is not ordinary code in that respect: it grows with the number of
-// things it describes, so the only move available is to cut it, and the seam
-// that costs nothing is between what a state IS and which states there are.
-// Nothing outside this package names either file, so the cut is invisible from
-// anywhere else.
+// A list of states grows with what it describes and cannot be made shorter, so
+// it has to be divided, and the screens are where it divides on its own: a
+// state is added by whoever changes the screen it shows. What a state IS and
+// how a window is put into one is in screens.go, and which lists there are and
+// in what order is in order.go.
 
 import (
 	"slices"
 
 	"fyne.io/fyne/v2"
-
-	"github.com/donislawdev/qadatagenerator/internal/gui/manifestview"
 )
 
 // quickStates are the states of the screen that produces one value.
@@ -26,14 +23,17 @@ import (
 // asked without one, which is what it is for and what makes a picture of it
 // worthless as a guard unless the seed is fixed here.
 func quickStates() []State {
-	return slices.Concat(quickStatesOfAValue(), quickStatesOfASetting(), quickStatesOfARefusal())
+	return slices.Concat(
+		quickStatesOfAValue(),
+		quickStatesOfAScheme(),
+		quickStatesOfWaiting(),
+		quickStatesOfASetting(),
+		quickStatesOfARefusal(),
+	)
 }
 
-// quickStatesOfAValue are that screen with values on it.
-//
-// Apart from the refusals below because the list of both passed the limit on
-// the length of a function. Joined in this order, which is the order the list
-// had as one.
+// quickStatesOfAValue are that screen with values on it: one, many, and what a
+// person set before asking for them.
 func quickStatesOfAValue() []State {
 	return []State{
 		{
@@ -97,6 +97,13 @@ func quickStatesOfAValue() []State {
 			Screen:  screenQuick,
 			Quick:   Quick{Generator: "ssn", Seed: "5e7932cfa01177e5"},
 		},
+	}
+}
+
+// quickStatesOfAScheme are that screen beside a kind whose panel says something
+// no other kind makes it say.
+func quickStatesOfAScheme() []State {
+	return []State{
 		{
 			Name: "quick-country",
 			Purpose: "a scheme of no one country that produces values for one, which " +
@@ -146,8 +153,15 @@ func quickStatesOfAValue() []State {
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "currency", Seed: "for-the-picture"},
 		},
+	}
+}
+
+// quickStatesOfWaiting are that screen while values are worked out and after
+// somebody stopped it. Values of some kinds take long enough to wait for
+// (DEC-368).
+func quickStatesOfWaiting() []State {
+	return []State{
 		{
-			// Values of some kinds take long enough to wait for (DEC-368).
 			Name: "quick-working",
 			Purpose: "Again pressed and the values not ready a quarter of a second later: Stop " +
 				"in place of Generate, the count of values ready, the values from before still there",
@@ -377,10 +391,6 @@ func quickStatesOfThePointer() []State {
 
 // quickStatesOfThePointerOnTheColumn are the three pictures of the column of
 // screens under a pointer.
-//
-// Apart from the controls below because the list of both passed the limit on
-// the length of a function. Joined in this order, which is the order the list
-// had as one.
 func quickStatesOfThePointerOnTheColumn() []State {
 	return []State{
 		{
@@ -461,433 +471,6 @@ func quickStatesOfThePointerOnAControl() []State {
 			Screen:  screenQuick,
 			Quick:   Quick{Seed: "for-the-picture"},
 			Pointer: Pointer{Tabs: 10, Pressed: true},
-		},
-	}
-}
-
-// takeStates are the states of the screen that damages somebody else's file,
-// which is the screen with the most of them.
-func takeStates() []State {
-	states := append(takeStatesBeforeARun(), takeStateOfThePointer()...)
-	states = append(states, takeStatesOfTheKeyboard()...)
-	states = append(states, takeStateOfReading()...)
-	states = append(states, takeStatesOfARun()...)
-	return append(states, takeStatesOfWhatARunLeft()...)
-}
-
-// takeStatesBeforeARun are the states in which nothing has been written.
-func takeStatesBeforeARun() []State {
-	return []State{
-
-		{
-			Name:    "take-empty",
-			Purpose: "no file chosen, a sentence rather than an empty rectangle",
-			Screen:  screenTake,
-		},
-		{
-			Name:        "take-refused",
-			Purpose:     "a file read and no kind of damage chosen, so the screen says why it would not run",
-			Screen:      screenTake,
-			NeedsSource: true,
-		},
-		{
-			Name:        "take-plan",
-			Purpose:     "a file read and two kinds of damage chosen, so the screen says what a run would do",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-		},
-		{
-			Name: "take-taken",
-			Purpose: "the same plan into a folder already holding the damaged copy and the " +
-				"manifest, so the files a run would write are followed by a warning naming " +
-				"the box that allows replacing them (UX-GUI-014)",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Taken:       []string{"contacts.corrupted.csv", "expectation-manifest.json"},
-		},
-		{
-			Name:        "take-options",
-			Purpose:     "the settings a first run does not need, unfolded under the kinds of damage",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Options:     true,
-		},
-		{
-			Name: "take-none-chosen",
-			Purpose: "a share that chooses no record of the file, so the plan says the copy " +
-				"would be the same as the file and what to change, which is the tallest the plan grows",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Options:     true,
-			Share:       "0%",
-		},
-		{
-			Name: "take-long-folder",
-			Purpose: "four kinds of damage, a share that chooses no record and a long folder, so the " +
-				"plan is taller than its column and scrolls while the panel keeps its title (DEC-346)",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3", "L4", "REV"},
-			Options:     true,
-			Share:       "0%",
-			TakeOut:     takeLongFolder,
-		},
-	}
-}
-
-// takeLongFolder is a folder name as long as the ones people keep their exports
-// in, written as one name so that the stored tree is the same on every system:
-// a path with separators would be cleaned into the separator of the machine.
-const takeLongFolder = "damaged-copies-of-the-client-export-for-the-import-tests-of-november-after-" +
-	"the-second-round-of-fixes"
-
-// takeStateOfThePointer is one picture on a SECOND screen, and it exists to
-// answer a question the six on the first one cannot.
-//
-// 🔴 Every touched state photographed elsewhere lives on the screen the states
-// of the pointer were built on, and a mechanism proved on one screen is a
-// mechanism nobody has run on the others. This project has paid for that
-// distinction: twenty three stored trees stood green for three weeks and failed
-// at the first run on a system they had never been run on.
-//
-// One rather than six, because what differs between screens is not the rule -
-// the controls are the same four types everywhere - but whether the screen
-// USES them. This build has no stock button or chooser on any screen, which is
-// what TestNoScreenHoldsAControlTheToolkitFloods already holds, so one picture
-// here turns that from an argument into a photograph.
-func takeStateOfThePointer() []State {
-	return []State{
-		{
-			Name: "take-pointer-choose",
-			Purpose: "the pointer on a control of a screen the states of the pointer were not " +
-				"built on, which is the only thing saying they are not a property of one screen",
-			Screen: screenTake,
-			// Seven, from tools/klawiatura on this state: five names in the
-			// column, the scrolling column of steps, and then the first
-			// control of the first step.
-			Pointer: Pointer{Tabs: 8},
-		},
-	}
-}
-
-// takeStatesOfTheKeyboard are the places on this screen the keyboard can stand,
-// which are worth a picture each because what marks them is a colour and a
-// shape rather than a word.
-func takeStatesOfTheKeyboard() []State {
-	return []State{
-		{
-			Name: "take-focus-file",
-			Purpose: "the keyboard on the button that chooses a file, which is the first " +
-				"control of the first step",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 8},
-		},
-		// 🔴 Every count below is from tools/klawiatura on 2026-10-21, the day
-		// the screen became three numbered steps (DEC-261) and its walk changed
-		// shape: the scrolling column of steps, the file, the kinds of damage,
-		// the heading of the folded settings and what it holds when open, where
-		// the copy goes with its folder chooser, the button, then the panel. Taken from the walk
-		// rather than counted here, for the reason the quick screen's states
-		// give: a count from reading lands on the neighbour.
-		{
-			Name: "take-focus-setting",
-			Purpose: "the keyboard in a text setting, the share of records, which is the " +
-				"first of the settings folded under More options",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Options:     true,
-			Keyboard:    Keyboard{Tabs: 18},
-		},
-		{
-			Name: "take-focus-choice",
-			Purpose: "the keyboard on a chooser, the one for defects per record, which " +
-				"draws its own ring like every other control here",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Options:     true,
-			Keyboard:    Keyboard{Tabs: 19},
-		},
-		{
-			Name: "take-focus-pane",
-			Purpose: "the keyboard on the panel that says what the file holds, which the " +
-				"toolkit's own scrolling area never lets it reach, and which comes " +
-				"after the button that damages the file",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 22},
-		},
-		{
-			Name: "take-focus-damage",
-			Purpose: "the keyboard on the button that damages the file, which stands at the " +
-				"foot of the last step, after everything it acts on",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 21},
-		},
-	}
-}
-
-// takeStateOfReading is the screen while the file is still being read.
-//
-// It closed the list of the keyboard above until that list passed the limit on
-// the length of a function, and it is no place for the keyboard to stand, so it
-// is a list of its own. It still comes right after the keyboard in takeStates,
-// which is where it stood.
-func takeStateOfReading() []State {
-	return []State{
-		{
-			Name: "take-reading",
-			Purpose: "a file being read, which for a file this mode is for means walking " +
-				"all of it while the window stays answerable",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Reading:     true,
-		},
-	}
-}
-
-// takeStatesOfARun are the states a run puts the screen into.
-//
-// Every one of them ticks kinds of damage first, because a state pressing the
-// button without them would be a picture of the screen refusing the run rather
-// than of the run.
-func takeStatesOfARun() []State {
-	return []State{
-		{
-			Name:        "take-running",
-			Purpose:     "a run going on, with the settings out of reach and the way to stop it in reach",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Ran:         RanInFlight,
-		},
-		{
-			Name: "take-focus-stop",
-			Purpose: "the keyboard on the way to stop a run, which stands where the button " +
-				"that started it stood, at the foot of the last step",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Ran:         RanInFlight,
-			Keyboard:    Keyboard{Tabs: 9},
-		},
-	}
-}
-
-// takeStatesOfWhatARunLeft are the states of a run that is over.
-//
-// Split from the two above at the seam the screen itself has: while a run goes
-// on the settings are out of reach and the button stops it, and afterwards the
-// panel is a report of what happened. Splitting on that rather than on a line
-// count keeps each list about one thing.
-func takeStatesOfWhatARunLeft() []State {
-	return []State{
-		{
-			Name:        "take-written",
-			Purpose:     "a run that finished and carried out everything it ordered",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Ran:         RanWritten,
-		},
-		{
-			Name: "take-partial",
-			Purpose: "a run that wrote its files with some of the ordered damage unapplied, " +
-				"which is the state a count of what was applied hides",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Ran:         RanPartial,
-		},
-		{
-			Name:        "take-stopped",
-			Purpose:     "a run somebody ended, which leaves nothing behind and says so",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Ran:         RanStopped,
-		},
-		{
-			Name:        "take-failed",
-			Purpose:     "a run that ended on a failure, with what failed and what that left",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Ran:         RanFailed,
-		},
-		{
-			Name: "take-written-none",
-			Purpose: "a run that succeeded and ordered nothing, because its share chose no record, " +
-				"and says why rather than showing two noughts under a mark of success",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Share:       "0%",
-			Ran:         RanNothingChosen,
-		},
-		{
-			Name: "take-oversized",
-			Purpose: "a run that succeeded and left a manifest too large to read back, which " +
-				"nothing else about the screen shows",
-			Screen:      screenTake,
-			NeedsSource: true,
-			Layers:      []string{"L2", "L3"},
-			Ran:         RanOversized,
-		},
-	}
-}
-
-// browserStates are the states of the manifest browser.
-func browserStates() []State {
-	return []State{
-		{
-			Name:    "browser-empty",
-			Purpose: "no manifest open, a sentence rather than an empty rectangle",
-			Screen:  screenManifest,
-		},
-		{
-			Name:          "browser-promised",
-			Purpose:       "a manifest open, which is what a run promised about a dataset",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-		},
-		{
-			Name:          "browser-compared",
-			Purpose:       "the same manifest beside what an application did about it",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			NeedsResponse: true,
-		},
-		{
-			Name:          "browser-envelope",
-			Purpose:       "the envelope of the run in the card under the table, in place of an entry",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			Envelope:      true,
-		},
-		{
-			Name:          "browser-limits",
-			Purpose:       "what a comparison could not see, in the card under the table in place of an entry",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			NeedsResponse: true,
-			Limits:        true,
-		},
-		{
-			Name:          "browser-unanswered",
-			Purpose:       "the rows the response never answered for, in the card under the table in place of an entry",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			NeedsResponse: true,
-			Unanswered:    true,
-		},
-		{
-			Name:          "browser-format",
-			Purpose:       "what a response file holds, with a record of two rows, in the card in place of an entry",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			Format:        true,
-		},
-		{
-			Name:          "browser-disagree",
-			Purpose:       "the table narrowed by the chooser over it to the entries the application answered against",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			NeedsResponse: true,
-			Show:          manifestview.ShowDisagree,
-		},
-		{
-			Name:          "browser-listed-none",
-			Purpose:       "a choice over the table that lists no entry, and the sentence standing in place of the table",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			NeedsResponse: true,
-			Show:          manifestview.ShowNotSettled,
-		},
-		{
-			Name:          "browser-refused",
-			Purpose:       "a response whose rows do not fit the manifest, why beside the button and in full in the card",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			Refused:       true,
-		},
-		{
-			Name:          "browser-focus-button",
-			Purpose:       "the keyboard on the button that opens a manifest",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			Keyboard:      Keyboard{Tabs: 7},
-		},
-		{
-			// Tabs derived with tools/klawiatura on 2026-09-23: five screens,
-			// the two buttons of the band, then the table. The button that
-			// puts the run in the card stood over the table until that day
-			// and was the eighth stop. It moved under the table with the
-			// envelope (DEC-249), and at 9 this state photographed it. The
-			// card under the table reads out the entry the keyboard lands on.
-			// 10 since 2026-12-01, derived with tools/klawiatura the same way:
-			// the button saying what a response file holds stands after the
-			// two of the band while no response is open, and the chooser over
-			// the table after it (DEC-350). 11 since 2026-12-16, when the
-			// sidebar gained the Check values screen ahead of this one.
-			Name:          "browser-focus-cell",
-			Purpose:       "the keyboard inside the table, three rows down and one column across, and the card reading that entry out",
-			Screen:        screenManifest,
-			NeedsManifest: true,
-			Keyboard: Keyboard{
-				Tabs: 11,
-				Keys: []fyne.KeyName{fyne.KeyDown, fyne.KeyDown, fyne.KeyDown, fyne.KeyRight},
-			},
-		},
-	}
-}
-
-// aboutStates are the states of the screen naming what this build is.
-func aboutStates() []State {
-	return []State{
-		{
-			Name:    "about",
-			Purpose: "versions, licences and every third party component",
-			Screen:  screenAbout,
-		},
-		// Tabs derived with tools/klawiatura on 2026-09-23: five screens, the two
-		// buttons of the band, then the page. 🔴 The name stood at 4 until then,
-		// which is the manifest browser: the stored picture of "the keyboard on
-		// the name of this screen" had its ring on another screen's name, and it
-		// was green, because a picture records what happened rather than what
-		// the name of the state promises.
-		{
-			Name:     "about-focus-name",
-			Purpose:  "the keyboard on the name of the screen being read",
-			Screen:   screenAbout,
-			Keyboard: Keyboard{Tabs: 6},
-		},
-		{
-			Name: "about-focus-body",
-			Purpose: "the keyboard in the text of the screen, which the toolkit's own " +
-				"scrolling area never allows it to reach",
-			Screen:   screenAbout,
-			Keyboard: Keyboard{Tabs: 9},
-		},
-		{
-			Name: "about-scrolled",
-			Purpose: "the same screen two pages further down, reached with the keyboard " +
-				"alone, which is three quarters of it that a mouse used to be needed for",
-			Screen: screenAbout,
-			Keyboard: Keyboard{
-				Tabs: 9,
-				Keys: []fyne.KeyName{fyne.KeyPageDown, fyne.KeyPageDown},
-			},
 		},
 	}
 }

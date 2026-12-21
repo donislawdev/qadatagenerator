@@ -199,6 +199,10 @@ const (
 	// laid into a column would bury the four facts above it, and a person
 	// who wants the text wants it as a file they can keep.
 	AboutSaveNotices Key = "about.save.notices"
+	// The machine readable form of what this screen says. DEC-30 names the
+	// reader and it is a compliance scanner, which reads documents rather than
+	// paragraphs, so the window has to PRODUCE the file rather than show it.
+	AboutSaveJSON Key = "about.save.json"
 
 	// What the window keeps on this computer between runs, where, and the
 	// button that forgets it (DEC-325). On this screen because it is the
@@ -212,202 +216,6 @@ const (
 	// the screen does not move under the pointer.
 	AboutForgetWhat Key = "about.forget.what"
 	AboutForgotten  Key = "about.forgotten"
-)
-
-// The keys of the manifest browser.
-//
-// # Why the vocabularies are keys and the values beside them are not
-//
-// A mutator identifier, a column name and a seed are data. They read the same
-// in every language and they are what somebody pastes into a report, so
-// translating them would change what the screen is showing. An expectation, a
-// confidence and a reason damage could not be applied are the opposite: three,
-// two and six closed sets, each one a phrase this project writes for a person
-// to read. Registers below turn each of those sets into keys, and a test closes
-// them against the domain in both directions, so a seventh reason cannot reach
-// a screen as an empty space.
-const (
-	ManifestOpen         Key = "manifest.open"
-	ManifestOpenResponse Key = "manifest.open-response"
-	ManifestEmpty        Key = "manifest.empty"
-	ManifestUnreadable   Key = "manifest.unreadable"
-	ManifestReading      Key = "manifest.reading"
-
-	ManifestHeadingRun     Key = "manifest.heading.run"
-	ManifestHeadingEntries Key = "manifest.heading.entries"
-	ManifestHeadingLimits  Key = "manifest.heading.limits"
-	// The card under the table says one thing at a time, an entry or the run,
-	// and its heading says which. The first is the heading of an entry, the
-	// second the button that brings the entry back in place of the run.
-	ManifestHeadingEntry Key = "manifest.heading.entry"
-	ManifestShowEntry    Key = "manifest.show-entry"
-
-	// The sentences of the state before a manifest is open. They name what each
-	// part of the screen will hold, which is the question somebody meeting this
-	// screen has and the one an empty screen answers with silence.
-	ManifestRunWait     Key = "manifest.run.wait"
-	ManifestEntriesWait Key = "manifest.entries.wait"
-	// Why the second button cannot be pressed yet. A control that is dead
-	// without saying why reads as a fault in the program.
-	ManifestResponseWait Key = "manifest.response.wait"
-
-	// What each column of the entries table holds, said once in the state that
-	// has no entries to say it with. A heading on its own is a word, and
-	// "Outcome" is not a word somebody meeting this tool can work out.
-	ManifestWaitMutator Key = "manifest.wait.mutator"
-	ManifestWaitPlace   Key = "manifest.wait.place"
-	ManifestWaitExpect  Key = "manifest.wait.expect"
-	ManifestWaitStatus  Key = "manifest.wait.status"
-
-	// The few words beside the two buttons of the band: what is open, how
-	// much of it there is, and what is being done to it. Data stands between
-	// them (a file name, a seed, a count), so each is a word rather than a
-	// sentence.
-	ManifestFactsEntry      Key = "manifest.facts.entry"
-	ManifestFactsEntries    Key = "manifest.facts.entries"
-	ManifestFactsSeed       Key = "manifest.facts.seed"
-	ManifestFactsOf         Key = "manifest.facts.of"
-	ManifestFactsAnswered   Key = "manifest.facts.answered"
-	ManifestFactsReading    Key = "manifest.facts.reading"
-	ManifestFactsUnreadable Key = "manifest.facts.unreadable"
-	// What a comparison says about the response file as a whole, beside the
-	// file rather than in a strip over the table (DEC-251): after a count, how
-	// many records it never answered, or alone, that it disagreed with nothing.
-	ManifestFactsNeverAnswered Key = "manifest.facts.never-answered"
-	ManifestFactsAgreed        Key = "manifest.facts.agreed"
-
-	// The tally at the heading of the table: how much of what was ordered
-	// happened, or once a response is open, how much of it could be judged
-	// and with what result. Words after a number, so they are separate from
-	// the labels of the envelope, which stand before one.
-	ManifestTallyOrdered    Key = "manifest.tally.ordered"
-	ManifestTallyApplied    Key = "manifest.tally.applied"
-	ManifestTallyNotApplied Key = "manifest.tally.not-applied"
-	ManifestTallyCompared   Key = "manifest.tally.compared"
-	ManifestTallyDisagree   Key = "manifest.tally.disagree"
-	ManifestTallyNotSettled Key = "manifest.tally.not-settled"
-
-	// The card under the table, which reads out one entry in full: what to do
-	// before there is a file, what to do before an entry is chosen, and the
-	// sentences an entry is read out with. The certainty is a sentence here
-	// and a mark in the table, because the card has the room the cell has not.
-	ManifestDetailWait       Key = "manifest.detail.wait"
-	ManifestDetailSelect     Key = "manifest.detail.select"
-	ManifestDetailEntry      Key = "manifest.detail.entry"
-	ManifestDetailHard       Key = "manifest.detail.hard"
-	ManifestDetailSoft       Key = "manifest.detail.soft"
-	ManifestDetailNotApplied Key = "manifest.detail.not-applied"
-	ManifestDetailBecause    Key = "manifest.detail.because"
-
-	// The line that does the same in a terminal, with the response record as
-	// an example until one is open.
-	ManifestCommandResponse Key = "manifest.command.response"
-	ManifestCommandExample  Key = "manifest.command.example"
-
-	// What the card under the table holds when it is about neither an entry,
-	// the run nor the limits (DEC-350), each under a heading of its own: why a
-	// file could not be read, which records the response never answered for,
-	// and what a response file holds. A failure used to be read out under the
-	// heading of a chosen entry (UX-GUI-022), and the rows nobody answered for
-	// were on no screen at all (UX-GUI-008).
-	ManifestHeadingUnread       Key = "manifest.heading.unread"
-	ManifestUnreadableResponse  Key = "manifest.unreadable-response"
-	ManifestHeadingUnanswered   Key = "manifest.heading.unanswered"
-	ManifestUnansweredSaid      Key = "manifest.unanswered.said"
-	ManifestUnansweredUncounted Key = "manifest.unanswered.uncounted"
-	ManifestPlaceRows           Key = "manifest.place.rows"
-	ManifestListAnd             Key = "manifest.list.and"
-	ManifestListMore            Key = "manifest.list.more"
-	// What a response file holds, said beside the button that opens one and
-	// in full in the card (UX-GUI-009): the file is written by somebody's own
-	// code, and the screen used to name it without saying what goes in it.
-	ManifestHeadingFormat Key = "manifest.heading.format"
-	ManifestFormatAbout   Key = "manifest.format.about"
-	ManifestFormatIntro   Key = "manifest.format.intro"
-	ManifestFormatAfter   Key = "manifest.format.after"
-	ManifestFormatTables  Key = "manifest.format.tables"
-	ManifestFormatSpec    Key = "manifest.format.spec"
-	// Which entries the table lists, chosen over it (DEC-350, UX-GUI-008), and
-	// what the table says in place of rows when a choice lists none. Finding
-	// the entries that disagree among thousands was scrolling by hand.
-	ManifestFilterLabel          Key = "manifest.filter.label"
-	ManifestFilterAll            Key = "manifest.filter.all"
-	ManifestFilterProblemsFirst  Key = "manifest.filter.problems-first"
-	ManifestFilterDisagree       Key = "manifest.filter.disagree"
-	ManifestFilterNotSettled     Key = "manifest.filter.not-settled"
-	ManifestFilterNotApplied     Key = "manifest.filter.not-applied"
-	ManifestFilterNoneDisagree   Key = "manifest.filter.none.disagree"
-	ManifestFilterNoneNotSettled Key = "manifest.filter.none.not-settled"
-	ManifestFilterNoneNotApplied Key = "manifest.filter.none.not-applied"
-	ManifestFilterNoneAfter      Key = "manifest.filter.none.after"
-
-	ManifestRunGenerated   Key = "manifest.run.generated"
-	ManifestRunSeed        Key = "manifest.run.seed"
-	ManifestRunLocale      Key = "manifest.run.locale"
-	ManifestRunCatalog     Key = "manifest.run.catalog"
-	ManifestRunSpec        Key = "manifest.run.spec"
-	ManifestRunRecipe      Key = "manifest.run.recipe"
-	ManifestRunPolicy      Key = "manifest.run.policy"
-	ManifestRunTag         Key = "manifest.run.tag"
-	ManifestRunSource      Key = "manifest.run.source"
-	ManifestRunRowsTotal   Key = "manifest.run.rows-total"
-	ManifestRunRowsMutated Key = "manifest.run.rows-mutated"
-
-	ManifestCountRequested  Key = "manifest.count.requested"
-	ManifestCountApplied    Key = "manifest.count.applied"
-	ManifestCountNotApplied Key = "manifest.count.not-applied"
-
-	ManifestEntryApplied    Key = "manifest.entry.applied"
-	ManifestEntryNotApplied Key = "manifest.entry.not-applied"
-	ManifestEntryBefore     Key = "manifest.entry.before"
-	ManifestEntryAfter      Key = "manifest.entry.after"
-
-	// What the outcome column says once a response record is open: the short
-	// verdict of the application on the row, or that it gave none, or that
-	// the comparison could not settle it. Short, because the column is 148
-	// wide and the sentence stands in the card under the table.
-	ManifestAnswerAccepted   Key = "manifest.answer.accepted"
-	ManifestAnswerRejected   Key = "manifest.answer.rejected"
-	ManifestAnswerNone       Key = "manifest.answer.none"
-	ManifestAnswerNotSettled Key = "manifest.answer.not-settled"
-
-	ManifestColumnMutator Key = "manifest.column.mutator"
-	ManifestColumnPlace   Key = "manifest.column.place"
-	ManifestColumnExpect  Key = "manifest.column.expect"
-	ManifestColumnStatus  Key = "manifest.column.status"
-
-	ManifestPlaceWholeFile Key = "manifest.place.whole-file"
-	ManifestPlaceRow       Key = "manifest.place.row"
-	ManifestPlaceByte      Key = "manifest.place.byte"
-
-	ManifestExpectationRejection  Key = "manifest.expectation.rejection"
-	ManifestExpectationAcceptance Key = "manifest.expectation.acceptance"
-	ManifestExpectationWarning    Key = "manifest.expectation.warning"
-
-	ManifestConfidenceHard Key = "manifest.confidence.hard"
-	ManifestConfidenceSoft Key = "manifest.confidence.soft"
-	// The mark a soft expectation carries in front of it in the table, and the
-	// one line explaining it at the heading of the table before any file is
-	// open. Once entries are on the screen the card under them explains the
-	// certainty of each in a sentence.
-	ManifestConfidenceMark Key = "manifest.confidence.mark"
-	ManifestLegendMark     Key = "manifest.legend.mark"
-
-	ManifestFailureUndescribed         Key = "manifest.failure.undescribed"
-	ManifestFailureUnimplemented       Key = "manifest.failure.unimplemented"
-	ManifestFailureRunLacksCapability  Key = "manifest.failure.run-lacks-capability"
-	ManifestFailureFieldTypeNotCovered Key = "manifest.failure.field-type-not-covered"
-	ManifestFailureSchemeNotCovered    Key = "manifest.failure.scheme-not-covered"
-	ManifestFailureDeclinedByMutator   Key = "manifest.failure.declined-by-mutator"
-
-	VerifyNoAnswer        Key = "verify.no-answer"
-	VerifyVerdictAccepted Key = "verify.verdict.accepted"
-	VerifyVerdictRejected Key = "verify.verdict.rejected"
-
-	VerifyKindHole        Key = "verify.kind.hole"
-	VerifyKindOverzealous Key = "verify.kind.overzealous"
-	VerifyKindSilent      Key = "verify.kind.silent"
-	VerifyKindMissing     Key = "verify.kind.missing"
 )
 
 // The keys of the recipe editor.
@@ -607,212 +415,8 @@ const (
 	RunWrittenCount Key = "run.written.count"
 )
 
-// The keys of the Quick value screen.
+// The keys more than one screen asks for.
 const (
-	QuickNothingWritten Key = "quick.nothing-written"
-	QuickLabelValue     Key = "quick.label.value"
-	// QuickValueHeading names the part of the screen the value appears in,
-	// which is not the same thing as the label on the list that chooses which
-	// KIND of value. Both read "Value" until 2026-09-08, on one screen, and
-	// the accepted drawing names the list "Kind" for exactly that reason.
-	QuickValueHeading Key = "quick.heading.value"
-	// QuickValuesCounted is the same heading once there is a NUMBER in front
-	// of it, which is a different word and not a different sentence.
-	//
-	// 🔴 It exists because the screen said "10 Value" on the day it learned to
-	// draw a list, and that is the shape of fault a catalogue of single words
-	// invites: the code joined a number to a noun nobody had told it to
-	// pluralise. Keeping the two forms as two keys is what lets a translator
-	// answer for a language where the number changes the noun, and a language
-	// where the number governs several forms needs a count aware catalogue
-	// rather than a third key here.
-	QuickValuesCounted Key = "quick.heading.values-counted"
-
-	// What the panel beside the values says about the KIND that produced
-	// them. Every one of these is rendered from a fact the mode derived from
-	// what a provider declares, so none of them is a sentence somebody wrote
-	// about a scheme and nothing checks.
-	QuickAboutProduces   Key = "quick.about.produces"
-	QuickAboutCheckDigit Key = "quick.about.check-digit"
-	QuickAboutRange      Key = "quick.about.range"
-	// QuickAboutCountries heads the countries a scheme of no one country
-	// produces values for, where it covers some only (DEC-281). The names
-	// under it are the country.XX keys the headings of the list use.
-	QuickAboutCountries Key = "quick.about.countries"
-	// QuickAboutFormat heads the written form of one value, and the two
-	// after it are what the places in that form may hold.
-	//
-	// 🔴 They are words for a COUNT the mode works out, not sentences about
-	// a scheme. The window puts the number in front of one of them, which is
-	// the same shape as the count over the card of values, and it is what
-	// keeps a claim about a scheme out of a translation file where nothing
-	// could check it.
-	QuickAboutFormat          Key = "quick.about.format"
-	QuickAboutDigits          Key = "quick.about.digits"
-	QuickAboutLetters         Key = "quick.about.letters"
-	QuickAboutLettersOrDigits Key = "quick.about.letters-or-digits"
-	// QuickAboutOr joins the counts of a scheme with more than one form, as
-	// in "15 or 16 digits". A word rather than a sentence, for the reason
-	// the ones above give.
-	QuickAboutOr Key = "quick.about.or"
-	// QuickAboutAnd joins the counts of one form whose places hold different
-	// things, as in "3 letters and 6 digits".
-	QuickAboutAnd Key = "quick.about.and"
-	// 🔴 The four sentences below are the only place this window tells
-	// somebody whether a value it just produced could belong to a real
-	// person, and both halves of that are said out loud.
-	//
-	// A scheme with a reserved block gets the reassuring one. A scheme
-	// without one gets a sentence saying so plainly rather than getting
-	// nothing, because a missing line reads as reassurance and rule nine of
-	// the handbook is about exactly this. Two schemes in this build narrow
-	// what they generate WITHOUT claiming a block, which is why the wording
-	// says what is set aside rather than what is generated.
-	QuickAboutCheckDigitCarried Key = "quick.about.check-digit.carried"
-	QuickAboutCheckDigitNone    Key = "quick.about.check-digit.none"
-	QuickAboutRangeReserved     Key = "quick.about.range.reserved"
-	QuickAboutRangeNone         Key = "quick.about.range.none"
-	// QuickAboutHarbour is the badge on a kind whose values come from a block
-	// nobody is ever issued.
-	QuickAboutHarbour Key = "quick.about.harbour"
-	// QuickAboutUnissued is the badge on a kind whose values nobody hands out,
-	// and QuickAboutRangeUnissued the sentence under it. Neither a block set
-	// aside nor its absence is true of such a scheme (provider.Unissued).
-	QuickAboutUnissued      Key = "quick.about.unissued"
-	QuickAboutRangeUnissued Key = "quick.about.range.unissued"
-	// QuickAboutTestOnly is the badge on a kind whose every value is set aside
-	// for testing, and QuickAboutRangeTestOnly the sentence under it. A test
-	// value may be somebody's, so it is not a harbour, and it is meant for
-	// testing, so the warning for no harbour would be wrong too
-	// (provider.TestForm).
-	QuickAboutTestOnly      Key = "quick.about.test-only"
-	QuickAboutRangeTestOnly Key = "quick.about.range.test-only"
-	// QuickAboutPublic is the badge on a kind whose every value is a code a
-	// public standard gives to a thing, and QuickAboutRangePublic the sentence
-	// under it. The code is issued and in use, so it is not a harbour, and it
-	// names nobody, so the warning for no harbour would be wrong too
-	// (provider.Public).
-	QuickAboutPublic      Key = "quick.about.public"
-	QuickAboutRangePublic Key = "quick.about.range.public"
-
-	// QuickAboutUnavailable heads the reason this build cannot produce the
-	// chosen kind in the chosen locale.
-	QuickAboutUnavailable Key = "quick.about.unavailable"
-	// What stands where the value will be, before there is one. The drawing
-	// this screen was built from only ever shows a value, so the state this
-	// screen opens in was never drawn at all, and it opened as an empty box
-	// with a border round it.
-	QuickLabelLocale Key = "quick.label.locale"
-	QuickLabelSeed   Key = "quick.label.seed"
-	QuickLabelGender Key = "quick.label.gender"
-	QuickLabelBorn   Key = "quick.label.born"
-	QuickGenderAny   Key = "quick.gender.any"
-	// QuickCopy is what a row of values says under the pointer, QuickCopyAll
-	// the button over them, and QuickCopied what either says for a moment once
-	// it has filled the clipboard (2026-10-21, in place of a sentence that stood
-	// beside the button until the next copy).
-	QuickCopy    Key = "quick.copy"
-	QuickCopyAll Key = "quick.copy-all"
-	QuickAgain   Key = "quick.again"
-	QuickCopied  Key = "quick.copied"
-	// QuickGenerate names the one action this screen is for.
-	//
-	// It exists because a field somebody TYPES into stopped producing on every
-	// keystroke (DEC-235), so there has to be something that says when what was
-	// typed should take effect. Choosing from a list still produces at once.
-	QuickGenerate Key = "quick.generate"
-	// QuickStop takes the place of QuickGenerate while values are still being
-	// worked out, QuickWorking says how many of them are ready so far, the
-	// two numbers put in by the screen, and QuickStopped answers Stop. Values
-	// of some kinds take long enough to wait for (DEC-368), and the screen
-	// says so only once a quarter of a second has passed, so a kind that
-	// answers at once never shows any of the three.
-	QuickStop    Key = "quick.stop"
-	QuickWorking Key = "quick.working"
-	QuickStopped Key = "quick.stopped"
-	// QuickRefusedCountShape is text asked for as a number that never became
-	// one, and QuickRefusedCountMany is more values than this SCREEN shows.
-	//
-	// 🔴 The second one is a limit of the window and of nothing else, so it
-	// names the line at the foot of the screen, which carries no limit at all.
-	// A screen that refuses without saying where the thing it refused can be
-	// had is a screen that made somebody's problem its own.
-	QuickRefusedCountShape Key = "quick.refused.count-shape"
-	QuickRefusedCountMany  Key = "quick.refused.count-many"
-	// QuickLabelCount names the list that chooses how many values to produce,
-	// and QuickMayRepeat is the limit that goes with it. A person asking for
-	// fifty of something drawn from a short list of data will see repeats, and
-	// this screen says so rather than letting them be found out. The engine
-	// makes no promise of uniqueness, because that is a promise a recipe makes
-	// with a rule of its own.
-	QuickLabelCount Key = "quick.label.count"
-	QuickMayRepeat  Key = "quick.may-repeat"
-	// QuickRefusedCount is a nought or less typed into the field saying how
-	// many values to produce.
-	QuickRefusedCount Key = "quick.refused.count"
-	// QuickCountNote stands under that field and says the range it takes, the
-	// fewest and the most in order, so that the limit is read before it is
-	// reached and turns red with the field when it is passed (DEC-335). Both
-	// ends since 2026-12-07: a nought turned the field red under a note naming
-	// only the ceiling, which is not what was wrong (UX-GUI-016).
-	QuickCountNote Key = "quick.note.count"
-	// QuickRefusedSeedLong is a seed pasted longer than a seed may be, put
-	// after the number the way QuickRefusedCountMany is.
-	QuickRefusedSeedLong Key = "quick.refused.seed-long"
-	// QuickRefusedKept follows a refusal while the values of the last request
-	// that worked stay on screen, so that nobody reads them as the answer to
-	// the request that was turned down (UX-GUI-016).
-	QuickRefusedKept Key = "quick.refused.kept"
-	// QuickPastedNone opens what the screen says when a field left out a paste
-	// whole, and the rule of that field follows it (UX-GUI-007).
-	QuickPastedNone Key = "quick.pasted.none"
-	// QuickSameValues answers Generate pressed when nothing changed, which
-	// gives the same values and would otherwise look like a button that did
-	// nothing (UX-GUI-018). It is kept to one line of the column at the size
-	// the window opens at, because a second line pushes the list down by one.
-	QuickSameValues Key = "quick.same-values"
-	// The words of the settings of a generator stand in settings.go.
-
-	// The refusals this mode can produce, in the words of this surface.
-	//
-	// Some cannot be reached from this screen, because a kind and a gender
-	// are chosen from lists and a field that is not read is not shown. They
-	// are worded anyway: the register is closed in both directions by a test,
-	// and a screen that met an unworded refusal would have nothing to say.
-	QuickRefusedGenerator Key = "quick.refused.generator"
-	QuickRefusedRole      Key = "quick.refused.role"
-	QuickRefusedGender    Key = "quick.refused.gender"
-	QuickRefusedDate      Key = "quick.refused.date"
-	// QuickRefusedSetting is a setting given to a kind that takes none of that
-	// name, which this screen cannot send: it shows the field of a setting
-	// only beside a kind that takes it.
-	QuickRefusedSetting Key = "quick.refused.setting"
-	// QuickRefusedSettingValue is a setting refused for a field this screen
-	// has no words of its own for. Every setting has them today, so it stands
-	// where a setting declared without its words would otherwise say nothing.
-	QuickRefusedSettingValue Key = "quick.refused.setting-value"
-	// QuickRefusedUnavailable is a kind this build carries no data for in the
-	// locale chosen beside it, and the list of locales is the way out.
-	QuickRefusedUnavailable Key = "quick.refused.unavailable"
-
-	// The panel a kind is picked from, which groups the kinds under headings
-	// and filters them as somebody types (DEC-244).
-	//
-	// The headings and the name of each kind are keys built from a name
-	// (ShelfKey, CountryKey, KindKey), not constants here.
-	//
-	// QuickPickPrompt is what the empty search field says. QuickPickKinds is
-	// the noun after the count in the foot of the panel, and QuickPickMatches
-	// replaces both when a filter is on, with the two counts in order:
-	// matching, then all. QuickPickNothing stands where the rows were when
-	// nothing matches, because a list that quietly goes blank reads as a
-	// list that broke.
-	QuickPickPrompt  Key = "quick.pick.prompt"
-	QuickPickKinds   Key = "quick.pick.kinds"
-	QuickPickMatches Key = "quick.pick.matches"
-	QuickPickEnter   Key = "quick.pick.enter"
-	QuickPickNothing Key = "quick.pick.nothing"
-
 	// The line a person can paste into a terminal to get the same thing.
 	// docs/08 asks for this on every screen that produces something, and says
 	// why: without it the window and the terminal stop being one product.
@@ -829,15 +433,11 @@ const (
 	PurposeRecipe   Key = "purpose.recipe"
 	PurposeManifest Key = "purpose.manifest"
 	PurposeAbout    Key = "purpose.about"
-
-	// The machine readable form of what this screen says. DEC-30 names the
-	// reader and it is a compliance scanner, which reads documents rather than
-	// paragraphs, so the window has to PRODUCE the file rather than show it.
-	AboutSaveJSON Key = "about.save.json"
 )
 
-// windowKeys is every key the screens of the window may ask for. Keys, beside
-// the keys of the catalogue of controls, is what the test closes.
+// windowKeys is every key of this file: the window itself, the About screen,
+// the recipe editor and what several screens share. Every other screen has a
+// file with its keys and a list of its own, and Keys joins them all.
 var windowKeys = []Key{
 	ToolkitOpen, ToolkitSave, ToolkitCancel, ToolkitFile, ToolkitFolder, ToolkitNewFolder,
 	ToolkitCreateFolder, ToolkitName, ToolkitParent, ToolkitShowHiddenFiles, ToolkitEnterFilename,
@@ -853,25 +453,6 @@ var windowKeys = []Key{
 	FolderOpen, FolderRefusedTitle, FolderRefusedBody, FolderRefusedReason, FolderRefusedMissing,
 	FolderThere, FolderThereStops, FolderThereReplaces, FolderTakenDo,
 
-	QuickNothingWritten, QuickLabelValue, QuickValueHeading, QuickValuesCounted,
-	QuickAboutProduces, QuickAboutCheckDigit, QuickAboutRange,
-	QuickAboutFormat, QuickAboutCountries, QuickAboutDigits, QuickAboutLetters, QuickAboutLettersOrDigits,
-	QuickAboutOr, QuickAboutAnd,
-	QuickAboutCheckDigitCarried, QuickAboutCheckDigitNone,
-	QuickAboutRangeReserved, QuickAboutRangeNone,
-	QuickAboutHarbour, QuickAboutUnissued, QuickAboutRangeUnissued, QuickAboutTestOnly, QuickAboutRangeTestOnly,
-	QuickAboutPublic, QuickAboutRangePublic,
-	QuickAboutUnavailable,
-	QuickLabelGender, QuickLabelBorn,
-	QuickLabelLocale, QuickLabelSeed,
-	QuickGenderAny, QuickCopy, QuickCopyAll, QuickAgain, QuickCopied, QuickGenerate,
-	QuickStop, QuickWorking, QuickStopped,
-	QuickLabelCount, QuickCountNote, QuickMayRepeat,
-	QuickRefusedGenerator, QuickRefusedRole, QuickRefusedGender, QuickRefusedDate,
-	QuickRefusedUnavailable, QuickRefusedCount, QuickRefusedCountShape, QuickRefusedCountMany,
-	QuickRefusedSeedLong, QuickRefusedKept, QuickPastedNone, QuickSameValues,
-	QuickRefusedSetting, QuickRefusedSettingValue,
-	QuickPickPrompt, QuickPickKinds, QuickPickMatches, QuickPickEnter, QuickPickNothing,
 	CommandHeading, CommandCopy, CommandCopied,
 	PurposeTake, PurposeRecipe, PurposeManifest, PurposeAbout, AboutSaveJSON,
 
@@ -886,92 +467,6 @@ var windowKeys = []Key{
 	AboutEmptyComponents, AboutEmptyData,
 	AboutHeadingEmbedded, AboutEmptyEmbedded, AboutSaveNotices,
 	AboutHeadingKept, AboutKeptWhat, AboutKeptIn, AboutForget, AboutForgetWhat, AboutForgotten,
-
-	ManifestOpen, ManifestOpenResponse, ManifestEmpty, ManifestUnreadable,
-	ManifestReading,
-	ManifestHeadingRun, ManifestHeadingEntries, ManifestHeadingLimits,
-	ManifestHeadingEntry, ManifestShowEntry,
-	ManifestRunWait, ManifestEntriesWait, ManifestResponseWait,
-	ManifestWaitMutator, ManifestWaitPlace, ManifestWaitExpect, ManifestWaitStatus,
-	ManifestFactsEntry, ManifestFactsEntries, ManifestFactsSeed, ManifestFactsOf,
-	ManifestFactsAnswered, ManifestFactsReading, ManifestFactsUnreadable,
-	ManifestFactsNeverAnswered, ManifestFactsAgreed,
-	ManifestTallyOrdered, ManifestTallyApplied, ManifestTallyNotApplied,
-	ManifestTallyCompared, ManifestTallyDisagree, ManifestTallyNotSettled,
-	ManifestDetailWait, ManifestDetailSelect, ManifestDetailEntry,
-	ManifestDetailHard, ManifestDetailSoft, ManifestDetailNotApplied, ManifestDetailBecause,
-	ManifestCommandResponse, ManifestCommandExample,
-	ManifestHeadingUnread, ManifestUnreadableResponse,
-	ManifestHeadingUnanswered, ManifestUnansweredSaid, ManifestUnansweredUncounted,
-	ManifestPlaceRows, ManifestListAnd, ManifestListMore,
-	ManifestHeadingFormat, ManifestFormatAbout, ManifestFormatIntro, ManifestFormatAfter,
-	ManifestFormatTables, ManifestFormatSpec,
-	ManifestFilterLabel, ManifestFilterAll, ManifestFilterProblemsFirst, ManifestFilterDisagree,
-	ManifestFilterNotSettled, ManifestFilterNotApplied, ManifestFilterNoneDisagree,
-	ManifestFilterNoneNotSettled, ManifestFilterNoneNotApplied, ManifestFilterNoneAfter,
-	ManifestRunGenerated, ManifestRunSeed, ManifestRunLocale, ManifestRunCatalog,
-	ManifestRunSpec, ManifestRunRecipe, ManifestRunPolicy, ManifestRunTag,
-	ManifestRunSource, ManifestRunRowsTotal, ManifestRunRowsMutated,
-	ManifestCountRequested, ManifestCountApplied, ManifestCountNotApplied,
-	ManifestEntryApplied, ManifestEntryNotApplied,
-	ManifestEntryBefore, ManifestEntryAfter,
-	ManifestAnswerAccepted, ManifestAnswerRejected, ManifestAnswerNone,
-	ManifestAnswerNotSettled,
-	ManifestColumnMutator, ManifestColumnPlace, ManifestColumnExpect,
-	ManifestColumnStatus,
-	ManifestPlaceWholeFile, ManifestPlaceRow, ManifestPlaceByte,
-	ManifestExpectationRejection, ManifestExpectationAcceptance,
-	ManifestExpectationWarning,
-	ManifestConfidenceHard, ManifestConfidenceSoft, ManifestConfidenceMark,
-	ManifestLegendMark,
-	ManifestFailureUndescribed, ManifestFailureUnimplemented,
-	ManifestFailureRunLacksCapability, ManifestFailureFieldTypeNotCovered,
-	ManifestFailureSchemeNotCovered, ManifestFailureDeclinedByMutator,
-
-	TakeChoose, TakeChooseNote, TakeFileNone, TakeFileReading, TakeFileUnreadable, TakeFileWait, TakePlanWait,
-	TakeDrop, TakeUnreadable, TakeReading, TakeDropNotOpened, TakeDropKept,
-	TakeHeadingFile, TakeHeadingSettings, TakeHeadingPlan, TakeHeadingResult,
-	TakeStepFile, TakeStepWrite, TakeMoreOptions,
-	TakeFileRows, TakeFileColumns, TakeFileNothingDeclared,
-	TakeFileTakenFor, TakeFileBecause, TakeFileAgreesWith,
-	TakeFileByteOrderMark, TakeFileNotWorkedOut, TakeFileNotInferred,
-	TakeFileOneColumn, TakeFileNothingRecognised, TakeFilePlainText, TakeFilePoint,
-	TakeCountRecord, TakeCountRecords, TakeCountColumn, TakeCountColumns,
-	TakeLayerBytes, TakeLayerStructure, TakeLayerFormat, TakeLayerMeaning,
-	TakeLayerBetween, TakeLayerAcross, TakeLayerUnicode, TakeLayerUnusual,
-	TakeLayerCode, TakeLayersNote, TakePerRowExactlyOne, TakePerRowAny,
-
-	TakeSettingLayers, TakeSettingRows, TakeSettingPerRow, TakeSettingExclude,
-	TakeSettingDelimiter, TakeSettingLocale, TakeSettingSeed, TakeSettingOut,
-	TakeSettingOutHint, TakeSettingManifest, TakeSettingOverwrite, TakeSettingNone,
-	TakePlanCarried, TakePlanOf, TakePlanWrites, TakePlanWritesTo,
-	TakePlanEveryOrder,
-	TakePlanFile, TakePlanChosen, TakePlanNoRecords, TakePlanNoneChosen,
-	TakeNoneDo, TakeResultNone,
-	TakeRun, TakeStop, TakeRunning, TakeRunStopping,
-	TakeResultWritten, TakeResultIn, TakeResultOrdered, TakeResultApplied,
-	TakeResultMissing, TakeResultMissingWhy,
-	TakeResultUnpartnered, TakeResultUnpartneredWhy,
-	TakeFileMoreColumns,
-	TakeResultOversized, TakeResultOversizedWhy,
-	TakeResultStopped, TakeResultStoppedWhy,
-	TakeResultFailed, TakeResultFailedWhy,
-	TakeRefusalAllowed, TakeRefusalInstead,
-	TakeRefusalNoLayers, TakeRefusalNoLayersWhy, TakeRefusalNoLayersDo,
-	TakeRefusalUnknownLayer, TakeRefusalUnknownLayerWhy, TakeRefusalUnknownLayerDo,
-	TakeRefusalDelimiter, TakeRefusalDelimiterWhy, TakeRefusalDelimiterAllowed,
-	TakeRefusalDelimiterDo,
-	TakeRefusalManifestForm, TakeRefusalManifestFormWhy, TakeRefusalManifestFormDo,
-	TakeRefusalShare, TakeRefusalShareWhy, TakeRefusalShareAllowed, TakeRefusalShareDo,
-	TakeRefusalPerRow, TakeRefusalPerRowWhy, TakeRefusalPerRowDo,
-	TakeRefusalOverwriteSource, TakeRefusalOverwriteSourceWhy,
-	TakeRefusalOverwriteSourceAllowed, TakeRefusalOverwriteSourceDo,
-	TakeRefusalLocale, TakeRefusalLocaleWhy, TakeRefusalLocaleDo,
-	TakeRefusalUnnamed, TakeRefusalUnnamedWhy, TakeRefusalUnnamedDo,
-
-	VerifyNoAnswer,
-	VerifyVerdictAccepted, VerifyVerdictRejected,
-	VerifyKindHole, VerifyKindOverzealous, VerifyKindSilent, VerifyKindMissing,
 
 	RecipeEmpty, RecipePlaceholder, RecipeChecking, RecipeName, RecipeEditorKeys,
 	RecipeKeyVersion, RecipeKeySeed, RecipeKeyLocale, RecipeKeyName, RecipeKeyTag,
@@ -1006,10 +501,6 @@ var windowKeys = []Key{
 	RecipeResultWritten, RecipeResultRows, RecipeIn, RecipeRunStopped, RecipeRunFailed,
 	RecipeResultNone,
 	RecipeSampleBeforeDamage, RecipeFormUnused,
-	PickEveryFile, PickDamageTitle, PickOutTitle, PickManifestTitle, PickResponseTitle,
-	PickRecipeTitle, PickSaveAsTitle, PickReportTitle, PickSortText, PickSortRecipe, PickSortJSON,
-	PickSaveWhere, PickSaveField, PickSaveFolder, PickSaveNotWhole, PickSaveIsFolder,
-	PickSaveNoFolder, PickReplaceSays, PickWaiting, PickStop, PickNotHere,
 }
 
 // The catalogue travels inside the binary, because a window that needs a file

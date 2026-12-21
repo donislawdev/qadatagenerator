@@ -1,0 +1,142 @@
+package guard
+
+import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Addressed is one file allowed to name addresses of the web.
+type Addressed struct {
+	// Under are what its addresses may begin with. One ending in / allows
+	// everything below it, and any other allows itself and what lies under it.
+	Under []string
+	// Why says what the address is for, and that nothing here opens it.
+	Why string
+}
+
+// WebAddressesAllowed are the files of the product that may name an address of
+// the web, and which.
+//
+// # Why addresses are counted at all
+//
+// An address written in the code is not an import, so every guard reading
+// imports is blind to it, and it is the first thing somebody adding an update
+// check or a report of use would write. This does not stop a request. It makes
+// the place one would go visible, on the day it is written, with a reason.
+//
+// The two files in ToolkitNetworkAllowed are held there, to exact addresses,
+// and are not listed twice.
+var WebAddressesAllowed = map[string]Addressed{
+	"internal/cli/commands.go": {
+		Under: []string{"https://github.com/donislawdev/qadatagenerator"},
+		Why:   "the page describing the response format, printed in the help for a person to open",
+	},
+	"internal/license/registry.go": {
+		Under: []string{"https://fyne.io/", "https://github.com/", "https://go.yaml.in/", "https://golang.org/",
+			"https://www.census.gov/"},
+		Why: "where each component and each list of names came from, printed by --license",
+	},
+	"cmd/sbom/spdx.go": {
+		Under: []string{"https://github.com/donislawdev/qadatagenerator"},
+		Why:   "the project itself, named in the bill of materials a release carries",
+	},
+}
+
+// webAddress is an address of a scheme that reaches another machine, wherever
+// in a string it stands.
+var webAddress = regexp.MustCompile("(?i)(?:https?|ftps?|wss?)://[^\\s\"'`<>)]*")
+
+// WebAddresses reports every address of the web written in the product outside
+// the register, and every entry of the register that no longer describes one.
+//
+// The guards and the independent validators are left out, because no part of
+// the product may import them (programParts).
+//
+// # What it does not see
+//
+// An address put together while the program runs, from a host and a scheme
+// kept apart, and one written in a data file rather than in code.
+func WebAddresses(root string, allowed map[string]Addressed, heldElsewhere map[string]ToolkitAllowance) ([]string, error) {
+	var findings []string
+	needed := map[string]bool{}
+	err := eachProductFile(root, ".", func(path, name string) error {
+		if _, held := heldElsewhere[name]; held || within(name, "internal/guard") || within(name, "internal/oracle") {
+			return nil
+		}
+		found, err := addressesIn(path)
+		if err != nil {
+			return err
+		}
+		for _, one := range found {
+			under := allowed[name].covering(one.text)
+			if under == "" {
+				findings = append(findings, fmt.Sprintf("%s:%d names %s, which guard.WebAddressesAllowed does not list for that "+
+					"file. This program connects to nothing, so say there what the address is for", name, one.line, one.text))
+				continue
+			}
+			needed[name+" "+under] = true
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	for name, entry := range allowed {
+		for _, under := range entry.Under {
+			if !needed[name+" "+under] {
+				findings = append(findings, fmt.Sprintf("%s is allowed addresses under %s and names none, so the entry has to go", name, under))
+			}
+		}
+	}
+	sort.Strings(findings)
+	return findings, nil
+}
+
+// covering names the entry an address falls under, or nothing. An address
+// falls under one that ends where a part of it ends, so an entry for a project
+// does not cover another project whose name only begins the same way.
+func (a Addressed) covering(address string) string {
+	for _, under := range a.Under {
+		rest, begins := strings.CutPrefix(address, under)
+		if begins && (rest == "" || strings.HasSuffix(under, "/") || strings.ContainsAny(rest[:1], "/?#")) {
+			return under
+		}
+	}
+	return ""
+}
+
+// foundAddress is one address and the line its string starts on.
+type foundAddress struct {
+	text string
+	line int
+}
+
+// addressesIn reads the addresses out of the strings of one file. A comment is
+// not a string, so a page cited beside the code is not a finding.
+func addressesIn(path string) ([]foundAddress, error) {
+	fileSet := token.NewFileSet()
+	parsed, err := parser.ParseFile(fileSet, path, nil, parser.SkipObjectResolution)
+	if err != nil {
+		return nil, err
+	}
+	var found []foundAddress
+	ast.Inspect(parsed, func(node ast.Node) bool {
+		literal, isLiteral := node.(*ast.BasicLit)
+		if !isLiteral || literal.Kind != token.STRING {
+			return true
+		}
+		if text, err := strconv.Unquote(literal.Value); err == nil {
+			for _, address := range webAddress.FindAllString(text, -1) {
+				found = append(found, foundAddress{text: address, line: fileSet.Position(literal.Pos()).Line})
+			}
+		}
+		return true
+	})
+	return found, nil
+}

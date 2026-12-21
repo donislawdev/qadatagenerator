@@ -42,10 +42,9 @@ env:
   # before a single test runs.
   #
   # The promise that no C toolchain is needed did not disappear. It narrowed to
-  # the command line binary, which is what the two jobs below switch cgo off
-  # for themselves to keep. The same split was made locally on 2026-08-12 in
-  # the gate that runs before every commit, and this file is three weeks late
-  # to it because nothing here was starting at the time.
+  # the command line binary, which is what the job building it for three
+  # systems switches cgo off for itself to keep. What that binary links is asked
+  # by internal/guard, for every build that ships.
   CGO_ENABLED: "1"
 
 jobs:
@@ -128,55 +127,6 @@ jobs:
         # Counted rather than cached. A cached pass says the code was fine
         # last time, which is not the question being asked here.
         run: go test -count=1 ./...
-
-  dependencies:
-    name: nothing in the binary can reach the network
-    runs-on: ubuntu-latest
-    env:
-      # Off here, against the default above, because the question is about the
-      # binary that ships. That one is built without a C toolchain, so the
-      # graph walked below has to be the graph it really has.
-      CGO_ENABLED: "0"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: "1.27.5"
-
-      # There is a guard in internal/guard that asks this question of our own
-      # files, and it cannot answer it for the whole binary. It reads the
-      # imports written in this repository, so a dependency opening a socket
-      # inside itself is invisible to it.
-      #
-      # This is the other half. go list walks the build graph of the shipped
-      # command, everything the modules bring with them included, which is the
-      # scope the promise is actually about: no server, no account, no
-      # telemetry, no update check.
-      #
-      # syscall is deliberately not on this list although the guard refuses it
-      # in our own files. Measured 2026-08-03: it is in the graph already,
-      # pulled in by os, so listing it here would fail every run from the first
-      # one and the job would be switched off within a week. The two lists
-      # differ because they answer two different questions, and a guard nobody
-      # can keep green is worth less than no guard at all.
-      #
-      # golang.org/x/sys is on it, all but its cpu package, for the reason the
-      # guard refuses it in our own files: it calls each system the way syscall
-      # does. Unlike syscall it is not in this graph. Measured 2026-11-17 with
-      # this job's settings for linux, darwin, windows and freebsd.
-      - name: no network package anywhere in the build graph
-        shell: bash
-        run: |
-          found=$(go list -deps ./cmd/qadg | grep -E '(^|/)net($|/)|^os/exec$|^plugin$|^golang\.org/x/sys(/|$)' | grep -vx 'golang.org/x/sys/cpu' || true)
-          if [ -n "$found" ]
-          then
-            echo "the shipped binary reaches packages that can leave this machine:"
-            echo "$found"
-            echo "this breaks the promise of no outgoing connections, which is a decision for the owner and not a change to make quietly"
-            exit 1
-          fi
-          echo "the build graph of the command line binary contains no network package"
 
   lint:
     name: lint

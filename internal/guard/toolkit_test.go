@@ -76,6 +76,33 @@ func TestTheToolkitGuardSeesACallThatLeavesTheMachine(t *testing.T) {
 	}
 }
 
+// The toolkit has ways out that are not called anything like one: an address
+// made from text and then read, and a link that opens itself when pressed.
+func TestTheToolkitGuardSeesTheWaysOutThatDoNotLookLikeOne(t *testing.T) {
+	for _, line := range []string{
+		"u, _ := storage.ParseURI(\"local\")\n\t_, _ = storage.Reader(u)",
+		"_ = canvas.NewImageFromURI(storage.NewURI(\"local\"))",
+		"_ = widget.NewHyperlink(\"more\", nil)",
+		"_ = &widget.Hyperlink{Text: \"more\"}",
+		"_ = &widget.HyperlinkSegment{Text: \"more\"}",
+		"_ = widget.NewRichTextFromMarkdown(\"[more](local)\")",
+	} {
+		root := t.TempDir()
+		written := writtenUnder(t, root, "internal/gui/screen")
+		written("guilty.go", "package screen\n\nfunc show() {\n\t"+line+"\n}\n")
+		written("clean.go", "package screen\n\nfunc pick() { _ = storage.NewFileURI(\"here\") }\n")
+		writtenUnder(t, root, WindowProgram)("main.go", "package main\n\nfunc main() {}\n")
+
+		findings, err := ToolkitNetwork(root, nil)
+		if err != nil {
+			t.Fatalf("cannot read the tree: %v", err)
+		}
+		if len(findings) != 1 || !strings.HasPrefix(findings[0], "internal/gui/screen/guilty.go:") {
+			t.Errorf("%s\nwanted one finding about it, got %d:\n%s", line, len(findings), strings.Join(findings, "\n"))
+		}
+	}
+}
+
 // The one file allowed to hand an address to the desktop may do that and no
 // more: the call it is allowed, the addresses listed for it, and no way for a
 // caller to hand in an address of its own (DEC-276).

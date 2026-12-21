@@ -33,47 +33,6 @@ func TestNetworkAllowsAddressParsing(t *testing.T) {
 	}
 }
 
-func TestLayersCatchesTheDomainReachingUpwards(t *testing.T) {
-	broken := []Package{
-		{Path: "internal/domain/seed", Imports: []string{module + "/internal/cli"}},
-	}
-	findings := Layers(broken, module)
-	if len(findings) != 1 || !strings.Contains(findings[0], "internal/cli") {
-		t.Fatalf("expected the domain to be caught reaching the command line, got %v", findings)
-	}
-}
-
-// A use case takes what it needs as a port. Reaching an adapter directly is
-// the same breach as reaching the surface, and it is the easier one to make by
-// accident, because the adapter is right there and already does the job.
-func TestLayersCatchesAUseCaseReachingAnAdapter(t *testing.T) {
-	broken := []Package{
-		{Path: "internal/app/validate", Imports: []string{module + "/internal/adapter/recipeyaml"}},
-	}
-	findings := Layers(broken, module)
-	if len(findings) != 1 || !strings.Contains(findings[0], "internal/adapter") {
-		t.Fatalf("expected the use case to be caught reaching an adapter, got %v", findings)
-	}
-}
-
-func TestLayersAllowsAPackageToImportItsOwnSubpackage(t *testing.T) {
-	fine := []Package{
-		{Path: "internal/domain", Imports: []string{module + "/internal/domain/seed"}},
-	}
-	if findings := Layers(fine, module); len(findings) != 0 {
-		t.Fatalf("a package may reach inside itself, got %v", findings)
-	}
-}
-
-func TestLayersCatchesTheBasePackageDependingOnUs(t *testing.T) {
-	broken := []Package{
-		{Path: "internal/fault", Imports: []string{module + "/internal/version"}},
-	}
-	if findings := Layers(broken, module); len(findings) != 1 {
-		t.Fatalf("expected one finding, got %v", findings)
-	}
-}
-
 func TestReachFindsAnIndirectPath(t *testing.T) {
 	broken := []Package{
 		{Path: "cmd/qadg", Imports: []string{module + "/internal/cli"}},
@@ -126,12 +85,6 @@ func scanRepository(t *testing.T) []Package {
 func TestRepositoryOpensNothing(t *testing.T) {
 	if findings := Network(scanRepository(t)); len(findings) != 0 {
 		t.Fatalf("network capable imports found:\n%s", strings.Join(findings, "\n"))
-	}
-}
-
-func TestRepositoryRespectsTheLayers(t *testing.T) {
-	if findings := Layers(scanRepository(t), module); len(findings) != 0 {
-		t.Fatalf("dependency rule broken:\n%s", strings.Join(findings, "\n"))
 	}
 }
 

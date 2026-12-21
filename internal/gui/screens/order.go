@@ -1,16 +1,8 @@
 package screens
 
 // The screens in the order the column shows them, and the one list of every
-// state, apart from the states themselves.
-//
-// # Why this is a file of its own
-//
-// states.go stands over the ceiling on the length of a file, which may be
-// lowered and never raised, and the sixth screen arrived on 2026-12-16 with a
-// name of its own here and a list of states to join to the rest. Both lines
-// belong to the order of the window rather than to any one screen's states, so
-// they and their neighbours moved here unchanged and states.go got shorter
-// rather than longer.
+// state, apart from the states themselves: both belong to the order of the
+// window rather than to any one screen, and each screen has a file of its own.
 
 // The screens in the order the column shows them, named so that a state says
 // WHICH screen it wants instead of a position that moves under it.

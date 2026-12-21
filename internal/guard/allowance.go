@@ -35,7 +35,7 @@ type namedGate struct {
 // which matters because a stale allowance is an open door nobody is looking at.
 //
 // A test may import either package freely. The promise being kept is about the
-// product, and the job in CI that walks the build graph answers the other half.
+// product, and WaysOutOf answers for everything linked into it.
 func (g namedGate) use(root string, allowed map[string][]string) ([]string, error) {
 	var findings []string
 	seen := map[string]bool{}

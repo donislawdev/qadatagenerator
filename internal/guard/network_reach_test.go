@@ -95,8 +95,8 @@ func TestNetworkReportsADependencyThatReachesOutside(t *testing.T) {
 //
 // It reads the imports written in this repository. A dependency opening a
 // socket inside itself is invisible to it, and the promise is about the whole
-// binary rather than about our half of it. The other half is checked in CI,
-// where go list can walk the build graph.
+// binary rather than about our half of it. WaysOutOf answers the other half,
+// from everything the compiler links.
 //
 // This test exists so that the limit is stated somewhere that runs, rather than
 // only in a comment. It asserts the shape of the gap: a package we do not

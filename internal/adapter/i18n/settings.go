@@ -5,8 +5,7 @@ package i18n
 // from, with one set of words for each setting (the quick screen holds which
 // set is whose).
 //
-// A file of their own because i18n.go stands past the ceiling on the length of
-// a file (B-473), which may be lowered and never raised, and every generator
+// Apart from the other keys of that screen in quick.go, because every generator
 // that declares a setting brings a set of words here.
 const (
 	// QuickLabelPattern names the field, QuickNotePattern stands under it and

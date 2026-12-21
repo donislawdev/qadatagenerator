@@ -4,13 +4,8 @@ package i18n
 // it has for the parts of one value, which the command line takes in English,
 // and the Check values screen.
 //
-// # Why a file of their own
-//
-// i18n.go stands past the ceiling on the length of a file (B-473), which may be
-// lowered and never raised, and this screen brings more keys than a screen
-// usually does, because it answers about any of sixteen kinds in sentences of
-// its own. The keys the command line shares with the screen moved here with
-// them, so that one mode has one file.
+// The keys the command line shares with the screen stand here with the ones of
+// the screen alone, so that one mode has one file.
 //
 // # Why the reasons of a scheme are not keys
 //

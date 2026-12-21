@@ -1,13 +1,10 @@
-// The states of the screen a recipe is written on.
-//
-// They live beside the list rather than in it because that file reached the
-// hard limit on the length of a file on 2026-09-02, when the preview added
-// three answers and one place for the keyboard to stand. A file per screen is
-// the seam that costs nothing: nobody reading about one screen has to walk
-// past another.
 package screens
 
+// The states of the screen a recipe is written on.
+
 import (
+	"slices"
+
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
@@ -76,16 +73,11 @@ func settleRecipe(screen *recipeview.View, state State) {
 	}
 }
 
-// recipeStates are the states of the screen a recipe is written on.
-//
-// Split for the reason the screen next door was: the list outgrew the hard
-// limit on the length of a function, twice, and both seams cost nothing. The
-// first is between what the screen SAYS and where the keyboard STANDS. The
-// second, on 2026-09-03, is between what it says about a RECIPE and what it
-// says about the BUILD, which is the same picture whatever anybody types.
+// recipeStates are the states of the screen a recipe is written on: what it
+// says about a RECIPE, what it says about the BUILD, which is the same picture
+// whatever anybody types, and where the keyboard STANDS.
 func recipeStates() []State {
-	states := append(recipeStatesOfTheAnswer(), recipeStatesOfTheHints()...)
-	return append(states, recipeStatesOfTheKeyboard()...)
+	return slices.Concat(recipeStatesOfTheAnswer(), recipeStatesOfTheHints(), recipeStatesOfTheKeyboard())
 }
 
 // recipeStatesOfTheAnswer are the answers this screen can give.
@@ -96,16 +88,12 @@ func recipeStates() []State {
 // produces nothing. The last two arrived with the preview, and neither of them
 // had anywhere to be drawn before it.
 func recipeStatesOfTheAnswer() []State {
-	return append(recipeStatesOfTheReading(), recipeStatesOfTheWriting()...)
+	return slices.Concat(recipeStatesOfTheReading(), recipeStatesOfTheWriting(), recipeStatesOfTheDamage())
 }
 
 // recipeStatesOfTheReading are the answers about what is written: nothing,
 // something wrong, something usable, something being judged, and the rows a
 // usable recipe would produce.
-//
-// Apart from the answers about writing below because the list of both passed
-// the limit on the length of a function. Joined in this order, which is the
-// order the list had as one.
 func recipeStatesOfTheReading() []State {
 	return []State{
 		{
@@ -150,8 +138,7 @@ func recipeStatesOfTheReading() []State {
 }
 
 // recipeStatesOfTheWriting are the answers about writing a usable recipe: ready
-// to write, nothing to write, refused by the plan, an order of damage, a form
-// with nothing to export, and what a run left.
+// to write, over files already there, nothing to write, refused by the plan.
 func recipeStatesOfTheWriting() []State {
 	return []State{
 		{
@@ -186,6 +173,14 @@ func recipeStatesOfTheWriting() []State {
 			Screen: screenRecipe,
 			Recipe: RefusedRecipe,
 		},
+	}
+}
+
+// recipeStatesOfTheDamage are the answers about a recipe that orders damage,
+// before a run and after it, and about a form of the manifest picked for one
+// that orders none.
+func recipeStatesOfTheDamage() []State {
+	return []State{
 		{
 			Name: "recipe-policy",
 			Purpose: "a recipe that orders damage, before anything is written: the manifest " +
@@ -267,6 +262,12 @@ func recipeStatesOfTheHints() []State {
 // indents inside the editor since 2026-11-12 (DEC-275), so a person reaching a
 // control past it presses Esc once before the Tab that leaves the field.
 func recipeStatesOfTheKeyboard() []State {
+	return append(recipeStatesOfTheKeyboardOnTheCards(), recipeStatesOfTheKeyboardAtTheEditor()...)
+}
+
+// recipeStatesOfTheKeyboardOnTheCards are the preview, the button that writes
+// and what the empty screen offers to start from.
+func recipeStatesOfTheKeyboardOnTheCards() []State {
 	return []State{
 		{
 			Name:     "recipe-focus-table",
@@ -299,6 +300,14 @@ func recipeStatesOfTheKeyboard() []State {
 			Screen:   screenRecipe,
 			Keyboard: Keyboard{Tabs: 24},
 		},
+	}
+}
+
+// recipeStatesOfTheKeyboardAtTheEditor are the field a recipe is written in,
+// the file beside it, the offers under the caret, and the answer to what was
+// written.
+func recipeStatesOfTheKeyboardAtTheEditor() []State {
+	return []State{
 		{
 			Name:     "recipe-focus-editor",
 			Purpose:  "the keyboard in the field the recipe is written in, which it can also leave",

@@ -2,15 +2,6 @@ package i18n
 
 // The keys of the take and corrupt screen.
 //
-// # Why a file of their own
-//
-// i18n.go passed the ceiling on the length of a file again after the keys of
-// the catalogue of controls had moved out, and a ceiling may be lowered and
-// never raised. This screen carries more keys than any other, and nobody
-// reading about one screen has to walk past another. The list of every key the
-// window may ask for stays in i18n.go, beside the keys of the other screens,
-// because that list is what the test closes.
-//
 // # Why the refusals are keys here and sentences at the other surface
 //
 // The mode refuses a run by kind rather than by sentence, because the command
@@ -203,3 +194,48 @@ const (
 	TakeRefusalUnnamedWhy Key = "take.refusal.unnamed.why"
 	TakeRefusalUnnamedDo  Key = "take.refusal.unnamed.do"
 )
+
+// takeKeys is every key of this file. Keys, beside the keys of the other
+// screens, is what the test closes.
+var takeKeys = []Key{
+	TakeChoose, TakeChooseNote, TakeFileNone, TakeFileReading, TakeFileUnreadable, TakeFileWait, TakePlanWait,
+	TakeDrop, TakeUnreadable, TakeReading, TakeDropNotOpened, TakeDropKept,
+	TakeHeadingFile, TakeHeadingSettings, TakeHeadingPlan, TakeHeadingResult,
+	TakeStepFile, TakeStepWrite, TakeMoreOptions,
+	TakeFileRows, TakeFileColumns, TakeFileNothingDeclared,
+	TakeFileTakenFor, TakeFileBecause, TakeFileAgreesWith,
+	TakeFileByteOrderMark, TakeFileNotWorkedOut, TakeFileNotInferred,
+	TakeFileOneColumn, TakeFileNothingRecognised, TakeFilePlainText, TakeFilePoint,
+	TakeCountRecord, TakeCountRecords, TakeCountColumn, TakeCountColumns,
+	TakeLayerBytes, TakeLayerStructure, TakeLayerFormat, TakeLayerMeaning,
+	TakeLayerBetween, TakeLayerAcross, TakeLayerUnicode, TakeLayerUnusual,
+	TakeLayerCode, TakeLayersNote, TakePerRowExactlyOne, TakePerRowAny,
+
+	TakeSettingLayers, TakeSettingRows, TakeSettingPerRow, TakeSettingExclude,
+	TakeSettingDelimiter, TakeSettingLocale, TakeSettingSeed, TakeSettingOut,
+	TakeSettingOutHint, TakeSettingManifest, TakeSettingOverwrite, TakeSettingNone,
+	TakePlanCarried, TakePlanOf, TakePlanWrites, TakePlanWritesTo,
+	TakePlanEveryOrder,
+	TakePlanFile, TakePlanChosen, TakePlanNoRecords, TakePlanNoneChosen,
+	TakeNoneDo, TakeResultNone,
+	TakeRun, TakeStop, TakeRunning, TakeRunStopping,
+	TakeResultWritten, TakeResultIn, TakeResultOrdered, TakeResultApplied,
+	TakeResultMissing, TakeResultMissingWhy,
+	TakeResultUnpartnered, TakeResultUnpartneredWhy,
+	TakeFileMoreColumns,
+	TakeResultOversized, TakeResultOversizedWhy,
+	TakeResultStopped, TakeResultStoppedWhy,
+	TakeResultFailed, TakeResultFailedWhy,
+	TakeRefusalAllowed, TakeRefusalInstead,
+	TakeRefusalNoLayers, TakeRefusalNoLayersWhy, TakeRefusalNoLayersDo,
+	TakeRefusalUnknownLayer, TakeRefusalUnknownLayerWhy, TakeRefusalUnknownLayerDo,
+	TakeRefusalDelimiter, TakeRefusalDelimiterWhy, TakeRefusalDelimiterAllowed,
+	TakeRefusalDelimiterDo,
+	TakeRefusalManifestForm, TakeRefusalManifestFormWhy, TakeRefusalManifestFormDo,
+	TakeRefusalShare, TakeRefusalShareWhy, TakeRefusalShareAllowed, TakeRefusalShareDo,
+	TakeRefusalPerRow, TakeRefusalPerRowWhy, TakeRefusalPerRowDo,
+	TakeRefusalOverwriteSource, TakeRefusalOverwriteSourceWhy,
+	TakeRefusalOverwriteSourceAllowed, TakeRefusalOverwriteSourceDo,
+	TakeRefusalLocale, TakeRefusalLocaleWhy, TakeRefusalLocaleDo,
+	TakeRefusalUnnamed, TakeRefusalUnnamedWhy, TakeRefusalUnnamedDo,
+}

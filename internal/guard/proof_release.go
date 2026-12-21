@@ -4,10 +4,8 @@ package guard
 // the notices of other people's work today, and the pieces of the release
 // pipeline that B-419 adds after them.
 //
-// It is a part of its own from its first entry rather than a cut made later.
-// The release pipeline is one subject with several pieces still to come, and
-// proof.go stands at the ceiling on the size of a file. Every tool that reads
-// the register reads every proof*.go of this package.
+// It is a part of its own because the release pipeline is one subject. Every
+// tool that reads the register reads every proof*.go of this package.
 var releaseGuards = []Guard{
 	// --- the notices of other people's work (DEC-327) -----------------------
 	//

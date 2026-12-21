@@ -56,6 +56,7 @@ var windowGuards = []Guard{
 	// about behaviour needs a guard about behaviour.
 	{"nothing we wrote asks the toolkit to leave this machine", "TestNothingInTheWindowAsksTheToolkitToLeaveThisMachine", "internal/guard", ByMutation},
 	{"the scanner sees a call that leaves the machine", "TestTheToolkitGuardSeesACallThatLeavesTheMachine", "internal/guard", ByProbe},
+	{"the ways out of the toolkit that do not look like one, an address opened as a file and a link in a text, are seen too", "TestTheToolkitGuardSeesTheWaysOutThatDoNotLookLikeOne", "internal/guard", ByProbe},
 	{"only the chooser package opens the toolkit's file dialogs, which empty a file to write before they name it", "TestOnlyTheChooserOpensTheToolkitsFileDialogs", "internal/guard", ByProbe},
 	{"the scanner sees a toolkit file dialog opened anywhere else, under any name for its package", "TestTheChooserGuardSeesADialogOpenedElsewhere", "internal/guard", ByProbe},
 	{"the one file allowed to open a page names only its own addresses, takes none from a caller and is reported when it moves", "TestTheOneFileAllowedToOpenAPageMayOpenOnlyItsOwnPages", "internal/guard", ByProbe},

@@ -2,9 +2,8 @@ package cli
 
 // The words of the settings of a generator, apart from the rest of the help.
 //
-// A file of their own because messages.go stands past the ceiling on the
-// length of a file (B-473), which may be lowered and never raised, and every
-// generator that declares a setting brings an entry here.
+// Apart from the other flags in commands.go, because every generator that
+// declares a setting brings an entry here.
 
 import (
 	"strings"
