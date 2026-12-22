@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
 // sayWhatIsInTheWay is the end of a dry run of either verb that writes files:
@@ -40,10 +41,10 @@ func sayWhatIsInTheWay(out *streams, dir string, names []string, overwrite bool)
 		paths = append(paths, filepath.Join(dir, name))
 	}
 	if overwrite {
-		out.note(fmt.Sprintf(noteInTheWayReplaced, listOf(paths)))
+		out.note(fmt.Sprintf(noteInTheWayReplaced, fault.Listed(paths)))
 		return
 	}
-	out.warn(fmt.Sprintf(warnInTheWay, listOf(paths)))
+	out.warn(fmt.Sprintf(warnInTheWay, fault.Listed(paths)))
 }
 
 // takenMove is the next move of a refusal because a file is already there, in

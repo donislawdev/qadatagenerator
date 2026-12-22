@@ -27,7 +27,8 @@ package i18n
 import (
 	_ "embed"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"strconv"
 
 	"github.com/goccy/go-yaml"
@@ -612,10 +613,5 @@ func (c Catalogue) Counted(many int, one, rest Key) string {
 // against the constants is not also comparing two orderings.
 func (c Catalogue) Names() []Key {
 	text := c.text()
-	names := make([]Key, 0, len(text))
-	for name := range text {
-		names = append(names, name)
-	}
-	sort.Slice(names, func(i, j int) bool { return names[i] < names[j] })
-	return names
+	return slices.Sorted(maps.Keys(text))
 }

@@ -24,7 +24,8 @@ package corrupted
 
 import (
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
@@ -221,11 +222,7 @@ func (w *Writer) ByKind() []string {
 		manifest.DeclinedByMutator:   "the values in those rows did not suit them",
 		manifest.Undescribed:         "nothing in the catalog describes them, which is a fault in this tool",
 	}
-	kinds := make([]manifest.FailureKind, 0, len(w.refusals))
-	for kind := range w.refusals {
-		kinds = append(kinds, kind)
-	}
-	sort.Slice(kinds, func(i, j int) bool { return kinds[i] < kinds[j] })
+	kinds := slices.Sorted(maps.Keys(w.refusals))
 
 	lines := make([]string, 0, len(kinds))
 	for _, kind := range kinds {

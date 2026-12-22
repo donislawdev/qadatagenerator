@@ -242,14 +242,7 @@ func (i ISBN) Generate(req provider.Request) (string, error) {
 	// the arithmetic reads it.
 	value = append(value, '0')
 
-	digit, ok := isbnCheckDigit(value)
-	if !ok {
-		// Unreachable while the draws come from digits, and loud rather than
-		// silent if that ever stops being true.
-		return "", fmt.Errorf("isbn: the drawn characters do not form a value this scheme can complete")
-	}
-	value[isbnCheckPosition] = digit
-	return string(value), nil
+	return isbnCheck.drawn(value)
 }
 
 // Validate answers whether a value is a correct thirteen digit book number.
@@ -314,18 +307,14 @@ func (ISBN) CheckDigits(value string) ([]int, bool) {
 // corruption moved it out of the prefix would leave the mutator holding
 // something it cannot finish.
 func (ISBN) WithCheckDigits(value string) (string, error) {
-	if len(value) != isbnLength {
-		return "", fmt.Errorf("isbn: %s is not thirteen digits", provider.Show(value))
-	}
-	rebuilt := []byte(value)
-	digit, ok := isbnCheckDigit(rebuilt)
-	if !ok {
-		return "", fmt.Errorf(
-			"isbn: %s carries a character that is not a digit, so no check digit completes it",
-			provider.Show(value))
-	}
-	rebuilt[isbnCheckPosition] = digit
-	return string(rebuilt), nil
+	return isbnCheck.completed(value)
+}
+
+// isbnCheck is where the check digit of this scheme sits and what a refusal to
+// complete a value calls it.
+var isbnCheck = checkCharacter{
+	scheme: "isbn", length: isbnLength, size: "thirteen digits",
+	stranger: "a character that is not a digit", at: isbnCheckPosition, compute: isbnCheckDigit,
 }
 
 // --- the arithmetic, kept in one place ---------------------------------------

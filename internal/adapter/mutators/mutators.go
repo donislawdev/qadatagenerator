@@ -15,7 +15,8 @@
 package mutators
 
 import (
-	"sort"
+	"maps"
+	"slices"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
@@ -43,10 +44,10 @@ var registry = map[catalog.ID]mutator.Mutator{
 	nonIdempotentID:            nonIdempotent{},
 	nfcVsNFDID:                 nfcVsNFD{},
 	turkishDotlessIID:          turkishDotlessI{},
-	nameApostropheID:           nameApostrophe{},
-	nameDiacriticsID:           nameDiacritics{},
-	nameNullSurnameID:          nameNullSurname{},
-	nameCJKID:                  nameCJK{},
+	nameApostropheID:           nameApostrophe,
+	nameDiacriticsID:           nameDiacritics,
+	nameNullSurnameID:          nameNullSurname,
+	nameCJKID:                  nameCJK,
 	identifierTooShortID:       identifierTooShort{},
 	checksumLostPrecisionID:    checksumLostPrecision{},
 	identifierGroupedID:        identifierGrouped{},
@@ -96,10 +97,5 @@ func Lookup(id catalog.ID) (mutator.Mutator, bool) {
 // Sorted because it reaches the closure against the catalog and the messages
 // that come out of it, and Go randomises map iteration on purpose.
 func IDs() []catalog.ID {
-	ids := make([]catalog.ID, 0, len(registry))
-	for id := range registry {
-		ids = append(ids, id)
-	}
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	return ids
+	return slices.Sorted(maps.Keys(registry))
 }

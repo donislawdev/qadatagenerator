@@ -142,7 +142,7 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 		}
 		// The files last, as the dry run of corrupt says them, with what is
 		// already there under them (B-444).
-		out.note(noteDryRunWrites + listOf(names) + " in " + settings.Into)
+		out.note(noteDryRunWrites + fault.Listed(names) + " in " + settings.Into)
 		sayWhatIsInTheWay(out, settings.Into, names, settings.Replace)
 		return finish(out, codeOK)
 	}
@@ -343,12 +343,8 @@ func usableFormat(built recipe.Recipe, applied []produce.Override) error {
 // mention, and the same line in validate and in generate keeps the two from
 // describing one run in two ways.
 func impliedLine(kept generate.Implied) string {
-	with := kept.Rule.With
-	follows := strings.Join(with, ", ")
-	if last := len(with) - 1; last > 0 {
-		follows = strings.Join(with[:last], ", ") + " and " + with[last]
-	}
-	return kept.Entity + ": " + kept.Rule.Field + " follows " + follows + ", though no rule says so"
+	return kept.Entity + ": " + kept.Rule.Field + " follows " + fault.Listed(kept.Rule.With) +
+		", though no rule says so"
 }
 
 // counted writes a number with its word, and the word agrees with the number.

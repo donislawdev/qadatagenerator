@@ -3,7 +3,8 @@ package fynetheme
 import (
 	"encoding/json"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/lang"
@@ -106,10 +107,5 @@ func Speak(text i18n.Catalogue) error {
 func desktopLocales() []fyne.Locale {
 	system := lang.SystemLocale()
 	locales := map[fyne.Locale]bool{system: true, fyne.Locale(system.LanguageString()): true}
-	ordered := make([]fyne.Locale, 0, len(locales))
-	for locale := range locales {
-		ordered = append(ordered, locale)
-	}
-	sort.Slice(ordered, func(i, j int) bool { return ordered[i] < ordered[j] })
-	return ordered
+	return slices.Sorted(maps.Keys(locales))
 }

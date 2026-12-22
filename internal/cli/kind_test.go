@@ -9,6 +9,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
@@ -181,23 +182,6 @@ func TestAParagraphIsBrokenBetweenWordsAtTheWidthOfTheHelp(t *testing.T) {
 	}
 }
 
-// The things a sentence names are joined the way English joins them.
-func TestThingsAreNamedTheWayASentenceNamesThem(t *testing.T) {
-	for _, each := range []struct {
-		things []string
-		said   string
-	}{
-		{nil, ""},
-		{[]string{"sku"}, "sku"},
-		{[]string{"isbn", "sku"}, "isbn and sku"},
-		{[]string{"a", "b", "c"}, "a, b and c"},
-	} {
-		if got := joinedAnd(each.things); got != each.said {
-			t.Errorf("%v reads %q, where it has to read %q", each.things, got, each.said)
-		}
-	}
-}
-
 // A flag a kind reads in some locales only says which, and the page of a kind
 // that reads it everywhere does not. Found from the register rather than named,
 // so the guard follows the kinds rather than today's surname.
@@ -214,7 +198,7 @@ func TestAFlagReadInSomeLocalesOnlySaysWhich(t *testing.T) {
 			continue
 		}
 		page := renderKindPage(gatherKindPage(name))
-		only := fmt.Sprintf(kindReadOnlyIn, joinedAnd(readIn))
+		only := fmt.Sprintf(kindReadOnlyIn, fault.Listed(readIn))
 		if len(readIn) < len(quick.Locales()) {
 			partial++
 			if !strings.Contains(page, only) {

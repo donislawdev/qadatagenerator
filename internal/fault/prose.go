@@ -115,7 +115,10 @@ func (why Reason) of(rows []int) string {
 	return "rows " + Listed(numbers) + " " + why.Many
 }
 
-// Listed joins names the way a sentence lists them.
+// Listed joins names the way a sentence lists them: a, a and b, or a, b and c.
+//
+// The one place that does, for a refusal and for both surfaces, so that a list
+// reads the same wherever it stands.
 func Listed(names []string) string {
 	switch len(names) {
 	case 0:

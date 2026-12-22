@@ -7,6 +7,7 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -376,7 +377,7 @@ func (v *View) outcome() fyne.CanvasObject {
 func (v *View) written() fyne.CanvasObject {
 	lines := []fyne.CanvasObject{
 		v.fact(i18n.TakeResultWritten,
-			listOf(v.result.Written)+" "+v.text.T(i18n.TakeResultIn)+" "+v.result.Out),
+			fault.Listed(v.result.Written)+" "+v.text.T(i18n.TakeResultIn)+" "+v.result.Out),
 		// Under the sentence naming the folder, which is what it opens, and
 		// above the counts.
 		v.openFolder.OnScreen(),

@@ -192,14 +192,7 @@ func (i IMEI) Generate(req provider.Request) (string, error) {
 	// the arithmetic reads it.
 	value = append(value, '0')
 
-	digit, ok := imeiCheckDigit(value)
-	if !ok {
-		// Unreachable while the draws come from digits, and loud rather than
-		// silent if that ever stops being true.
-		return "", fmt.Errorf("imei: the drawn characters do not form a value this scheme can complete")
-	}
-	value[imeiCheckPosition] = digit
-	return string(value), nil
+	return imeiCheck.drawn(value)
 }
 
 // Validate answers whether a value is a correct fifteen digit equipment
@@ -266,18 +259,14 @@ func (IMEI) CheckDigits(value string) ([]int, bool) {
 // property rather than the vehicle number's, and it comes from the modulus
 // being ten rather than eleven.
 func (IMEI) WithCheckDigits(value string) (string, error) {
-	if len(value) != imeiLength {
-		return "", fmt.Errorf("imei: %s is not fifteen digits", provider.Show(value))
-	}
-	rebuilt := []byte(value)
-	digit, ok := imeiCheckDigit(rebuilt)
-	if !ok {
-		return "", fmt.Errorf(
-			"imei: %s carries a character that is not a digit, so no check digit completes it",
-			provider.Show(value))
-	}
-	rebuilt[imeiCheckPosition] = digit
-	return string(rebuilt), nil
+	return imeiCheck.completed(value)
+}
+
+// imeiCheck is where the check digit of this scheme sits and what a refusal to
+// complete a value calls it.
+var imeiCheck = checkCharacter{
+	scheme: "imei", length: imeiLength, size: "fifteen digits",
+	stranger: "a character that is not a digit", at: imeiCheckPosition, compute: imeiCheckDigit,
 }
 
 // --- the arithmetic, kept in one place ---------------------------------------

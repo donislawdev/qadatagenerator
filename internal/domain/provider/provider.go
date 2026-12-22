@@ -31,6 +31,8 @@
 package provider
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -986,12 +988,7 @@ var implied = map[capability.Name]func(Provider) bool{
 // ImpliedInterfaces returns the capabilities that require an interface,
 // sorted.
 func ImpliedInterfaces() []capability.Name {
-	names := make([]capability.Name, 0, len(implied))
-	for name := range implied {
-		names = append(names, name)
-	}
-	sort.Slice(names, func(i, j int) bool { return names[i] < names[j] })
-	return names
+	return slices.Sorted(maps.Keys(implied))
 }
 
 // Check reports every way a provider fails the contract, sorted.

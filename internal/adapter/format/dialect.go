@@ -179,29 +179,17 @@ func postgresLiteral(value string) string {
 	if !strings.ContainsAny(value, `\`+escapedCharacters) {
 		return "'" + strings.ReplaceAll(value, "'", "''") + "'"
 	}
-	var built strings.Builder
-	built.WriteString("E'")
-	for index := 0; index < len(value); index++ {
-		switch symbol := value[index]; symbol {
-		case '\'':
-			built.WriteString("''")
-		case '\\':
-			built.WriteString(`\\`)
-		case '\n':
-			built.WriteString(`\n`)
-		case '\r':
-			built.WriteString(`\r`)
-		case 0x00:
-			built.WriteString(`\x00`)
-		case 0x1a:
-			built.WriteString(`\x1a`)
-		default:
-			built.WriteByte(symbol)
-		}
-	}
-	built.WriteByte('\'')
-	return built.String()
+	return "E'" + postgresEscapes.Replace(value) + "'"
 }
+
+// postgresEscapes and mysqlEscapes are what stands in a literal for the quote,
+// the backslash and each of the escaped characters.
+var (
+	postgresEscapes = strings.NewReplacer("'", "''", `\`, `\\`, "\n", `\n`, "\r", `\r`,
+		"\x00", `\x00`, "\x1a", `\x1a`)
+	mysqlEscapes = strings.NewReplacer("'", "''", `\`, `\\`, "\n", `\n`, "\r", `\r`,
+		"\x00", `\0`, "\x1a", `\Z`)
+)
 
 // mysqlLiteral writes a value the way the C client library of MySQL escapes
 // one, which gave every byte back in MySQL and MariaDB alike (measured).
@@ -211,30 +199,7 @@ func postgresLiteral(value string) string {
 // never a statement that ends early: a value written with only the quote
 // doubled dropped a table there (DEC-341).
 func mysqlLiteral(value string) string {
-	value = valid(value)
-	var built strings.Builder
-	built.Grow(len(value) + 2)
-	built.WriteByte('\'')
-	for index := 0; index < len(value); index++ {
-		switch symbol := value[index]; symbol {
-		case '\'':
-			built.WriteString("''")
-		case '\\':
-			built.WriteString(`\\`)
-		case '\n':
-			built.WriteString(`\n`)
-		case '\r':
-			built.WriteString(`\r`)
-		case 0x00:
-			built.WriteString(`\0`)
-		case 0x1a:
-			built.WriteString(`\Z`)
-		default:
-			built.WriteByte(symbol)
-		}
-	}
-	built.WriteByte('\'')
-	return built.String()
+	return "'" + mysqlEscapes.Replace(valid(value)) + "'"
 }
 
 // sqlServerLiteral writes a value as a Unicode literal.

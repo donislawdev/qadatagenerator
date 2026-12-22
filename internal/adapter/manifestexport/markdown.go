@@ -64,12 +64,7 @@ func (m *Markdown) Add(defect manifest.Defect) error {
 		return nil
 	}
 	m.written++
-	m.writeRow([4]string{
-		strconv.Itoa(defect.Location.Row),
-		escapeCell(defect.Location.Field),
-		escapeCell(string(defect.Mutator)),
-		escapeCell(string(defect.Expectation)),
-	})
+	m.writeRow(cellsOf(defect))
 	return m.err
 }
 
@@ -94,20 +89,7 @@ func (m *Markdown) Finish() error {
 func (m *Markdown) Written() int { return m.written }
 
 // writeRow writes one line of the table, padding the bounded columns.
-func (m *Markdown) writeRow(cells [4]string) {
-	var line strings.Builder
-	line.WriteString("|")
-	for at, cell := range cells {
-		line.WriteString(" ")
-		line.WriteString(cell)
-		for pad := m.widths[at] - runeCount(cell); pad > 0; pad-- {
-			line.WriteString(" ")
-		}
-		line.WriteString(" |")
-	}
-	line.WriteString("\n")
-	m.write(line.String())
-}
+func (m *Markdown) writeRow(cells [4]string) { m.write(paddedRow(cells, m.widths)) }
 
 func (m *Markdown) write(text string) {
 	if m.err != nil {

@@ -31,6 +31,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
@@ -207,7 +208,7 @@ func Counts(text i18n.Catalogue, counts damage.Counts, oversized []damage.Oversi
 			names = append(names, one.Name)
 		}
 		lines = append(lines,
-			Pair(text, i18n.TakeResultOversized, listOf(names)),
+			Pair(text, i18n.TakeResultOversized, fault.Listed(names)),
 			Warning(text, i18n.TakeResultOversizedWhy))
 	}
 	lines = append(lines,
@@ -233,29 +234,6 @@ func Unpartnered(text i18n.Catalogue, count int) []fyne.CanvasObject {
 	return []fyne.CanvasObject{
 		Pair(text, i18n.TakeResultUnpartnered, strconv.Itoa(count)),
 		paint.Paragraph(text.T(i18n.TakeResultUnpartneredWhy)),
-	}
-}
-
-// listOf writes names the way a sentence does.
-//
-// A copy of the one each screen carries, and a known family rather than an
-// oversight: it is not about damage, so it is not exported from here, and the
-// place all of them belong in is a question of its own.
-func listOf(names []string) string {
-	switch len(names) {
-	case 0:
-		return ""
-	case 1:
-		return names[0]
-	default:
-		joined := ""
-		for at, name := range names[:len(names)-1] {
-			if at > 0 {
-				joined += ", "
-			}
-			joined += name
-		}
-		return joined + " and " + names[len(names)-1]
 	}
 }
 

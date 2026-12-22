@@ -41,6 +41,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
 // Mutators is where behaviour comes from.
@@ -575,8 +576,5 @@ func inWords(names []capability.Name, words func(capability.Name) string) string
 	for _, name := range names {
 		written = append(written, words(name))
 	}
-	if len(written) < 2 {
-		return strings.Join(written, "")
-	}
-	return strings.Join(written[:len(written)-1], ", ") + " and " + written[len(written)-1]
+	return fault.Listed(written)
 }

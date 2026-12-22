@@ -33,6 +33,8 @@ package manifest
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -206,12 +208,7 @@ func (k FailureKind) Known() bool { return failureKinds[k] }
 // unapplied entry carries a kind at all, and it would be undone at the last
 // step by the one surface a person actually reads.
 func FailureKinds() []FailureKind {
-	all := make([]FailureKind, 0, len(failureKinds))
-	for kind := range failureKinds {
-		all = append(all, kind)
-	}
-	sort.Slice(all, func(i, j int) bool { return all[i] < all[j] })
-	return all
+	return slices.Sorted(maps.Keys(failureKinds))
 }
 
 // Run is the envelope: what this run was, and how much of it happened.

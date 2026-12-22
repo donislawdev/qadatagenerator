@@ -12,6 +12,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
 
@@ -150,7 +151,7 @@ func writeDamaged(out *streams, opened *take.Opened, own *takeFlags,
 	if err != nil {
 		return fail(out, err)
 	}
-	out.note(listOf(result.Written) + " written to " + result.Out)
+	out.note(fault.Listed(result.Written) + " written to " + result.Out)
 	for _, line := range summaryOf(result.Counts, *own.manifest) {
 		out.note(line)
 	}
@@ -365,7 +366,7 @@ func sayWhatWouldHappen(out *streams, opened *take.Opened, own *takeFlags,
 		out.note(noteDryRunLayer + layer.Layer + ": " + counted(layer.Ordered, "kind") +
 			", of which this build implements " + strconv.Itoa(layer.Implemented))
 	}
-	out.note(noteDryRunWrites + listOf(planned.Writes) + " in " + planned.Out)
+	out.note(noteDryRunWrites + fault.Listed(planned.Writes) + " in " + planned.Out)
 	sayWhatIsInTheWay(out, planned.Out, planned.Writes, settings.Overwrite)
 	return nil
 }

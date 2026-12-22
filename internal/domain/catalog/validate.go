@@ -2,6 +2,8 @@ package catalog
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -54,22 +56,12 @@ func KnownConfidence(confidence Confidence) bool { return knownConfidences[confi
 // Sorted, because the order of a map in Go is deliberately not stable and a
 // caller comparing two registers would otherwise be comparing two orderings.
 func Expectations() []Expectation {
-	all := make([]Expectation, 0, len(knownExpectations))
-	for expectation := range knownExpectations {
-		all = append(all, expectation)
-	}
-	sort.Slice(all, func(i, j int) bool { return all[i] < all[j] })
-	return all
+	return slices.Sorted(maps.Keys(knownExpectations))
 }
 
 // Confidences is every confidence a manifest entry may carry.
 func Confidences() []Confidence {
-	all := make([]Confidence, 0, len(knownConfidences))
-	for confidence := range knownConfidences {
-		all = append(all, confidence)
-	}
-	sort.Slice(all, func(i, j int) bool { return all[i] < all[j] })
-	return all
+	return slices.Sorted(maps.Keys(knownConfidences))
 }
 
 // New builds a catalog out of entries and reports everything wrong with them.

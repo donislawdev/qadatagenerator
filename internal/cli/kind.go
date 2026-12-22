@@ -9,6 +9,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 	"github.com/donislawdev/qadatagenerator/internal/quick/words"
 )
@@ -139,7 +140,7 @@ func roleFlagDocsOf(generator string) []flagDoc {
 		}
 		doc := role.doc
 		if len(readIn) < len(quick.Locales()) {
-			doc.what += " " + fmt.Sprintf(kindReadOnlyIn, joinedAnd(readIn))
+			doc.what += " " + fmt.Sprintf(kindReadOnlyIn, fault.Listed(readIn))
 		}
 		docs = append(docs, doc)
 	}
@@ -182,7 +183,7 @@ func settingFlagDocs() []flagDoc {
 		if len(takers) == 1 {
 			page = takers[0]
 		}
-		what := fmt.Sprintf(quickSettingFor, joinedAnd(takers), page)
+		what := fmt.Sprintf(quickSettingFor, fault.Listed(takers), page)
 		if len(takers) == 0 {
 			what = quickSettingNobody
 		}
@@ -305,17 +306,6 @@ func wrapped(paragraph string) string {
 		lines = append(lines, line)
 	}
 	return indent + strings.Join(lines, "\n"+indent)
-}
-
-// joinedAnd names things in a sentence: a, a and b, or a, b and c.
-func joinedAnd(things []string) string {
-	switch len(things) {
-	case 0:
-		return ""
-	case 1:
-		return things[0]
-	}
-	return strings.Join(things[:len(things)-1], ", ") + " and " + things[len(things)-1]
 }
 
 // isGenerator says whether help was asked about a generator of this build.

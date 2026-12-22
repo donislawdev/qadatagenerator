@@ -105,12 +105,7 @@ func (g *Gherkin) Add(defect manifest.Defect) error {
 		return nil
 	}
 	g.written++
-	g.writeRow([4]string{
-		strconv.Itoa(defect.Location.Row),
-		escapeCell(defect.Location.Field),
-		escapeCell(string(defect.Mutator)),
-		escapeCell(string(defect.Expectation)),
-	})
+	g.writeRow(cellsOf(defect))
 	return g.err
 }
 
@@ -139,23 +134,7 @@ func (g *Gherkin) Finish() error {
 func (g *Gherkin) Written() int { return g.written }
 
 // writeRow writes one line of the table, padding the bounded columns.
-func (g *Gherkin) writeRow(cells [4]string) {
-	var line strings.Builder
-	line.WriteString("|")
-	for at, cell := range cells {
-		line.WriteString(" ")
-		line.WriteString(cell)
-		// The name column is padded to its heading and no further, because its
-		// content has no upper bound and padding to the widest value seen would
-		// multiply one hostile name across every row.
-		for pad := g.widths[at] - runeCount(cell); pad > 0; pad-- {
-			line.WriteString(" ")
-		}
-		line.WriteString(" |")
-	}
-	line.WriteString("\n")
-	g.write(line.String())
-}
+func (g *Gherkin) writeRow(cells [4]string) { g.write(paddedRow(cells, g.widths)) }
 
 func (g *Gherkin) write(text string) {
 	if g.err != nil {

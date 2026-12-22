@@ -87,3 +87,20 @@ func TestReasonsComeOutInOneOrder(t *testing.T) {
 		t.Errorf("the same reasons met in two orders gave %q and %q", x, y)
 	}
 }
+
+// The things a sentence names are joined the way English joins them.
+func TestThingsAreNamedTheWayASentenceNamesThem(t *testing.T) {
+	for _, each := range []struct {
+		things []string
+		said   string
+	}{
+		{nil, ""},
+		{[]string{"sku"}, "sku"},
+		{[]string{"isbn", "sku"}, "isbn and sku"},
+		{[]string{"a", "b", "c"}, "a, b and c"},
+	} {
+		if got := fault.Listed(each.things); got != each.said {
+			t.Errorf("%v reads %q, where it has to read %q", each.things, got, each.said)
+		}
+	}
+}

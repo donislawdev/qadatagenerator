@@ -26,7 +26,7 @@
 package catalog
 
 import (
-	"sort"
+	"slices"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 )
@@ -302,5 +302,5 @@ func (c Catalog) InLayer(layer Layer) []Entry {
 }
 
 func sortIDs(ids []ID) {
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	slices.Sort(ids)
 }

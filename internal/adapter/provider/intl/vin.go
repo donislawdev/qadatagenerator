@@ -199,14 +199,7 @@ func (v VIN) Generate(req provider.Request) (string, error) {
 	value = appendFrom(value, vinDigits,
 		req.Source.IntN(vinAt(req, "vin-tail"), vinTailSpace), vinTailLength)
 
-	digit, ok := vinCheckDigit(value)
-	if !ok {
-		// Unreachable while the draws come from the alphabet, and loud rather
-		// than silent if that ever stops being true.
-		return "", fmt.Errorf("vin: the drawn characters do not form a value this scheme can complete")
-	}
-	value[vinCheckPosition] = digit
-	return string(value), nil
+	return vinCheck.drawn(value)
 }
 
 // Validate answers whether a value is a correct vehicle identification number
@@ -255,18 +248,14 @@ func (VIN) CheckDigits(value string) ([]int, bool) {
 // completion and a mutator that moved a character always gets a consistent
 // value back.
 func (VIN) WithCheckDigits(value string) (string, error) {
-	if len(value) != vinLength {
-		return "", fmt.Errorf("vin: %s is not seventeen characters", provider.Show(value))
-	}
-	rebuilt := []byte(value)
-	digit, ok := vinCheckDigit(rebuilt)
-	if !ok {
-		return "", fmt.Errorf(
-			"vin: %s carries a character this scheme does not use, so no check digit completes it",
-			provider.Show(value))
-	}
-	rebuilt[vinCheckPosition] = digit
-	return string(rebuilt), nil
+	return vinCheck.completed(value)
+}
+
+// vinCheck is where the check digit of this scheme sits and what a refusal to
+// complete a value calls it.
+var vinCheck = checkCharacter{
+	scheme: "vin", length: vinLength, size: "seventeen characters",
+	stranger: "a character this scheme does not use", at: vinCheckPosition, compute: vinCheckDigit,
 }
 
 // --- the arithmetic, kept in one place ---------------------------------------

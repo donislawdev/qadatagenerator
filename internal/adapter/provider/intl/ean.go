@@ -164,14 +164,7 @@ func (e EAN) Generate(req provider.Request) (string, error) {
 	// the arithmetic reads it.
 	value = append(value, '0')
 
-	digit, ok := eanCheckDigit(value)
-	if !ok {
-		// Unreachable while the draws come from digits, and loud rather than
-		// silent if that ever stops being true.
-		return "", fmt.Errorf("ean: the drawn characters do not form a value this scheme can complete")
-	}
-	value[eanCheckPosition] = digit
-	return string(value), nil
+	return eanCheck.drawn(value)
 }
 
 // Validate answers whether a value is a correct thirteen digit article number.
@@ -217,18 +210,7 @@ func (EAN) CheckDigits(value string) ([]int, bool) {
 // completion, because ten residues fit in ten digits, so a mutator that moved a
 // digit always gets a consistent value back.
 func (EAN) WithCheckDigits(value string) (string, error) {
-	if len(value) != eanLength {
-		return "", fmt.Errorf("ean: %s is not thirteen digits", provider.Show(value))
-	}
-	rebuilt := []byte(value)
-	digit, ok := eanCheckDigit(rebuilt)
-	if !ok {
-		return "", fmt.Errorf(
-			"ean: %s carries a character that is not a digit, so no check digit completes it",
-			provider.Show(value))
-	}
-	rebuilt[eanCheckPosition] = digit
-	return string(rebuilt), nil
+	return eanCheck.completed(value)
 }
 
 // InReservedRange reports whether a value sits in the demonstration prefix.
@@ -255,6 +237,13 @@ func (EAN) ReservedRanges() []string {
 			"An application that only accepts article numbers it can find in a product database will reject these, " +
 			"and that rejection is the range working rather than a fault in the data.",
 	}
+}
+
+// eanCheck is where the check digit of this scheme sits and what a refusal to
+// complete a value calls it.
+var eanCheck = checkCharacter{
+	scheme: "ean", length: eanLength, size: "thirteen digits",
+	stranger: "a character that is not a digit", at: eanCheckPosition, compute: eanCheckDigit,
 }
 
 // --- the arithmetic, kept in one place ---------------------------------------

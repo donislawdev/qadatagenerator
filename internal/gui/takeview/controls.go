@@ -6,6 +6,7 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
@@ -391,7 +392,7 @@ func (v *View) planContent() fyne.CanvasObject {
 // is the one drawing that holds in every state the screen may be in by then.
 func (v *View) writes(planned take.Plan) fyne.CanvasObject {
 	writes := v.fact(i18n.TakePlanWrites,
-		listOf(planned.Writes)+" "+v.text.T(i18n.TakePlanWritesTo)+" "+planned.Out)
+		fault.Listed(planned.Writes)+" "+v.text.T(i18n.TakePlanWritesTo)+" "+planned.Out)
 	there := v.inTheWay.Look(planned.Out, planned.Writes, v.redraw)
 	if len(there) == 0 {
 		return writes
@@ -443,23 +444,4 @@ func (v *View) fact(name i18n.Key, value string) fyne.CanvasObject {
 	return paint.Column(palette.NameStepHairline,
 		paint.Caption(v.text.T(name)),
 		v.paragraph(value))
-}
-
-// listOf writes names the way a sentence does.
-func listOf(names []string) string {
-	switch len(names) {
-	case 0:
-		return ""
-	case 1:
-		return names[0]
-	default:
-		joined := ""
-		for at, name := range names[:len(names)-1] {
-			if at > 0 {
-				joined += ", "
-			}
-			joined += name
-		}
-		return joined + " and " + names[len(names)-1]
-	}
 }

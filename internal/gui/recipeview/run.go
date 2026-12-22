@@ -8,6 +8,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -290,7 +291,7 @@ func (v *View) outcome() []fyne.CanvasObject {
 func (v *View) wrote() []fyne.CanvasObject {
 	lines := []fyne.CanvasObject{
 		v.told(paint.IconCheck, palette.StateSuccess, v.text.T(i18n.RecipeResultWritten)),
-		v.paragraph(listOf(v.written.Files) + " " + v.text.T(i18n.RecipeIn) + " " + v.ranInto),
+		v.paragraph(fault.Listed(v.written.Files) + " " + v.text.T(i18n.RecipeIn) + " " + v.ranInto),
 		// Under the sentence naming the folder, which is what it opens, and
 		// above the counts, which grow with the damage a recipe orders.
 		v.openFolder.OnScreen(),
@@ -303,24 +304,6 @@ func (v *View) wrote() []fyne.CanvasObject {
 		lines = append(lines, v.formUnused())
 	}
 	return lines
-}
-
-// listOf writes names the way a sentence does.
-func listOf(names []string) string {
-	switch len(names) {
-	case 0:
-		return ""
-	case 1:
-		return names[0]
-	}
-	all := ""
-	for at, name := range names[:len(names)-1] {
-		if at > 0 {
-			all += ", "
-		}
-		all += name
-	}
-	return all + " and " + names[len(names)-1]
 }
 
 // Written is what the last run left, for a caller with nobody looking at the

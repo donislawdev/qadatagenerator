@@ -808,10 +808,10 @@ func (v *View) wouldWrite() fyne.CanvasObject {
 	if into == "" {
 		return paint.Column(palette.NameStepHairline,
 			paint.Caption(v.text.T(i18n.RecipePlanWrites)),
-			v.paragraph(listOf(names)),
+			v.paragraph(fault.Listed(names)),
 			v.paragraph(v.text.T(i18n.RecipeNeedDirectory)))
 	}
-	writes := v.fact(i18n.RecipePlanWrites, listOf(names)+" "+v.text.T(i18n.RecipeIn)+" "+into)
+	writes := v.fact(i18n.RecipePlanWrites, fault.Listed(names)+" "+v.text.T(i18n.RecipeIn)+" "+into)
 	if v.countedAtHome() {
 		writes = paint.Column(palette.NameStepTight, writes, v.paragraph(v.text.T(i18n.RecipeOutAtHome)))
 	}

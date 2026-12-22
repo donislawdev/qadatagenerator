@@ -8,23 +8,8 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
-
-// listOf writes names the way a sentence does.
-//
-// Two files joined by "and" read fine and three joined by two of them do not,
-// which is what a second export form would have produced at every surface that
-// announces a run.
-func listOf(names []string) string {
-	switch len(names) {
-	case 0:
-		return ""
-	case 1:
-		return names[0]
-	default:
-		return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
-	}
-}
 
 // summaryOf is what a person is told about the damage, on the log channel.
 //
@@ -41,7 +26,7 @@ func listOf(names []string) string {
 func summaryOf(counts damage.Counts, form string) []string {
 	lines := []string{fmt.Sprintf("%s ordered, %d applied, manifest in %s",
 		counted(counts.Requested, "defect"), counts.Applied,
-		listOf(damage.Files(form)))}
+		fault.Listed(damage.Files(form)))}
 	if missing := counts.Missing(); missing > 0 {
 		lines = append(lines, fmt.Sprintf(
 			"%s could not be applied, and the manifest carries the reason for each one",

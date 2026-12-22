@@ -28,7 +28,7 @@
 // tool ships and this is the code that reads it.
 package capability
 
-import "sort"
+import "slices"
 
 // Name is the identifier of one capability, as written in a requires list.
 type Name string
@@ -398,5 +398,5 @@ func (s Set) Names() []Name {
 }
 
 func sortNames(names []Name) {
-	sort.Slice(names, func(i, j int) bool { return names[i] < names[j] })
+	slices.Sort(names)
 }

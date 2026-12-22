@@ -15,6 +15,8 @@ package verify
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
@@ -59,12 +61,7 @@ var kinds = map[Kind]bool{Hole: true, Overzealous: true, Silent: true, Missing: 
 // in a sentence composed for the case at hand, so it is not a closed set and
 // cannot become one without this package writing prose for every language.
 func Kinds() []Kind {
-	all := make([]Kind, 0, len(kinds))
-	for kind := range kinds {
-		all = append(all, kind)
-	}
-	sort.Slice(all, func(i, j int) bool { return all[i] < all[j] })
-	return all
+	return slices.Sorted(maps.Keys(kinds))
 }
 
 // Finding is one disagreement.
