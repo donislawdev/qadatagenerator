@@ -26,11 +26,16 @@ func (r Run) Problems() []string {
 		why   string
 	}{
 		{"generated_at", r.GeneratedAt, "nothing says when this ran"},
-		{"seed", r.Seed, "the run cannot be reproduced"},
 		{"locale", r.Locale, "nothing explains which mutators were even available"},
 		{"catalog_version", r.CatalogVersion, "nothing says which catalog these identifiers came from"},
 	}
 	var problems []string
+	// Not trimmed like the rest: the seed is used as it was written, so one made
+	// of spaces reproduces the run as well as any other. A refusal here comes
+	// after the whole file was damaged, so it has to be about something wrong.
+	if r.Seed == "" {
+		problems = append(problems, "the envelope has no seed, so the run cannot be reproduced")
+	}
 	for _, field := range required {
 		if strings.TrimSpace(field.value) == "" {
 			problems = append(problems, fmt.Sprintf("the envelope has no %s, so %s", field.name, field.why))

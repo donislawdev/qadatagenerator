@@ -40,6 +40,12 @@ func Load(path string) (manifest.Manifest, error) {
 	if err != nil {
 		return manifest.Manifest{}, err
 	}
+	return decode(raw, path)
+}
+
+// decode reads a manifest out of the bytes of a file. The path is only what a
+// refusal calls the file.
+func decode(raw []byte, path string) (manifest.Manifest, error) {
 	// Asked before the document is read, because the parser would name the
 	// first byte of the mark and nothing about the file.
 	if encoding, wrong := textmark.Foreign(raw); wrong {

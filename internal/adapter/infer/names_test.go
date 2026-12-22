@@ -104,7 +104,7 @@ func TestAHeaderNamingAChoiceMarksItsColumn(t *testing.T) {
 			t.Errorf("the header %+q was read as a choice: %v, and reaches the engine as %+v, want %v",
 				header, finding.Choice, fields, want)
 		}
-		if said := strings.HasSuffix(finding.Basis, "naming a choice from a list"); said != want {
+		if strings.HasSuffix(finding.Basis, "naming a choice from a list") != want {
 			t.Errorf("the header %+q: the basis reads %q", header, finding.Basis)
 		}
 	}

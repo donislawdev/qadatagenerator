@@ -73,7 +73,7 @@ func TestAKRSNumberIsRightWrongOrPastWhatTheRegisterHasReached(t *testing.T) {
 		if !verdict.Valid && verdict.Reason == "" {
 			t.Errorf("%s: %q was not approved and no reason was given", each.why, each.value)
 		}
-		if refused := len(oracle.CheckKRS(each.value)) > 0; refused && (verdict.Valid || verdict.Unsupported) {
+		if len(oracle.CheckKRS(each.value)) > 0 && (verdict.Valid || verdict.Unsupported) {
 			t.Errorf("%s: %q does not have the published shape and the provider let it through", each.why, each.value)
 		}
 	}

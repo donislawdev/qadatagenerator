@@ -51,10 +51,8 @@ func (v *View) drawCommand() {
 // empty value is not the same request as no flag: the first is refused and the
 // second is what this screen actually did.
 //
-// The seed is the exception worth naming. It is written whenever there is one,
-// because without it a run draws a fresh seed, and a line copied from here
-// would then damage different rows from the ones this screen said it would.
-// That is one way this bridge could quietly lie.
+// The seed is the exception worth naming. It is written even when nobody
+// touched it, so that the line says what decides which rows are damaged.
 //
 // The folder is the other, and is written for the same reason. With the field
 // left empty this screen writes beside the file, while a terminal given no

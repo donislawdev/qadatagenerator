@@ -234,6 +234,22 @@ repository once they are released.
   such as `pattern: [A, "##"]`, is now refused on its line, because a setting
   takes one value. Before, `qadg validate` accepted it and the brackets ended
   up in the generated values.
+- With `per_row: any` or `--per-row any`, one value is now damaged once at most.
+  Before, two kinds of damage could land on the same value. The manifest then
+  named a value the file did not hold, and `qadg verify` could report a change
+  your application never made. Runs with `any` now damage other values than
+  before.
+- An empty seed is now the same as no seed, so the run uses the default one.
+  Before, `--seed ""` or an emptied Seed field ended the run with an error at
+  the very end. A script does this when the variable with the seed is not set. A
+  seed made of spaces works too.
+- A recipe with two entities whose names differ only in capital letters, such
+  as `client` and `Client`, is now refused when each entity gets a file of its
+  own. Windows and macOS keep two such names as one file, so with `--overwrite`
+  the second table replaced the first and the tool still reported both.
+- `CONIN$`, `CONOUT$` and `COM` or `LPT` followed by a superscript digit are now
+  refused as names of entities, as `CON` already was. On Windows they are
+  devices, not files.
 
 ### Security
 

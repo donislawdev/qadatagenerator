@@ -1,0 +1,121 @@
+package mutators_test
+
+import (
+	"fmt"
+	"testing"
+	"unicode/utf8"
+
+	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/mutators"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/mutator"
+	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
+	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
+	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
+)
+
+// outcomeFaults are the ways a damage said something else than what it did to
+// a value, given what it answered twice for the same request.
+func outcomeFaults(value string, first, again mutator.Outcome) []string {
+	var found []string
+	if first != again {
+		found = append(found, fmt.Sprintf("asked twice it answers %+v and %+v", first, again))
+	}
+	if !first.Applied() {
+		if first.Reason() == "" {
+			found = append(found, "it did nothing and says nothing")
+		}
+		return found
+	}
+	if first.Value() == value {
+		found = append(found, "it says it damaged the value and left it as it was")
+	}
+	if utf8.ValidString(value) && !utf8.ValidString(first.Value()) {
+		found = append(found, fmt.Sprintf("it left %q, which is not text", first.Value()))
+	}
+	return found
+}
+
+// knobsOfEveryDamage are the settings the catalog gives each damage of the
+// register.
+func knobsOfEveryDamage(f *testing.F) map[catalog.ID]mutator.Parameters {
+	f.Helper()
+	described, err := catalogyaml.Load()
+	if err != nil {
+		f.Fatalf("the catalog inside this binary could not be read: %v", err)
+	}
+	knobs := map[catalog.ID]mutator.Parameters{}
+	for _, id := range mutators.IDs() {
+		entry, ok := described.Lookup(id)
+		if !ok {
+			f.Fatalf("%s is implemented and the catalog does not describe it", id)
+		}
+		knobs[id] = defaultsOf(entry)
+	}
+	return knobs
+}
+
+// 🔴 Whatever a cell holds, every damage of the register changes it and says
+// so, or leaves it and says why. The same request gets the same answer.
+//
+// The register is walked, so a damage added tomorrow is fuzzed from its first
+// day without a line here.
+func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
+	knobs := knobsOfEveryDamage(f)
+	schemes := append([]provider.Provider{nil}, values.New("en-US", "fuzz").Schemes()...)
+	for at, scheme := range schemes {
+		f.Add("Świętek", "", "one", uint8(at), 0)
+		f.Add("2024-02-29", "4111111111111111", "two", uint8(at), 10)
+		if scheme == nil {
+			continue
+		}
+		value, err := scheme.Generate(provider.Request{Source: seed.New("fuzz"),
+			At: seed.Coordinate{Entity: "fuzz", Field: "value", Purpose: "value"}})
+		if err == nil {
+			f.Add(value, value, "three", uint8(at), len(value))
+		}
+	}
+	for _, odd := range []string{"", " ", "0", "-1.5", "12/29", "123", "\x00", "\xff", "e\xcc\x81", "\xf0\x9f\x98\x80", "İı", "null"} {
+		f.Add(odd, odd, "", uint8(0), 1)
+	}
+	f.Fuzz(func(t *testing.T, value, beside, from string, scheme uint8, longest int) {
+		behind := schemes[int(scheme)%len(schemes)]
+		field := recipe.FieldInfo{Name: "cell", Type: "string", MaxLength: longest, HasMaxLength: longest > 0}
+		if behind != nil {
+			field.Scheme = behind.ID()
+		}
+		// The limit is written out by a damage to the length, so it is kept to
+		// what a column of a real table has.
+		if longest > 10000 {
+			t.Skip("no column is this long")
+		}
+		for _, id := range mutators.IDs() {
+			target := mutator.Target{Value: value, Field: field, Source: seed.New(from), Params: knobs[id],
+				At:       seed.Coordinate{Entity: "table", Row: 3, Field: "cell", Purpose: "corrupt"},
+				Provider: behind, Beside: mutator.Neighbour{Value: beside, Provider: behind}}
+			damage, _ := mutators.Lookup(id)
+			for _, found := range outcomeFaults(value, damage.Damage(target), damage.Damage(target)) {
+				t.Errorf("%s on %q of %s: %s", id, value, field.Scheme, found)
+			}
+		}
+	})
+}
+
+// The check has to see each of those lies, or the target proves nothing.
+func TestTheCheckOfADamageSeesEveryLieItCanTell(t *testing.T) {
+	if found := outcomeFaults("a", mutator.Done("b"), mutator.Done("b")); len(found) != 0 {
+		t.Fatalf("a damage that did what it said is called wrong: %v", found)
+	}
+	for why, each := range map[string][2]mutator.Outcome{
+		"another answer":   {mutator.Done("b"), mutator.Done("c")},
+		"nothing changed":  {mutator.Done("a"), mutator.Done("a")},
+		"no reason":        {mutator.Skipped(""), mutator.Skipped("")},
+		"no reason either": {mutator.Unfit(""), mutator.Unfit("")},
+		"not text":         {mutator.Done("\xff"), mutator.Done("\xff")},
+	} {
+		if len(outcomeFaults("a", each[0], each[1])) == 0 {
+			t.Errorf("%s was not noticed", why)
+		}
+	}
+}
