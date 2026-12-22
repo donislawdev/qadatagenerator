@@ -1,28 +1,40 @@
-# Fuzzing that actually fuzzes.
+# Fuzzing: inputs nobody wrote down, tried against every fuzz target there is.
 #
-# The ordinary test run executes every fuzz target over its seed corpus and
-# stops, because that is what go test does without -fuzz. That is the right
-# behaviour for a run triggered by a push: it keeps the loop short and it
-# still catches a seed that stopped passing.
+# The ordinary tests run each target over its seeds and stop, because that is
+# what go test does without -fuzz. Here the targets get time to look for more.
 #
-# Finding something new needs time rather than triggers, so it happens on a
-# schedule instead. A push based fuzz run would add minutes to every commit
-# and find nothing, because finding things is what takes the minutes.
+# On a pull request that is twenty seconds for each target. It starts from the
+# inputs the long runs found interesting, so it is mostly those inputs tried
+# against the changed code, and new ones after that. Twice a week each target
+# gets ten minutes, and what it found interesting is kept for the next run.
 #
-# Measured before this file existed: 16.9 million executions of the identifier
-# validators and 3.5 million of the recipe reader, both without a finding. A
-# thirty second run on every push would have been theatre.
+# Not one of the checks a pull request has to pass. A fuzzer may find an old
+# fault on the day somebody changes something else, and that has to be read and
+# fixed rather than stand in the way of a change that did not cause it.
 name: fuzz
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**.go"
+      - go.mod
+      - go.sum
+      - spec/**
+      - .github/workflows/fuzz.yml
+      - .github/scripts/fuzz.py
   schedule:
     # Twice a week, at a time nobody is waiting on a result.
     - cron: "17 3 * * 1,4"
-  # So that a change to this file can be tried without waiting for the clock.
+  # The long run, without waiting for the clock.
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: fuzz-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GOTOOLCHAIN: local
@@ -30,19 +42,15 @@ env:
 
 jobs:
   fuzz:
-    name: fuzz ${{ matrix.target }}
+    name: fuzz, share ${{ matrix.share }} of 5
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Five targets for ten minutes each, and building them.
+    timeout-minutes: 90
     strategy:
+      # Every share reports. A finding in one says nothing about the others.
       fail-fast: false
       matrix:
-        include:
-          - package: ./internal/adapter/provider/pl/
-            target: FuzzValidateAgreesWithTheIndependentValidator
-          - package: ./internal/adapter/provider/pl/
-            target: FuzzTheReadersNeverPanic
-          - package: ./internal/adapter/recipeyaml/
-            target: FuzzDecodeNeverPanics
+        share: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,10 +60,32 @@ jobs:
         with:
           go-version: "1.27.5"
 
+      - name: the script still tells a finding from a run that fuzzed nothing
+        run: python3 .github/scripts/fuzz.py --self-test
+
+      # The inputs earlier long runs kept. The key names this run, so it never
+      # matches, and the newest one of the share is taken instead.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build/fuzz
+          key: fuzz-corpus-${{ matrix.share }}-${{ github.run_id }}
+          restore-keys: |
+            fuzz-corpus-${{ matrix.share }}-
+
       - name: fuzz
-        # -run with a pattern that matches nothing keeps the ordinary tests out
-        # of the way, so the whole budget goes to the target being fuzzed.
-        run: go test ${{ matrix.package }} -run XXX_NOTHING -fuzz ${{ matrix.target }} -fuzztime 10m
+        env:
+          EACH: ${{ github.event_name == 'pull_request' && '20s' || '10m' }}
+          SHARE: ${{ matrix.share }}/5
+        run: python3 .github/scripts/fuzz.py --each "$EACH" --share "$SHARE"
+
+      # Only the long runs keep theirs. A pull request could otherwise fill the
+      # store of the repository with a copy for every push.
+      - name: keep the inputs for the next run
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build/fuzz
+          key: fuzz-corpus-${{ matrix.share }}-${{ github.run_id }}
 
       # A finding is written beside the package as a new seed. It has to leave
       # the runner, or the input that took ten minutes to find dies with the
@@ -64,6 +94,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fuzz-finding-${{ matrix.target }}
+          name: fuzz-finding-${{ matrix.share }}
           path: internal/**/testdata/fuzz/**
           if-no-files-found: ignore

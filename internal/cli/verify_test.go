@@ -14,7 +14,7 @@ import (
 
 // manifestFor writes a manifest with the real writer, so that this test cannot
 // pass against a file the tool would never produce.
-func manifestFor(t *testing.T, into string, expectation catalog.Expectation,
+func manifestFor(t testing.TB, into string, expectation catalog.Expectation,
 	confidence catalog.Confidence) string {
 	t.Helper()
 	path := filepath.Join(into, "expectation-manifest.json")

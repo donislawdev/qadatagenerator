@@ -1,0 +1,174 @@
+package cli
+
+import (
+	"maps"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/quick"
+)
+
+// placesOnTheDisk are the flags whose value names a place to write to.
+//
+// 🔴 They are never handed a fuzzed value. The commands here run for real, so
+// one would write into whatever directory of the person running the tests the
+// fuzzer came up with.
+var placesOnTheDisk = map[string]bool{"--out": true}
+
+// placeholders are what the help shows for a value that is not such a place. A
+// flag shown with anything else stops the test until somebody says which of the
+// two it is.
+var placeholders = map[string]bool{"<char>": true, "<form>": true, "<generator>": true, "<how>": true,
+	"<list>": true, "<name>": true, "<number>": true, "<share>": true, "<text>": true, "<pattern>": true,
+	"<female|male>": true, "<YYYY-MM-DD>": true, "<brand>": true, "<format>": true, "<year>": true,
+	"<grouping>": true, "<digits>": true}
+
+// typed is one flag of one command that takes a value.
+type typed struct{ verb, flag string }
+
+// everyTyped lists the flags a value is typed after, out of the register the
+// help is printed from, so a flag added tomorrow is fuzzed from its first day.
+func everyTyped(t testing.TB) []typed {
+	t.Helper()
+	var all []typed
+	for _, verb := range commandDocs {
+		for _, flag := range verb.flags {
+			_, shown, takes := strings.Cut(flag.shown, " ")
+			if !takes || placesOnTheDisk[flag.names[0]] {
+				continue
+			}
+			if !placeholders[shown] {
+				t.Fatalf("%s %s: say in placesOnTheDisk or in placeholders whether its value is a place to write to",
+					verb.name, flag.shown)
+			}
+			all = append(all, typed{verb.name, flag.names[0]})
+		}
+	}
+	return all
+}
+
+// manyValues finds a count that would only take time: quick writes as many
+// values as it is asked for.
+var manyValues = regexp.MustCompile(`[0-9]{4}`)
+
+// 🔴 Whatever somebody types after a flag, the command takes it or refuses it
+// in words. The two commands that write do write, into a directory of the test.
+//
+// A dry run would be safer still and would have missed the empty seed, which
+// failed only after the whole file had been damaged.
+func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
+	flags := everyTyped(f)
+	generators := values.New("", "").Names()
+	at := func(flag string) uint8 {
+		return uint8(slices.IndexFunc(flags, func(one typed) bool { return one.flag == flag }))
+	}
+	for which := range flags {
+		for _, value := range []string{"", " ", "0", "-1", "json", "L2,L3", "100%", "pl-PL", "\x00", "\xff", "=", "--help"} {
+			f.Add(uint8(which), value, uint8(which), value, uint8(0))
+		}
+	}
+	for _, name := range quick.SettingNames() {
+		for _, taker := range quick.TakersOf(name) {
+			setting, _ := quick.SettingOf(taker, name)
+			flag := settingFlagDocsOf(taker)[slices.Index(quick.SettingsOf(taker), name)].names[0]
+			f.Add(at(flag), setting.Default, at("--count"), "3", uint8(slices.Index(generators, taker)))
+		}
+	}
+	recipe, dir := policyRecipe(f), f.TempDir()
+	source := documentIn(f, dir, "source.csv", []byte("id,name,card\n1,Anna,4111111111111111\n2,Ewa,378282246310005\n"))
+	f.Fuzz(func(t *testing.T, first uint8, value string, second uint8, other string, generator uint8) {
+		one, two := flags[int(first)%len(flags)], flags[int(second)%len(flags)]
+		given := []string{one.verb}
+		switch one.verb {
+		case commandGenerate:
+			given = append(given, "--out", filepath.Join(dir, "generated"), "--overwrite")
+		case commandCorrupt:
+			given = append(given, "--layers", "L2", "--rows", "100%", "--out", filepath.Join(dir, "damaged"), "--overwrite")
+		}
+		for _, each := range []struct {
+			typed
+			value string
+		}{{one, value}, {two, other}} {
+			if each.flag == "--count" && manyValues.MatchString(each.value) {
+				t.Skip("this many values would only take time")
+			}
+			if each.verb == one.verb {
+				given = append(given, each.flag, each.value)
+			}
+		}
+		given = append(given, map[string]string{commandGenerate: recipe, commandCorrupt: source,
+			commandQuick: generators[int(generator)%len(generators)], commandInspect: "44051401359"}[one.verb])
+		got := run(given...)
+		for _, found := range endingFaults(got, codeOK, codeUsage, codeConfig, codeData, codeInvalid) {
+			t.Errorf("%q: %s", given, found)
+		}
+	})
+}
+
+// harmless are the commands that open no file and write none, whatever stands
+// after them.
+var harmless = map[string]bool{commandQuick: true, commandInspect: true, commandHelp: true}
+
+// 🔴 Whatever the whole line of arguments is, it is answered in words.
+//
+// Only lines naming no command that opens a file are run. The others would
+// open whatever the fuzzer came up with: a device that waits for the keyboard,
+// or a path on another machine.
+func FuzzEveryLineOfArgumentsIsAnswered(f *testing.F) {
+	for _, line := range [][]string{{}, {"--help"}, {"-h"}, {"--version", "--json"}, {"--license", "--quiet"}, {"--quiet", "--verbose"},
+		{commandHelp, "generators"}, {commandHelp, commandCorrupt}, {commandHelp, "pesel"}, {"--"}, {"-"}, {""}, {"---x"}, {"--=x"},
+		{"--json", commandQuick, "iban", "--seed", "1"}, {commandQuick, "pesel", "--gender=female", "--birth-date", "2000-02-29"},
+		{commandQuick, "--", "city"}, {"quik"}, {commandInspect, "4111111111111111", "--kind=card"}, {commandInspect, "--json", "a", "b"},
+		{commandInspect, "-"}, {"--no-color=x"}, {commandQuick, "city", "--seed", "a", "--seed", "b"}, {"\xff\x00"}} {
+		f.Add(strings.Join(line, "\n"))
+	}
+	opens := map[string]bool{}
+	for _, verb := range commandDocs {
+		opens[verb.name] = !harmless[verb.name]
+	}
+	f.Fuzz(func(t *testing.T, line string) {
+		given := strings.Split(line, "\n")
+		if slices.ContainsFunc(given, func(one string) bool { return opens[one] }) && given[0] != commandHelp {
+			t.Skip("this command opens files")
+		}
+		if strings.Contains(line, "count") && manyValues.MatchString(line) {
+			t.Skip("this many values would only take time")
+		}
+		got := run(given...)
+		for _, found := range endingFaults(got, codeOK, codeUsage, codeConfig, codeData, codeInvalid) {
+			t.Errorf("%q: %s", given, found)
+		}
+	})
+}
+
+// Every command that takes a value after a flag is reached, and no flag naming
+// a place to write to is. Without the first the targets could fuzz nothing, and
+// without the second they could write anywhere.
+func TestTheFuzzedFlagsAreEveryFlagButThePlacesToWriteTo(t *testing.T) {
+	reached := map[string]int{}
+	for _, one := range everyTyped(t) {
+		reached[one.verb]++
+		if placesOnTheDisk[one.flag] {
+			t.Errorf("%s %s is fuzzed and names a place to write to", one.verb, one.flag)
+		}
+	}
+	want := []string{commandCorrupt, commandGenerate, commandInspect, commandQuick}
+	if got := slices.Sorted(maps.Keys(reached)); !slices.Equal(got, want) {
+		t.Errorf("the fuzzed commands are %v, want %v", got, want)
+	}
+	for flag := range placesOnTheDisk {
+		if !strings.Contains(renderedHelp(t), flag+" ") {
+			t.Errorf("%s is kept away from the fuzzer and no command has it any more", flag)
+		}
+	}
+}
+
+// renderedHelp is the help of the two commands that write.
+func renderedHelp(t *testing.T) string {
+	t.Helper()
+	return run(commandHelp, commandGenerate).data + run(commandHelp, commandCorrupt).data
+}
