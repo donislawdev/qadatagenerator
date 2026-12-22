@@ -21,11 +21,24 @@ func countryAt(row int64, form string) generate.Request {
 	return req
 }
 
+// sameInEveryForm fails when a row written in some form is not the country the
+// same row is in two letters.
+func sameInEveryForm(t *testing.T, source Source, locale string, row int64, country int) {
+	t.Helper()
+	scheme := intl.Country{}
+	for _, form := range scheme.Forms() {
+		value, err := source.Produce(countryAt(row, form))
+		if want := scheme.Codes(form)[country]; err != nil || value != want {
+			t.Fatalf("%s row %d is %s, and written %s it came out %q with %v, where the code is %s",
+				locale, row, scheme.Codes(intl.CountryAlpha2)[country], form, value, err, want)
+		}
+	}
+}
+
 // A row keeps its country whatever form its column is written in, every country
 // is reached, and no form given means two letters.
 func TestARowKeepsItsCountryInEveryForm(t *testing.T) {
-	scheme := intl.Country{}
-	two := scheme.Codes(intl.CountryAlpha2)
+	two := intl.Country{}.Codes(intl.CountryAlpha2)
 	rows := int64(40 * len(two))
 	for _, locale := range theLocalesValuesComeIn {
 		source := New(locale, "country-sweep-2026-12")
@@ -40,13 +53,7 @@ func TestARowKeepsItsCountryInEveryForm(t *testing.T) {
 				t.Fatalf("%s row %d drew %q, which is on no list of two letter codes", locale, row, plain)
 			}
 			drawn[country] = true
-			for _, form := range scheme.Forms() {
-				value, err := source.Produce(countryAt(row, form))
-				if want := scheme.Codes(form)[country]; err != nil || value != want {
-					t.Fatalf("%s row %d is %s, and written %s it came out %q with %v, where the code is %s",
-						locale, row, plain, form, value, err, want)
-				}
-			}
+			sameInEveryForm(t, source, locale, row, country)
 		}
 		if len(drawn) != len(two) {
 			t.Errorf("%s: %d rows reached %d countries of %d", locale, rows, len(drawn), len(two))

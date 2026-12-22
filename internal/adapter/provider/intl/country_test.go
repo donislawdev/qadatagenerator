@@ -97,7 +97,7 @@ func countryDisagreements(validate func(string) provider.Verdict) []string {
 	var parted []string
 	for _, code := range everyCountryShape() {
 		verdict := validate(code)
-		if refused := !verdict.Valid && !verdict.Unsupported; refused != (len(oracle.CheckCountry(code)) > 0) {
+		if (!verdict.Valid && !verdict.Unsupported) != (len(oracle.CheckCountry(code)) > 0) {
 			parted = append(parted, code)
 		}
 	}
@@ -128,6 +128,30 @@ func TestValidateAgreesWithTheCodesISOLeavesToItsUsers(t *testing.T) {
 	}
 }
 
+// movedOutOfUse holds one code to what the test below says of all of them.
+func movedOutOfUse(t *testing.T, scheme intl.Country, code, target string) {
+	t.Helper()
+	if verdict := scheme.Validate(code); !verdict.Valid {
+		t.Errorf("%s is on the list and Validate says %q", code, verdict.Reason)
+	}
+	moved, err := scheme.WithUnassigned(code, target)
+	if err != nil {
+		t.Fatalf("%s could not be moved: %v", code, err)
+	}
+	if findings := oracle.CheckCountry(moved); !slices.Equal(findings, []oracle.CountryFinding{oracle.CountryLeftToUsers}) {
+		t.Errorf("%s moved to %s, which the oracle answers with %v", code, moved, findings)
+	}
+	if len(moved) != len(code) {
+		t.Errorf("%s moved to %s, a code of another form", code, moved)
+	}
+	if verdict := scheme.Validate(moved); verdict.Valid || verdict.Unsupported || verdict.Reason == "" {
+		t.Errorf("%s moved to %s, and Validate answers %+v", code, moved, verdict)
+	}
+	if again, err := scheme.WithUnassigned(moved, target); err == nil {
+		t.Errorf("%s was moved out of use twice, ending as %s", moved, again)
+	}
+}
+
 // Every code on the list is right in each form, and moved out of use it keeps
 // its form, lands where the oracle says no country is ever given a code, and is
 // refused with a reason. Moving it again is refused, because it is already
@@ -137,25 +161,7 @@ func TestEveryCountryCodeMovedOutOfUseLandsWhereISONeverAssigns(t *testing.T) {
 	target := scheme.UnassignedTargets()[0]
 	for _, form := range scheme.Forms() {
 		for _, code := range scheme.Codes(form) {
-			if verdict := scheme.Validate(code); !verdict.Valid {
-				t.Errorf("%s is on the list and Validate says %q", code, verdict.Reason)
-			}
-			moved, err := scheme.WithUnassigned(code, target)
-			if err != nil {
-				t.Fatalf("%s could not be moved: %v", code, err)
-			}
-			if findings := oracle.CheckCountry(moved); !slices.Equal(findings, []oracle.CountryFinding{oracle.CountryLeftToUsers}) {
-				t.Errorf("%s moved to %s, which the oracle answers with %v", code, moved, findings)
-			}
-			if len(moved) != len(code) {
-				t.Errorf("%s moved to %s, a code of another form", code, moved)
-			}
-			if verdict := scheme.Validate(moved); verdict.Valid || verdict.Unsupported || verdict.Reason == "" {
-				t.Errorf("%s moved to %s, and Validate answers %+v", code, moved, verdict)
-			}
-			if again, err := scheme.WithUnassigned(moved, target); err == nil {
-				t.Errorf("%s was moved out of use twice, ending as %s", moved, again)
-			}
+			movedOutOfUse(t, scheme, code, target)
 		}
 	}
 	for code, want := range map[string]string{"PL": "AA", "POL": "AAL", "616": "916"} {

@@ -182,7 +182,7 @@ func TestAChoiceFromAListIsExpectedToBeTakenOnlySoftly(t *testing.T) {
 				t.Errorf("the entry expects %v, %v, want %v, %v",
 					defect.Expectation, defect.Confidence, tc.entry.Expectation, tc.want)
 			}
-			if said := defect.Rationale != tc.entry.Summary; said != (tc.want != tc.entry.Confidence) {
+			if (defect.Rationale != tc.entry.Summary) != (tc.want != tc.entry.Confidence) {
 				t.Errorf("the rationale and the confidence disagree about the change: %q", defect.Rationale)
 			}
 		})
