@@ -156,7 +156,7 @@ const (
 	// the allowed part, so the next move is written to read true even when
 	// that list is empty.
 	problemQuickUnavailable    = "this build cannot produce "
-	problemQuickUnavailableWhy = "values of this kind are drawn from data this build carries for some locales, and it carries none for that one"
+	problemQuickUnavailableWhy = "values of this kind depend on the locale, and this build has nothing to make them from in that one"
 	problemQuickUnavailableDo  = "choose a locale it is produced in with --locale. qadg help generators lists the locales of every generator"
 
 	problemQuickUnknownRefusal    = "a refusal arrived with no words for it"

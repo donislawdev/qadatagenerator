@@ -60,6 +60,24 @@ func (one typed) asksForMany(value string) bool {
 	return one.flag == "--count" && manyValues.MatchString(value)
 }
 
+// seedOddLocales starts the fuzzing from every kind in a locale that names no
+// language and in one that names no country.
+//
+// The fuzzing found a bank code that ended as an internal defect in both,
+// because that kind alone takes its country from the locale.
+func seedOddLocales(f *testing.F, flags []typed, generators []string) {
+	f.Helper()
+	locale, count := slices.Index(flags, typed{commandQuick, "--locale"}), slices.Index(flags, typed{commandQuick, "--count"})
+	if locale < 0 || count < 0 {
+		f.Fatal("quick has no --locale or no --count, so no kind is asked for in an odd locale")
+	}
+	for which := range generators {
+		for _, odd := range []string{"0", "pl"} {
+			f.Add(uint8(locale), odd, uint8(count), "3", uint8(which))
+		}
+	}
+}
+
 // 🔴 Whatever somebody types after a flag, the command takes it or refuses it
 // in words. The two commands that write do write, into a directory of the test.
 //
@@ -76,6 +94,7 @@ func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 			f.Add(uint8(which), value, uint8(which), value, uint8(0))
 		}
 	}
+	seedOddLocales(f, flags, generators)
 	for _, name := range quick.SettingNames() {
 		for _, taker := range quick.TakersOf(name) {
 			setting, _ := quick.SettingOf(taker, name)

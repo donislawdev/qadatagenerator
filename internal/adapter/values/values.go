@@ -882,9 +882,12 @@ func (s Source) postalCode(req generate.Request) (string, error) {
 //
 // The country is the locale's rather than a draw, so a Polish dataset holds
 // Polish banks beside its Polish account numbers. Every locale this build
-// carries names a country, and the provider refuses a code that is not two
-// capital letters, which is the answer a locale without one would get.
+// carries names a country, and the quick mode takes locales it does not carry,
+// so one that names none is refused the way postalCode refuses.
 func (s Source) bic(req generate.Request) (string, error) {
+	if fine, why := bankCountry(s.locale); !fine {
+		return "", fault.New(fault.Config, why)
+	}
 	return intl.BIC{Country: CountryOf(s.locale)}.Generate(
 		provider.Request{Source: s.seed, At: req.At, Agrees: req.Agrees})
 }
@@ -908,6 +911,14 @@ func postalRegister(locale string) (bool, string) {
 	}
 	return false, "this build has no register of postal codes for " + locale +
 		", so a postal code cannot be produced there"
+}
+
+// bankCountry answers whether a locale names a country to place a bank in.
+func bankCountry(locale string) (bool, string) {
+	if (intl.BIC{Country: CountryOf(locale)}).HasCountry() {
+		return true, ""
+	}
+	return false, "the locale " + locale + " names no country, so there is nowhere to place the bank"
 }
 
 // fromLists answers whether every named list is carried for a locale.
