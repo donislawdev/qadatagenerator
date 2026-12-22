@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -275,7 +276,9 @@ func overrides(built *recipe.Recipe, own *generateFlags) []produce.Override {
 			fromRecipe = ""
 		}
 		applied = append(applied, moved("seed", fromRecipe, *own.seed))
-		built.Seed = *own.seed
+		// An empty one is read as it is in a recipe. A run with damage could not
+		// write its manifest without a seed, and found that out after the data.
+		built.Seed = cmp.Or(*own.seed, recipe.DefaultSeed)
 	}
 	if own.given["out"] {
 		// Through the run rather than here, because the window moves the same

@@ -103,6 +103,31 @@ func TestEveryColumnDecliningLeavesTheRefusalOfTheFirst(t *testing.T) {
 	}
 }
 
+// 🔴 A value that already carries a damage of this row takes no second one. The
+// order moves to another column it covers, and with none left the entry says why.
+//
+// The entry of the first damage describes the value it left. A second one on
+// top of it would make that entry describe a value the data does not hold.
+func TestAValueCarriesOneDamageAtMost(t *testing.T) {
+	names := func(field string) (corrupt.Cell, bool) {
+		value, held := map[string]string{"first": "Anna", "last": "Nowak"}[field]
+		return corrupt.Cell{Field: recipe.FieldInfo{Name: field, Type: "string"}, Value: value,
+			Damaged: field == "first"}, held
+	}
+	entry, change, wrote := letteredEngine(t).ApplyInRow(letteredOrder(1, "first", "last"), names)
+	if !entry.Applied || !wrote || change.Field != "last" {
+		t.Errorf("the second damage of a row went to %q (applied %v), and last was free", change.Field, entry.Applied)
+	}
+
+	entry, _, wrote = letteredEngine(t).ApplyInRow(letteredOrder(1, "first"), names)
+	if entry.Applied || wrote || entry.FailureKind != manifest.DeclinedByMutator {
+		t.Fatalf("a value was damaged twice: %+v", entry)
+	}
+	if !strings.Contains(entry.FailureReason, "already changed this value") {
+		t.Errorf("the refusal does not say why: %q", entry.FailureReason)
+	}
+}
+
 // 🔴 A refusal about the damage or the run does not move on. It reads the same
 // in every column, so trying another would only repeat it.
 func TestARefusalThatIsNotADeclineStaysWhereTheOrderWasAimed(t *testing.T) {

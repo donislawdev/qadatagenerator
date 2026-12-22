@@ -25,6 +25,7 @@
 package take
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -124,7 +125,8 @@ const ColumnsListed = 50
 type Settings struct {
 	// Out is the directory the files are written to.
 	Out string
-	// Seed is what makes the choice of damage repeatable.
+	// Seed is what makes the choice of damage repeatable. An empty one is read
+	// as DefaultSeed, the way a recipe reads it.
 	Seed string
 	// Layers is which kinds of damage were ordered.
 	//
@@ -186,6 +188,16 @@ func Defaults() Settings {
 func (s Settings) Beside(source string) Settings {
 	s.Out = store.Under(filepath.Dir(source), s.Out)
 	return s
+}
+
+// seed is the seed the run draws from.
+//
+// 🔴 An empty one is what a script sends when its variable was never set, and
+// what the window holds once somebody clears the field. The manifest refuses to
+// be written without a seed, and it is written last, so the default has to be
+// in place before the file is read.
+func (s Settings) seed() string {
+	return cmp.Or(s.Seed, DefaultSeed)
 }
 
 // Policy turns the settings into the policy the engine takes.
@@ -304,7 +316,7 @@ func Open(path string, settings Settings, stop corrupt.Halt) (*Opened, error) {
 	if err != nil {
 		return nil, err
 	}
-	from := values.New(settings.Locale, settings.Seed)
+	from := values.New(settings.Locale, settings.seed())
 	shape, err := infer.From(file.Table(), file.Samples(), from.Schemes(), stop)
 	if err != nil {
 		return nil, err
@@ -353,7 +365,7 @@ type Plan struct {
 
 // Plan says what the policy asks for and writes nothing.
 func (o *Opened) Plan(settings Settings, described catalog.Catalog) (Plan, error) {
-	expected, err := corrupt.Expect(settings.Policy(), described, seed.New(settings.Seed),
+	expected, err := corrupt.Expect(settings.Policy(), described, seed.New(settings.seed()),
 		o.file.Table().Entity, o.file.Table().Rows)
 	if err != nil {
 		return Plan{}, err
@@ -447,7 +459,7 @@ func (o *Opened) start(settings Settings, described catalog.Catalog,
 	}
 	run, err := damage.Start(damage.Ask{
 		Files: files, Next: writer, Described: described, Schema: o.shape,
-		Policy: settings.Policy(), Seed: settings.Seed, Can: o.canDo(),
+		Policy: settings.Policy(), Seed: settings.seed(), Can: o.canDo(),
 		Schemes: o.from, Form: settings.Manifest, WidestRows: o.file.Table().Rows,
 	})
 	if err != nil {
@@ -477,7 +489,7 @@ func (o *Opened) canDo() capability.Set {
 func (o *Opened) envelope(settings Settings, run *damage.Run, at time.Time) manifest.Run {
 	return manifest.Run{
 		GeneratedAt:    at.UTC().Format(time.RFC3339),
-		Seed:           settings.Seed,
+		Seed:           settings.seed(),
 		Locale:         settings.Locale,
 		CatalogVersion: version.Catalog,
 		Source:         o.path,

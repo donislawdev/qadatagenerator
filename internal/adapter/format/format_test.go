@@ -626,6 +626,34 @@ func TestATreeRefusesAParentFieldNamedAfterAChild(t *testing.T) {
 	}
 }
 
+// 🔴 Two tables whose files differ only in the case of their letters are refused
+// by the writer and by the question validate asks, and only where each table has
+// a file of its own.
+func TestTwoTablesOfOneFileAreRefused(t *testing.T) {
+	rec := recipe.Recipe{Seed: "s", Locale: "en-US", Entities: []recipe.Entity{
+		{Name: "klient", Fields: entityT.Fields}, {Name: "Klient", Fields: entityT.Fields}}}
+	for _, each := range []struct {
+		output  recipe.Output
+		refused bool
+	}{
+		{recipe.Output{}, true},
+		{recipe.Output{Format: format.NameCSV}, true},
+		{recipe.Output{Format: format.NameJSON, FilePerEntity: true}, true},
+		{recipe.Output{Format: format.NameSQL, Dialect: "sqlite", FilePerEntity: true}, true},
+		{recipe.Output{Format: format.NameJSON}, false},
+		{recipe.Output{Format: format.NameSQL, Dialect: "sqlite"}, false},
+	} {
+		rec.Output = each.output
+		source := values.New(rec.Locale, rec.Seed)
+		_, written := format.For(newHeld(), rec, source, generate.NeverStops{})
+		for asked, err := range map[string]error{"the writer": written, "validate": format.Fits(rec, source)} {
+			if (err != nil) != each.refused || err != nil && fault.KindOf(err) != fault.Config {
+				t.Errorf("%s answers %v for %+v", asked, err, each.output)
+			}
+		}
+	}
+}
+
 // 🔴 A writer that trusts its caller is a writer that writes two things into
 // one column the day it gains a second caller.
 //

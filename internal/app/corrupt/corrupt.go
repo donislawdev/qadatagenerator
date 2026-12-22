@@ -160,6 +160,9 @@ func (e Engine) attempt(order Order, on Cell, beside mutator.Neighbour) (string,
 	if kind, why := e.refuse(entry, field, implemented); kind != "" {
 		return value, refused(entry, order, kind, why), false
 	}
+	if on.Damaged {
+		return value, refused(entry, order, manifest.DeclinedByMutator, alreadyDamaged), true
+	}
 
 	outcome := damage.Damage(mutator.Target{
 		Value:    value,
@@ -178,6 +181,16 @@ func (e Engine) attempt(order Order, on Cell, beside mutator.Neighbour) (string,
 	}
 	return outcome.Value(), applied(entry, order, value, outcome.Value()), false
 }
+
+// alreadyDamaged is why a value takes no second damage.
+//
+// 🔴 An entry says what value its damage left. A second damage on top would make
+// that a value the file does not hold, and verify would then say of an
+// application that kept every value as it was sent that it had changed one. So
+// the order moves on to another column the damage covers, as it does from any
+// value it cannot use.
+const alreadyDamaged = "another damage of this record already changed this value, and a value " +
+	"carries one damage at most, so that the data holds what this manifest says"
 
 // overruns returns why a damaged value cannot stand in its column, or nothing
 // when it can.
@@ -223,6 +236,8 @@ func overruns(entry catalog.Entry, field recipe.FieldInfo, damaged string) strin
 type Cell struct {
 	Field recipe.FieldInfo
 	Value string
+	// Damaged says an earlier order of this row already changed the value.
+	Damaged bool
 	// At is the address the damage draws from in this column.
 	At seed.Coordinate
 }

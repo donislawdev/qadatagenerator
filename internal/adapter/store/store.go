@@ -347,6 +347,12 @@ func (s *Set) Commit() error {
 	moved := make([]placed, 0, len(s.pending))
 	for _, temporary := range sortedKeys(s.pending) {
 		final := s.pending[temporary]
+		if twin := twinOf(final, moved); twin != "" {
+			return fault.New(fault.Config, "this system takes "+filepath.Base(twin)+" and "+
+				filepath.Base(final)+" for one file, and this run writes both"+s.putBack(moved)).
+				DoInstead("rename one of the entities, so that the names differ in more than the " +
+					"case of their letters or the way an accent is written")
+		}
 		earlier, err := s.setAside(final)
 		if err != nil {
 			return fault.Wrap(fault.IO, err, "cannot move the earlier "+final+" aside"+
@@ -356,7 +362,8 @@ func (s *Set) Commit() error {
 			undone := append(moved, placed{temporary: "", earlier: earlier, final: final})
 			return fault.Wrap(fault.IO, err, "cannot put "+final+" in place"+s.putBack(undone))
 		}
-		moved = append(moved, placed{temporary: temporary, earlier: earlier, final: final})
+		held, _ := os.Lstat(final)
+		moved = append(moved, placed{temporary: temporary, earlier: earlier, final: final, held: held})
 	}
 
 	for _, done := range moved {
@@ -377,6 +384,27 @@ func (s *Set) Commit() error {
 	return nil
 }
 
+// twinOf is the file this run has already put in place that the system finds
+// under another name too, or nothing.
+//
+// 🔴 Two names can be one file: Windows and macOS do not tell letters of two
+// cases apart, and macOS does not tell two ways of writing an accent apart. The
+// second rename would replace the first file, and the run would say it had
+// written both. The system is asked rather than a table of letters, because
+// each file system has a table of its own.
+func twinOf(final string, moved []placed) string {
+	held, err := os.Lstat(final)
+	if err != nil {
+		return ""
+	}
+	for _, done := range moved {
+		if done.held != nil && os.SameFile(held, done.held) {
+			return done.final
+		}
+	}
+	return ""
+}
+
 // placed is one file Commit has put under its real name, together with where
 // the file it replaced is waiting.
 type placed struct {
@@ -387,6 +415,10 @@ type placed struct {
 	// the name was free.
 	earlier string
 	final   string
+	// held is the file as the system answered about it once it stood under its
+	// name. Kept, so that a set of many files replaced at once asks the system
+	// about each of them once rather than about every pair.
+	held os.FileInfo
 }
 
 // setAside moves a file already sitting under the name aside, and says where
@@ -500,6 +532,11 @@ var devices = map[string]bool{
 	"COM6": true, "COM7": true, "COM8": true, "COM9": true,
 	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true,
 	"LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
+	// The three superscript digits count as digits here, and the two last names
+	// are the keyboard and the screen of a console.
+	"COM\xc2\xb9": true, "COM\xc2\xb2": true, "COM\xc2\xb3": true,
+	"LPT\xc2\xb9": true, "LPT\xc2\xb2": true, "LPT\xc2\xb3": true,
+	"CONIN$": true, "CONOUT$": true,
 }
 
 // usableName refuses a name the file system would not take, or would take and
@@ -537,7 +574,8 @@ func usableName(name string) error {
 			"%q is a path rather than a name, and a dataset never writes outside the directory "+
 				"it was given", name)).
 			DoInstead("rename the entity")
-	case devices[strings.ToUpper(base)]:
+	// Spaces before the first dot do not make a device an ordinary name.
+	case devices[strings.ToUpper(strings.TrimRight(base, " "))]:
 		return fault.New(fault.Config, fmt.Sprintf(
 			"%q is the name of a device rather than of a file", name)).
 			DoInstead("rename the entity")

@@ -131,6 +131,8 @@ The bar is the same one a numbering scheme answers to, and it is counted in the 
 | `failure_kind` | no | required when `applied` is false. One of the values below, and stable |
 | `profile` | no | expected reaction of one specific application, see below |
 
+🔴 **One value carries at most one applied entry**, however many a record carries. `value_after` is what the dataset holds at that location. With a second damage on top of the first, the first entry would describe a value that is nowhere in the dataset, and an application that kept every value as it was sent would be reported as having changed one. A damage ordered for a value that already carries one goes to another field it covers, or is recorded as not applied with the kind `declined_by_mutator`.
+
 ### `failure_kind`
 
 Ordered damage that did not happen carries both a sentence and a kind, and

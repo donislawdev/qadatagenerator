@@ -41,6 +41,9 @@ import (
 // The SQL form creates tables when a recipe asks it to, typed from what the
 // values of each field are, and only the source of values knows that.
 func For(files Files, rec recipe.Recipe, values generate.Values, stop generate.Halt) (generate.Writer, error) {
+	if err := FileCollision(rec); err != nil {
+		return nil, err
+	}
 	switch rec.Output.Format {
 	case "", NameCSV:
 		return NewCSV(files, rec)
@@ -65,8 +68,38 @@ func For(files Files, rec recipe.Recipe, values generate.Values, stop generate.H
 // short of writing ask here, and so does every writer, so a question added to a
 // form is asked by all of them at once.
 func Fits(rec recipe.Recipe, values generate.Values) error {
+	if err := FileCollision(rec); err != nil {
+		return err
+	}
 	if err := NestingCollision(rec); err != nil {
 		return err
 	}
 	return SQLFits(rec, values)
+}
+
+// FileCollision refuses a recipe two of whose tables go to files with names
+// differing only in the case of their letters.
+//
+// # Why on every system
+//
+// 🔴 Windows and macOS take klient.csv and Klient.csv for one file, so there the
+// second table would replace the first. Linux keeps the two apart, and the
+// recipe is refused there as well, for the reason a name may hold the same
+// characters everywhere: a recipe that loses a table on another machine is not
+// portable.
+func FileCollision(rec recipe.Recipe) error {
+	if rec.Output.Format != "" && rec.Output.Format != NameCSV && !rec.Output.FilePerEntity {
+		return nil
+	}
+	for at, entity := range rec.Entities {
+		for _, earlier := range rec.Entities[:at] {
+			if strings.EqualFold(earlier.Name, entity.Name) {
+				return fault.New(fault.Config, "entities."+entity.Name+": its file and the one of "+
+					earlier.Name+" have names that differ only in the case of their letters, and "+
+					"Windows and macOS take the two for one file").
+					DoInstead("rename one of the two entities")
+			}
+		}
+	}
+	return nil
 }

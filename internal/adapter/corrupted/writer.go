@@ -92,6 +92,9 @@ type Writer struct {
 	row     int
 	columns map[string]int
 	fields  map[string]recipe.FieldInfo
+	// changed names the columns of the current row that carry a damage, so that
+	// a second one of the same row goes somewhere else.
+	changed map[string]bool
 
 	requested   int
 	applied     int
@@ -116,6 +119,7 @@ func New(next generate.Writer, engine corrupt.Engine, selector *corrupt.Selector
 // Begin announces a table and works out where its columns are.
 func (w *Writer) Begin(table dataset.Table) error {
 	w.table, w.row = table, 0
+	w.changed = map[string]bool{}
 	w.columns = make(map[string]int, len(table.Columns))
 	for at, name := range table.Columns {
 		w.columns[name] = at
@@ -134,6 +138,7 @@ func (w *Writer) Begin(table dataset.Table) error {
 func (w *Writer) Write(record dataset.Record) error {
 	row := w.row
 	w.row++
+	clear(w.changed)
 	damaged := false
 	for _, order := range w.selector.Orders(w.table.Entity, row, w.table.Rows) {
 		entry := w.apply(order, record, row)
@@ -173,13 +178,14 @@ func (w *Writer) apply(order corrupt.Order, record dataset.Record, row int) mani
 		// suited it. The engine still answers with an entry and a reason.
 		column, addressed := w.columns[field]
 		if addressed {
-			cell.Value = record.Values[column]
+			cell.Value, cell.Damaged = record.Values[column], w.changed[field]
 		}
 		return cell, addressed
 	})
 	if wrote {
 		column := w.columns[change.Field]
 		record.Values[column] = change.Value
+		w.changed[change.Field] = true
 		// Damage puts a value in the cell, the empty text included, so a cell
 		// that held none holds one now. Left marked, a database would be handed
 		// NULL where the manifest says the value is the empty text.

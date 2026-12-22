@@ -16,7 +16,7 @@ import (
 // It is worked out before anything changes the working directory, because a run
 // writes into it and a second call would then resolve the path against the
 // temporary directory of the first.
-func policyRecipe(t *testing.T) string {
+func policyRecipe(t testing.TB) string {
 	t.Helper()
 	path, err := filepath.Abs(filepath.Join("testdata", "policy", "recipe.yaml"))
 	if err != nil {
@@ -152,6 +152,39 @@ func TestTheManifestIsTheSameForTheSameSeed(t *testing.T) {
 	firstLines, secondLines := withoutTimestamp(first), withoutTimestamp(second)
 	if firstLines != secondLines {
 		t.Error("two runs of one seed produced different manifests")
+	}
+}
+
+// 🔴 A seed given as nothing is the seed of a run nobody gave one, and a seed of
+// spaces is a seed. The envelope of the manifest refuses a run without one, and
+// that refusal comes after all of the work, with the code of a defect in this
+// tool.
+func TestASeedOfNothingStillLeavesAManifest(t *testing.T) {
+	recipe := policyRecipe(t)
+	source := filepath.Join(t.TempDir(), "source.csv")
+	if err := os.WriteFile(source, []byte("id,name\n1,Anna\n2,Ewa\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, verb := range [][]string{
+		{commandGenerate, recipe, "--out", "made"},
+		{commandCorrupt, source, "--layers", "L2", "--rows", "100%", "--out", "made"},
+	} {
+		for given, want := range map[string]string{"": "0", " ": " "} {
+			made := t.TempDir()
+			t.Chdir(made)
+			got := run(append(verb, "--seed", given)...)
+			if got.code != 0 {
+				t.Errorf("%s with the seed %q ended with %d and said %q", verb[0], given, got.code, got.log)
+				continue
+			}
+			record, err := manifestjson.Load(filepath.Join(made, "made", manifestjson.Name))
+			if err != nil {
+				t.Fatalf("%s with the seed %q left no manifest: %v", verb[0], given, err)
+			}
+			if held := record.Run().Seed; held != want {
+				t.Errorf("%s with the seed %q left a manifest of the seed %q, want %q", verb[0], given, held, want)
+			}
+		}
 	}
 }
 

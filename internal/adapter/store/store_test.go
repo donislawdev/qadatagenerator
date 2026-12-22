@@ -138,6 +138,8 @@ func TestANameTheFileSystemWouldNotKeepIsRefusedRatherThanRepaired(t *testing.T)
 		// CON.csv is. Measured on 2026-08-11: both were accepted until the cut
 		// moved from the last dot to the first.
 		"CON.corrupted.csv", "PRN.corrupted.csv", "lpt1.corrupted.csv",
+		// The names fuzzing found missing, and a device with a space after it.
+		"CONIN$.csv", "conout$.csv", "COM\xc2\xb9.csv", "lpt\xc2\xb3.csv", "CON .csv",
 	}
 	for _, name := range refused {
 		set := store.New(t.TempDir(), false)
@@ -165,6 +167,40 @@ func TestANameTheFileSystemWouldNotKeepIsRefusedRatherThanRepaired(t *testing.T)
 			t.Errorf("%q is a usable name and was refused: %v", name, err)
 		}
 		set.Discard()
+	}
+}
+
+// 🔴 Two names this system takes for one file never end as one table replacing
+// the other. Either both files are there, or the run is refused and neither is.
+//
+// Which of the two happens is the system's to say, so both are right here: the
+// letters of two cases are one name on Windows and macOS, and the accent written
+// two ways is one name on macOS.
+func TestTwoNamesOfOneFileNeverLoseATable(t *testing.T) {
+	for _, names := range [][2]string{{"klient.csv", "Klient.csv"}, {"caf\xc3\xa9.csv", "cafe\xcc\x81.csv"}} {
+		dir := t.TempDir()
+		set := store.New(dir, true)
+		for _, name := range names {
+			file, err := set.Create(name)
+			if err != nil {
+				t.Fatalf("%q was refused before anything was written: %v", name, err)
+			}
+			if _, err := file.Write([]byte(name)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		refused := set.Commit()
+		set.Discard()
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if refused == nil && len(entries) != 2 {
+			t.Errorf("%q were both written and the directory holds %v", names, entries)
+		}
+		if refused != nil && (fault.KindOf(refused) != fault.Config || len(entries) != 0) {
+			t.Errorf("%q were refused with %v and the directory holds %v", names, refused, entries)
+		}
 	}
 }
 

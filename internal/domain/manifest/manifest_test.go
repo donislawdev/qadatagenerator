@@ -176,7 +176,7 @@ func TestAnEnvelopeCannotMutateMoreRowsThanItHas(t *testing.T) {
 func TestAnEnvelopeMissingWhatMakesARunReadableIsRefused(t *testing.T) {
 	cases := map[string]func(*manifest.Run){
 		"no timestamp":       func(r *manifest.Run) { r.GeneratedAt = "" },
-		"no seed":            func(r *manifest.Run) { r.Seed = " " },
+		"no seed":            func(r *manifest.Run) { r.Seed = "" },
 		"no locale":          func(r *manifest.Run) { r.Locale = "" },
 		"no catalog version": func(r *manifest.Run) { r.CatalogVersion = "" },
 	}
@@ -188,6 +188,13 @@ func TestAnEnvelopeMissingWhatMakesARunReadableIsRefused(t *testing.T) {
 				t.Errorf("an envelope with %s was accepted", what)
 			}
 		})
+	}
+
+	// A seed made of spaces is a seed: given again, it reproduces the run.
+	envelope := run()
+	envelope.Seed = " "
+	if problems := envelope.Problems(); len(problems) != 0 {
+		t.Errorf("an envelope with a seed of one space was refused: %v", problems)
 	}
 }
 

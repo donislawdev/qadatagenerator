@@ -174,7 +174,10 @@ func valid(value string) string {
 	if utf8.ValidString(value) {
 		return value
 	}
-	return strings.ToValidUTF8(value, string(utf8.RuneError))
+	// The conversion makes one character of each such byte. ToValidUTF8 makes
+	// one of a whole run of them, which is a different text than the object
+	// form writes for the same value.
+	return string([]rune(value))
 }
 
 // postgresLiteral writes a value as PostgreSQL reads it.
