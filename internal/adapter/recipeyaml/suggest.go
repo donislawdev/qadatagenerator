@@ -193,6 +193,8 @@ func keysOf(where section) []string {
 		return outputKeys
 	case inPolicy:
 		return policyKeys
+	case inParents, inRules, elsewhere:
+		return nil
 	}
 	return nil
 }
@@ -208,6 +210,7 @@ func (at spot) offers(lines recipeLines, known Vocabulary) []Offer {
 		return named(without(lines.entityNames(), at.mapping[1]), "belongs_to", ": ", false)
 	case inRules:
 		return ruleOffers(at, lines)
+	case atTop, inEntity, inField, inOutput, inPolicy, elsewhere:
 	}
 	var offers []Offer
 	for _, key := range keysOf(where) {
@@ -276,6 +279,7 @@ func valuesOf(where section, key string, known Vocabulary) []string {
 		case "encoding":
 			return writableEncodings
 		}
+	case inEntity, inParents, inRules, elsewhere:
 	}
 	return nil
 }

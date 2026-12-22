@@ -238,6 +238,8 @@ func (c sqlColumn) textual(written dialect) bool {
 		return true
 	case generate.ShapeUUID:
 		return !written.table.nativeUUID
+	case generate.ShapeInteger, generate.ShapeDecimal, generate.ShapeDate:
+		return false
 	}
 	return false
 }
@@ -299,6 +301,8 @@ func digitsOf(c sqlColumn) int {
 		return c.shape.Digits
 	case generate.ShapeDecimal:
 		return c.shape.Digits + c.shape.Places
+	case generate.ShapeText, generate.ShapeDate, generate.ShapeUUID:
+		return 0
 	}
 	return 0
 }
@@ -325,6 +329,7 @@ func postgresType(c sqlColumn) string {
 		return "date"
 	case generate.ShapeUUID:
 		return "uuid"
+	case generate.ShapeText:
 	}
 	// The longest varchar PostgreSQL declares.
 	if c.limited && c.length <= 10485760 {
@@ -345,6 +350,7 @@ func mysqlType(c sqlColumn) string {
 		return decimalType("decimal", c.shape)
 	case generate.ShapeDate:
 		return "date"
+	case generate.ShapeText, generate.ShapeUUID:
 	}
 	if length, inline := mysqlLength(c); inline {
 		return "varchar(" + strconv.Itoa(length) + ")"
@@ -397,6 +403,7 @@ func mysqlBytes(c sqlColumn) int {
 	switch c.shape.Kind {
 	case generate.ShapeInteger, generate.ShapeDecimal, generate.ShapeDate:
 		return mysqlFixedBytes(c)
+	case generate.ShapeText, generate.ShapeUUID:
 	}
 	length, inline := mysqlLength(c)
 	if !inline {
@@ -413,6 +420,7 @@ func mysqlKeyBytes(c sqlColumn) int {
 	switch c.shape.Kind {
 	case generate.ShapeInteger, generate.ShapeDecimal, generate.ShapeDate:
 		return mysqlFixedBytes(c)
+	case generate.ShapeText, generate.ShapeUUID:
 	}
 	if length, inline := mysqlLength(c); inline {
 		return 4 * length
@@ -511,6 +519,7 @@ func sqlServerType(c sqlColumn) string {
 		return "date"
 	case generate.ShapeUUID:
 		return "uniqueidentifier"
+	case generate.ShapeText:
 	}
 	switch {
 	case c.limited && c.length <= sqlServerNvarchar:
@@ -554,6 +563,7 @@ func sqliteType(c sqlColumn) string {
 			return "varchar(" + textLength(c) + ")"
 		}
 		return "varchar(" + strconv.Itoa(uuidWidth) + ")"
+	case generate.ShapeText:
 	}
 	if c.limited {
 		return "varchar(" + textLength(c) + ")"

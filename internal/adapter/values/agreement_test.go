@@ -106,6 +106,8 @@ func TestANameFollowsTheGenderColumnThoughNoRuleSaysSo(t *testing.T) {
 			if !male[row["first_name"]] {
 				t.Errorf("row %d gives the man the name %q", i, row["first_name"])
 			}
+		case provider.Unknown:
+			t.Errorf("row %d has the gender %q, which this build does not read", i, row["gender"])
 		}
 	}
 	if women == 0 || women == len(rows) {

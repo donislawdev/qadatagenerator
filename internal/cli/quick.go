@@ -274,6 +274,9 @@ func quickRefusalOf(refusal quick.Refusal) problem {
 		if said := fault.InsteadOf(refusal.Reason); said != "" {
 			instead = asFlags(said, named)
 		}
+	case quick.NotRefused, quick.UnknownGenerator, quick.UnreadableGender, quick.UnreadableDate,
+		quick.CountNotPositive, quick.CountNotWhole:
+		// The words of the register and the value typed say all of it.
 	}
 	// The register wins where it has an answer, because a refusal whose
 	// accepted values are a sentence rather than a list has no list to carry.

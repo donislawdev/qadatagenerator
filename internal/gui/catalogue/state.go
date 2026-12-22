@@ -75,6 +75,9 @@ func (s state) apply(control any) bool {
 			disableable.Disable()
 		}
 		return takes
+	case stateCount:
+		// How many states there are, and not one of them.
+		return false
 	}
 	return false
 }

@@ -101,8 +101,10 @@ func foldedHeader(header string) string {
 // nameBasis is what a column's basis adds when its header names a part of a
 // person's name, or the whole of it.
 func nameBasis(part recipe.NamePart) string {
-	held := "given names"
+	held := ""
 	switch part {
+	case recipe.GivenName:
+		held = "given names"
 	case recipe.Surname:
 		held = "surnames"
 	case recipe.FullName:

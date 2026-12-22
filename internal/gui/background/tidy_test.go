@@ -20,6 +20,7 @@ func looks(until time.Duration, allocated func(at time.Duration) uint64) []strin
 			asked = append(asked, "frame at "+at.String())
 		case stepRelease:
 			asked = append(asked, "release at "+at.String())
+		case stepNothing:
 		}
 	}
 	return asked

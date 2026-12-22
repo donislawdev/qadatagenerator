@@ -164,6 +164,8 @@ func RefusalSentence(text i18n.Catalogue, refused inspect.Refusal) string {
 		return fmt.Sprintf(text.T(key), refused.Limit)
 	case inspect.TooLong:
 		return fmt.Sprintf(text.T(key), refused.LimitInMiB())
+	case inspect.NotRefused, inspect.NoValues:
+		return text.T(key)
 	}
 	return text.T(key)
 }

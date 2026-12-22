@@ -57,6 +57,8 @@ func Rows(text i18n.Catalogue, value string, broken inspect.Breakdown) []Row {
 		case provider.PartCheckDigit:
 			digitsShown = true
 			row.Says = ShouldBe(text, broken.CheckDigits)
+		case provider.PartSerial, provider.PartCountry, provider.PartBank, provider.PartAccount:
+			// What is written is all there is to say about these.
 		}
 		rows = append(rows, row)
 	}

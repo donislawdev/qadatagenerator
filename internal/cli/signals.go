@@ -182,8 +182,10 @@ func signalBehind(system string, code exitCode, interruptIgnored bool) (os.Signa
 		return os.Interrupt, true
 	case codeTerminated:
 		return syscall.SIGTERM, true
+	default:
+		// Every other code is an answer of the run and not of a signal.
+		return nil, false
 	}
-	return nil, false
 }
 
 // resend sends the signal to this process and waits for it to arrive.

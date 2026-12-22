@@ -39,6 +39,53 @@ linters:
     # Prose reaches the user through help text and failure messages, and a
     # typo there is a defect in the product rather than in a comment.
     - misspell
+    # A switch over a closed list of kinds that leaves one out does nothing for
+    # it and says nothing. The SQL form asks the kind of a column in eight
+    # places, so a new kind has to be answered in each, and this is what names
+    # them. A default is an answer too.
+    - exhaustive
+    # The security reader. This tool reads files other people wrote and writes
+    # to disk, so somebody looking for the usual mistakes is worth having.
+    - gosec
+    # An invisible character that changes the order the text is shown in. This
+    # project writes such characters into data on purpose, and one of them left
+    # in the source by a careless paste cannot be seen in a review.
+    - bidichk
+    # A comment that switches a linter off names which one and says why, or the
+    # next reader cannot tell a decision from a shortcut.
+    - nolintlint
+
+  settings:
+    exhaustive:
+      default-signifies-exhaustive: true
+      # Lists of somebody else's, open by nature: every key of a keyboard and
+      # every token of a language. Naming all of them would say nothing.
+      ignore-types:
+        - '^fyne\.io/fyne/v2\.KeyName$'
+        - '^go/token\.Token$'
+        - '^github\.com/goccy/go-yaml/token\.Type$'
+    gosec:
+      # Each of these was read in this tree on 2026-12-22 before it was left
+      # out, and each contradicts what the program is for.
+      excludes:
+        # Opening a file named by a variable. The person running the program
+        # names the file.
+        - G304
+        # A folder and a file others may read. They are the dataset the person
+        # asked for, and the empty file that holds its name during the run.
+        - G301
+        - G302
+        # A password in the source, guessed from the name of a constant. This
+        # is a generator of passwords and of numbers with weights, so both
+        # findings were its own alphabets, and GitHub's secret scanning refuses
+        # a push that carries a real one.
+        - G101
+        # A narrowing conversion. All twelve turn one digit or one letter into
+        # a byte, or fold a hash, where losing the high bits is the point.
+        - G115
+    nolintlint:
+      require-explanation: true
+      require-specific: true
 
   # misspell deliberately has no settings block. Its locale accepts only US or
   # UK, and choosing either turned out to fight the product: NO_COLOR is a
@@ -62,14 +109,21 @@ linters:
         text: "w\\.Write|io\\.WriteString"
 
       # Test helpers report through t rather than through a returned error.
+      # A test opens and writes what it made itself.
       - path: _test\.go
-        linters: [errcheck]
+        linters: [errcheck, gosec]
 
       # QF1001 rewrites a negated conjunction using De Morgan's law. Both
       # forms are correct and the negated one matches the sentence in the
       # comment beside it, so the suggestion trades clarity for a rule.
       - linters: [staticcheck]
         text: "QF1001"
+
+# Everything found is shown. The defaults stop at fifty of one linter and three
+# of one text, so a run would name three places and hide the rest.
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
 
 formatters:
   enable:

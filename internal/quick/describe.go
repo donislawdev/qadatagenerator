@@ -289,6 +289,8 @@ func Describe(generator, locale string) Description {
 			about.CheckDigit = true
 		case capability.IdentifierReservedRange:
 			about.ReservedRange = true
+		default:
+			// The rest say what a layer of damage may ask for, not a person.
 		}
 	}
 	return about

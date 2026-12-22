@@ -112,6 +112,7 @@ func (r *reader) count(where string, node any) int {
 		r.report(where, "the number of rows is larger than this build can hold", "a whole number this build can count to",
 			"write a number of rows that a machine could produce")
 		return 0
+	case numberOK:
 	}
 	if number < 0 {
 		r.report(where, "the number of rows is below zero", "zero or more", "")
@@ -137,6 +138,7 @@ func (r *reader) maxLength(where string, node any) (int, bool) {
 		r.report(where, "the maximum length is larger than this build can hold",
 			"a whole number this build can count to", "write a limit a value could actually reach")
 		return 0, false
+	case numberOK:
 	}
 	if number <= 0 {
 		r.report(where, "the maximum length is not above zero", "one or more",

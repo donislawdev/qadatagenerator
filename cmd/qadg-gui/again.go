@@ -36,7 +36,8 @@ func startAgain(args []string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	second := exec.Command(self, args...)
+	// nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
+	second := exec.Command(self, args...) //nolint:gosec // the path the system answers for this very process, as said above
 	second.Stdin, second.Stdout, second.Stderr = os.Stdin, os.Stdout, os.Stderr
 	second.Env = append(os.Environ(), softwareDriver+"="+softwareLLVMPipe)
 	err = second.Run()

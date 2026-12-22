@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
+	//lint:ignore SA1019 the same reason as beside the import, in the words staticcheck reads when it runs by itself
 	"golang.org/x/crypto/blowfish" //nolint:staticcheck // kept for "compatibility with legacy systems", which bcrypt is (DEC-368)
 
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"

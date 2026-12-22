@@ -690,7 +690,7 @@ func readingFor(waiting bool) background.Read {
 func outcomeOf(ran Ran) background.Run {
 	return func(_ func() (take.Result, error), done func(take.Result, error)) {
 		switch ran {
-		case RanInFlight:
+		case RanNothing, RanInFlight:
 			// Nothing is answered, so the run is still going when the picture
 			// is taken.
 		case RanWritten:

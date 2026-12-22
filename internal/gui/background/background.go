@@ -383,6 +383,7 @@ func tidyWhenLeftAlone(allocated func() uint64, began time.Time, looks <-chan ti
 					frame()
 				case stepRelease:
 					release()
+				case stepNothing:
 				}
 			}
 		}
