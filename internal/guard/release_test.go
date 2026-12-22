@@ -39,6 +39,10 @@ const (
 	workflowsDir    = ".github/workflows"
 	windowResources = "cmd/qadg-gui/qadg-gui.rc"
 	siteWorkflow    = ".github/workflows/site.yml"
+	ciWorkflow      = ".github/workflows/ci.yml"
+	macWorkflow     = ".github/workflows/macos.yml"
+	actionsDir      = ".github/actions"
+	testAction      = ".github/actions/test-the-tree/action.yml"
 )
 
 // The jobs of the release workflow the checks below name.
@@ -294,8 +298,8 @@ func checkWindowHandover(workflow, script, fetcher string) []string {
 func TestEveryWorkflowPinsItsActionsToACommit(t *testing.T) {
 	root := rootOrFail(t)
 	workflows := workflowFiles(t, root)
-	broken := planted(t, windowBuilder, workflows[windowBuilder], "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "actions/checkout@v7")
-	requireFinding(t, checkPinnedActions(windowBuilder, broken), "actions/checkout@v7 is not pinned to a commit")
+	broken := planted(t, ciWorkflow, workflows[ciWorkflow], "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "actions/checkout@v7")
+	requireFinding(t, checkPinnedActions(ciWorkflow, broken), "actions/checkout@v7 is not pinned to a commit")
 	unnamed := planted(t, releaseWorkflow, workflows[releaseWorkflow], "@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "@3d3c42e5aac5ba805825da76410c181273ba90b1")
 	requireFinding(t, checkPinnedActions(releaseWorkflow, unnamed), "does not say which release that commit is")
 
@@ -304,7 +308,7 @@ func TestEveryWorkflowPinsItsActionsToACommit(t *testing.T) {
 		problems = append(problems, checkPinnedActions(rel, workflows[rel])...)
 	}
 	requireNone(t, problems, "actions pinned to a commit")
-	for _, rel := range []string{windowBuilder, releaseWorkflow, siteWorkflow} {
+	for _, rel := range []string{ciWorkflow, macWorkflow, releaseWorkflow, siteWorkflow} {
 		if _, ok := workflows[rel]; !ok {
 			t.Errorf("%s was not among the workflows read, so this guard reads fewer files than it means to", rel)
 		}
@@ -376,6 +380,7 @@ func TestAScriptAWorkflowRunsIsHandedToItsInterpreter(t *testing.T) {
 	for rel, body := range workflowFiles(t, root) {
 		files[rel] = body
 	}
+	maps.Copy(files, ownActions(t, root))
 	for _, rel := range []string{releaseScript, windowScript} {
 		files[rel] = readRepoFile(t, root, rel)
 	}
@@ -489,7 +494,7 @@ func checkReleaseFences(workflow, notes, repository string) []string {
 		at(releaseWorkflow, "opens a release that is not a draft")
 	}
 	for promise, sign := range map[string]string{
-		"never asks whether ci passed on the commit":              "--workflow=ci.yml",
+		"never asks whether the tests passed on the commit":       "for workflow in ci.yml macos.yml\n",
 		"never asks whether the changelog is closed":              `sed -n '/^## \[Unreleased\]/`,
 		"never asks whether the tag is the version the code says": "GITHUB_REF_NAME#v",
 		"does not open the draft with its note":                   "--notes-file " + draftNotes,

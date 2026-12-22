@@ -20,8 +20,8 @@ import (
 // Three places describe that code, and each is read by something else: the pin,
 // which window_toolchain.sh holds a build of the window to by the linker's own
 // map, the notices, which a person reads, and the two builds of the window that
-// ask for that map and run the reader on it: the test job of ci.yml on every
-// push, and build_window.sh on the build a release ships. A library added to
+// ask for that map and run the reader on it: the tests on every push, on each
+// system, and build_window.sh on the build a release ships. A library added to
 // the pin alone would ship code whose licence nobody read, and a reader no
 // build runs would hold nothing to anything.
 //
@@ -30,7 +30,7 @@ import (
 const (
 	toolchainPin    = ".github/window-toolchain"
 	toolchainReader = ".github/scripts/window_toolchain.sh"
-	windowBuilder   = ".github/workflows/ci.yml"
+	windowBuilder   = testAction
 	windowNotices   = "THIRD-PARTY-NOTICES-GUI.md"
 )
 
@@ -227,7 +227,7 @@ func checkToolchainNotices(pin pinnedToolchain, sections map[string]string) []st
 }
 
 // windowBuilders are the files that build the window and read its map: the
-// test job of ci.yml, and the build a release ships.
+// steps every tested system runs, and the build a release ships.
 var windowBuilders = []string{windowBuilder, windowScript}
 
 // checkToolchainWiring holds the builds to the pin: each build of the window

@@ -1,9 +1,9 @@
-# The build runs on three systems because one of the promises this tool makes
-# can only be checked that way: the same seed has to give the same bytes
-# everywhere. A test that compares two runs cannot see a difference between
-# machines, since it passes on each of them separately. The golden values are
-# what notices, and they only notice if they run somewhere other than the
-# machine that wrote them.
+# The tests run on three systems, Linux and Windows here and macOS in macos.yml,
+# because one of the promises this tool makes can only be checked that way: the
+# same seed has to give the same bytes everywhere. A test that compares two runs
+# cannot see a difference between machines, since it passes on each of them
+# separately. The golden values are what notices, and they only notice if they
+# run somewhere other than the machine that wrote them.
 #
 # What this cannot check, said out loud rather than left to be discovered: the
 # document guards live outside the repository, so nothing here reads them. The
@@ -11,10 +11,11 @@
 # detector is not here either. It moved to a file of its own on 2026-09-05 and
 # the reason is written there.
 #
-# A pull request merges into main only once every job here except the tests on
-# macOS has passed, together with semgrep, dependency review and the build of
-# the website. The rule on main knows them by name, so renaming a job means
-# changing that rule as well, or every pull request waits for the old name.
+# A pull request merges into main only once every job here has passed, together
+# with semgrep, dependency review and the build of the website. The rule on main
+# knows them by name, so renaming a job means changing that rule as well, or
+# every pull request waits for the old name. The website goes up once this
+# workflow has passed on main, so a job added here is one it waits for.
 name: ci
 
 on:
@@ -65,85 +66,14 @@ jobs:
       # would hide exactly the information it was set up to produce.
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS has a workflow of its own, macos.yml, for the reason it gives.
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          # Quoted on purpose. This project refuses an unquoted version in a
-          # recipe because YAML reads 1.0 as a number, and the same reader is
-          # reading this file.
-          go-version: "1.27.5"
-
-      # Linux only. The condition is on the step rather than in the action,
-      # because a step that runs on three systems and does nothing on two of
-      # them reads as though it might.
-      - uses: ./.github/actions/window-libraries
-        if: runner.os == 'Linux'
-
-      - name: build
-        run: go build ./...
-
-      # What the C compiler linked into the window of its own, read off the
-      # linker's map and held to .github/window-toolchain, which the window's
-      # notices were written for (DEC-327). That code comes with the compiler on
-      # the runner, not from this tree, so no other check sees it, and a new
-      # runner image can change it without a line changing here. The window is
-      # linked into the runner's temporary directory, never into the checkout.
-      # The go command splits -ldflags at spaces, so a path with one would reach
-      # the linker in pieces, and the linker on Windows reads a Windows path.
-      - name: the C compiler's own code in the window
-        shell: bash
-        run: |
-          map="$RUNNER_TEMP/qadg-gui.map"
-          if [ "$RUNNER_OS" = "Windows" ]
-          then
-            map="$(cygpath -m "$map")"
-          fi
-          if [ "$map" != "${map// /}" ]
-          then
-            echo "the map would be written at $map, and the go command splits -ldflags at spaces" >&2
-            exit 1
-          fi
-          if [ "$RUNNER_OS" = "macOS" ]
-          then
-            flag="-extldflags=-Wl,-map,$map"
-          else
-            flag="-extldflags=-Wl,-Map=$map"
-          fi
-          go build "-ldflags=$flag" -o "$RUNNER_TEMP/qadg-gui-mapped" ./cmd/qadg-gui
-          bash .github/scripts/window_toolchain.sh "$(go env GOOS)/$(go env GOARCH)" "$map" "$(go env CC)"
-
-      - name: vet
-        run: go vet ./...
-
-      # On every system, because each builds files the others do not, and the
-      # lint job below reads only what Linux builds. What it asks is in
-      # staticcheck.conf. MIT, and it reads the tree without becoming part of
-      # it.
-      - name: staticcheck
-        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
-
-      - name: formatting
-        shell: bash
-        # The shell below is written without semicolons on purpose. Both forms
-        # are equally ordinary in a shell, and the repository allows none.
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]
-          then
-            echo "these files are not formatted:"
-            echo "$unformatted"
-            exit 1
-          fi
-
-      - name: test
-        # Counted rather than cached. A cached pass says the code was fine
-        # last time, which is not the question being asked here.
-        run: go test -count=1 -timeout 20m ./...
+      - uses: ./.github/actions/test-the-tree
 
   lint:
     name: lint
