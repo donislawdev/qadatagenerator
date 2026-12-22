@@ -55,14 +55,14 @@ good:
       text: Stock codes in a pattern you choose.
       examples: [sku]
     - shelf: international
-      text: Numbers and codes from standards that belong to no one country, such as book numbers, barcodes, vehicle identities and currency codes. Bank codes are test addresses only, and card numbers come only from the published test numbers.
-      examples: [isbn, ean, imei, vin, bic, card, uuid, currency]
+      text: Numbers and codes from standards that belong to no one country, such as book numbers, barcodes, vehicle identities, and currency and country codes. Bank codes are test addresses only, and card numbers come only from the published test numbers.
+      examples: [isbn, ean, imei, vin, bic, card, uuid, currency, country_code]
     - shelf: US
       text: Social security numbers that belong to nobody, bank routing numbers, and ZIP codes that agree with the city and state in the same row.
       examples: [ssn, aba, postal_code]
     - shelf: PL
-      text: National ID numbers that agree with the birth date and gender, identity card numbers, tax and business numbers, and bank account numbers.
-      examples: [pesel, pl_id_card, nip, regon, iban]
+      text: National ID numbers that agree with the birth date and gender, identity card numbers, tax, business and court register numbers, and bank account numbers.
+      examples: [pesel, pl_id_card, nip, regon, krs, iban]
   quick: one value in a second
   link:
     text: Every generator

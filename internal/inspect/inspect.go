@@ -334,8 +334,12 @@ func answer(value string, all []scheme, accepted []int, list scheme, hasList boo
 }
 
 // ownKind is the one scheme a value settles by itself, or none: the one with a
-// check digit that accepts it, or the one without, as long as the value has the
-// shape of none that has one.
+// check digit that accepts it, or the one without, as long as no scheme with one
+// accepts it or is a check digit away from accepting it.
+//
+// Having the shape of a scheme with a check digit is not enough to stand in the
+// way. A KRS number is ten digits, and so is a tax number, and a KRS number
+// opens with noughts, which no tax number does whatever its last digit is.
 func ownKind(value string, all []scheme, accepted []int) (scheme, bool) {
 	var strong, weak []scheme
 	for _, at := range accepted {
@@ -348,7 +352,7 @@ func ownKind(value string, all []scheme, accepted []int) (scheme, bool) {
 	if one, found := pick(strong); found {
 		return one, true
 	}
-	if slices.ContainsFunc(all, func(s scheme) bool { return s.strong && fits(s, value) }) {
+	if len(strong) > 0 || slices.ContainsFunc(all, func(s scheme) bool { return s.strong && checkDigitOnly(s, value) }) {
 		return scheme{}, false
 	}
 	return pick(weak)
@@ -356,11 +360,18 @@ func ownKind(value string, all []scheme, accepted []int) (scheme, bool) {
 
 // everyReading is what each scheme that accepts a value or has its shape says of
 // it, and without any, what those that recognise it unchecked say.
+//
+// A scheme with no check digit that passes the value over is left out of the
+// first round. All it has to go on is the shape, and it would stand beside a tax
+// number with a wrong check digit saying that ten digits might be a KRS number
+// one day.
 func everyReading(value string, all []scheme, accepted []int) []Reading {
 	var readings []Reading
 	for at, each := range all {
 		if slices.Contains(accepted, at) || fits(each, value) {
-			readings = append(readings, read(value, each))
+			if reading := read(value, each); each.strong || !reading.Verdict.Unsupported {
+				readings = append(readings, reading)
+			}
 		}
 	}
 	if len(readings) > 0 {

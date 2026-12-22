@@ -65,6 +65,15 @@ func quickStatesOfASettingChosen() []State {
 				Settings: map[string]string{quick.SettingBrand: "amex"}},
 		},
 		{
+			// Codes nobody issues to a person, in a form other than the default.
+			Name: "quick-country-code",
+			Purpose: "country codes in three letters, with the list of the three forms alone after " +
+				"Generate, each form with Poland as its example",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "country_code", Seed: "for-the-picture",
+				Settings: map[string]string{quick.SettingCodeFormat: "alpha-3"}},
+		},
+		{
 			// The first kind with three settings, two typed and one chosen.
 			Name: "quick-card-expiry",
 			Purpose: "expiry dates of one year with the year written whole: two fields of years " +

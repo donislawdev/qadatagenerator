@@ -171,6 +171,11 @@ var WindowReach = map[string]Claim{
 		Screen: "the grouping, a list shown only beside a kind that takes one, opening on none",
 		Test:   "TestABrandAndAGroupingAreChosenOnlyBesideACard",
 	},
+	"quick --code-format": {
+		Screen: "the code format, a list shown only beside a kind that takes one, opening on two " +
+			"letters and giving Poland as the example of each form",
+		Test: "TestTheFormOfACountryCodeIsChosenFromAList",
+	},
 	"quick --first-year": {
 		Screen: "the first year, a field of digits shown only beside a kind that takes one, with " +
 			"the default as its placeholder and what a past year gives under it",

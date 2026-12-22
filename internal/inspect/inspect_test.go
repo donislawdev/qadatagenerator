@@ -85,6 +85,18 @@ func TestEachValueIsReadAsTheSchemeItsEvidencePointsTo(t *testing.T) {
 		{"a book number is the narrower of the two schemes taking it", isbnValid, inspect.Valid,
 			inspect.ByValue, []string{"isbn"}, false},
 		{"a currency code", "EUR", inspect.Valid, inspect.ByValue, []string{"currency"}, false},
+		{"a country in two letters", "PL", inspect.Valid, inspect.ByValue, []string{"country_code"}, false},
+		{"a country in three letters is no currency", "POL", inspect.Valid, inspect.ByValue,
+			[]string{"country_code"}, false},
+		{"a country in three digits", "616", inspect.Valid, inspect.ByValue, []string{"country_code"}, false},
+		{"three letters that are a currency and a country are correct either way", "MKD", inspect.Valid,
+			inspect.ByReadings, []string{"country_code", "currency"}, false},
+		{"three digits no country has on the list are passed over", "123", inspect.Unchecked,
+			inspect.ByReadings, []string{"country_code"}, false},
+		{"a KRS number settles itself, because no tax number opens with a nought", "0001286592", inspect.Valid,
+			inspect.ByValue, []string{"krs"}, false},
+		{"a tax number with a wrong check digit is not read as a KRS number as well", "1234563219",
+			inspect.Invalid, inspect.ByReadings, []string{"nip"}, true},
 		{"a word is nothing this build checks", "hello", inspect.Unrecognised, inspect.ByReadings, nil, false},
 	} {
 		got := inspectOne(t, each.value)

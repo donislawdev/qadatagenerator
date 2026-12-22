@@ -84,9 +84,9 @@ const (
 	// number valid under it is valid under the looser one as well.
 	//
 	// 🔴 Validate is deliberately not narrowed the same way. It reads numbers
-	// out of somebody else's file, a real NIP with a nought in the second place
-	// exists by the second source, and refusing it on the strength of two
-	// secondary sources would be a defect reported in a value that has none.
+	// out of somebody else's file, and a real NIP with a nought in the second or
+	// the third place exists, so it holds the code to the looser rule the
+	// Ministry of Finance publishes (nipOfficeCode).
 	nipOfficeDigits = 9
 	nipOfficeCodes  = nipOfficeDigits * nipOfficeDigits * nipOfficeDigits
 	// nipSerialLength is how many digits are drawn after the office and before
@@ -184,6 +184,10 @@ func (NIP) Validate(value string) provider.Verdict {
 	if !ok {
 		return provider.Invalid("a NIP is ten digits, written 1234563218, 123-456-32-18 or 123-45-63-218")
 	}
+	if !nipOfficeCode(parsed.digits[0], parsed.digits[1], parsed.digits[2]) {
+		return provider.Invalid(fmt.Sprintf("it begins with %s, which is not the code of a tax office, "+
+			"because such a code never begins with a nought or ends in two of them", digitsToString(parsed.digits[:3])))
+	}
 	want, ok := nipCheckDigit(parsed.digits[:nipCheckPosition])
 	if !ok {
 		return provider.Invalid("the first nine digits leave a remainder of ten, and ten is not a digit, so no NIP starts this way")
@@ -229,6 +233,18 @@ func (NIP) WithCheckDigits(value string) (string, error) {
 }
 
 // --- the arithmetic, kept in one place ---------------------------------------
+
+// nipOfficeCode reports whether three digits can open a NIP: the first is not a
+// nought, and the other two are not both noughts.
+//
+// The rule is the pattern the Ministry of Finance gives the number in the schema
+// its tax forms are built on (TNrNIP in ElementarneTypyDanych_v10-0E.xsd at
+// crd.gov.pl, read on 2026-12-22). The tax numbers of forty companies read from
+// the public court register the same day all fit it. It is what tells a NIP from
+// a KRS number, which is ten digits as well and opens with noughts.
+func nipOfficeCode(first, second, third int) bool {
+	return first != 0 && (second != 0 || third != 0)
+}
 
 // nipCheckDigit computes the tenth digit over the first nine, and says whether
 // one exists at all.

@@ -59,6 +59,13 @@ const (
 	QuickLabelYearDigits Key = "quick.label.year-digits"
 	QuickYearDigitsTwo   Key = "quick.year-digits.two"
 	QuickYearDigitsFour  Key = "quick.year-digits.four"
+	// QuickLabelCodeFormat names the list of the forms a country code is written
+	// in, and the three after it are its choices, each with the same country as
+	// the example.
+	QuickLabelCodeFormat   Key = "quick.label.code-format"
+	QuickCodeFormatAlpha2  Key = "quick.code-format.alpha-2"
+	QuickCodeFormatAlpha3  Key = "quick.code-format.alpha-3"
+	QuickCodeFormatNumeric Key = "quick.code-format.numeric"
 	// QuickRefusedTogether is several settings that do not fit each other,
 	// said only for a pair this screen has no sentence of its own for.
 	QuickRefusedTogether Key = "quick.refused.together"
@@ -75,5 +82,6 @@ var settingKeys = []Key{
 	QuickLabelFirstYear, QuickNoteFirstYear, QuickRefusedFirstYear,
 	QuickLabelLastYear, QuickNoteLastYear, QuickRefusedLastYear, QuickRefusedYears,
 	QuickLabelYearDigits, QuickYearDigitsTwo, QuickYearDigitsFour,
+	QuickLabelCodeFormat, QuickCodeFormatAlpha2, QuickCodeFormatAlpha3, QuickCodeFormatNumeric,
 	QuickRefusedTogether,
 }

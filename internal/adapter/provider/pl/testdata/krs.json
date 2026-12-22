@@ -1,0 +1,58 @@
+[
+  {
+    "seed": "release-2026-12",
+    "entity": "company",
+    "row": 0,
+    "field": "krs",
+    "purpose": "value",
+    "value": "0008671616"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "company",
+    "row": 1,
+    "field": "krs",
+    "purpose": "value",
+    "value": "0009964511"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "company",
+    "row": 2,
+    "field": "krs",
+    "purpose": "value",
+    "value": "0008652634"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "company",
+    "row": 999,
+    "field": "krs",
+    "purpose": "value",
+    "value": "0005760605"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "company",
+    "row": 123456,
+    "field": "krs",
+    "purpose": "value",
+    "value": "0009170142"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "company",
+    "row": 0,
+    "field": "krs",
+    "purpose": "value",
+    "value": "0006073572"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "company",
+    "row": 1,
+    "field": "krs",
+    "purpose": "value",
+    "value": "0007065280"
+  }
+]

@@ -1,6 +1,7 @@
 package pl_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -134,11 +135,11 @@ func TestAtMostOneNinthDigitIsEverForbidden(t *testing.T) {
 // A body that no check digit can complete, refused by name rather than by a
 // mismatch that would read as an ordinary typo.
 //
-// Nine hundred million is such a body: nine times the first weight is fifty
-// four, and fifty four leaves ten.
+// A hundred and thirty million is such a body: the first weight and three times
+// the second make twenty one, and twenty one leaves ten.
 func TestABodyNoCheckDigitCanCompleteIsRefusedByName(t *testing.T) {
 	for digit := byte('0'); digit <= '9'; digit++ {
-		value := "900000000" + string(digit)
+		value := "130000000" + string(digit)
 		verdict := pl.NIP{}.Validate(value)
 		if verdict.Valid {
 			t.Fatalf("%s was accepted, and no NIP starts with those nine digits", value)
@@ -151,7 +152,7 @@ func TestABodyNoCheckDigitCanCompleteIsRefusedByName(t *testing.T) {
 		}
 	}
 
-	if _, err := (pl.NIP{}).WithCheckDigits("9000000000"); err == nil {
+	if _, err := (pl.NIP{}).WithCheckDigits("1300000000"); err == nil {
 		t.Error("recomputing the check digit succeeded for a body that has none")
 	}
 }
@@ -300,6 +301,7 @@ func TestValidateRefusesWhatTheTaxSchemeForbids(t *testing.T) {
 		{"empty", "", "ten digits"},
 		{"not digits", good[:9] + "x", "ten digits"},
 		{"broken check digit", flipLast(good), "check digit"},
+		{"a nought in front", "0001286592", "tax office"},
 	}
 
 	for _, test := range cases {
@@ -315,6 +317,48 @@ func TestValidateRefusesWhatTheTaxSchemeForbids(t *testing.T) {
 				t.Errorf("the independent validator accepted %q", test.value)
 			}
 		})
+	}
+}
+
+// officesParted walks every code a tax office could have and returns the ones
+// where a validator and the oracle part company about it.
+func officesParted(t *testing.T, validate func(string) provider.Verdict) []string {
+	t.Helper()
+	var parted []string
+	for office := 0; office < 1000; office++ {
+		// The ninth digit is moved until a check digit exists, so the only thing
+		// left to disagree about is the office.
+		for body := 0; body < 10; body++ {
+			value, err := (pl.NIP{}).WithCheckDigits(fmt.Sprintf("%03d12345%d0", office, body))
+			if err != nil {
+				continue
+			}
+			if validate(value).Valid != (len(oracle.CheckNIP(value)) == 0) {
+				parted = append(parted, value)
+			}
+			break
+		}
+	}
+	return parted
+}
+
+// The provider compares three digits with a nought and the oracle runs the
+// pattern the Ministry of Finance publishes, and over every code there is the
+// two have to agree. The canary is a provider that forgot the second half of the
+// rule, that an office code never ends in two noughts.
+func TestTheOfficeCodeAgreesWithThePublishedPattern(t *testing.T) {
+	for _, value := range officesParted(t, pl.NIP{}.Validate) {
+		t.Errorf("%s is answered one way by the provider and another by the oracle", value)
+	}
+	forgetful := func(value string) provider.Verdict {
+		if value[0] != '0' {
+			return provider.Valid()
+		}
+		return pl.NIP{}.Validate(value)
+	}
+	if parted := officesParted(t, forgetful); len(parted) != 9 {
+		t.Errorf("a provider that takes 100, 200 and the rest up to 900 parts from the oracle on %d codes, "+
+			"where it has to on nine: %v", len(parted), parted)
 	}
 }
 

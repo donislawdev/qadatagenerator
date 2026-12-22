@@ -115,6 +115,21 @@ repository once they are released.
   applies when `qadg generate` makes the column. `qadg corrupt` does not tell a
   column of currency codes from other text, so there the manifest records this
   damage as not applied, with the reason.
+- A new generator, `country_code`, makes the codes of countries from
+  ISO 3166-1, 249 of them and each equally likely. They have two letters, as in
+  `PL`. `code_format: alpha-3` writes three letters, as in `POL`, and
+  `code_format: numeric` three digits, as in `616`. It is a key in a recipe,
+  `--code-format` for `qadg quick` and the Code format list on the Quick value
+  screen, and the same seed gives the same countries in every form. The damage
+  that writes a code nobody is ever given, `L3.range.unassigned`, works on them
+  too and turns `PL` into `AA`, `POL` into `AAL` and `616` into `916`.
+- A new generator, `krs`, makes numbers of the Polish National Court Register,
+  ten digits such as `0009669577`. They come from the part of the numbering the
+  register has not reached, so none of them is the number of a company today.
+  The number has no check digit.
+- `qadg inspect` and the Check values screen recognise both. A number such as
+  `0001286592` is read as a court register number and never as a tax number,
+  because the code of a tax office does not begin with 0.
 - On the Quick value screen, currency codes now say that they have no check
   digit, and "Public codes": every value is a real code from a public standard
   and names no person, company or account.

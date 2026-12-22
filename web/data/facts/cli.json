@@ -139,6 +139,10 @@
           "summary": "For card and card_cvc only. qadg help <generator> says what it may be."
         },
         {
+          "name": "--code-format <format>",
+          "summary": "For country_code only. qadg help country_code says what it may be."
+        },
+        {
           "name": "--cost <number>",
           "summary": "For bcrypt only. qadg help bcrypt says what it may be."
         },
@@ -447,6 +451,36 @@
       "exampleValue": "Ellington"
     },
     {
+      "name": "country_code",
+      "produces": "string (country_code)",
+      "shelf": "international",
+      "settings": [
+        {
+          "name": "code_format",
+          "kind": "choice",
+          "default": "alpha-2"
+        }
+      ],
+      "title": "Country code (ISO 3166)",
+      "masks": [
+        "AA",
+        "AAA",
+        "000"
+      ],
+      "length": "2 or 3 letters or 3 digits",
+      "checkDigit": false,
+      "harbour": "Public codes",
+      "harbourSaid": "Every value is a real code that a public standard gives to a thing, such as a currency or a country. It names no person, company or account, so nothing in it is about anybody.",
+      "flags": [
+        {
+          "name": "--code-format <format>",
+          "summary": "How a country code is written: PL with alpha-2, POL with alpha-3, 616 with numeric. The same seed gives the same countries in every form. One of alpha-2, alpha-3, numeric. When not given: alpha-2."
+        }
+      ],
+      "example": "qadg quick country_code --seed example",
+      "exampleValue": "CN"
+    },
+    {
       "name": "currency",
       "produces": "string (currency)",
       "shelf": "international",
@@ -457,7 +491,7 @@
       "length": "3 letters",
       "checkDigit": false,
       "harbour": "Public codes",
-      "harbourSaid": "Every value is a real code that a public standard gives to a thing, such as a currency. It names no person, company or account, so nothing in it is about anybody.",
+      "harbourSaid": "Every value is a real code that a public standard gives to a thing, such as a currency or a country. It names no person, company or account, so nothing in it is about anybody.",
       "example": "qadg quick currency --seed example",
       "exampleValue": "CRC"
     },
@@ -556,6 +590,22 @@
       "harbourCaution": true,
       "example": "qadg quick isbn --seed example",
       "exampleValue": "9786830568958"
+    },
+    {
+      "name": "krs",
+      "produces": "identifier (PL.krs)",
+      "shelf": "PL",
+      "title": "Court register number (KRS)",
+      "masks": [
+        "0000000000"
+      ],
+      "length": "10 digits",
+      "checkDigit": false,
+      "harbour": "Reserved range",
+      "harbourSaid": "No block of this scheme is set aside for testing, so a value here may match one that was really issued. Treat it as you would real data.",
+      "harbourCaution": true,
+      "example": "qadg quick krs --seed example",
+      "exampleValue": "0009669577"
     },
     {
       "name": "last_name",

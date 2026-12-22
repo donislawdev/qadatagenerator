@@ -78,8 +78,9 @@ var cardParts = map[string]recipe.CardPart{
 // choices are the generators of one answer out of a short list, which a form
 // offers as a choice (recipe.FieldInfo.Choice).
 //
-// A currency code is one as well and is absent on purpose: its letters are
-// plain ones, so none of the damage this decides about can reach it.
+// A currency code and a country code are ones as well and are absent on
+// purpose: their letters are plain ones, so none of the damage this decides
+// about can reach them.
 var choices = map[string]bool{Gender: true, Region: true}
 
 // The field types the catalog uses in applies_to. They are constants here

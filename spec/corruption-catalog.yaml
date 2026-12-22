@@ -782,9 +782,9 @@ mutators:
           Which never issued sub range the value moves into. The default picks
           a pattern that any competent validator refuses, such as a zero area,
           a zero group or a zero serial of a social security number, or a
-          currency code beginning with letters no country is ever given. This
-          is deliberately a different sub range from the one generated valid
-          data occupies.
+          currency or country code beginning the way no country's code ever
+          does. This is deliberately a different sub range from the one
+          generated valid data occupies.
     expectation: rejection
     confidence: soft
     reversible: true
@@ -798,9 +798,10 @@ mutators:
         an algorithm, and many systems do not hold that data. Applies only to a
         column whose scheme declares identifier.unassigned-target, which is
         what names the blocks a value can be moved into. A text column can have
-        such a scheme too, as a column of ISO 4217 currency codes does, and
-        there the value moves to a code beginning with two letters ISO 3166-1
-        leaves to its users.
+        such a scheme too, as a column of ISO 4217 currency codes or ISO 3166-1
+        country codes does. There the value moves to a code that begins the way
+        the codes ISO 3166-1 leaves to its users begin, such as AAN from PLN, AA
+        from PL and 916 from 616.
     applicability_condition: >-
       The base value and the target must sit in different sub ranges, and the
       tool guarantees this rather than checking for it. Where a scheme
@@ -810,7 +811,7 @@ mutators:
       mutator moves the value into a different one that any competent validator
       refuses. Those are two different lines of defence and the split is what
       makes the mutator applicable at all. Where a scheme generates values that
-      are really in use, as a currency code is, the value moves out of use
+      are really in use, as currency and country codes are, it moves out of use
       altogether. When a caller supplies a base value that already sits in the
       target sub range, the manifest records the defect with applied set to
       false and a reason.

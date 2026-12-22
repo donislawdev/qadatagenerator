@@ -423,13 +423,13 @@
 																<widget pos="55,0" size="133x24" type="*widget.RichText">
 																	<text bold color="disabled" pos="4,4" size="33x16">Value</text>
 																</widget>
-																<widget pos="188,0" size="82x24" type="*widget.RichText">
+																<widget pos="188,0" size="89x24" type="*widget.RichText">
 																	<text bold color="disabled" pos="4,4" size="27x16">Kind</text>
 																</widget>
-																<widget pos="270,0" size="97x24" type="*widget.RichText">
+																<widget pos="277,0" size="97x24" type="*widget.RichText">
 																	<text bold color="disabled" pos="4,4" size="45x16">Answer</text>
 																</widget>
-																<widget pos="367,0" size="405x24" type="*widget.RichText">
+																<widget pos="374,0" size="398x24" type="*widget.RichText">
 																	<text bold color="disabled" pos="4,4" size="26x16">Why</text>
 																</widget>
 															</container>
@@ -451,10 +451,10 @@
 																<widget pos="187,0" size="1x375" type="*widget.Separator">
 																	<rectangle fillColor="separator" size="1x375"/>
 																</widget>
-																<widget pos="269,0" size="1x375" type="*widget.Separator">
+																<widget pos="276,0" size="1x375" type="*widget.Separator">
 																	<rectangle fillColor="separator" size="1x375"/>
 																</widget>
-																<widget pos="366,0" size="1x375" type="*widget.Separator">
+																<widget pos="373,0" size="1x375" type="*widget.Separator">
 																	<rectangle fillColor="separator" size="1x375"/>
 																</widget>
 															</container>
@@ -467,13 +467,13 @@
 																<widget pos="55,0" size="133x24" type="*widget.RichText">
 																	<text monospace pos="4,4" size="85x16">44051401459</text>
 																</widget>
-																<widget pos="188,0" size="82x24" type="*widget.RichText">
+																<widget pos="188,0" size="89x24" type="*widget.RichText">
 																	<text color="disabled" pos="4,4" size="31x16">pesel</text>
 																</widget>
-																<widget pos="270,0" size="97x24" type="*widget.RichText">
+																<widget pos="277,0" size="97x24" type="*widget.RichText">
 																	<text color="error" pos="4,4" size="49x16">not valid</text>
 																</widget>
-																<widget pos="367,0" size="405x24" type="*widget.RichText">
+																<widget pos="374,0" size="398x24" type="*widget.RichText">
 																	<text pos="4,4" size="208x16">the check digit is 9 and should be 8.</text>
 																</widget>
 															</widget>

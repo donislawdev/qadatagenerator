@@ -1,6 +1,9 @@
 package oracle
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 // nipWeightsAsPublished is the weight table exactly as the source prints it,
 // position labels included.
@@ -10,6 +13,19 @@ import "strings"
 // typed into the same wrong slot here. Reading the labels also means a table
 // that lost a position is caught rather than silently shortened.
 const nipWeightsAsPublished = "C1 6 C2 5 C3 7 C4 2 C5 3 C6 4 C7 5 C8 6 C9 7"
+
+// nipPatternAsPublished is the pattern the Ministry of Finance of Poland gives
+// the type TNrNIP in the schema its tax forms are built on
+// (ElementarneTypyDanych_v10-0E.xsd at crd.gov.pl, read on 2026-12-22), copied
+// character by character.
+//
+// The provider compares three digits with a nought. This runs the published
+// pattern itself, so a place counted wrongly there does not agree with here.
+const nipPatternAsPublished = `[1-9]((\d[1-9])|([1-9]\d))\d{7}`
+
+// nipPattern is that pattern held to the whole value, the way a schema applies
+// it.
+var nipPattern = regexp.MustCompile("^" + nipPatternAsPublished + "$")
 
 // The rule this file implements, quoted from the country sheet the Ministry of
 // Finance of Poland publishes on the European TIN Portal:
@@ -53,6 +69,14 @@ func CheckNIP(value string) []NIPFinding {
 	}
 
 	var findings []NIPFinding
+
+	var bare strings.Builder
+	for _, digit := range digits {
+		bare.WriteByte(byte('0' + digit))
+	}
+	if !nipPattern.MatchString(bare.String()) {
+		findings = append(findings, "the first three digits are not ones the published pattern lets a NIP open with")
+	}
 
 	weights := nipPublishedWeights()
 	if len(weights) != 9 {

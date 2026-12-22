@@ -795,7 +795,7 @@ quick.about.range.unissued: Nobody issues values of this scheme. Each one is dra
 quick.about.unissued: No issuer
 quick.about.range.test-only: Every value is a test value, set aside for testing rather than for live use, so an application that accepts only live values may refuse it. That tells you what the value is for, not that nobody else has the same one.
 quick.about.test-only: Test values only
-quick.about.range.public: Every value is a real code that a public standard gives to a thing, such as a currency. It names no person, company or account, so nothing in it is about anybody.
+quick.about.range.public: Every value is a real code that a public standard gives to a thing, such as a currency or a country. It names no person, company or account, so nothing in it is about anybody.
 quick.about.public: Public codes
 quick.about.unavailable: Not available in this locale
 inspect.part.birth-date: Date of birth
@@ -810,7 +810,7 @@ inspect.harbour.none: Nothing marks this value as one that was never issued, so 
 inspect.harbour.reserved: This value is in a block the issuer never assigns, so it cannot belong to anybody.
 inspect.harbour.unissued: Nobody hands out values of this kind, so no register lists this one as anybody's.
 inspect.harbour.test-only: This is a test value, set aside for testing rather than for live use. That tells you what it is for, not that nobody else has the same one.
-inspect.harbour.public: This is a real code a public standard gives to a thing, such as a currency. It names no person, company or account.
+inspect.harbour.public: This is a real code a public standard gives to a thing, such as a currency or a country. It names no person, company or account.
 inspect.boundary: This checks how each value is written and whether its check digits agree. It does not ask any register whether the number was issued.
 screen.inspect: Check values
 purpose.inspect: Paste values, one to a line, to see whether each is correct and, where it is not, why. They are checked as you type.
@@ -912,6 +912,10 @@ quick.refused.years: The first year is after the last year, so there is no date 
 quick.label.year-digits: Written as
 quick.year-digits.two: MM/YY
 quick.year-digits.four: MM/YYYY
+quick.label.code-format: Code format
+quick.code-format.alpha-2: PL (two letters)
+quick.code-format.alpha-3: POL (three letters)
+quick.code-format.numeric: 616 (three digits)
 quick.refused.together: What these fields hold does not fit together for this value.
 quick.refused.setting: That value takes no setting of this name.
 quick.refused.setting-value: What that field holds cannot be used for this value.
@@ -938,6 +942,7 @@ kind.card: Test payment card number
 kind.card_cvc: Card security code (CVC)
 kind.card_expiry: Card expiry date
 kind.city: City or town
+kind.country_code: Country code (ISO 3166)
 kind.currency: Currency code (ISO 4217)
 kind.ean: Product barcode number
 kind.email: Email address that reaches nobody
@@ -946,6 +951,7 @@ kind.gender: Female or male
 kind.iban: Bank account number
 kind.imei: Mobile device number
 kind.isbn: Book number
+kind.krs: Court register number (KRS)
 kind.last_name: Family name
 kind.nip: Tax identification number
 kind.password: Password in plain text
