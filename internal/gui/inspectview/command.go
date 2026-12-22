@@ -12,11 +12,9 @@ import (
 // buildCommand makes the band at the foot: the line that checks the same values
 // in a terminal, the button that copies it, and the sentence under it, which
 // stands there only when the line reads the values from standard input.
-func (v *View) buildCommand() {
-	v.stdinNote = paint.Text("", palette.TypeLabel, palette.TextSecondary)
+func (v *View) buildCommand(clipboard parts.Clipboard) {
 	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
-		v.copyCommand, v.stdinNote)
-	v.command = v.commandBar.OnScreen()
+		clipboard, paint.Text("", palette.TypeLabel, palette.TextSecondary))
 }
 
 // drawCommand writes the line for the answers on the screen, the values and the
@@ -29,29 +27,17 @@ func (v *View) buildCommand() {
 func (v *View) drawCommand() {
 	if !v.answered || v.found.Empty() || v.found.Refused.Refused() || v.crashed != nil {
 		v.commandBar.SetText("")
-		v.command.Hide()
 		return
 	}
 	line, fromInput := Command(v.found.Values(), v.foundKind)
-	v.commandBar.SetText(line)
+	note := v.commandBar.Note
 	if fromInput {
-		v.stdinNote.Text = fmt.Sprintf(v.text.T(i18n.InspectCommandStdin), CommandValues)
-		v.stdinNote.Show()
+		note.Text = fmt.Sprintf(v.text.T(i18n.InspectCommandStdin), CommandValues)
+		note.Show()
 	} else {
-		v.stdinNote.Text = ""
-		v.stdinNote.Hide()
+		note.Text = ""
+		note.Hide()
 	}
-	v.stdinNote.Refresh()
-	v.command.Show()
-}
-
-// copyCommand puts the line in the clipboard, and the button says so for a
-// moment, for the reason the Quick value screen gives: a clipboard cannot be
-// seen, so a button that filled it and one that did nothing look the same.
-func (v *View) copyCommand() {
-	if v.clipboard == nil || v.commandBar.Line.Text == "" {
-		return
-	}
-	v.clipboard.SetContent(v.commandBar.Line.Text)
-	v.commandBar.Copy.Confirm()
+	note.Refresh()
+	v.commandBar.SetText(line)
 }

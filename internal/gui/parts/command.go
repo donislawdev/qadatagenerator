@@ -36,29 +36,42 @@ type CommandLine struct {
 	Copy *Button
 	// Note is the sentence under the line, or nil on a screen that has none.
 	Note *canvas.Text
+	// Clipboard is where the button puts the line, or nil for a band that is
+	// drawn rather than used: a picture that reached the clipboard of the machine
+	// taking it would change something outside itself.
+	Clipboard Clipboard
+	// Confirm is how the band says the line was copied: its button says so,
+	// unless a screen with other buttons that copy has its own way.
+	Confirm func()
 
 	scroll *Scroll
 	band   fyne.CanvasObject
 }
 
+// Clipboard is where text copied from the window goes. A port rather than the
+// toolkit's own, because a screen built to be rendered has no application behind
+// it, and the toolkit's clipboard asks for one.
+type Clipboard interface{ SetContent(string) }
+
 // commandPrompt is what a terminal shows before a line, so that the line reads
 // as one and is not mistaken for a sentence about it.
 const commandPrompt = "$"
 
-// NewCommandLine is the band with an empty line. copy and copied are the words
-// of the button before and after it copied, tapped is what it does, and note is
-// the sentence under the line or nil.
-func NewCommandLine(copy, copied string, tapped func(), note *canvas.Text) *CommandLine {
-	c := &CommandLine{Note: note}
+// NewCommandLine is the band before it has a line, which is hidden. copy and copied are the words
+// of the button before and after it copied, clipboard is where it puts the line,
+// or nil, and note is the sentence under the line or nil.
+func NewCommandLine(copy, copied string, clipboard Clipboard, note *canvas.Text) *CommandLine {
+	c := &CommandLine{Clipboard: clipboard, Note: note}
 	c.Line = widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Monospace: true})
 	c.Line.Wrapping = fyne.TextWrapOff
 	// Centred inside the area as well as the area in the band: the area is
 	// taller than the line, and a line laid at its top stands off the middle of
 	// the mark and the button beside it.
 	c.scroll = NewSideScroll(paint.Middle(c.Line))
-	c.Copy = NewButton(copy, tapped)
+	c.Copy = NewButton(copy, c.PutInClipboard)
 	c.Copy.ShowIcon(paint.IconCopy)
 	c.Copy.Confirmed = copied
+	c.Confirm = c.Copy.Confirm
 
 	var line fyne.CanvasObject = container.NewBorder(nil, nil,
 		paint.Middle(paint.Mono(commandPrompt, palette.TypeBody, palette.TextAccent)),
@@ -68,6 +81,7 @@ func NewCommandLine(copy, copied string, tapped func(), note *canvas.Text) *Comm
 		line = paint.Column(palette.NameStepHairline, line, note)
 	}
 	c.band = paint.Band(paint.BandAbove, palette.NameStepRelated, palette.NameStepMajor, line)
+	c.band.Hide()
 	return c
 }
 
@@ -76,6 +90,10 @@ func NewCommandLine(copy, copied string, tapped func(), note *canvas.Text) *Comm
 // The same line written again stays where it was moved to, because screens
 // write their line on every draw, and a person reading its end would otherwise
 // be thrown back to its start by anything else on the screen changing.
+//
+// The band stands only while there is a line. A command with nothing to be about,
+// such as one naming no file, is a command that refuses, and a band offering it
+// to copy would offer exactly that.
 func (c *CommandLine) SetText(line string) {
 	if line == c.Line.Text {
 		return
@@ -83,6 +101,25 @@ func (c *CommandLine) SetText(line string) {
 	c.Line.SetText(line)
 	c.scroll.Offset = fyne.Position{}
 	c.scroll.Refresh()
+	if line == "" {
+		c.band.Hide()
+		return
+	}
+	c.band.Show()
+}
+
+// PutInClipboard copies the line and says that it did.
+//
+// Saying so is not decoration: a clipboard cannot be seen, so a button that
+// silently succeeded and one that silently did nothing look the same. A line
+// that is not there, or that stands with its button out of reach because it
+// carries an example name, is not copied.
+func (c *CommandLine) PutInClipboard() {
+	if c.Clipboard == nil || c.Line.Text == "" || c.Copy.Disabled() {
+		return
+	}
+	c.Clipboard.SetContent(c.Line.Text)
+	c.Confirm()
 }
 
 // OnScreen is the band.

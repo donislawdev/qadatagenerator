@@ -14,6 +14,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/gui/fynetheme"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -252,8 +253,8 @@ func TestARunStartedWithTheMouseLeavesTheKeyboardAlone(t *testing.T) {
 			"two cases this guard tells apart are no longer alike and the guard needs "+
 			"rewriting", describe(canvas.Focused()))
 	}
-	if view.stage != stageRunning {
-		t.Fatalf("tapping the button left the screen in stage %d rather than in a run", view.stage)
+	if view.run.Stage() != running.Going {
+		t.Fatalf("tapping the button left the screen in stage %d rather than in a run", view.run.Stage())
 	}
 
 	runs.carryOut(t)

@@ -3,8 +3,6 @@ package takeview
 import (
 	"strings"
 
-	"fyne.io/fyne/v2"
-
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
@@ -27,15 +25,10 @@ import (
 // The band is parts.CommandLine, the one every screen with a command carries,
 // and the line stands whole in it rather than cut (UX-GUI-028). This screen
 // has the longest line of them, with ten settings and two paths.
-func (v *View) buildCommand() {
+func (v *View) buildCommand(clipboard parts.Clipboard) {
 	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
-		v.putCommandInClipboard, nil)
-	v.command, v.copyCommand = v.commandBar.Line, v.commandBar.Copy
+		clipboard, nil)
 }
-
-// commandBand is the band at the foot of the screen holding the line and the
-// button that copies it.
-func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() }
 
 // drawCommand writes the line out again, and hides the band while there is
 // no file to write it about.
@@ -43,19 +36,11 @@ func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() 
 // A command with no file is a command that refuses, and a band offering one
 // to copy would be offering exactly the thing the mode turns down.
 func (v *View) drawCommand() {
-	if v.terminal == nil {
-		// Asked while the controls are still being built: choosing the
-		// default of a list runs its callback, and the band does not exist
-		// until every control does. Nothing to draw into yet.
-		return
-	}
 	if v.path == "" {
 		v.commandBar.SetText("")
-		v.terminal.Hide()
 		return
 	}
 	v.commandBar.SetText(v.commandLine())
-	v.terminal.Show()
 }
 
 // commandLine writes out what a terminal would be asked for.
@@ -89,17 +74,4 @@ func (v *View) commandLine() string {
 		Flag(commandline.Manifest, asked.Manifest).
 		Switch(commandline.Overwrite, asked.Overwrite)
 	return line.Argument(v.path).String()
-}
-
-// putCommandInClipboard copies the line and says that it did.
-//
-// Saying so is not decoration, for the reason the screen next door gives: a
-// clipboard cannot be seen, so a button that silently succeeded and one that
-// silently did nothing look the same.
-func (v *View) putCommandInClipboard() {
-	if v.clipboard == nil || v.command.Text == "" {
-		return
-	}
-	v.clipboard.SetContent(v.command.Text)
-	v.copyCommand.Confirm()
 }

@@ -1,7 +1,6 @@
 package takeview
 
 import (
-	"errors"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -10,41 +9,12 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
+	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
-)
-
-// stage is what this screen is doing, and what came of the last thing it did.
-//
-// # Why one value rather than a pair of flags
-//
-// docs/17 asks a screen for five states rather than one. Two of them, the empty
-// screen and the full one, are answered by whether a file is open. The other
-// three are answered here: a run going on, a run that did not finish, and a run
-// that wrote its files with part of the ordered damage unapplied. Held as
-// separate flags they can be set in combinations that mean nothing, and every
-// drawing would then have to decide which flag wins.
-type stage int
-
-const (
-	// stageReady is nothing run since the file was opened, which is also where
-	// a screen with no file at all stands.
-	stageReady stage = iota
-	// stageRunning is a run going on.
-	stageRunning
-	// stageStopping is a run that has been asked to end and has not answered
-	// yet. It is a state of its own because the answer arrives after the record
-	// the run is on, which is a moment a person can see, and a button that
-	// stayed pressable would take a second press meaning nothing.
-	stageStopping
-	// stageWritten is a run that finished, whether or not everything ordered
-	// could be applied.
-	stageWritten
-	// stageStopped is a run somebody ended.
-	stageStopped
-	// stageFailed is a run that ended on a failure.
-	stageFailed
 )
 
 // Start damages the file, which is what the button does.
@@ -64,7 +34,7 @@ const (
 // sentence "this screen never starts a run it said it would refuse" true of the
 // screen rather than of one control on it.
 func (v *View) Start() {
-	if v.opened == nil || v.busy() {
+	if v.run.Busy() || v.refusedNow() {
 		return
 	}
 	if v.readingNow() {
@@ -81,161 +51,51 @@ func (v *View) Start() {
 	// the same reason one level up, and this is the half that does not depend
 	// on a control staying disabled.
 	opened, settings, described := v.opened, v.asked(), v.described
-	if take.Check(settings, described).Refused() {
-		return
-	}
-	if take.CheckOutput(v.path, settings).Refused() {
-		return
-	}
-	v.ranInto = settings.Out
-	v.openFolder.Forget()
-	halt := background.NewStopper()
-	v.halt = halt
-	v.progress = damageparts.NewProgress(v.text, opened.Table().Rows)
-	v.looking = v.progress.Follow(v.work.Every, halt)
-	v.stage = stageRunning
-	v.freeze()
-	v.drawRun()
-	// Before the run is handed over rather than after it, because a place of
-	// work that answers straight away carries the run out inside this call and
-	// the end of the run has a keyboard of its own to place.
-	v.keys.Begin(v.stop, v.damage)
-	v.letGo = v.hold()
-	v.work.Run(func() (take.Result, error) {
-		return opened.Corrupt(settings, described, halt, time.Now())
-	}, v.finished)
+	v.run.Begin(settings.Out, opened.Table().Rows,
+		func(halt *background.Stopper, done func(take.Result, error)) {
+			v.work.Run(func() (take.Result, error) {
+				return opened.Corrupt(settings, described, halt, time.Now())
+			}, done)
+		})
 }
 
 // Stop asks a run in flight to end, which is what the other button does.
+func (v *View) Stop() { v.run.Stop() }
+
+// buildRun makes the run of this screen, once its buttons and its settings are
+// there.
 //
-// A run stops between records and nowhere else, so this is an ask rather than
-// an order and the screen says so while it waits.
-func (v *View) Stop() {
-	if v.stage != stageRunning || v.halt == nil {
-		return
-	}
-	v.halt.Stop()
-	v.stage = stageStopping
-	v.drawRun()
-}
-
-// stopLooking ends the count of the run that answered.
-func (v *View) stopLooking() {
-	if v.looking != nil {
-		v.looking()
-	}
-	v.looking, v.progress = nil, nil
-}
-
-// busy reports whether a run is going on.
-func (v *View) busy() bool {
-	return v.stage == stageRunning || v.stage == stageStopping
-}
-
-// finished is what a run answers with, back on the thread that draws.
-//
-// Nothing is closed here. The walk over the file belongs to the run and the run
-// ends it, including a run that was stopped between two records, which is what
-// keeps the next press of the button damaging the whole file rather than the
-// part of it that was left. That is a property of the mode rather than of this
-// screen, so it lives there and is guarded there.
-func (v *View) finished(result take.Result, err error) {
-	v.stopLooking()
-	v.halt = nil
-	v.result, v.failed = result, err
-	switch {
-	case err == nil:
-		v.stage = stageWritten
-		v.openFolder.Wrote()
-	case errors.Is(err, background.ErrStopped):
-		v.stage = stageStopped
-		v.openFolder.Forget()
-	default:
-		v.stage = stageFailed
-		v.openFolder.Failed(v.drawRun)
-	}
-	v.thaw()
-	v.drawRun()
-	v.keys.End(v.damage, v.stop)
-	// Last, because letting go may give the window up when somebody asked for
-	// it during the run, and nothing is drawn on a window that has gone.
-	v.release()
-}
-
-// hold keeps the window from ending this run where it stands.
-//
-// Closing a window ends the process, and a process ending in the middle of a
-// run leaves the temporary files of that run and the marker holding its name in
-// somebody's output directory, where the next run finds the marker and refuses.
-// A person pressing the cross, or a system stopping this program, is asking to
-// leave rather than for that. So for as long as the run goes on the ask stops
-// it, and the window goes once it has stopped. The whole of that belongs to the
-// window rather than to this screen, because the recipe screen writes too and
-// both run on one window: the reasons stand on background.Closing.
-//
-// A caller assembling this screen with nobody looking at it is handed no hold,
-// which is said here rather than left to a nil call, because the states of
-// this screen are built exactly that way.
-func (v *View) hold() func() {
-	if v.work.Hold == nil {
-		return nil
-	}
-	return v.work.Hold(v.Stop)
-}
-
-// release lets go of the window held for the run that has just ended.
-func (v *View) release() {
-	letGo := v.letGo
-	v.letGo = nil
-	if letGo != nil {
-		letGo()
-	}
-}
-
-// freeze puts every setting out of reach for the length of a run.
-//
-// A setting changed while a run is going on would describe a run other than the
-// one happening, and the answer on screen would then belong to neither. The
-// file cannot be changed either, which is why the button that chooses one goes
-// with them.
-func (v *View) freeze() { v.setControls(false) }
-
-// thaw gives them back.
-func (v *View) thaw() { v.setControls(true) }
-
-func (v *View) setControls(usable bool) {
-	for _, control := range append(v.settingControls(), v.chooseFile) {
-		if usable {
-			control.Enable()
-			continue
-		}
-		control.Disable()
-	}
-}
-
-// settingControls is every setting of a run, WITHOUT the button that chooses
-// the file.
-//
-// The separation exists because a run in flight disables that button as well,
-// for a reason of its own: the file is being read from, and choosing another
-// one halfway would damage one file and describe another. The settings are
-// alive from the moment the screen opens (DEC-245), so this is the one list
-// of things a run puts out of reach and gives back.
-func (v *View) settingControls() []fyne.Disableable {
-	return []fyne.Disableable{
-		v.layers, v.share, v.perRow, v.exclude, v.delimiter, v.locale, v.seed,
-		v.out, v.chooseOut, v.manifest, v.overwrite,
-	}
+// Every setting is put out of reach for the length of one, and the button that
+// chooses the file with them, for a reason of its own: the file is being read
+// from, and choosing another one halfway would damage one file and describe
+// another. Settings are otherwise alive from the moment the screen opens
+// (DEC-245).
+func (v *View) buildRun(folders outward.Folders) {
+	v.damage = parts.NewPrimaryButton(v.text.T(i18n.TakeRun), v.Start)
+	v.stop = parts.NewButton(v.text.T(i18n.TakeStop), v.Stop)
+	v.run = running.Over[take.Result](running.Setup{
+		Text: v.text, Work: v.work, Folders: folders,
+		Start: v.damage, Stop: v.stop,
+		// The button that chooses a file is the one control always in the tree.
+		Anchor: v.chooseFile,
+		Settings: []fyne.Disableable{
+			v.layers, v.share, v.perRow, v.exclude, v.delimiter, v.locale, v.seed,
+			v.out, v.chooseOut, v.manifest, v.overwrite, v.chooseFile,
+		},
+		Going: i18n.TakeRunning, Stopping: i18n.TakeRunStopping,
+		Draw: v.drawRun,
+	})
 }
 
 // drawRun draws the one action of the screen in the band, and whatever the
 // last run left in the card.
 //
-// The band shows the button that damages or the button that stops, never
-// both: a run in flight has one way out and a screen at rest has one way
-// forward, and a person looks in one place for either.
+// A read in flight keeps the button out of reach for a reason of its own: what
+// stands on the screen describes the file as it was read a moment ago, and a run
+// started from it would damage the file and then say, in a manifest, that it had
+// been told something else.
 func (v *View) drawRun() {
-	v.action.Objects = []fyne.CanvasObject{v.actionNow()}
+	v.action.Objects = []fyne.CanvasObject{v.run.Action(!v.refusedNow() && !v.readingNow())}
 	v.action.Refresh()
 	v.runBox.Objects = v.runContent()
 	v.runBox.Refresh()
@@ -245,7 +105,7 @@ func (v *View) drawRun() {
 	heading := i18n.TakeHeadingPlan
 	if len(v.runBox.Objects) > 0 {
 		v.planBox.Hide()
-		if !v.busy() {
+		if !v.run.Busy() {
 			heading = i18n.TakeHeadingResult
 		}
 	} else {
@@ -260,42 +120,16 @@ func (v *View) drawRun() {
 	v.relay()
 }
 
-// actionNow is the button the band holds in this state, enabled or not.
-func (v *View) actionNow() fyne.CanvasObject {
-	if v.busy() {
-		v.stop.Enable()
-		if v.stage == stageStopping {
-			v.stop.Disable()
-		}
-		return v.stop.OnScreen()
-	}
-	v.damage.Enable()
-	if v.refusedNow() || v.readingNow() {
-		// Disabled rather than absent, and the reason is in the card beside
-		// it, in the answer to what would happen. A control that vanishes
-		// leaves a person looking for it, and one that is disabled beside its
-		// reason is the same information without the search.
-		//
-		// A read in flight disables it for a reason of its own: what stands on
-		// the screen describes the file as it was read a moment ago, and a run
-		// started from it would damage the file and then say, in a manifest,
-		// that it had been told something else.
-		v.damage.Disable()
-	}
-	return v.damage
-}
-
 // runContent is what the card says about a run: that one is going on, or what
 // the last one left, or nothing while there has been none.
 func (v *View) runContent() []fyne.CanvasObject {
-	if v.busy() {
-		return v.runningContent()
+	if v.run.Busy() {
+		return []fyne.CanvasObject{v.run.Says()}
 	}
-	outcome := v.outcome()
-	if outcome == nil {
-		return nil
+	if said := v.outcome(); said != nil {
+		return []fyne.CanvasObject{said}
 	}
-	return []fyne.CanvasObject{outcome}
+	return nil
 }
 
 // refusedNow reports whether the settings as they stand would be refused.
@@ -308,63 +142,21 @@ func (v *View) refusedNow() bool {
 		take.CheckOutput(v.path, asked).Refused()
 }
 
-// runningContent is what the card says while a run is going on.
-//
-// # Why there is nothing here that moves
-//
-// A bar that travels while a run goes on is what every other program shows, and
-// this window does not show one. The reason is measured rather than a matter of
-// taste: both of the toolkit's endless indicators animate forever from the moment
-// they are shown, and their geometry comes from a clock. One travels a rectangle on
-// a fifty millisecond tick and the other turns three circles on a two second loop.
-// Either way that geometry is part of the stored tree of every screen, so the guard
-// comparing those trees would be red or green depending on when it ran. A guard that
-// fails at random is a guard somebody turns off.
-//
-// What a person actually needs is here in words: that the file is being damaged,
-// that nothing is on the disk yet under its own name, how many records are
-// written so far, and the way to stop, which stands in the band where the button
-// that started it stood. The count is what moves instead of a bar, and it moves
-// only when records are written (damageparts.Progress, UX-GUI-005).
-func (v *View) runningContent() []fyne.CanvasObject {
-	said := i18n.TakeRunning
-	if v.stage == stageStopping {
-		said = i18n.TakeRunStopping
-	}
-	running := []fyne.CanvasObject{v.paragraph(v.text.T(said))}
-	if v.progress != nil {
-		running = append(running, v.progress.OnScreen())
-	}
-	// One column under the mark, so the count stands where the sentence
-	// starts. The box the card holds this in stacks what it is given, and a
-	// count handed to it beside the sentence was drawn over it.
-	return []fyne.CanvasObject{
-		v.marked(paint.IconInfo, palette.TextAccent, paint.Column(palette.NameStepTight, running...))}
-}
-
 // outcome is what the last run left behind, or nothing when there has not been
 // one.
 func (v *View) outcome() fyne.CanvasObject {
-	switch v.stage {
-	case stageWritten:
+	switch v.run.Stage() {
+	case running.Wrote:
 		return v.written()
-	case stageStopped:
+	case running.Stopped:
 		return paint.Column(palette.NameStepTight,
 			v.told(i18n.TakeResultStopped, paint.IconInfo, palette.TextAccent),
-			v.paragraph(v.text.T(i18n.TakeResultStoppedWhy)))
-	case stageFailed:
-		// The folder opens after a failure only while it is there, for the
-		// reasons the recipe screen gives beside its own outcome (DEC-336,
-		// UX-GUI-015).
-		failed := []fyne.CanvasObject{
+			paint.Paragraph(v.text.T(i18n.TakeResultStoppedWhy)))
+	case running.Failed:
+		return paint.Column(palette.NameStepTight, v.run.WithFolder(
 			v.told(i18n.TakeResultFailed, paint.IconWarn, palette.StateWarning),
-			v.paragraph(v.inTheWay.Failure(v.failed, v.text.T(i18n.TakeSettingOverwrite))),
-			v.paragraph(v.text.T(i18n.TakeResultFailedWhy)),
-		}
-		if v.openFolder.Shown() {
-			failed = append(failed, v.openFolder.OnScreen())
-		}
-		return paint.Column(palette.NameStepTight, failed...)
+			paint.Paragraph(v.inTheWay.Failure(v.run.Failure(), v.text.T(i18n.TakeSettingOverwrite))),
+			paint.Paragraph(v.text.T(i18n.TakeResultFailedWhy)))...)
 	default:
 		return nil
 	}
@@ -375,14 +167,15 @@ func (v *View) outcome() fyne.CanvasObject {
 // same block the recipe screen shows after a run with a policy (DEC-252), and
 // their facts come from the run while the words are this window's.
 func (v *View) written() fyne.CanvasObject {
+	result := v.run.Result()
 	lines := []fyne.CanvasObject{
 		v.fact(i18n.TakeResultWritten,
-			fault.Listed(v.result.Written)+" "+v.text.T(i18n.TakeResultIn)+" "+v.result.Out),
+			fault.Listed(result.Written)+" "+v.text.T(i18n.TakeResultIn)+" "+result.Out),
 		// Under the sentence naming the folder, which is what it opens, and
 		// above the counts.
-		v.openFolder.OnScreen(),
+		v.run.Folder(),
 	}
-	lines = append(lines, damageparts.Counts(v.text, v.result.Counts, v.result.Oversized,
+	lines = append(lines, damageparts.Counts(v.text, result.Counts, result.Oversized,
 		i18n.TakeResultNone, i18n.TakeNoneDo)...)
 	return paint.Column(palette.NameStepTight, lines...)
 }
@@ -393,5 +186,5 @@ func (v *View) written() fyne.CanvasObject {
 // palette: the colours that carry meaning differ in hue while barely differing
 // in lightness, so somebody who does not separate hues sees one shade of grey.
 func (v *View) told(key i18n.Key, icon, ink string) fyne.CanvasObject {
-	return v.marked(icon, ink, paint.Strong(v.text.T(key), palette.TypeBody, palette.TextPrimary))
+	return paint.Marked(icon, ink, paint.Strong(v.text.T(key), palette.TypeBody, palette.TextPrimary))
 }

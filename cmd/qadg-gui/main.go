@@ -278,7 +278,7 @@ const reportName = "qadg-license-report.json"
 // software says whether the window draws with the software renderer, which the
 // About screen tells a person who wonders why it is slow, and remembered is
 // what the window keeps between runs, which that screen offers to forget.
-func assemble(text i18n.Catalogue, window fyne.Window, clipboard quickview.Clipboard,
+func assemble(text i18n.Catalogue, window fyne.Window, clipboard parts.Clipboard,
 	desktop outward.Desktop, software bool, remembered about.Kept) (*shell.Shell, error) {
 	// 🔴 One place of work for the whole window, handed to every screen as
 	// the same value. Until 2026-10-27 each screen was given a literal of its

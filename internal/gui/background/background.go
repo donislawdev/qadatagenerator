@@ -120,6 +120,25 @@ type Work struct {
 	Every Every
 }
 
+// HoldWindow keeps the window until letGo is called, and asks stop to end the
+// work when somebody wants to leave meanwhile.
+//
+// A process ending in the middle of writing leaves the temporary files of that
+// run and the marker holding its name in somebody's output directory, where the
+// next run finds the marker and refuses. A person pressing the cross, or a
+// system stopping this program, is asking to leave rather than for that. The
+// whole of it belongs to the window rather than to a screen, because several
+// screens write on one window (Closing).
+//
+// A screen assembled with nobody looking at it has no window to hold, and gets
+// a letGo that does nothing, because every stored state is built that way.
+func (w Work) HoldWindow(stop func()) (letGo func()) {
+	if w.Hold == nil {
+		return func() {}
+	}
+	return w.Hold(stop)
+}
+
 // Every calls look on the thread that draws, again and again, until the stop it
 // returns is called. A screen uses it to say how far a run has got while the run
 // goes on (UX-GUI-005).

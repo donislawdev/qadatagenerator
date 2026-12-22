@@ -102,7 +102,7 @@ func (v *View) exampleRows() fyne.CanvasObject {
 	for _, offered := range v.examples {
 		rows = append(rows, paint.Lead(
 			container.NewVBox(paint.AtLeast(widest, 0, offered.button.OnScreen())),
-			paint.PadLeft(palette.NameStepTight, v.paragraph(offered.summary))))
+			paint.PadLeft(palette.NameStepTight, paint.Paragraph(offered.summary))))
 	}
 	return paint.Column(palette.NameStepTight, rows...)
 }

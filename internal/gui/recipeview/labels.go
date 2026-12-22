@@ -29,15 +29,6 @@ func sentence(words string) fyne.CanvasObject {
 	return container.NewStack(label)
 }
 
-// paragraph is a sentence that wraps to the width it is given, in the type of
-// the body and the ink of an explanation: what hangs under a problem, what a
-// run would write, what was not looked at. The value inside is a list of
-// generator names or somebody's own key, and neither has a length this screen
-// decides, which is why it wraps.
-func (v *View) paragraph(words string) fyne.CanvasObject {
-	return paint.Paragraph(words)
-}
-
 // told is a headline with a shape beside it: the verdict on the recipe, or on
 // the run.
 //
@@ -53,5 +44,5 @@ func (v *View) told(icon, ink, words string) fyne.CanvasObject {
 func (v *View) fact(name i18n.Key, value string) fyne.CanvasObject {
 	return paint.Column(palette.NameStepHairline,
 		paint.Caption(v.text.T(name)),
-		v.paragraph(value))
+		paint.Paragraph(value))
 }

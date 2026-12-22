@@ -44,9 +44,9 @@ func (v *View) drawFile() {
 	blocks := []fyne.CanvasObject{title}
 	switch {
 	case v.readingNow():
-		blocks = append(blocks, v.paragraph(v.text.T(i18n.TakeReading)))
+		blocks = append(blocks, paint.Paragraph(v.text.T(i18n.TakeReading)))
 	case v.opened == nil:
-		blocks = append(blocks, v.paragraph(v.text.T(i18n.TakeFileWait)))
+		blocks = append(blocks, paint.Paragraph(v.text.T(i18n.TakeFileWait)))
 	default:
 		blocks = append(blocks, v.account()...)
 	}
@@ -79,7 +79,7 @@ func (v *View) account() []fyne.CanvasObject {
 	blocks := []fyne.CanvasObject{
 		paint.Column(palette.NameStepHairline,
 			paint.Strong(table.Entity, palette.TypeBody, palette.TextPrimary),
-			v.paragraph(v.shape())),
+			paint.Paragraph(v.shape())),
 	}
 	blocks = append(blocks, v.warnings(len(table.Columns))...)
 	blocks = append(blocks,
@@ -88,7 +88,7 @@ func (v *View) account() []fyne.CanvasObject {
 			paint.Column(palette.NameStepTight, v.conclusions()...)),
 		// The sentence about how the columns were worked out stands after
 		// them rather than before, since it explains what was just read.
-		v.paragraph(v.text.T(i18n.TakeFileNothingDeclared)),
+		paint.Paragraph(v.text.T(i18n.TakeFileNothingDeclared)),
 		paint.Hairline(palette.LineQuiet),
 		v.notTold())
 	return blocks
@@ -112,11 +112,11 @@ func (v *View) notTold() fyne.CanvasObject {
 		items := v.opened.NotInferred()
 		points := make([]fyne.CanvasObject, 0, len(items))
 		for _, item := range items {
-			points = append(points, v.paragraph(prose.Standalone(item)))
+			points = append(points, paint.Paragraph(prose.Standalone(item)))
 		}
 		v.notWorkedOut = parts.NewDisclosure(v.text.T(i18n.TakeFileNotWorkedOut),
 			paint.Column(palette.NameStepTight,
-				v.paragraph(v.text.T(i18n.TakeFileNotInferred)),
+				paint.Paragraph(v.text.T(i18n.TakeFileNotInferred)),
 				paint.Points(v.text.T(i18n.TakeFilePoint), points...)))
 	}
 	return v.notWorkedOut.OnScreen()
@@ -176,14 +176,14 @@ func (v *View) conclusions() []fyne.CanvasObject {
 	}
 	drawn := v.grouped(described)
 	if left := len(findings) - len(described); left > 0 {
-		drawn = append(drawn, v.paragraph(v.text.T(i18n.TakeFileMoreColumns)+": "+
+		drawn = append(drawn, paint.Paragraph(v.text.T(i18n.TakeFileMoreColumns)+": "+
 			strconv.Itoa(left)))
 	}
 	if schemes == 0 {
 		drawn = append(drawn, v.notice(i18n.TakeFileNothingRecognised))
 	}
 	for _, relation := range shape.Relations() {
-		drawn = append(drawn, v.paragraph(relation.Field+" "+
+		drawn = append(drawn, paint.Paragraph(relation.Field+" "+
 			v.text.T(i18n.TakeFileAgreesWith)+" "+relation.With+" "+string(relation.Kind)+
 			", "+v.text.T(i18n.TakeFileBecause)+" "+relation.Basis))
 	}
@@ -228,7 +228,7 @@ func (v *View) grouped(findings []infer.Finding) []fyne.CanvasObject {
 			drawn = append(drawn, v.column(finding))
 		}
 		if basis != "" {
-			drawn = append(drawn, v.paragraph(v.text.T(i18n.TakeFileBecause)+" "+basis))
+			drawn = append(drawn, paint.Paragraph(v.text.T(i18n.TakeFileBecause)+" "+basis))
 		}
 	}
 	return drawn

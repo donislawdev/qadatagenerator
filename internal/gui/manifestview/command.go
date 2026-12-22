@@ -1,8 +1,6 @@
 package manifestview
 
 import (
-	"fyne.io/fyne/v2"
-
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
@@ -33,17 +31,11 @@ import (
 //
 // The band is parts.CommandLine, with the line whole in it rather than cut
 // (UX-GUI-028), and the sentence is its note.
-func (v *View) buildCommand() {
+func (v *View) buildCommand(clipboard parts.Clipboard) {
 	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
-		v.putCommandInClipboard,
+		clipboard,
 		paint.Text(v.text.T(i18n.ManifestCommandExample), palette.TypeLabel, palette.TextSecondary))
-	v.command, v.copyCommand, v.commandNote = v.commandBar.Line, v.commandBar.Copy, v.commandBar.Note
 }
-
-// commandBand is the band at the foot holding the line and the button that
-// copies it, the same band the other screens carry: chrome touching the edge
-// of the window, symmetrical to the band at the top.
-func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() }
 
 // drawCommand writes the line out again, and hides the band while there is
 // no manifest to write it about.
@@ -52,12 +44,8 @@ func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() 
 // can be pasted as it stands, and by the name a run gives the file when it
 // arrived already parsed, which is what the pictures of this screen are of.
 func (v *View) drawCommand() {
-	if v.terminal == nil {
-		return
-	}
 	if !v.hasPromise {
 		v.commandBar.SetText("")
-		v.terminal.Hide()
 		return
 	}
 	manifestName := v.manifestPath
@@ -73,23 +61,10 @@ func (v *View) drawCommand() {
 		Argument(responseName).
 		String())
 	if v.hasResponse && v.responsePath != "" {
-		v.copyCommand.Enable()
-		v.commandNote.Hide()
+		v.commandBar.Copy.Enable()
+		v.commandBar.Note.Hide()
 	} else {
-		v.copyCommand.Disable()
-		v.commandNote.Show()
+		v.commandBar.Copy.Disable()
+		v.commandBar.Note.Show()
 	}
-	v.terminal.Show()
-}
-
-// putCommandInClipboard copies the line and says that it did.
-//
-// Saying so is not decoration: a clipboard cannot be seen, so a button that
-// silently succeeded and one that silently did nothing look the same.
-func (v *View) putCommandInClipboard() {
-	if v.clipboard == nil || v.command.Text == "" || !v.hasResponse {
-		return
-	}
-	v.clipboard.SetContent(v.command.Text)
-	v.copyCommand.Confirm()
 }

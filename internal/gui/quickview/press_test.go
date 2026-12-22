@@ -50,24 +50,24 @@ func TestTheLineAtTheFootIsNeverARequestTheCommandLineRefuses(t *testing.T) {
 	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
-	line := view.command.Text
+	line := view.commandBar.Line.Text
 
 	view.ChooseCount("0")
-	if view.command.Text != line {
-		t.Errorf("after a nought the line is %q, want the line of the values on screen %q", view.command.Text, line)
+	if view.commandBar.Line.Text != line {
+		t.Errorf("after a nought the line is %q, want the line of the values on screen %q", view.commandBar.Line.Text, line)
 	}
 	view.ChooseCount("10")
 	view.SetBorn("05-05-1980")
-	if view.command.Text != line {
-		t.Errorf("after a date nobody can read the line is %q, want %q", view.command.Text, line)
+	if view.commandBar.Line.Text != line {
+		t.Errorf("after a date nobody can read the line is %q, want %q", view.commandBar.Line.Text, line)
 	}
 
 	// A refused choice takes the values away, and the line with them.
 	view.UseLocale("pl-PL")
 	view.Choose("postal_code")
-	if view.Value() != "" || view.command.Text != "" || view.terminal.Visible() {
+	if view.Value() != "" || view.commandBar.Line.Text != "" || view.commandBar.OnScreen().Visible() {
 		t.Errorf("a kind with no data in the locale left values %v and the line %q, shown %v",
-			view.Value() != "", view.command.Text, view.terminal.Visible())
+			view.Value() != "", view.commandBar.Line.Text, view.commandBar.OnScreen().Visible())
 	}
 }
 
@@ -129,7 +129,7 @@ func TestAPasteAFieldLeavesOutIsSaidWithTheRuleOfThatField(t *testing.T) {
 	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
 	view.Choose("pesel")
-	values, line := view.Value(), view.command.Text
+	values, line := view.Value(), view.commandBar.Line.Text
 	none := i18n.English.T(i18n.QuickPastedNone)
 
 	for _, paste := range []struct {
@@ -155,7 +155,7 @@ func TestAPasteAFieldLeavesOutIsSaidWithTheRuleOfThatField(t *testing.T) {
 			if want := none + " " + paste.rule; view.Told() != want {
 				t.Errorf("the screen says %q, want %q", view.Told(), want)
 			}
-			if view.Value() != values || view.command.Text != line {
+			if view.Value() != values || view.commandBar.Line.Text != line {
 				t.Error("a paste that was left out changed the values or the line at the foot")
 			}
 		})

@@ -23,6 +23,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
 
@@ -46,8 +47,9 @@ const (
 // its own time, on its own goroutine, in the order it chooses. Everything it
 // runs is the real thing: the same closure the window hands to the same engine.
 type held struct {
-	work func() (take.Result, error)
-	done func(take.Result, error)
+	clock lookedAt
+	work  func() (take.Result, error)
+	done  func(take.Result, error)
 }
 
 func (h *held) background(work func() (take.Result, error), done func(take.Result, error)) {
@@ -81,7 +83,7 @@ func screenWith(t *testing.T, window fyne.Window, folders outward.Folders) (*Vie
 	// The read happens where it is asked for, so a test reads a real file and
 	// finds the screen finished by the time the call returns. Where a read
 	// happens is its own port, and the tests for that one hold it up on purpose.
-	work := background.Work{Run: runs.background, Read: background.ReadHere}
+	work := background.Work{Run: runs.background, Read: background.ReadHere, Every: runs.clock.every}
 	if window != nil {
 		// The closing of the window is the one the program runs, so that a
 		// test asking what the cross does during a run asks that code rather
@@ -199,13 +201,13 @@ func TestTheScreenDamagesTheFileAndSaysWhatItWrote(t *testing.T) {
 	view, runs := opened(t, nil, sourceFile(t, dir), out)
 
 	view.Start()
-	if view.stage != stageRunning {
-		t.Fatalf("pressing the button left the screen in stage %d rather than in a run", view.stage)
+	if view.run.Stage() != running.Going {
+		t.Fatalf("pressing the button left the screen in stage %d rather than in a run", view.run.Stage())
 	}
 	runs.carryOut(t)
 
-	if view.stage != stageWritten {
-		t.Fatalf("a run that finished left the screen in stage %d: %v", view.stage, view.failed)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("a run that finished left the screen in stage %d: %v", view.run.Stage(), view.run.Failure())
 	}
 	damaged := take.OutputName(view.path)
 	for _, name := range []string{damaged, manifestjson.Name} {
@@ -259,8 +261,8 @@ func TestTheCopyIsWrittenBesideTheFileWhenNoDirectoryIsNamed(t *testing.T) {
 
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
-		t.Fatalf("the run did not finish: %v", view.failed)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("the run did not finish: %v", view.run.Failure())
 	}
 	if _, err := os.Stat(filepath.Join(dir, take.OutputName(source))); err != nil {
 		t.Errorf("the damaged copy is not beside the file it was made from: %v", err)
@@ -294,8 +296,8 @@ func TestADirectoryTypedWithoutItsRootIsBesideTheFile(t *testing.T) {
 	}
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
-		t.Fatalf("the run did not finish: %v", view.failed)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("the run did not finish: %v", view.run.Failure())
 	}
 	if _, err := os.Stat(filepath.Join(whole, take.OutputName(source))); err != nil {
 		t.Errorf("the damaged copy is not in the folder typed beside the file: %v", err)
@@ -369,8 +371,8 @@ func TestEverySettingOnTheScreenReachesTheRun(t *testing.T) {
 
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
-		t.Fatalf("the run did not finish: %v", view.failed)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("the run did not finish: %v", view.run.Failure())
 	}
 
 	record := manifestIn(t, out)
@@ -436,8 +438,8 @@ func TestTheShareOfRecordsDecidesHowMuchIsDamaged(t *testing.T) {
 	view.share.SetText("0%")
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
-		t.Fatalf("the run at no share did not finish: %v", view.failed)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("the run at no share did not finish: %v", view.run.Failure())
 	}
 	if ordered := manifestIn(t, none).Requested(); ordered != 0 {
 		t.Errorf("a share of no records ordered %d defects", ordered)
@@ -448,8 +450,8 @@ func TestTheShareOfRecordsDecidesHowMuchIsDamaged(t *testing.T) {
 	view.share.SetText("100%")
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
-		t.Fatalf("the run at every record did not finish: %v", view.failed)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("the run at every record did not finish: %v", view.run.Failure())
 	}
 	if ordered, rows := manifestIn(t, every).Requested(), view.opened.Table().Rows; ordered != rows {
 		t.Errorf("a share of every record ordered %d defects for a file of %d records",
@@ -466,26 +468,26 @@ func TestFilesAlreadyThereAreOnlyReplacedWhenTheSettingSaysSo(t *testing.T) {
 	view, runs := opened(t, nil, source, out)
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
-		t.Fatalf("the first run did not finish: %v", view.failed)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("the first run did not finish: %v", view.run.Failure())
 	}
 
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageFailed {
+	if view.run.Stage() != running.Failed {
 		t.Fatalf("a second run over the same directory ended in stage %d rather than refusing",
-			view.stage)
+			view.run.Stage())
 	}
-	if !saying(texts(view.runBox), view.failed.Error()) {
+	if !saying(texts(view.runBox), view.run.Failure().Error()) {
 		t.Error("the screen does not say what stopped the run")
 	}
 
 	view.overwrite.SetChecked(true)
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
+	if view.run.Stage() != running.Wrote {
 		t.Fatalf("the setting that allows replacing was ticked and the run still refused: %v",
-			view.failed)
+			view.run.Failure())
 	}
 }
 
@@ -497,13 +499,13 @@ func TestARunSomebodyStopsLeavesNothingBehind(t *testing.T) {
 
 	view.Start()
 	view.Stop()
-	if view.stage != stageStopping {
-		t.Fatalf("asking a run to stop left the screen in stage %d", view.stage)
+	if view.run.Stage() != running.Stopping {
+		t.Fatalf("asking a run to stop left the screen in stage %d", view.run.Stage())
 	}
 	runs.carryOut(t)
 
-	if view.stage != stageStopped {
-		t.Fatalf("a run that was stopped ended in stage %d: %v", view.stage, view.failed)
+	if view.run.Stage() != running.Stopped {
+		t.Fatalf("a run that was stopped ended in stage %d: %v", view.run.Stage(), view.run.Failure())
 	}
 	left, err := os.ReadDir(out)
 	if err == nil && len(left) > 0 {
@@ -574,8 +576,8 @@ func TestAskingForTheWindowDuringARunStopsItFirst(t *testing.T) {
 	}
 
 	window.intercept()
-	if view.stage != stageStopping {
-		t.Fatalf("asking for the window did not stop the run: the screen is in stage %d", view.stage)
+	if view.run.Stage() != running.Stopping {
+		t.Fatalf("asking for the window did not stop the run: the screen is in stage %d", view.run.Stage())
 	}
 	if window.closed != 0 {
 		t.Fatal("the window went away while the run was still walking the file")

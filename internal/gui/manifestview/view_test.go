@@ -309,38 +309,38 @@ func TestAResponseRecordWithNoManifestIsRefused(t *testing.T) {
 func TestTheTerminalLineNamesBothFilesOrSaysWhichIsAnExample(t *testing.T) {
 	copied := ""
 	view := New(i18n.English, nil, Readers{}, background.ReadHere, clipboardOf(&copied))
-	if view.terminal.Visible() {
+	if view.commandBar.OnScreen().Visible() {
 		t.Error("the terminal line is offered before there is a manifest to name in it")
 	}
 
 	promised := built(t, applied("d1", 1, catalog.Rejection, catalog.Hard))
 	view.Open(promised, "/runs/expectation-manifest.json")
-	if !view.terminal.Visible() {
+	if !view.commandBar.OnScreen().Visible() {
 		t.Fatal("a manifest is open and the terminal line is hidden")
 	}
 	example := i18n.English.T(i18n.ManifestCommandResponse)
-	if !strings.Contains(view.command.Text, example) || !strings.Contains(view.command.Text, "expectation-manifest.json") {
-		t.Errorf("with a manifest and no response the line reads %q", view.command.Text)
+	if !strings.Contains(view.commandBar.Line.Text, example) || !strings.Contains(view.commandBar.Line.Text, "expectation-manifest.json") {
+		t.Errorf("with a manifest and no response the line reads %q", view.commandBar.Line.Text)
 	}
-	if !view.copyCommand.Disabled() || !view.commandNote.Visible() {
+	if !view.commandBar.Copy.Disabled() || !view.commandBar.Note.Visible() {
 		t.Error("the line still names an example and the copy can be pressed, or nothing says which part is the example")
 	}
-	view.putCommandInClipboard()
+	view.commandBar.PutInClipboard()
 	if copied != "" {
 		t.Errorf("a line naming an example file was copied: %q", copied)
 	}
 
 	actual := response.Record{SpecVersion: "0.1", Rows: []response.Row{{Number: 1, Verdict: response.Rejected}}}
 	view.Compare(actual, "/runs/answers.json")
-	if strings.Contains(view.command.Text, example) || !strings.Contains(view.command.Text, "answers.json") {
-		t.Errorf("with both files open the line reads %q", view.command.Text)
+	if strings.Contains(view.commandBar.Line.Text, example) || !strings.Contains(view.commandBar.Line.Text, "answers.json") {
+		t.Errorf("with both files open the line reads %q", view.commandBar.Line.Text)
 	}
-	if view.copyCommand.Disabled() || view.commandNote.Visible() {
+	if view.commandBar.Copy.Disabled() || view.commandBar.Note.Visible() {
 		t.Error("both files are named and the copy cannot be pressed, or the sentence about an example is still there")
 	}
-	view.putCommandInClipboard()
-	if copied != view.command.Text {
-		t.Errorf("the clipboard holds %q and the line reads %q", copied, view.command.Text)
+	view.commandBar.PutInClipboard()
+	if copied != view.commandBar.Line.Text {
+		t.Errorf("the clipboard holds %q and the line reads %q", copied, view.commandBar.Line.Text)
 	}
 }
 

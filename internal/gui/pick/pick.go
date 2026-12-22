@@ -36,6 +36,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/gui/kept"
+	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 )
 
 // Kind is what a person is asked to choose.
@@ -176,6 +177,23 @@ func (o *onWindow) Pick(ask Ask, answered Answer) bool {
 		answered(path, err)
 	})
 	return true
+}
+
+// FolderInto asks for the folder to write into and puts it in the field, starting
+// in the folder the field names when that is a whole path.
+//
+// A field alone would be enough for somebody who knows the path they want, and is
+// a poor answer for everybody else. The field stays, because a path pasted from
+// somewhere else is the fastest way in for the rest.
+func FolderInto(picker Picker, text i18n.Catalogue, field *parts.FieldEntry) {
+	picker.Pick(Ask{Kind: Folder, Title: text.T(i18n.PickOutTitle), In: field.Text},
+		func(path string, _ error) {
+			// A chooser the system could not show leaves the field as it was,
+			// where the folder can still be typed.
+			if path != "" {
+				field.SetText(path)
+			}
+		})
 }
 
 // lastFolder is the folder a person last chose in, kept between runs with the

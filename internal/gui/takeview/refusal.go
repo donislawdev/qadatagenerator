@@ -108,13 +108,13 @@ func (v *View) refusal(refused take.Refusal) fyne.CanvasObject {
 		}
 	}
 
-	headline := v.marked(paint.IconWarn, palette.StateWarning,
+	headline := paint.Marked(paint.IconWarn, palette.StateWarning,
 		paint.Strong(v.text.T(words.what), palette.TypeBody, palette.TextPrimary))
-	lines := []fyne.CanvasObject{headline, v.paragraph(v.text.T(words.why))}
+	lines := []fyne.CanvasObject{headline, paint.Paragraph(v.text.T(words.why))}
 	if allowed := v.allowedIn(refused, words); allowed != "" {
-		lines = append(lines, v.paragraph(v.text.T(i18n.TakeRefusalAllowed)+": "+allowed))
+		lines = append(lines, paint.Paragraph(v.text.T(i18n.TakeRefusalAllowed)+": "+allowed))
 	}
-	lines = append(lines, v.paragraph(v.text.T(i18n.TakeRefusalInstead)+": "+
+	lines = append(lines, paint.Paragraph(v.text.T(i18n.TakeRefusalInstead)+": "+
 		v.text.T(words.instead)))
 	return paint.Column(palette.NameStepTight, lines...)
 }

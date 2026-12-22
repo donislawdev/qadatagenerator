@@ -266,7 +266,7 @@ func TestControlSInTheFieldSaves(t *testing.T) {
 func TestTheCommandNamesTheFileOnceThereIsOne(t *testing.T) {
 	view, _ := filed(t)
 	view.SetRecipe(cleanEnough)
-	if !view.copyCommand.Disabled() || !strings.Contains(view.commandText.Text, i18n.English.T(i18n.RecipeCommandFile)) {
+	if !view.commandBar.Copy.Disabled() || !strings.Contains(view.commandBar.Line.Text, i18n.English.T(i18n.RecipeCommandFile)) {
 		t.Fatal("before any file the line should carry the example name and the copy be out of reach")
 	}
 
@@ -275,15 +275,15 @@ func TestTheCommandNamesTheFileOnceThereIsOne(t *testing.T) {
 	if onDisk(t, path) != cleanEnough {
 		t.Fatal("Save as wrote something else")
 	}
-	if !strings.Contains(view.commandText.Text, path) || view.copyCommand.Disabled() {
+	if !strings.Contains(view.commandBar.Line.Text, path) || view.commandBar.Copy.Disabled() {
 		t.Errorf("after a save the line is %q and the copy disabled is %v",
-			view.commandText.Text, view.copyCommand.Disabled())
+			view.commandBar.Line.Text, view.commandBar.Copy.Disabled())
 	}
-	if view.commandNote.Text != i18n.English.T(i18n.RecipeCommandSaved) {
-		t.Errorf("the note says %q", view.commandNote.Text)
+	if view.commandBar.Note.Text != i18n.English.T(i18n.RecipeCommandSaved) {
+		t.Errorf("the note says %q", view.commandBar.Note.Text)
 	}
 	view.SetRecipe(cleanEnough + "# more\n")
-	if view.commandNote.Text != i18n.English.T(i18n.RecipeCommandUnsaved) {
-		t.Errorf("with changes not saved the note says %q", view.commandNote.Text)
+	if view.commandBar.Note.Text != i18n.English.T(i18n.RecipeCommandUnsaved) {
+		t.Errorf("with changes not saved the note says %q", view.commandBar.Note.Text)
 	}
 }

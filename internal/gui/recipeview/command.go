@@ -1,8 +1,6 @@
 package recipeview
 
 import (
-	"fyne.io/fyne/v2"
-
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/commandline"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -36,36 +34,14 @@ import (
 // (UX-GUI-028), and the sentence is its note.
 func (v *View) buildCommand() {
 	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
-		v.putCommandInClipboard, paint.Text("", palette.TypeLabel, palette.TextSecondary))
-	v.commandText, v.copyCommand, v.commandNote = v.commandBar.Line, v.commandBar.Copy, v.commandBar.Note
-	v.copyCommand.Disable()
+		nil, paint.Text("", palette.TypeLabel, palette.TextSecondary))
+	v.commandBar.Copy.Disable()
 }
 
 // CopyCommandTo is where the copy button puts the line, handed in after the
 // screen is built, like the layers it offers, so that the many callers that
 // build this screen to look at it need not name a clipboard they never use.
-func (v *View) CopyCommandTo(clipboard Clipboard) { v.clipboard = clipboard }
-
-// putCommandInClipboard copies the line and says that it did, as the take
-// screen does: what is in a clipboard cannot be seen, so the button says it.
-func (v *View) putCommandInClipboard() {
-	if v.clipboard == nil || v.kept.Path == "" {
-		return
-	}
-	v.clipboard.SetContent(v.commandText.Text)
-	v.copyCommand.Confirm()
-}
-
-// commandBand is the band at the foot: the mark of a terminal, the line, the
-// button that would copy it, and under them the sentence saying why the button
-// is the way it is.
-//
-// It is the same band the Quick and take screens carry, so the three read as
-// one program: chrome touching the edge of the window, symmetrical to the band
-// at the top. The sentence is not an apology. A command carrying an example
-// file name is a command that fails when pasted, and saying which part is the
-// example is what turns a line nobody can run into a line somebody can finish.
-func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() }
+func (v *View) CopyCommandTo(clipboard parts.Clipboard) { v.commandBar.Clipboard = clipboard }
 
 // drawCommand writes the terminal line out again.
 //
@@ -90,13 +66,13 @@ func (v *View) drawCommand() {
 		Flag(commandline.Manifest, v.form).
 		Argument(file).
 		String())
-	v.commandNote.Text = v.text.T(note)
-	v.commandNote.Refresh()
+	v.commandBar.Note.Text = v.text.T(note)
+	v.commandBar.Note.Refresh()
 	// Alive once there is a file, whether or not a clipboard was handed in, so
 	// a picture of the screen shows the button a person sees.
 	if v.kept.Path != "" {
-		v.copyCommand.Enable()
+		v.commandBar.Copy.Enable()
 	} else {
-		v.copyCommand.Disable()
+		v.commandBar.Copy.Disable()
 	}
 }

@@ -33,8 +33,6 @@ func countSays(written, total int) string {
 func TestARunInFlightCountsTheRecordsOfTheFileItWrote(t *testing.T) {
 	dir := t.TempDir()
 	view, runs := opened(t, nil, sourceFile(t, dir), filepath.Join(dir, "written"))
-	clock := &lookedAt{}
-	view.work.Every = clock.every
 	records := view.opened.Table().Rows
 
 	view.Start()
@@ -47,13 +45,13 @@ func TestARunInFlightCountsTheRecordsOfTheFileItWrote(t *testing.T) {
 	// The run is carried out on this goroutine and the look is made before
 	// the screen hears that it ended, which is the moment a person sees.
 	result, err := runs.work()
-	clock.look()
+	runs.clock.look()
 	if !saying(texts(view.runBox), countSays(records, records)) {
 		t.Errorf("a run that wrote every record of the file says %q", texts(view.runBox))
 	}
 
 	runs.done(result, err)
-	if clock.stopped == 0 {
+	if runs.clock.stopped == 0 {
 		t.Error("the screen kept looking at a run that had ended")
 	}
 	if saying(texts(view.runBox), i18n.English.T(i18n.RunWritten)) {

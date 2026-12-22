@@ -9,6 +9,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/test"
+
+	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 )
 
 // droppedOn is what the window hands the screen when path is let go of over it.
@@ -26,14 +28,14 @@ func TestADroppedFolderLeavesTheOpenFileAndItsRun(t *testing.T) {
 	view, runs := opened(t, nil, source, filepath.Join(dir, "out"))
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
-		t.Fatalf("the run ended in stage %d rather than written", view.stage)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("the run ended in stage %d rather than written", view.run.Stage())
 	}
 
 	view.Dropped(droppedOn(t.TempDir()))
-	if view.path != source || view.opened == nil || view.stage != stageWritten || view.Unread() != nil {
+	if view.path != source || view.opened == nil || view.run.Stage() != running.Wrote || view.Unread() != nil {
 		t.Fatalf("after a folder was dropped the screen holds %q in stage %d, and says the read ended in %v",
-			view.path, view.stage, view.Unread())
+			view.path, view.run.Stage(), view.Unread())
 	}
 	asked := view.Asked()
 	if asked == nil {

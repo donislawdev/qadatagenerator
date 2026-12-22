@@ -32,10 +32,6 @@ type Readers struct {
 	Response func(path string) (response.Record, error)
 }
 
-// Clipboard is the one thing this screen puts outside itself that is not a
-// file, and it is an interface so that a render can be handed nothing.
-type Clipboard interface{ SetContent(string) }
-
 // View is the manifest browser and what it currently holds.
 //
 // Nothing is loaded until somebody asks. That is the window half of DEC-35: a
@@ -62,9 +58,8 @@ type View struct {
 	text i18n.Catalogue
 	// picker asks for the manifest and the response over the window, or with
 	// no window does not ask at all.
-	picker    pick.Picker
-	read      Readers
-	clipboard Clipboard
+	picker pick.Picker
+	read   Readers
 	// load is where a document is read, so that the thread which draws is free
 	// while it happens.
 	//
@@ -120,14 +115,9 @@ type View struct {
 	content fyne.CanvasObject
 
 	// The band at the foot: the terminal line, the button that copies it and
-	// says for a moment that it did, and the sentence saying which part of the
-	// line is an example. command, copyCommand and commandNote are the parts
-	// of commandBar.
-	terminal    fyne.CanvasObject
-	commandBar  *parts.CommandLine
-	command     *widget.Label
-	copyCommand *parts.Button
-	commandNote fyne.CanvasObject
+	// says for a moment that it did, and the note saying which part of the line
+	// is an example.
+	commandBar *parts.CommandLine
 
 	// What is on the screen: the manifest, the response beside it, and the
 	// names of the files they came from, which are empty for a document that
@@ -221,15 +211,15 @@ const (
 // where a document is read, and the clipboard is where the terminal line goes,
 // or nothing for a screen built to be rendered rather than shown.
 func New(text i18n.Catalogue, window fyne.Window, read Readers, load background.Read,
-	clipboard Clipboard) *View {
+	clipboard parts.Clipboard) *View {
 	view := &View{
-		text: text, picker: pick.On(text, window), read: read, load: load, clipboard: clipboard,
+		text: text, picker: pick.On(text, window), read: read, load: load,
 		manifestFacts: container.NewStack(), responseFacts: container.NewStack(),
 		tally: container.NewStack(), entriesBox: container.NewStack(),
 		cardHeading: container.NewStack(), detailBox: container.NewStack(),
 	}
 	view.buildBand()
-	view.buildCommand()
+	view.buildCommand(clipboard)
 	view.buildFilter()
 	view.lay()
 	view.draw()
@@ -279,9 +269,9 @@ func (v *View) lay() {
 		container.New(layout.NewBorderLayout(nil, v.foot, nil, nil), middle, v.foot))
 
 	band := v.fileBand()
-	v.terminal = v.commandBand()
-	v.content = container.New(layout.NewBorderLayout(band, v.terminal, nil, nil),
-		band, body, v.terminal)
+	command := v.commandBar.OnScreen()
+	v.content = container.New(layout.NewBorderLayout(band, command, nil, nil),
+		band, body, command)
 }
 
 // Open puts a manifest on the screen, with everything that goes with it.

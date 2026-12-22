@@ -45,7 +45,7 @@ type dropping struct {
 // works on one file at a time, which is a property of the mode rather than of
 // the screen.
 func (v *View) Dropped(dropped []fyne.URI) {
-	if len(dropped) == 0 || v.busy() {
+	if len(dropped) == 0 || v.run.Busy() {
 		// Nothing may take the file away from a run that is walking it, and
 		// a drop is not even remembered then, so that nothing of it is left
 		// to meet the next read.

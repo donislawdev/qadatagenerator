@@ -39,7 +39,7 @@ func (v *View) buildBand() {
 	// than a second copy of the instruction beside it.
 	v.out.SetPlaceHolder(v.text.T(i18n.RecipeDirHint))
 	v.out.OnChanged = func(string) { v.settingChanged() }
-	v.choose = parts.NewButton(v.text.T(i18n.RecipeChooseDir), v.chooseDirectory)
+	v.choose = parts.NewButton(v.text.T(i18n.RecipeChooseDir), func() { pick.FolderInto(v.picker, v.text, v.out) })
 	v.choose.ShowIcon(paint.IconFolder)
 	// Replacing what is already there is off until somebody says otherwise,
 	// and that is the same answer the command line gives. A run that quietly
@@ -58,15 +58,6 @@ func (v *View) buildBand() {
 		v.settingChanged()
 	})
 	v.manifest.SetSelected(v.text.T(i18n.TakeSettingNone))
-	// The one action this screen is for, and the only filled button on it. Its
-	// fill stands 4.99 against the window ground, so unlike every outlined
-	// button beside it, it needs nothing added to be found.
-	v.generate = parts.NewPrimaryButton(v.text.T(i18n.RecipeGenerate), v.Start)
-	v.stop = parts.NewButton(v.text.T(i18n.RecipeStopRun), v.Stop)
-	// The button that chooses a directory is the one control of the band
-	// always in the tree, which is what the keyboard needs to find the canvas
-	// through and to fall back onto.
-	v.keys = parts.Handover{Anchor: v.choose}
 }
 
 // purposeBand is the header under the name of the screen: what the screen is
@@ -82,7 +73,7 @@ func (v *View) purposeBand() fyne.CanvasObject {
 	// The sentence wraps, because it is the longest line on this screen and a
 	// piece of canvas text would otherwise decide how narrow the window may be.
 	return paint.Band(paint.BandBelow, palette.NameStepGroup, palette.NameStepMajor,
-		v.paragraph(v.text.T(i18n.PurposeRecipe)))
+		paint.Paragraph(v.text.T(i18n.PurposeRecipe)))
 }
 
 // generateStep is the second step under its heading, under the recipe: where
@@ -94,21 +85,13 @@ func (v *View) purposeBand() fyne.CanvasObject {
 // asks for, and the button stands at its own width at the start of the last
 // line, where the eye arrives after the last setting.
 func (v *View) generateStep(heading fyne.CanvasObject) fyne.CanvasObject {
-	out := paint.Trail(labelled(v.text.T(i18n.RecipeWriteTo), parts.Standing(parts.Field(v.out))),
+	out := paint.Trail(paint.FieldLabel(v.text.T(i18n.RecipeWriteTo), parts.Standing(parts.Field(v.out))),
 		paint.PadLeft(palette.NameStepRelated, paint.Unlabelled(v.choose.OnScreen())))
 	how := paint.Row(palette.NameStepGroup,
 		paint.Unlabelled(paint.AtLeast(0, palette.ControlHeight, v.replace.OnScreen())),
-		labelled(v.text.T(i18n.TakeSettingManifest), v.manifest.OnScreen()))
+		paint.FieldLabel(v.text.T(i18n.TakeSettingManifest), v.manifest.OnScreen()))
 	return paint.Column(palette.NameStepRelated, heading, out, how,
 		container.New(layout.NewBorderLayout(nil, nil, v.action, nil), v.action))
-}
-
-// labelled names a control, above it rather than beside it.
-//
-// It is one call to the drawing next door, named here so that the band reads
-// as a list of settings rather than as layout instructions.
-func labelled(name string, control fyne.CanvasObject) fyne.CanvasObject {
-	return paint.FieldLabel(name, control)
 }
 
 // settingChanged redraws what depends on the directory and on whether files
@@ -125,32 +108,8 @@ func (v *View) settingChanged() {
 		// card to draw into.
 		return
 	}
-	if !v.busy() {
-		v.forgetLastRun()
-	}
+	v.run.Forget()
 	v.draw()
-}
-
-// chooseDirectory asks for a directory the way the system asks for one.
-//
-// A field alone would be enough for somebody who knows the path they want, and
-// is a poor answer for the person this screen was built for. The field stays,
-// because a path pasted from somewhere else is the fastest way in for the other
-// half of the people who use this.
-//
-// It starts in the folder the field names, when that is a whole path.
-func (v *View) chooseDirectory() {
-	if v.busy() {
-		return
-	}
-	v.picker.Pick(pick.Ask{Kind: pick.Folder, Title: v.text.T(i18n.PickOutTitle), In: v.out.Text},
-		func(path string, _ error) {
-			// A chooser the system could not show leaves the field as it
-			// was, where the folder can still be typed.
-			if path != "" {
-				v.out.SetText(path)
-			}
-		})
 }
 
 // SetOut puts a directory in the field, without anybody typing it.

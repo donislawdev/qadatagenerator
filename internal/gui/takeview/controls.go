@@ -10,6 +10,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
@@ -42,7 +43,6 @@ const (
 // thing that waits for the file is the button that damages it.
 func (v *View) buildControls() {
 	v.chosen.PerRow = perRowDefault
-	v.buildCommand()
 	v.layers = v.buildKinds()
 
 	// 🔴 The share starts at the share a run takes when nobody names one, in
@@ -105,14 +105,8 @@ func (v *View) buildControls() {
 	v.chooseFile = parts.NewButton(v.text.T(i18n.TakeChoose), v.choose)
 	v.chooseFile.ShowIcon(paint.IconFolder)
 	// The same words the recipe screen puts on its button for the same job.
-	v.chooseOut = parts.NewButton(v.text.T(i18n.RecipeChooseDir), v.chooseDirectory)
+	v.chooseOut = parts.NewButton(v.text.T(i18n.RecipeChooseDir), func() { pick.FolderInto(v.picker, v.text, v.out) })
 	v.chooseOut.ShowIcon(paint.IconFolder)
-	v.damage = parts.NewPrimaryButton(v.text.T(i18n.TakeRun), v.Start)
-	v.stop = parts.NewButton(v.text.T(i18n.TakeStop), v.Stop)
-	// The button that chooses a file is the one control always in the tree,
-	// which is what the keyboard needs to find the canvas through and to fall
-	// back onto.
-	v.keys = parts.Handover{Anchor: v.chooseFile}
 }
 
 // buildOut makes the field naming the folder the damaged copy goes to.
@@ -215,19 +209,19 @@ func (v *View) optionsBody() fyne.CanvasObject {
 	// columns to spare measured from the samples the Quick screen shares, and
 	// what is left of each line left empty rather than lent to a field.
 	howMuch := paint.Row(palette.NameStepRelated,
-		labelled(v.text.T(i18n.TakeSettingRows),
+		paint.FieldLabel(v.text.T(i18n.TakeSettingRows),
 			paint.AtLeast(paint.FieldWidth(shareSample), 0, parts.Standing(parts.Field(v.share)))),
-		labelled(v.text.T(i18n.TakeSettingPerRow), v.perRow.OnScreen()),
-		labelled(v.text.T(i18n.TakeSettingSeed),
+		paint.FieldLabel(v.text.T(i18n.TakeSettingPerRow), v.perRow.OnScreen()),
+		paint.FieldLabel(v.text.T(i18n.TakeSettingSeed),
 			paint.AtLeast(paint.FieldWidth(paint.SeedSample), 0, parts.Standing(parts.Field(v.seed)))))
-	leaveAlone := paint.Lead(labelled(v.text.T(i18n.TakeSettingExclude),
+	leaveAlone := paint.Lead(paint.FieldLabel(v.text.T(i18n.TakeSettingExclude),
 		paint.AtLeast(paint.FieldWidth(paint.NamesSample), 0, parts.Standing(parts.Field(v.exclude)))),
 		paint.Spacer())
 	reading := paint.Row(palette.NameStepRelated,
-		labelled(v.text.T(i18n.TakeSettingDelimiter),
+		paint.FieldLabel(v.text.T(i18n.TakeSettingDelimiter),
 			paint.AtLeast(paint.FieldWidth(delimiterSample), 0, parts.Standing(parts.Field(v.delimiter)))),
-		labelled(v.text.T(i18n.TakeSettingLocale), v.locale.OnScreen()),
-		labelled(v.text.T(i18n.TakeSettingManifest), v.manifest.OnScreen()))
+		paint.FieldLabel(v.text.T(i18n.TakeSettingLocale), v.locale.OnScreen()),
+		paint.FieldLabel(v.text.T(i18n.TakeSettingManifest), v.manifest.OnScreen()))
 	return paint.Pad(palette.NameStepTight, palette.NameStepHairline,
 		palette.NameStepHairline, palette.NameStepHairline,
 		paint.Column(palette.NameStepGroup, howMuch, leaveAlone, reading))
@@ -278,9 +272,7 @@ func (v *View) settingChanged() {
 	// the same reason the settings are frozen for the length of a run. The
 	// files of that run are still on the disk and the manifest browser is
 	// where their detail lives.
-	if !v.busy() {
-		v.forgetLastRun()
-	}
+	v.run.Forget()
 	v.drawPlan()
 	v.drawRun()
 }
@@ -333,9 +325,7 @@ func (v *View) reopen() {
 	if v.path == "" {
 		return
 	}
-	if !v.busy() {
-		v.forgetLastRun()
-	}
+	v.run.Forget()
 	v.startReading(v.path, func(opened *take.Opened, err error) {
 		if err != nil {
 			v.opened = nil
@@ -381,7 +371,7 @@ func (v *View) planContent() fyne.CanvasObject {
 		damageparts.PlanRows(v.text, planned.Planned, damageparts.NameWidth(v.text, v.layerCodes())),
 		paint.Hairline(palette.LineQuiet),
 		v.writes(planned),
-		v.paragraph(v.text.T(i18n.TakePlanEveryOrder)))
+		paint.Paragraph(v.text.T(i18n.TakePlanEveryOrder)))
 }
 
 // writes names the files a run would write and where, and under them the ones
@@ -398,7 +388,7 @@ func (v *View) writes(planned take.Plan) fyne.CanvasObject {
 		return writes
 	}
 	return paint.Column(palette.NameStepTight, writes,
-		v.marked(paint.IconWarn, palette.StateWarning, v.paragraph(
+		paint.Marked(paint.IconWarn, palette.StateWarning, paint.Paragraph(
 			v.inTheWay.Said(there, v.overwrite.Checked, v.text.T(i18n.TakeSettingOverwrite)))))
 }
 
@@ -443,5 +433,5 @@ func (v *View) chosenRecords(planned take.Plan) fyne.CanvasObject {
 func (v *View) fact(name i18n.Key, value string) fyne.CanvasObject {
 	return paint.Column(palette.NameStepHairline,
 		paint.Caption(v.text.T(name)),
-		v.paragraph(value))
+		paint.Paragraph(value))
 }

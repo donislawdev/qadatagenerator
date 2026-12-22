@@ -8,10 +8,51 @@ import (
 	"fyne.io/fyne/v2/test"
 )
 
+// heldLine is a clipboard that keeps what it was handed.
+type heldLine struct{ text string }
+
+func (c *heldLine) SetContent(text string) { c.text = text }
+
+// A command reaches the clipboard exactly while its button says it can be
+// copied, and the band is there exactly while there is a command.
+//
+// Every screen with a command goes through this, so the three ways a line is not
+// one to paste are asked here once: no line at all, a line carrying an example
+// name, which the screens say by putting the button out of reach, and a band
+// drawn with nowhere to copy to.
+func TestACommandIsCopiedOnlyWhileItCanBePasted(t *testing.T) {
+	clipboard := &heldLine{}
+	command := NewCommandLine("Copy", "Copied", clipboard, nil)
+	if command.OnScreen().Visible() {
+		t.Error("the band stands before there is a command")
+	}
+	command.PutInClipboard()
+
+	command.SetText("qadg verify manifest.json response.json")
+	command.Copy.Disable()
+	command.PutInClipboard()
+	if clipboard.text != "" || command.Copy.Confirming() {
+		t.Fatalf("a command nobody can paste was copied: %q", clipboard.text)
+	}
+
+	command.Copy.Enable()
+	command.PutInClipboard()
+	if clipboard.text != command.Line.Text || !command.Copy.Confirming() {
+		t.Errorf("the clipboard holds %q after copying %q, and the button says so: %v",
+			clipboard.text, command.Line.Text, command.Copy.Confirming())
+	}
+
+	command.SetText("")
+	if command.OnScreen().Visible() {
+		t.Error("the band stands with no command in it")
+	}
+	NewCommandLine("Copy", "Copied", nil, nil).PutInClipboard()
+}
+
 // commandOnScreen is a band holding line, in a window narrower than the line.
 func commandOnScreen(t *testing.T, line string) *CommandLine {
 	t.Helper()
-	command := NewCommandLine("Copy", "Copied", func() {}, nil)
+	command := NewCommandLine("Copy", "Copied", nil, nil)
 	command.SetText(line)
 	window := test.NewWindow(command.OnScreen())
 	t.Cleanup(window.Close)

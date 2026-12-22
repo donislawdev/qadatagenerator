@@ -4,8 +4,6 @@ import (
 	"unicode"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -134,7 +132,7 @@ func (v *View) format(about quick.Description) fyne.CanvasObject {
 			lines = append(lines, paint.Mono(line, palette.TypeValue, palette.TextPrimary))
 		}
 	}
-	lines = append(lines, v.paragraph(words.Length(v.text, about.Masks)))
+	lines = append(lines, paint.Paragraph(words.Length(v.text, about.Masks)))
 	return paint.Column(palette.NameStepHairline, lines...)
 }
 
@@ -196,7 +194,7 @@ func placeGroup(line, group string, lines []string, fits func(string) bool) (str
 func (v *View) countries(about quick.Description) fyne.CanvasObject {
 	lines := []fyne.CanvasObject{paint.Caption(v.text.T(i18n.QuickAboutCountries))}
 	for _, country := range about.Countries {
-		lines = append(lines, v.paragraph(v.text.T(i18n.CountryKey(country))))
+		lines = append(lines, paint.Paragraph(v.text.T(i18n.CountryKey(country))))
 	}
 	return paint.Column(palette.NameStepHairline, lines...)
 }
@@ -205,7 +203,7 @@ func (v *View) countries(about quick.Description) fyne.CanvasObject {
 func (v *View) checkDigit(about quick.Description) fyne.CanvasObject {
 	return paint.Column(palette.NameStepHairline,
 		paint.Caption(v.text.T(i18n.QuickAboutCheckDigit)),
-		v.paragraph(v.text.T(words.CheckDigit(about))))
+		paint.Paragraph(v.text.T(words.CheckDigit(about))))
 }
 
 // reservedRange says whether a value produced here could belong to somebody.
@@ -238,7 +236,7 @@ func (v *View) reservedRange(about quick.Description) fyne.CanvasObject {
 	return paint.Column(palette.NameStepHairline,
 		paint.Row(palette.NameStepHairline,
 			paint.Pill(v.text.T(said.Mark), look.state, look.icon), paint.Spacer()),
-		v.paragraph(v.text.T(said.Said)))
+		paint.Paragraph(v.text.T(said.Said)))
 }
 
 // harbourLook is how the mark of one answer is drawn: the token of its colour
@@ -274,7 +272,7 @@ func harbourLookOf(answer quick.Harbour) harbourLook {
 func (v *View) unavailable(about quick.Description) fyne.CanvasObject {
 	return paint.Column(palette.NameStepHairline,
 		paint.Caption(v.text.T(i18n.QuickAboutUnavailable)),
-		v.paragraph(about.Unavailable))
+		paint.Paragraph(about.Unavailable))
 }
 
 // fact is a caption over one short value, for the lines that are a word rather
@@ -283,27 +281,6 @@ func (v *View) fact(name i18n.Key, value string) fyne.CanvasObject {
 	return paint.Column(palette.NameStepHairline,
 		paint.Caption(v.text.T(name)),
 		paint.Mono(value, palette.TypeBody, palette.TextPrimary))
-}
-
-// paragraph is a sentence that follows the width of the panel rather than
-// running off the edge of it.
-//
-// 🔴 A label rather than the canvas text everything else here is drawn with,
-// and the reason is the one thing canvas text cannot do: it does not wrap, and
-// it asks for the width of its whole string, so a sentence built that way would
-// make this panel as wide as its longest sentence. A label wraps, and it can
-// take a size from our own ladder because the theme answers to the names of the
-// rungs, which is the whole reason that bridge exists.
-//
-// The quieter of the two text colours arrives through the toolkit's own name
-// for it rather than by being painted here, because a label resolves its colour
-// through the theme of the scope it stands in and cannot be told one directly.
-func (v *View) paragraph(words string) fyne.CanvasObject {
-	label := widget.NewLabel(words)
-	label.Wrapping = fyne.TextWrapWord
-	label.Importance = widget.LowImportance
-	label.SizeName = fyne.ThemeSizeName(palette.TypeBody)
-	return container.NewStack(label)
 }
 
 // describe puts the panel for the chosen kind on screen.

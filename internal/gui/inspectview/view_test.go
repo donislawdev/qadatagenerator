@@ -106,10 +106,10 @@ func TestTheScreenChecksTheValuesPastedIntoIt(t *testing.T) {
 	}
 
 	line := "qadg inspect 44051401458 44051401459"
-	if view.commandBar.Line.Text != line || !view.command.Visible() {
-		t.Errorf("the line at the foot is %q shown %v, want %q", view.commandBar.Line.Text, view.command.Visible(), line)
+	if view.commandBar.Line.Text != line || !view.commandBar.OnScreen().Visible() {
+		t.Errorf("the line at the foot is %q shown %v, want %q", view.commandBar.Line.Text, view.commandBar.OnScreen().Visible(), line)
 	}
-	view.copyCommand()
+	view.commandBar.PutInClipboard()
 	if clipboard.content != line {
 		t.Errorf("Copy put %q in the clipboard, want %q", clipboard.content, line)
 	}
@@ -187,9 +187,9 @@ func TestEmptyingTheFieldTakesTheScreenBackToWhereItOpens(t *testing.T) {
 	if !saying(view.answersBox, i18n.English.T(i18n.InspectWait)) {
 		t.Errorf("an emptied field shows %v, want the guide", texts(view.answersBox))
 	}
-	if view.command.Visible() || view.foot.Visible() || len(view.field.Marked()) > 0 || len(texts(view.tally)) > 0 {
+	if view.commandBar.OnScreen().Visible() || view.foot.Visible() || len(view.field.Marked()) > 0 || len(texts(view.tally)) > 0 {
 		t.Errorf("an emptied field left the line %v, the card %v, the marks %v and the counts %v",
-			view.command.Visible(), view.foot.Visible(), view.field.Marked(), texts(view.tally))
+			view.commandBar.OnScreen().Visible(), view.foot.Visible(), view.field.Marked(), texts(view.tally))
 	}
 }
 
@@ -203,9 +203,9 @@ func TestARefusalAndACrashAreSaidInPlaceOfTheTable(t *testing.T) {
 	view.found = Checked{Refused: inspect.Refusal{Kind: inspect.TooMany, Limit: inspect.MaxValues}}
 	view.answered = true
 	view.draw()
-	if !saying(view.answersBox, "100000") || view.command.Visible() || view.foot.Visible() {
+	if !saying(view.answersBox, "100000") || view.commandBar.OnScreen().Visible() || view.foot.Visible() {
 		t.Errorf("a refusal shows %v, the line %v, the card %v", texts(view.answersBox),
-			view.command.Visible(), view.foot.Visible())
+			view.commandBar.OnScreen().Visible(), view.foot.Visible())
 	}
 
 	failing := background.Work{Read: func(_ func() func(), crashed func(error) func()) {
@@ -213,8 +213,8 @@ func TestARefusalAndACrashAreSaidInPlaceOfTheTable(t *testing.T) {
 	}}
 	view = New(i18n.English, failing, nil)
 	view.SetValues("44051401459")
-	if !saying(view.answersBox, i18n.English.T(i18n.InspectCrashed)) || view.command.Visible() {
-		t.Errorf("a crash shows %v and the line %v", texts(view.answersBox), view.command.Visible())
+	if !saying(view.answersBox, i18n.English.T(i18n.InspectCrashed)) || view.commandBar.OnScreen().Visible() {
+		t.Errorf("a crash shows %v and the line %v", texts(view.answersBox), view.commandBar.OnScreen().Visible())
 	}
 }
 

@@ -37,13 +37,13 @@ func (v *View) preview() []fyne.CanvasObject {
 		var body fyne.CanvasObject
 		switch {
 		case len(table.Columns) == 0:
-			body = v.paragraph(v.text.T(i18n.RecipeNoFields))
+			body = paint.Paragraph(v.text.T(i18n.RecipeNoFields))
 		case len(table.Rows) == 0:
 			// 🔴 A sentence rather than an empty rectangle, which is point eight
 			// of the GUI checklist. A count of nought is an ordinary thing to
 			// ask for while a test is being written, and a table drawn with a
 			// heading and nothing under it says the tool failed.
-			body = v.paragraph(v.text.T(i18n.RecipeNoRows))
+			body = paint.Paragraph(v.text.T(i18n.RecipeNoRows))
 		default:
 			body = v.rows(table)
 		}
@@ -61,7 +61,7 @@ func (v *View) writtenText() []fyne.CanvasObject {
 	if len(v.answer.Sample.Tables) > 0 || len(v.answer.Sample.Files) == 0 {
 		return nil
 	}
-	blocks := []fyne.CanvasObject{v.paragraph(v.text.T(i18n.RecipeAsText))}
+	blocks := []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.RecipeAsText))}
 	for _, file := range v.answer.Sample.Files {
 		blocks = append(blocks, paint.Column(palette.NameStepTight,
 			paint.Strong(file.Name, palette.TypeBody, palette.TextPrimary),

@@ -42,17 +42,16 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
-	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
+	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
@@ -84,24 +83,17 @@ type View struct {
 	work      background.Work
 
 	chosen take.Settings
-	// clipboard is where the line that would do this in a terminal goes, or
-	// nothing when this screen is being rendered rather than shown.
-	clipboard Clipboard
-	// command is that line, and the button beside it copies it and says, for a
-	// moment, that it did.
-	command     *widget.Label
-	copyCommand *parts.Button
-	// commandBar is the band the two above belong to (UX-GUI-028).
+	// commandBar is the band at the foot: the line that would do this in a
+	// terminal and the button that copies it (UX-GUI-028).
 	commandBar *parts.CommandLine
-	terminal   fyne.CanvasObject
 	opened     *take.Opened
 	path       string
 
 	// reading is the file being read right now, and nothing while none is.
 	//
-	// # Why this is not one more value of stage
+	// # Why this is not one more stage of the run
 	//
-	// stage says what the last RUN left, and reading a file must not throw that
+	// A run says what the last RUN left, and reading a file must not throw that
 	// away. The separator is read again on every keystroke, and a person who
 	// corrects a comma to a semicolon after a run has not undone the run.
 	reading string
@@ -131,36 +123,12 @@ type View struct {
 	// why a dropped file was not opened.
 	asking parts.Asking
 
-	// What the screen is doing and what the last run left. The stage decides
-	// what is drawn and the two beside it carry what there is to say about it.
-	stage  stage
-	result take.Result
-	failed error
-	// ranInto is the directory the last run was handed, and openFolder the
-	// button that shows it once the run has ended (DEC-336), for the reason
-	// the recipe screen keeps the same pair.
-	ranInto    string
-	openFolder *outward.Opener
+	// run is the run going on and what the last one left, which decides what the
+	// card says (running.Run).
+	run *running.Run[take.Result]
 	// inTheWay is what already stands in the folder the next run would write
 	// to, for the reason the recipe screen keeps the same (UX-GUI-014).
 	inTheWay *outward.InTheWay
-	// halt is how the run in flight is asked to end, and nothing while there is
-	// none.
-	halt *background.Stopper
-	// progress is the count of the run in flight, and looking stops it being
-	// looked at when the run answers (UX-GUI-005). Both are nothing outside a
-	// run.
-	progress *damageparts.Progress
-	looking  func()
-	// letGo gives back the window held for the run in flight, and is nothing
-	// outside a run. It covers the same stretch as the halt above, because the
-	// window and the system ask the same question as the person at the
-	// keyboard.
-	letGo func()
-	// keys moves the keyboard off the button a run takes away and back when
-	// the run ends. Shared with the recipe screen since 2026-09-15, and the
-	// reasons stand on the type.
-	keys parts.Handover
 
 	// The parts that are refilled with what is on screen. They are kept rather
 	// than rebuilt, because rebuilding a control throws away what somebody
@@ -213,10 +181,6 @@ type View struct {
 	stop      *parts.Button
 }
 
-// Clipboard is the one thing this screen puts outside itself that is not a
-// file, and it is an interface so that a render can be handed nothing.
-type Clipboard interface{ SetContent(string) }
-
 // New builds the screen.
 //
 // The window is what a file chooser has to appear over and what a run takes
@@ -229,20 +193,21 @@ type Clipboard interface{ SetContent(string) }
 // change something outside itself. The Open folder button is handed in for the
 // same reason, so a test or a picture of this screen opens nothing.
 func New(text i18n.Catalogue, window fyne.Window, described catalog.Catalog,
-	openFile Opener, work background.Work, folders outward.Folders, clipboard Clipboard) *View {
+	openFile Opener, work background.Work, folders outward.Folders, clipboard parts.Clipboard) *View {
 	view := &View{
 		text: text, picker: pick.On(text, window), asking: parts.AskingOver(window),
 		described: described, openFile: openFile,
-		work: work, clipboard: clipboard, chosen: take.Defaults(),
+		work: work, chosen: take.Defaults(),
 		facts: container.NewStack(), action: container.NewStack(),
 		cardHeading: container.NewStack(),
 		planBox:     container.NewStack(), runBox: container.NewStack(),
 		fileBox: container.NewStack(), panel: container.NewStack(),
 		reads: background.NewLatest(work.Read),
 	}
-	view.openFolder = folders.Opener(func() string { return view.ranInto })
 	view.inTheWay = folders.InTheWay()
+	view.buildCommand(clipboard)
 	view.buildControls()
+	view.buildRun(folders)
 	view.lay()
 	view.redraw()
 	return view
@@ -262,7 +227,6 @@ func (v *View) Content() fyne.CanvasObject { return v.content }
 // since.
 func (v *View) lay() {
 	v.fileScroll = parts.NewKeyScroll(v.fileBox)
-	v.terminal = v.commandBand()
 
 	// The panel hugs the width of an aside and takes the height the card
 	// leaves, scrolling inside it: what a file holds grows with the number of
@@ -306,8 +270,9 @@ func (v *View) lay() {
 		container.New(layout.NewBorderLayout(nil, nil, nil, aside), steps, aside))
 
 	band := v.purposeBand()
-	v.content = container.New(layout.NewBorderLayout(band, v.terminal, nil, nil),
-		band, body, v.terminal)
+	command := v.commandBar.OnScreen()
+	v.content = container.New(layout.NewBorderLayout(band, command, nil, nil),
+		band, body, command)
 }
 
 // heading is the title over the card, which says whether it holds the plan of
@@ -332,7 +297,7 @@ func (v *View) purposeBand() fyne.CanvasObject {
 	// The sentence wraps, because it is the longest line on this screen and a
 	// piece of canvas text would otherwise decide how narrow the window may be.
 	return paint.Band(paint.BandBelow, palette.NameStepGroup, palette.NameStepMajor,
-		v.paragraph(v.text.T(i18n.PurposeTake)))
+		paint.Paragraph(v.text.T(i18n.PurposeTake)))
 }
 
 // stepsColumn is the three steps of the screen, read from the top down: the
@@ -353,7 +318,7 @@ func (v *View) stepsColumn() fyne.CanvasObject {
 	// The button stands at its own width at the start of the line, where the
 	// eye arrives after the last setting, rather than stretched across it.
 	write := paint.Column(palette.NameStepRelated,
-		paint.Trail(labelled(v.text.T(i18n.TakeSettingOut), parts.Standing(parts.Field(v.out))),
+		paint.Trail(paint.FieldLabel(v.text.T(i18n.TakeSettingOut), parts.Standing(parts.Field(v.out))),
 			paint.PadLeft(palette.NameStepRelated, paint.Unlabelled(v.chooseOut.OnScreen()))),
 		paint.AtLeast(0, palette.ControlHeight, v.overwrite.OnScreen()),
 		paint.Lead(v.action, paint.Spacer()))
@@ -366,25 +331,6 @@ func (v *View) stepsColumn() fyne.CanvasObject {
 			paint.Step{Words: v.text.T(i18n.TakeStepFile), Body: file},
 			paint.Step{Words: v.text.T(i18n.TakeHeadingSettings), Body: damage},
 			paint.Step{Words: v.text.T(i18n.TakeStepWrite), Body: write}))
-}
-
-// chooseDirectory asks for the directory the damaged copy goes to, the way the
-// recipe screen asks for the one its dataset goes to.
-//
-// It starts in the folder the field names, when that is a whole path, so that
-// changing it is one step away from what is there.
-func (v *View) chooseDirectory() {
-	if v.busy() {
-		return
-	}
-	v.picker.Pick(pick.Ask{Kind: pick.Folder, Title: v.text.T(i18n.PickOutTitle), In: v.out.Text},
-		func(path string, _ error) {
-			// A chooser the system could not show leaves the field as it
-			// was, where the folder can still be typed.
-			if path != "" {
-				v.out.SetText(path)
-			}
-		})
 }
 
 // Open reads a file and puts the screen into the state that shows it.
@@ -408,7 +354,7 @@ func (v *View) chooseDirectory() {
 // it found arrives later. What went wrong is on the screen, and Unread carries
 // it for a caller with nobody looking.
 func (v *View) Open(path string) {
-	if v.busy() {
+	if v.run.Busy() {
 		// Nothing may take the file away from a run that is walking it. The
 		// button that chooses one is disabled for the length of a run, and a
 		// file dropped onto the window arrives by another road entirely, which
@@ -424,14 +370,14 @@ func (v *View) Open(path string) {
 				return
 			}
 			v.opened, v.path = nil, ""
-			v.forgetLastRun()
+			v.run.Forget()
 			v.showUnreadable(err)
 			return
 		}
 		if path != v.path {
 			// A different file, so what the last run did is about something
 			// else.
-			v.forgetLastRun()
+			v.run.Forget()
 		}
 		v.opened, v.path = opened, path
 		v.redraw()
@@ -495,7 +441,7 @@ func (v *View) readingNow() bool { return v.reading != "" }
 // a person cannot do is tell them apart.
 func (v *View) drawReading() {
 	v.drawFacts()
-	v.planBox.Objects = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.TakeReading))}
+	v.planBox.Objects = []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.TakeReading))}
 	v.planBox.Refresh()
 	v.drawRun()
 }
@@ -522,7 +468,7 @@ func (v *View) drawFacts() {
 		// because this is a sentence and the slot is whatever the band has
 		// left: a piece of canvas text would ask for its whole width and take
 		// it from the fields beside it.
-		said = v.cut(v.text.T(i18n.TakeFileNone))
+		said = paint.Cut(v.text.T(i18n.TakeFileNone))
 	default:
 		said = v.named(v.path, v.shape(), palette.TextSecondary)
 	}
@@ -539,13 +485,6 @@ func (v *View) named(path, words, ink string) fyne.CanvasObject {
 
 // dot stands between two facts about a file (paint.Dot says where else).
 const dot = paint.Dot
-
-// forgetLastRun clears what this screen says about a run that is now about
-// another file.
-func (v *View) forgetLastRun() {
-	v.stage, v.result, v.failed = stageReady, take.Result{}, nil
-	v.openFolder.Forget()
-}
 
 func (v *View) choose() {
 	v.picker.Pick(pick.Ask{Kind: pick.File, Title: v.text.T(i18n.PickDamageTitle),
@@ -582,19 +521,14 @@ func (v *View) redraw() {
 	v.drawFacts()
 	v.drawFile()
 	v.drawCommand()
-	if v.opened != nil && !v.busy() {
-		// The controls come back to life after a run. Nothing else touches
-		// them, since every setting is alive from the moment the screen opens.
-		v.thaw()
-	}
 	switch {
 	case v.unread != nil:
 		v.planBox.Objects = []fyne.CanvasObject{paint.Column(palette.NameStepTight,
-			v.paragraph(v.text.T(i18n.TakeUnreadable)+" "+v.unread.Error()),
-			v.paragraph(v.text.T(i18n.TakeDrop)))}
+			paint.Paragraph(v.text.T(i18n.TakeUnreadable)+" "+v.unread.Error()),
+			paint.Paragraph(v.text.T(i18n.TakeDrop)))}
 		v.planBox.Refresh()
 	case v.opened == nil:
-		v.planBox.Objects = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.TakePlanWait))}
+		v.planBox.Objects = []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.TakePlanWait))}
 		v.planBox.Refresh()
 	default:
 		v.drawPlan()
@@ -623,36 +557,10 @@ func (v *View) relay() {
 	}
 }
 
-// labelled names a control, above it rather than beside it.
-//
-// It is one call to the drawing next door, named here so that a row of
-// settings reads as a list of settings rather than as layout instructions.
-func labelled(name string, control fyne.CanvasObject) fyne.CanvasObject {
-	return paint.FieldLabel(name, control)
-}
-
-// cut is a sentence that takes the width it is given and ends in an ellipsis
-// where it does not fit, for the one slot of this screen that is a single
-// line beside other things. It is the drawing next door.
-func (v *View) cut(words string) fyne.CanvasObject { return paint.Cut(words) }
-
-// paragraph is a sentence that wraps to the width it is given, in the type of
-// the body and the ink of an explanation. It is the drawing next door, named
-// here so that the card reads as what it says.
-func (v *View) paragraph(words string) fyne.CanvasObject {
-	return paint.Paragraph(words)
-}
-
 // notice is a sentence with the mark of a warning before it, for the things a
 // person is better off knowing before they press the button.
 func (v *View) notice(key i18n.Key) fyne.CanvasObject {
-	return v.marked(paint.IconWarn, palette.StateWarning, v.paragraph(v.text.T(key)))
-}
-
-// marked puts an icon before something, level with its first line. It is the
-// drawing next door, named here so that the card reads as what it says.
-func (v *View) marked(icon, ink string, words fyne.CanvasObject) fyne.CanvasObject {
-	return paint.Marked(icon, ink, words)
+	return paint.Marked(paint.IconWarn, palette.StateWarning, paint.Paragraph(v.text.T(key)))
 }
 
 // shape says how many records and columns the file that was read holds. The

@@ -26,20 +26,20 @@ func TestTheLineForATerminalCarriesTheFormThatWasPicked(t *testing.T) {
 	view := New(i18n.English, nil, nil, background.Work{Read: background.ReadHere}, folderless, nil)
 	view.Content()
 
-	if strings.Contains(view.commandText.Text, commandline.Manifest) {
-		t.Errorf("no form was picked and the line carries one: %q", view.commandText.Text)
+	if strings.Contains(view.commandBar.Line.Text, commandline.Manifest) {
+		t.Errorf("no form was picked and the line carries one: %q", view.commandBar.Line.Text)
 	}
 
 	form := manifestexport.Forms()[0]
 	view.ChooseForm(form)
-	if !strings.Contains(view.commandText.Text, commandline.Manifest+" "+form) {
+	if !strings.Contains(view.commandBar.Line.Text, commandline.Manifest+" "+form) {
 		t.Errorf("the form %q was picked and the line does not carry it: %q",
-			form, view.commandText.Text)
+			form, view.commandBar.Line.Text)
 	}
 
 	view.ChooseForm(i18n.English.T(i18n.TakeSettingNone))
-	if strings.Contains(view.commandText.Text, commandline.Manifest) {
+	if strings.Contains(view.commandBar.Line.Text, commandline.Manifest) {
 		t.Errorf("the form was set back to none and the line still carries one: %q",
-			view.commandText.Text)
+			view.commandBar.Line.Text)
 	}
 }

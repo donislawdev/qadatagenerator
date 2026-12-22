@@ -105,10 +105,10 @@ func TestChoosingAValueProducesOneAndCopyingItReachesTheClipboard(t *testing.T) 
 		t.Errorf("the window opens showing %d value(s) where it is meant to open on ten, "+
 			"which is the state a person meets first", got)
 	}
-	if !strings.HasPrefix(view.command.Text, "qadg quick") ||
-		!strings.Contains(view.command.Text, opensWith) {
+	if !strings.HasPrefix(view.commandBar.Line.Text, "qadg quick") ||
+		!strings.Contains(view.commandBar.Line.Text, opensWith) {
 		t.Errorf("the window opens showing %q, which does not reproduce the values beside it",
-			view.command.Text)
+			view.commandBar.Line.Text)
 	}
 
 	view.UseSeed("for-the-test")
@@ -169,11 +169,11 @@ func TestOnlyTheLastThingCopiedSaysSo(t *testing.T) {
 	view.Choose("pesel")
 
 	view.putInClipboard()
-	view.putCommandInClipboard()
+	view.commandBar.PutInClipboard()
 	if view.copy.Confirming() {
 		t.Error("Copy all still says it copied after the command was")
 	}
-	if !view.copyCommand.Confirming() {
+	if !view.commandBar.Copy.Confirming() {
 		t.Error("copying the command said nothing on the button that did it")
 	}
 
@@ -188,9 +188,9 @@ func TestOnlyTheLastThingCopiedSaysSo(t *testing.T) {
 	// A new set of values means the clipboard no longer holds what is on
 	// screen, so neither button may go on claiming it does.
 	view.again.Tapped(nil)
-	if view.copy.Confirming() || view.copyCommand.Confirming() {
+	if view.copy.Confirming() || view.commandBar.Copy.Confirming() {
 		t.Errorf("a fresh run left a confirmation standing: values %v, command %v",
-			view.copy.Confirming(), view.copyCommand.Confirming())
+			view.copy.Confirming(), view.commandBar.Copy.Confirming())
 	}
 }
 
@@ -267,16 +267,16 @@ func TestAFieldTheChosenKindDoesNotReadIsNotSent(t *testing.T) {
 			"with fields that are no longer on screen: %q", view.Told())
 	}
 	for _, flag := range []string{commandline.Gender, commandline.BirthDate} {
-		if strings.Contains(view.command.Text, flag) {
+		if strings.Contains(view.commandBar.Line.Text, flag) {
 			t.Errorf("the command for an ISBN carries %s, which the command line refuses: %q",
-				flag, view.command.Text)
+				flag, view.commandBar.Line.Text)
 		}
 	}
 
 	view.Choose("pesel")
-	if !strings.Contains(view.command.Text, commandline.Gender+" female") {
+	if !strings.Contains(view.commandBar.Line.Text, commandline.Gender+" female") {
 		t.Errorf("back on a PESEL the gender chosen before is no longer applied: %q",
-			view.command.Text)
+			view.commandBar.Line.Text)
 	}
 }
 
@@ -414,15 +414,15 @@ func TestTheLocaleIsOfferedOnlyBesideAKindItChanges(t *testing.T) {
 	if asked := view.request("pesel", 1, "for-the-test").Locale; asked != "" {
 		t.Errorf("a PESEL is asked for in %q while the screen shows no locale", asked)
 	}
-	if strings.Contains(view.command.Text, commandline.Locale) {
+	if strings.Contains(view.commandBar.Line.Text, commandline.Locale) {
 		t.Errorf("the command for a PESEL names a locale the screen does not show: %q",
-			view.command.Text)
+			view.commandBar.Line.Text)
 	}
 
 	view.Choose("first_name")
-	if !strings.Contains(view.command.Text, commandline.Locale+" pl-PL") {
+	if !strings.Contains(view.commandBar.Line.Text, commandline.Locale+" pl-PL") {
 		t.Errorf("back on a first name the locale chosen before is no longer applied: %q",
-			view.command.Text)
+			view.commandBar.Line.Text)
 	}
 }
 
@@ -565,7 +565,7 @@ func TestTheCeilingIsRefusedByOneAndSaysWhereToGetMore(t *testing.T) {
 			MostShown(), got)
 	}
 
-	ceilingLine := view.command.Text
+	ceilingLine := view.commandBar.Line.Text
 	over := strconv.Itoa(MostShown() + 1)
 	view.ChooseCount(over)
 	// The values of the ceiling stay, said to be from before (UX-GUI-016).
@@ -576,7 +576,7 @@ func TestTheCeilingIsRefusedByOneAndSaysWhereToGetMore(t *testing.T) {
 	// 🔴 The one refusal whose line at the foot is the request rather than the
 	// values (B-267): the sentence points at the command line, and the command
 	// line takes this number.
-	if line := view.command.Text; line == ceilingLine || !strings.Contains(line, commandline.Count+" "+over) {
+	if line := view.commandBar.Line.Text; line == ceilingLine || !strings.Contains(line, commandline.Count+" "+over) {
 		t.Errorf("after a count over the ceiling the line at the foot is %q, which does not carry %s",
 			line, over)
 	}
@@ -795,7 +795,7 @@ func TestTheCommandOfferedReproducesTheValueOnScreen(t *testing.T) {
 	view.ChooseGender("female")
 	view.SetBorn("1980-05-05")
 
-	line := view.command.Text
+	line := view.commandBar.Line.Text
 	for _, wanted := range []string{
 		"qadg quick", "pesel", "--seed", "for-the-test",
 		"--gender", "female", "--birth-date", "1980-05-05",
@@ -817,7 +817,7 @@ func TestASettingLeftAloneIsNotWrittenIntoTheCommand(t *testing.T) {
 	view.UseSeed("for-the-test")
 	view.Choose("last_name")
 
-	if line := view.command.Text; strings.Contains(line, "--gender") ||
+	if line := view.commandBar.Line.Text; strings.Contains(line, "--gender") ||
 		strings.Contains(line, "--birth-date") {
 		t.Errorf("the line offered is %q and it names a setting this value takes no account "+
 			"of, which is a flag the command line refuses for this generator", line)

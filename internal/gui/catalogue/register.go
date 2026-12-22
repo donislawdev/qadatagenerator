@@ -417,7 +417,7 @@ func command(noted bool) builder {
 			line = samples.Word
 			note = paint.Text(samples.Word, palette.TypeLabel, palette.TextSecondary)
 		}
-		made := parts.NewCommandLine(text.T(i18n.CommandCopy), text.T(i18n.CommandCopied), func() {}, note)
+		made := parts.NewCommandLine(text.T(i18n.CommandCopy), text.T(i18n.CommandCopied), nil, note)
 		made.SetText(line)
 		return made, made.OnScreen()
 	}

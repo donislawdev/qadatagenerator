@@ -1,7 +1,6 @@
 package recipeview
 
 import (
-	"errors"
 	"strconv"
 
 	"fyne.io/fyne/v2"
@@ -11,7 +10,10 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
+	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
 )
@@ -25,36 +27,6 @@ import (
 // it may replace what is there, and the extra form of the manifest.
 type Write func(recipe []byte, settings produce.Settings,
 	stop generate.Halt) (produce.Written, error)
-
-// stage is what this screen is doing about a run, and what came of the last
-// one.
-//
-// # Why one value rather than a pair of flags
-//
-// The same answer the take screen gives: a run going on, a run that has been
-// asked to end, a run that wrote, one somebody stopped and one that failed are
-// five things a person sees differently, and held as separate flags they can be
-// set in combinations that mean nothing.
-type stage int
-
-const (
-	// stageReady is nothing run since the recipe last changed, which is also
-	// where a screen with nothing on it stands.
-	stageReady stage = iota
-	// stageRunning is a run going on.
-	stageRunning
-	// stageStopping is a run that has been asked to end and has not answered
-	// yet. It is a state of its own because the answer arrives after the record
-	// the run is on, which is a moment a person can see, and a button that
-	// stayed pressable would take a second press meaning nothing.
-	stageStopping
-	// stageWritten is a run that finished.
-	stageWritten
-	// stageStopped is a run somebody ended.
-	stageStopped
-	// stageFailed is a run that ended on a failure.
-	stageFailed
-)
 
 // Start writes the dataset, off the thread that draws.
 //
@@ -75,25 +47,14 @@ func (v *View) Start() {
 	// on a control staying disabled.
 	recipe := []byte(v.editor.Text)
 	settings := v.runSettings()
-	v.ranInto = settings.Into
-	v.openFolder.Forget()
-	halt := background.NewStopper()
-	v.halt = halt
 	// The total is the one the preview of this same recipe worked out from the
 	// same plan, which the button is only offered beside.
-	v.progress = damageparts.NewProgress(v.text, v.answer.Sample.Total)
-	v.looking = v.progress.Follow(v.work.Every, halt)
-	v.stage = stageRunning
-	v.freeze()
-	v.draw()
-	// Before the run is handed over rather than after it, because a place of
-	// work that answers straight away carries the run out inside this call and
-	// the end of the run has a keyboard of its own to place.
-	v.keys.Begin(v.stop, v.generate)
-	v.letGo = v.hold()
-	v.work.Produce(func() (produce.Written, error) {
-		return v.write(recipe, settings, halt)
-	}, v.finished)
+	v.run.Begin(settings.Into, v.answer.Sample.Total,
+		func(halt *background.Stopper, done func(produce.Written, error)) {
+			v.work.Produce(func() (produce.Written, error) {
+				return v.write(recipe, settings, halt)
+			}, done)
+		})
 }
 
 // runSettings is what the band says about the next run, as the run takes it.
@@ -102,55 +63,26 @@ func (v *View) runSettings() produce.Settings {
 }
 
 // Stop asks a run in flight to end, which is what the other button does.
+func (v *View) Stop() { v.run.Stop() }
+
+// buildRun makes the run of this screen, once its settings are there.
 //
-// A run stops between rows and nowhere else, so this is an ask rather than an
-// order, and the screen says so while it waits.
-func (v *View) Stop() {
-	if v.stage != stageRunning || v.halt == nil {
-		return
-	}
-	v.halt.Stop()
-	v.stage = stageStopping
-	v.draw()
-}
-
-// finished is what a run answers with, back on the thread that draws.
-func (v *View) finished(written produce.Written, err error) {
-	if v.looking != nil {
-		v.looking()
-	}
-	v.looking, v.progress = nil, nil
-	v.halt = nil
-	v.written, v.failed = written, err
-	switch {
-	case err == nil:
-		v.stage = stageWritten
-		v.openFolder.Wrote()
-	case errors.Is(err, background.ErrStopped):
-		v.stage = stageStopped
-		v.openFolder.Forget()
-	default:
-		v.stage = stageFailed
-		v.openFolder.Failed(v.draw)
-	}
-	v.thaw()
-	v.draw()
-	v.keys.End(v.generate, v.stop)
-	// Last, because letting go may give the window up when somebody asked for
-	// it during the run, and nothing is drawn on a window that has gone.
-	v.release()
-}
-
-// busy reports whether a run is going on.
-func (v *View) busy() bool {
-	return v.stage == stageRunning || v.stage == stageStopping
-}
-
-// forgetLastRun clears what this screen says about a run that is now about
-// another recipe, or other settings.
-func (v *View) forgetLastRun() {
-	v.stage, v.written, v.failed = stageReady, produce.Written{}, nil
-	v.openFolder.Forget()
+// The field the recipe is written in stays alive during one: what was taken is
+// on its way to the disk, and the next run takes what is in the field then.
+func (v *View) buildRun(folders outward.Folders) {
+	// The one action this screen is for, and the only filled button on it. Its
+	// fill stands 4.99 against the window ground, so unlike every outlined
+	// button beside it, it needs nothing added to be found.
+	v.generate = parts.NewPrimaryButton(v.text.T(i18n.RecipeGenerate), v.Start)
+	v.run = running.Over[produce.Written](running.Setup{
+		Text: v.text, Work: v.work, Folders: folders,
+		Start: v.generate, Stop: parts.NewButton(v.text.T(i18n.RecipeStopRun), v.Stop),
+		// The button that chooses a directory is always in the tree.
+		Anchor:   v.choose,
+		Settings: []fyne.Disableable{v.out, v.choose, v.replace, v.manifest},
+		Going:    i18n.RecipeWriting, Stopping: i18n.RecipeStopping,
+		Draw: v.draw,
+	})
 }
 
 // canRun reports whether pressing the button now would produce anything.
@@ -160,33 +92,11 @@ func (v *View) forgetLastRun() {
 // would write from bytes nobody has seen judged. The take screen refuses a run
 // during a read for the same reason.
 func (v *View) canRun() bool {
-	return !v.busy() && !v.checking && v.checked && v.answer.Report.Usable() &&
+	return !v.run.Busy() && !v.checking && v.checked && v.answer.Report.Usable() &&
 		v.answer.Refused == nil && v.out.Text != ""
 }
 
-// freeze and thaw put the settings out of reach for the length of a run.
-//
-// Everything the run reads was taken by value before it started, so this is
-// not what makes the run safe. It is what stops a person from believing they
-// have changed something that is about to be written. The field the recipe is
-// written in stays alive: what was taken is on its way to the disk, and the
-// next run takes what is in the field then.
-func (v *View) freeze() { v.setControls(false) }
-func (v *View) thaw()   { v.setControls(true) }
-
-func (v *View) setControls(usable bool) {
-	for _, control := range []fyne.Disableable{v.out, v.choose, v.replace, v.manifest} {
-		if usable {
-			control.Enable()
-			continue
-		}
-		control.Disable()
-	}
-}
-
-// drawAction puts in the band the button that generates or the button that
-// stops, never both: a run in flight has one way out and a screen at rest has
-// one way forward, and a person looks in one place for either.
+// drawAction puts in the band the button that generates or the button that stops.
 //
 // 🔴 A disabled button carries its reason in the card beside it rather than
 // under itself (DEC-246). Point seven of the way this project writes for
@@ -195,82 +105,32 @@ func (v *View) setControls(usable bool) {
 // to do, a problem is its own reason, and the directory is asked for under the
 // files a run would write.
 func (v *View) drawAction() {
-	v.action.Objects = []fyne.CanvasObject{v.actionNow()}
+	v.action.Objects = []fyne.CanvasObject{v.run.Action(v.canRun())}
 	v.action.Refresh()
 }
 
-// actionNow is the button the band holds in this state, enabled or not.
-func (v *View) actionNow() fyne.CanvasObject {
-	if v.busy() {
-		v.stop.Enable()
-		if v.stage == stageStopping {
-			v.stop.Disable()
-		}
-		return v.stop.OnScreen()
+// runContent is what the card says about a run: that one is going on, or what the
+// last one left.
+func (v *View) runContent() []fyne.CanvasObject {
+	if v.run.Busy() {
+		return []fyne.CanvasObject{v.run.Says()}
 	}
-	v.generate.Enable()
-	if !v.canRun() {
-		v.generate.Disable()
-	}
-	// The primary button goes to the layout itself rather than through
-	// OnScreen. OnScreen once handed over a container with an edge beside the
-	// button, and today it hands back the button too, because every button
-	// draws its own fill, edge and focus ring.
-	return v.generate
-}
-
-// runningContent is what the card says while a run is going on.
-//
-// # Why there is nothing here that moves
-//
-// The same reason the take screen gives: both of the toolkit's endless
-// indicators animate forever from the moment they are shown, and their
-// geometry comes from a clock, so it would be part of the stored tree of every
-// screen and the guard comparing those trees would be red or green depending
-// on when it ran. What a person needs is here in words: that the dataset is
-// being written, that nothing is on the disk under its own name yet, and the
-// way to stop, which stands in the band where the button that started it stood.
-func (v *View) runningContent() []fyne.CanvasObject {
-	said := i18n.RecipeWriting
-	if v.stage == stageStopping {
-		said = i18n.RecipeStopping
-	}
-	running := []fyne.CanvasObject{v.paragraph(v.text.T(said))}
-	if v.progress != nil {
-		running = append(running, v.progress.OnScreen())
-	}
-	// One column under the mark, so the count stands where the sentence
-	// starts, as it does on the screen that damages a file.
-	return []fyne.CanvasObject{
-		paint.Marked(paint.IconInfo, palette.TextAccent, paint.Column(palette.NameStepTight, running...))}
+	return v.outcome()
 }
 
 // outcome is what the last run left behind.
-//
-// # Why the folder opens after a run that failed as well as after one that wrote
-//
-// The reasons a run of this screen fails at the disk mostly tell a person to
-// do something in that folder: a file already there to delete, a marker of a
-// stopped run to delete, a directory standing where a file goes (DEC-336). The
-// one that does not, a folder that could not be made, gets no button, and
-// outward.Opener says how that is known. A run somebody stopped wrote nothing
-// and is told so, and gets no button either.
 func (v *View) outcome() []fyne.CanvasObject {
-	switch v.stage {
-	case stageWritten:
+	switch v.run.Stage() {
+	case running.Wrote:
 		return v.wrote()
-	case stageStopped:
+	case running.Stopped:
 		return []fyne.CanvasObject{
-			paint.Marked(paint.IconInfo, palette.TextAccent, v.paragraph(v.text.T(i18n.RecipeRunStopped)))}
-	case stageFailed:
-		failed := []fyne.CanvasObject{
+			paint.Marked(paint.IconInfo, palette.TextAccent, paint.Paragraph(v.text.T(i18n.RecipeRunStopped)))}
+	case running.Failed:
+		return v.run.WithFolder(
 			paint.Marked(paint.IconWarn, palette.StateWarning,
-				v.paragraph(v.inTheWay.Failure(v.failed, v.text.T(i18n.RecipeReplace)))),
-			v.paragraph(v.text.T(i18n.RecipeRunFailed))}
-		if v.openFolder.Shown() {
-			failed = append(failed, v.openFolder.OnScreen())
-		}
-		return failed
+				paint.Paragraph(v.inTheWay.Failure(v.run.Failure(), v.text.T(i18n.RecipeReplace)))),
+			paint.Paragraph(v.text.T(i18n.RecipeRunFailed)))
 	default:
 		return nil
 	}
@@ -289,17 +149,18 @@ func (v *View) outcome() []fyne.CanvasObject {
 // from the same engine (DEC-252). A run that was asked for an extra form of the
 // manifest and wrote none says so, the way the command line does.
 func (v *View) wrote() []fyne.CanvasObject {
+	written := v.run.Result()
 	lines := []fyne.CanvasObject{
 		v.told(paint.IconCheck, palette.StateSuccess, v.text.T(i18n.RecipeResultWritten)),
-		v.paragraph(fault.Listed(v.written.Files) + " " + v.text.T(i18n.RecipeIn) + " " + v.ranInto),
+		paint.Paragraph(fault.Listed(written.Files) + " " + v.text.T(i18n.RecipeIn) + " " + v.run.Into()),
 		// Under the sentence naming the folder, which is what it opens, and
 		// above the counts, which grow with the damage a recipe orders.
-		v.openFolder.OnScreen(),
-		v.fact(i18n.RecipeResultRows, strconv.Itoa(v.written.Rows)),
+		v.run.Folder(),
+		v.fact(i18n.RecipeResultRows, strconv.Itoa(written.Rows)),
 	}
-	if v.written.Damaged {
+	if written.Damaged {
 		lines = append(lines, paint.Column(palette.NameStepTight,
-			damageparts.Counts(v.text, v.written.Counts, v.written.Oversized, i18n.RecipeResultNone)...))
+			damageparts.Counts(v.text, written.Counts, written.Oversized, i18n.RecipeResultNone)...))
 	} else if v.form != "" {
 		lines = append(lines, v.formUnused())
 	}
@@ -309,5 +170,5 @@ func (v *View) wrote() []fyne.CanvasObject {
 // Written is what the last run left, for a caller with nobody looking at the
 // screen, and whether there has been one since the recipe last changed.
 func (v *View) Written() (produce.Written, error, bool) {
-	return v.written, v.failed, v.stage == stageWritten || v.stage == stageStopped || v.stage == stageFailed
+	return v.run.Result(), v.run.Failure(), v.run.Stage() != running.Ready && !v.run.Busy()
 }

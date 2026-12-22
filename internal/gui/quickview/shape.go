@@ -69,16 +69,6 @@ func (v *View) settingsBand(fields fyne.CanvasObject) fyne.CanvasObject {
 			fields))
 }
 
-// commandBand is the line that would ask a terminal for what is on screen.
-//
-// # Why a band at the foot rather than a panel in the column
-//
-// It answers a question somebody asks AFTER they have what they came for, so it
-// must not compete with the values for the middle of the screen. A band at the
-// foot is also symmetrical with the settings at the head, which is what makes
-// the two read as chrome and the card between them as content.
-func (v *View) commandBand() fyne.CanvasObject { return v.commandBar.OnScreen() }
-
 // valuesCard is the one framed thing on this screen.
 //
 // # Why the rows share the height rather than each taking its own

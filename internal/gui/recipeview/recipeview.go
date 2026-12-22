@@ -42,7 +42,6 @@ import (
 	"strconv"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
@@ -61,6 +60,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
+	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
 )
@@ -190,50 +190,24 @@ type View struct {
 	replace  *parts.Check
 	manifest *parts.Select
 	generate *parts.Button
-	stop     *parts.Button
 	action   *fyne.Container
 	// form is the extra form of the manifest a run exports, as the run takes
 	// it: empty for none.
 	form string
-	// keys moves the keyboard off the button a run takes away and back when
-	// the run ends, the same way the take screen does.
-	keys parts.Handover
+	// commandBar is the band at the foot: the line that would do this in a
+	// terminal, the button beside it, which can be pressed once the recipe is in
+	// a file, and the note under them (command.go).
+	commandBar *parts.CommandLine
 
-	// The band at the foot: the line that would do this in a terminal, the
-	// button beside it, which can be pressed once the recipe is in a file, and
-	// the sentence under them (command.go). commandText, copyCommand and
-	// commandNote are the parts of commandBar.
-	command     fyne.CanvasObject
-	commandBar  *parts.CommandLine
-	commandText *widget.Label
-	copyCommand *parts.Button
-
-	// What a run is doing and what the last one left. The stage decides what
-	// the card draws and the two beside it carry what there is to say.
-	stage   stage
-	halt    *background.Stopper
-	written produce.Written
-	failed  error
-	// progress is the count of the run in flight, and looking stops it being
-	// looked at when the run answers (UX-GUI-005). Both are nothing outside a
-	// run.
-	progress *damageparts.Progress
-	looking  func()
-	// ranInto is the directory the last run was handed, as into counted it,
-	// and openFolder the button that shows it once the run has ended (DEC-336).
-	// The directory is kept rather than read from the field at the press, so
-	// the button names the folder of the run whatever the field says by then.
-	ranInto    string
-	openFolder *outward.Opener
+	// run is the run going on and what the last one left, which takes the place
+	// of the answer in the card (running.Run).
+	run *running.Run[produce.Written]
 	// home is the folder a folder typed without its root goes inside (into),
 	// or nothing, when such a folder is taken as typed.
 	home string
 	// inTheWay is what already stands in the folder the next run would write
 	// to, which the files a run would write are followed by (UX-GUI-014).
 	inTheWay *outward.InTheWay
-	// letGo gives back the window held for the run in flight, and is nothing
-	// outside a run.
-	letGo func()
 
 	// The file the recipe on the screen came from or was last saved to, as it
 	// was then, which is what is compared with the field to say whether
@@ -249,14 +223,7 @@ type View struct {
 	files                          *background.Latest
 	openFile, saveFile, saveFileAs *parts.Button
 	fileName                       *widget.Label
-	// clipboard is where the line for a terminal goes, once the recipe is in
-	// a file, or nothing.
-	clipboard   Clipboard
-	commandNote *canvas.Text
 }
-
-// Clipboard is where the line that would do this in a terminal goes.
-type Clipboard interface{ SetContent(string) }
 
 // New builds the screen.
 //
@@ -270,9 +237,9 @@ func New(text i18n.Catalogue, check Check, write Write, work background.Work,
 		cardHeading: container.NewStack(), action: container.NewStack(),
 		checks: background.NewLatest(work.Read),
 	}
-	view.openFolder = folders.Opener(func() string { return view.ranInto })
 	view.inTheWay = folders.InTheWay()
 	view.buildBand()
+	view.buildRun(folders)
 	view.editor = parts.NewEditor(view.Recheck)
 	view.editor.SetPlaceHolder(text.T(i18n.RecipePlaceholder))
 	view.vocabulary = buildVocabulary()
@@ -365,9 +332,9 @@ func (v *View) lay() {
 		palette.NameStepMajor, palette.NameStepMajor, columns)
 
 	band := v.purposeBand()
-	v.command = v.commandBand()
-	v.content = container.New(layout.NewBorderLayout(band, v.command, nil, nil),
-		band, body, v.command)
+	command := v.commandBar.OnScreen()
+	v.content = container.New(layout.NewBorderLayout(band, command, nil, nil),
+		band, body, command)
 }
 
 // heading is the title of the card, under the second step and set apart from
@@ -427,10 +394,8 @@ func (v *View) Recheck(recipe string) {
 	// run are still on the disk, and the manifest browser is where their
 	// detail lives. A run going on is not let go of, because it is the newer
 	// thing for as long as it goes on.
-	ranBefore := v.stage != stageReady
-	if !v.busy() {
-		v.forgetLastRun()
-	}
+	ranBefore := v.run.Stage() != running.Ready
+	v.run.Forget()
 	// Whether the recipe is saved changes with the letter just typed, and the
 	// answer of the check below may arrive later, so the line beside the
 	// heading and the note under the command are said now.
@@ -536,12 +501,9 @@ func (v *View) drawCard() {
 	heading := i18n.RecipeHeadingDescribes
 	var blocks []fyne.CanvasObject
 	switch {
-	case v.busy():
+	case v.run.Stage() != running.Ready:
 		heading = i18n.RecipeHeadingResult
-		blocks = v.runningContent()
-	case v.stage != stageReady:
-		heading = i18n.RecipeHeadingResult
-		blocks = v.outcome()
+		blocks = v.runContent()
 	default:
 		blocks = v.answerContent()
 	}
@@ -565,7 +527,7 @@ func (v *View) answerContent() []fyne.CanvasObject {
 	var blocks []fyne.CanvasObject
 	switch {
 	case v.checking && !v.judgedBefore():
-		blocks = append(blocks, v.paragraph(v.text.T(i18n.RecipeChecking)))
+		blocks = append(blocks, paint.Paragraph(v.text.T(i18n.RecipeChecking)))
 	case v.crashed != nil:
 		blocks = append(blocks, v.crash()...)
 	case !v.checked:
@@ -599,7 +561,7 @@ func (v *View) answerContent() []fyne.CanvasObject {
 // field afterwards.
 func (v *View) empty() []fyne.CanvasObject {
 	return []fyne.CanvasObject{
-		v.paragraph(v.text.T(i18n.RecipeEmpty)),
+		paint.Paragraph(v.text.T(i18n.RecipeEmpty)),
 		paint.Column(palette.NameStepTight,
 			paint.Caption(v.text.T(i18n.RecipeExample)),
 			v.exampleRows()),
@@ -614,7 +576,7 @@ func (v *View) empty() []fyne.CanvasObject {
 func (v *View) refusal() []fyne.CanvasObject {
 	return []fyne.CanvasObject{
 		v.told(paint.IconAlert, palette.StateWarning, v.text.T(i18n.RecipeRefused)),
-		v.paragraph(fault.Says(v.answer.Refused)),
+		paint.Paragraph(fault.Says(v.answer.Refused)),
 	}
 }
 
@@ -627,7 +589,7 @@ func (v *View) refusal() []fyne.CanvasObject {
 func (v *View) crash() []fyne.CanvasObject {
 	return []fyne.CanvasObject{
 		paint.Marked(paint.IconBug, palette.StateDanger, sentence(fault.Says(v.crashed))),
-		v.paragraph(v.text.T(i18n.RecipeCrashed)),
+		paint.Paragraph(v.text.T(i18n.RecipeCrashed)),
 	}
 }
 
@@ -649,7 +611,7 @@ func (v *View) willNotDo() []fyne.CanvasObject {
 	lines := []fyne.CanvasObject{paint.Caption(v.text.T(i18n.RecipeWillNotDo) + " (" +
 		strconv.Itoa(len(v.answer.Sample.Notes)) + ")")}
 	for _, note := range v.answer.Sample.Notes {
-		lines = append(lines, v.paragraph(note.Where+": "+note.What))
+		lines = append(lines, paint.Paragraph(note.Where+": "+note.What))
 	}
 	return []fyne.CanvasObject{paint.Column(palette.NameStepHairline, lines...)}
 }
@@ -661,7 +623,7 @@ func (v *View) problems() []fyne.CanvasObject {
 			strconv.Itoa(len(v.answer.Report.Problems))+")"),
 	}
 	if len(v.problemLines()) > 0 {
-		blocks = append(blocks, v.paragraph(v.text.T(i18n.RecipeProblemsGoTo)))
+		blocks = append(blocks, paint.Paragraph(v.text.T(i18n.RecipeProblemsGoTo)))
 	}
 	for _, found := range v.answer.Report.Problems {
 		blocks = append(blocks, v.problem(found))
@@ -681,10 +643,10 @@ func (v *View) problems() []fyne.CanvasObject {
 func (v *View) problem(found recipe.Problem) fyne.CanvasObject {
 	lines := []fyne.CanvasObject{sentence(v.place(found.Where, found.Line) + found.What)}
 	if found.Allowed != "" {
-		lines = append(lines, v.paragraph(v.text.T(i18n.RecipeAllowed)+": "+found.Allowed))
+		lines = append(lines, paint.Paragraph(v.text.T(i18n.RecipeAllowed)+": "+found.Allowed))
 	}
 	if found.Hint != "" {
-		lines = append(lines, v.paragraph(v.text.T(i18n.RecipeTry)+": "+found.Hint))
+		lines = append(lines, paint.Paragraph(v.text.T(i18n.RecipeTry)+": "+found.Hint))
 	}
 	entry := paint.Column(palette.NameStepHairline, lines...)
 	if found.Line <= 0 {
@@ -727,7 +689,7 @@ func (v *View) problemLines() []int {
 func (v *View) clean() []fyne.CanvasObject {
 	verdict := paint.Column(palette.NameStepTight,
 		v.told(paint.IconCheck, palette.StateSuccess, v.text.T(i18n.RecipeNoObjections)),
-		v.paragraph(v.text.Counted(v.answer.Report.Entities, i18n.RecipeEntity, i18n.RecipeEntities)+
+		paint.Paragraph(v.text.Counted(v.answer.Report.Entities, i18n.RecipeEntity, i18n.RecipeEntities)+
 			", "+v.text.Counted(v.answer.Report.Fields, i18n.RecipeField, i18n.RecipeFields)))
 	blocks := []fyne.CanvasObject{verdict}
 	if would := v.wouldWrite(); would != nil {
@@ -769,15 +731,15 @@ func (v *View) damageOrdered() []fyne.CanvasObject {
 	return []fyne.CanvasObject{paint.Column(palette.NameStepRelated,
 		damageparts.PlanRows(v.text, v.answer.Planned, damageparts.NameWidth(v.text, layers)),
 		paint.Column(palette.NameStepTight,
-			v.paragraph(v.text.T(i18n.TakePlanEveryOrder)),
-			v.paragraph(v.text.T(i18n.RecipeSampleBeforeDamage))))}
+			paint.Paragraph(v.text.T(i18n.TakePlanEveryOrder)),
+			paint.Paragraph(v.text.T(i18n.RecipeSampleBeforeDamage))))}
 }
 
 // formUnused is the sentence saying that the extra form of the manifest has
 // nothing to export, with the mark of a warning: it is a setting somebody chose
 // that will do nothing, and the command line says the same about --manifest.
 func (v *View) formUnused() fyne.CanvasObject {
-	return paint.Marked(paint.IconWarn, palette.StateWarning, v.paragraph(v.text.T(i18n.RecipeFormUnused)))
+	return paint.Marked(paint.IconWarn, palette.StateWarning, paint.Paragraph(v.text.T(i18n.RecipeFormUnused)))
 }
 
 // wouldWrite names the files a run would make and where, which is the answer a
@@ -808,12 +770,12 @@ func (v *View) wouldWrite() fyne.CanvasObject {
 	if into == "" {
 		return paint.Column(palette.NameStepHairline,
 			paint.Caption(v.text.T(i18n.RecipePlanWrites)),
-			v.paragraph(fault.Listed(names)),
-			v.paragraph(v.text.T(i18n.RecipeNeedDirectory)))
+			paint.Paragraph(fault.Listed(names)),
+			paint.Paragraph(v.text.T(i18n.RecipeNeedDirectory)))
 	}
 	writes := v.fact(i18n.RecipePlanWrites, fault.Listed(names)+" "+v.text.T(i18n.RecipeIn)+" "+into)
 	if v.countedAtHome() {
-		writes = paint.Column(palette.NameStepTight, writes, v.paragraph(v.text.T(i18n.RecipeOutAtHome)))
+		writes = paint.Column(palette.NameStepTight, writes, paint.Paragraph(v.text.T(i18n.RecipeOutAtHome)))
 	}
 	there := v.inTheWay.Look(into, names, v.draw)
 	if len(there) == 0 {
@@ -822,7 +784,7 @@ func (v *View) wouldWrite() fyne.CanvasObject {
 	// Under the files, because it is about them, and marked as a warning in
 	// both cases: one run would stop, the other would replace somebody's files.
 	return paint.Column(palette.NameStepTight, writes,
-		paint.Marked(paint.IconWarn, palette.StateWarning, v.paragraph(
+		paint.Marked(paint.IconWarn, palette.StateWarning, paint.Paragraph(
 			v.inTheWay.Said(there, v.replace.Checked, v.text.T(i18n.RecipeReplace)))))
 }
 
@@ -838,7 +800,7 @@ func (v *View) unchecked() []fyne.CanvasObject {
 	lines := []fyne.CanvasObject{paint.Caption(v.text.T(i18n.RecipeUnchecked) + " (" +
 		strconv.Itoa(len(v.answer.Report.Unchecked)) + ")")}
 	for _, skipped := range v.answer.Report.Unchecked {
-		lines = append(lines, v.paragraph(skipped.Where+": "+skipped.What+" - "+skipped.Reason))
+		lines = append(lines, paint.Paragraph(skipped.Where+": "+skipped.What+" - "+skipped.Reason))
 	}
 	return []fyne.CanvasObject{paint.Column(palette.NameStepHairline, lines...)}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 )
 
 // shelf is a file manager that remembers which folders it was asked to show.
@@ -86,15 +87,15 @@ func TestTheFolderOfARunOpensFromTheCardAfterItWroteAndAfterItFailed(t *testing.
 
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
-		t.Fatalf("the first run did not finish: %v", view.failed)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("the first run did not finish: %v", view.run.Failure())
 	}
 	press("wrote")
 
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageFailed || !strings.Contains(view.failed.Error(), "already exists") {
-		t.Fatalf("a second run into the same folder ended in stage %d with %v", view.stage, view.failed)
+	if view.run.Stage() != running.Failed || !strings.Contains(view.run.Failure().Error(), "already exists") {
+		t.Fatalf("a second run into the same folder ended in stage %d with %v", view.run.Stage(), view.run.Failure())
 	}
 	press("was refused for a file that exists")
 
@@ -104,8 +105,8 @@ func TestTheFolderOfARunOpensFromTheCardAfterItWroteAndAfterItFailed(t *testing.
 	view.Start()
 	view.Stop()
 	runs.carryOut(t)
-	if view.stage != stageStopped {
-		t.Fatalf("a run that was stopped ended in stage %d: %v", view.stage, view.failed)
+	if view.run.Stage() != running.Stopped {
+		t.Fatalf("a run that was stopped ended in stage %d: %v", view.run.Stage(), view.run.Failure())
 	}
 	if folderButtonIn(view.runBox) != nil {
 		t.Error("a run that wrote nothing offers a folder to look in")

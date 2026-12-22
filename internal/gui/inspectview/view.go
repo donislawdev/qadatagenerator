@@ -19,7 +19,6 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
@@ -32,13 +31,9 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/inspect"
 )
 
-// Clipboard is where the line for a terminal goes.
-type Clipboard interface{ SetContent(string) }
-
 // View is the screen.
 type View struct {
-	text      i18n.Catalogue
-	clipboard Clipboard
+	text i18n.Catalogue
 
 	// The field and the choice of the kind under it. anyKind is the words of
 	// the first choice, which names no kind.
@@ -79,11 +74,9 @@ type View struct {
 	cardBox      *fyne.Container
 	card         *parts.KeyScroll
 
-	// The band at the foot. stdinNote is the line under the command that says
-	// it reads the values from standard input, shown only when it does.
+	// commandBar is the band at the foot. The note under its line says that the
+	// values are read from standard input, shown only when they are.
 	commandBar *parts.CommandLine
-	stdinNote  *canvas.Text
-	command    fyne.CanvasObject
 
 	content fyne.CanvasObject
 }
@@ -92,14 +85,14 @@ type View struct {
 // and writes nothing, and a long list still takes long enough to be kept off
 // the thread that draws. clipboard is where the line for a terminal goes, or
 // nothing for a screen drawn as a picture.
-func New(text i18n.Catalogue, work background.Work, clipboard Clipboard) *View {
+func New(text i18n.Catalogue, work background.Work, clipboard parts.Clipboard) *View {
 	view := &View{
-		text: text, clipboard: clipboard,
+		text:       text,
 		checks:     background.NewLatest(work.Read),
 		answersBox: container.NewStack(), tally: container.NewStack(),
 	}
 	view.buildField()
-	view.buildCommand()
+	view.buildCommand(clipboard)
 	view.lay()
 	view.draw()
 	return view
@@ -181,7 +174,8 @@ func (v *View) lay() {
 		palette.NameStepMajor, palette.NameStepMajor, columns)
 	band := paint.Band(paint.BandBelow, palette.NameStepGroup, palette.NameStepMajor,
 		paint.Paragraph(v.text.T(i18n.PurposeInspect)+" "+v.text.T(i18n.InspectBoundary)))
-	v.content = container.New(layout.NewBorderLayout(band, v.command, nil, nil), band, body, v.command)
+	command := v.commandBar.OnScreen()
+	v.content = container.New(layout.NewBorderLayout(band, command, nil, nil), band, body, command)
 }
 
 // SetValues puts text in the field the way typing or pasting it does, which

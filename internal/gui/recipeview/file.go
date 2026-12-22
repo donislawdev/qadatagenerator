@@ -325,7 +325,7 @@ func (v *View) saveInto(path string, chosen bool, done func(saved bool)) {
 	samePlace := absolute == v.kept.Path
 	v.saving, v.savingText = true, text
 	v.drawFile()
-	letGo := v.hold()
+	letGo := v.work.HoldWindow(v.Stop)
 	v.work.Read(func() func() {
 		if !chosen && samePlace && recipefile.Changed(absolute, stamp) {
 			return func() {
@@ -358,9 +358,7 @@ func (v *View) saveInto(path string, chosen bool, done func(saved bool)) {
 // saved ends a save on the screen and lets go of the window held for it.
 func (v *View) saved(letGo func()) {
 	v.saving, v.savingText = false, ""
-	if letGo != nil {
-		letGo()
-	}
+	letGo()
 	v.drawFile()
 }
 

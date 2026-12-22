@@ -155,16 +155,16 @@ func TestABrandAndAGroupingAreChosenOnlyBesideACard(t *testing.T) {
 	if got := view.settingLists[quick.SettingBrand].Selected; got != view.text.T(i18n.QuickBrandAny) {
 		t.Errorf("the brand list opens on %q rather than on the default", got)
 	}
-	if strings.Contains(view.command.Text, "--brand") || strings.Contains(view.command.Text, "--grouping") {
-		t.Errorf("the defaults were put on the line: %q", view.command.Text)
+	if strings.Contains(view.commandBar.Line.Text, "--brand") || strings.Contains(view.commandBar.Line.Text, "--grouping") {
+		t.Errorf("the defaults were put on the line: %q", view.commandBar.Line.Text)
 	}
 	shapedLike(t, view, `^[0-9]{15,16}$`)
 
 	view.SetSetting(quick.SettingBrand, "amex")
 	view.SetSetting(quick.SettingGrouping, "spaces")
 	shapedLike(t, view, `^3[47][0-9]{2} [0-9]{6} [0-9]{5}$`)
-	if !strings.Contains(view.command.Text, "--brand amex") || !strings.Contains(view.command.Text, "--grouping spaces") {
-		t.Errorf("the line at the foot does not carry the choices: %q", view.command.Text)
+	if !strings.Contains(view.commandBar.Line.Text, "--brand amex") || !strings.Contains(view.commandBar.Line.Text, "--grouping spaces") {
+		t.Errorf("the line at the foot does not carry the choices: %q", view.commandBar.Line.Text)
 	}
 	if got := view.settingLists[quick.SettingBrand].Selected; got != "American Express" {
 		t.Errorf("the brand list shows %q for amex", got)
@@ -173,8 +173,8 @@ func TestABrandAndAGroupingAreChosenOnlyBesideACard(t *testing.T) {
 	// A kind that takes neither leaves both out of the request and the line,
 	// and coming back draws with them again.
 	view.Choose("sku")
-	if strings.Contains(view.command.Text, "--brand") || view.Value() == "" {
-		t.Errorf("a brand nobody can see reached a SKU: %q, %q", view.command.Text, view.Told())
+	if strings.Contains(view.commandBar.Line.Text, "--brand") || view.Value() == "" {
+		t.Errorf("a brand nobody can see reached a SKU: %q, %q", view.commandBar.Line.Text, view.Told())
 	}
 	view.Choose("card")
 	shapedLike(t, view, `^3[47][0-9]{2} [0-9]{6} [0-9]{5}$`)
@@ -220,8 +220,8 @@ func TestTheYearsAndTheirDigitsReachAnExpiryDate(t *testing.T) {
 	view.SetSetting(quick.SettingYearDigits, "4")
 	shapedLike(t, view, `^(0[1-9]|1[0-2])/2038$`)
 	for _, carried := range []string{"--first-year 2038", "--last-year 2038", "--year-digits 4"} {
-		if !strings.Contains(view.command.Text, carried) {
-			t.Errorf("the line at the foot does not carry %s: %q", carried, view.command.Text)
+		if !strings.Contains(view.commandBar.Line.Text, carried) {
+			t.Errorf("the line at the foot does not carry %s: %q", carried, view.commandBar.Line.Text)
 		}
 	}
 }
@@ -278,23 +278,23 @@ func TestAPatternIsTypedOnlyBesideAKindThatTakesOne(t *testing.T) {
 
 	view.SetSetting(quick.SettingPattern, "AB-##")
 	shapedLike(t, view, `^AB-[0-9]{2}$`)
-	if !strings.Contains(view.command.Text, "--pattern 'AB-##'") {
-		t.Errorf("the line at the foot does not carry the pattern: %q", view.command.Text)
+	if !strings.Contains(view.commandBar.Line.Text, "--pattern 'AB-##'") {
+		t.Errorf("the line at the foot does not carry the pattern: %q", view.commandBar.Line.Text)
 	}
 
 	// A kind that takes no pattern leaves the typed one out of the request and
 	// the line, and coming back applies it again.
 	view.Choose("first_name")
-	if strings.Contains(view.command.Text, "--pattern") || view.Value() == "" {
-		t.Errorf("a pattern nobody can see reached a given name: %q, %q", view.command.Text, view.Told())
+	if strings.Contains(view.commandBar.Line.Text, "--pattern") || view.Value() == "" {
+		t.Errorf("a pattern nobody can see reached a given name: %q, %q", view.commandBar.Line.Text, view.Told())
 	}
 	view.Choose("sku")
 	shapedLike(t, view, `^AB-[0-9]{2}$`)
 
 	view.SetSetting(quick.SettingPattern, "")
 	shapedLike(t, view, `^[A-Z]{3}-[0-9]{5}$`)
-	if strings.Contains(view.command.Text, "--pattern") {
-		t.Errorf("an empty field put a pattern on the line: %q", view.command.Text)
+	if strings.Contains(view.commandBar.Line.Text, "--pattern") {
+		t.Errorf("an empty field put a pattern on the line: %q", view.commandBar.Line.Text)
 	}
 }
 

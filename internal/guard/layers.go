@@ -163,9 +163,14 @@ var programParts = []part{
 		why:  "the frame holds any screen, so it may know none of them by name",
 	},
 	{
-		name: "shared by screens", packages: []string{"internal/gui/damageparts", "internal/gui/outward", "internal/gui/pick"},
+		name: "shared by screens",
+		packages: []string{"internal/gui/damageparts", "internal/gui/outward", "internal/gui/pick",
+			"internal/gui/running"},
 		uses: []string{"window frame", "window controls", "window work", "window drawing", "window values",
 			"damaging", "adapters", "failure kinds"},
+		among: map[string][]string{
+			"internal/gui/running": {"internal/gui/damageparts", "internal/gui/outward"},
+		},
 		why: "what several screens share may know none of them",
 	},
 	{

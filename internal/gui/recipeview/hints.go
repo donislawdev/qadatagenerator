@@ -94,7 +94,7 @@ func (v *View) generatorsList() fyne.CanvasObject {
 	if len(missing) > 0 {
 		rows = append(rows, paint.Caption(v.text.T(i18n.RecipeNothingToDrawFrom)))
 		for _, line := range missing {
-			rows = append(rows, v.paragraph(line))
+			rows = append(rows, paint.Paragraph(line))
 		}
 	}
 	return paint.Column(palette.NameStepHairline, rows...)

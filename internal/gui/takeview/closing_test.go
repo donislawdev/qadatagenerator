@@ -9,6 +9,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
+	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
 
@@ -100,8 +101,8 @@ func TestTheSystemAskingThisProgramToStopEndsTheRunFirst(t *testing.T) {
 		t.Error("the window was given up while the run was still walking the file, which is " +
 			"the process ending in the middle of a write")
 	}
-	if view.stage != stageStopping {
-		t.Errorf("the run is in stage %d rather than being asked to end", view.stage)
+	if view.run.Stage() != running.Stopping {
+		t.Errorf("the run is in stage %d rather than being asked to end", view.run.Stage())
 	}
 
 	runs.carryOut(t)
@@ -132,8 +133,8 @@ func TestARunThatEndsOnItsOwnGivesTheSignalsBack(t *testing.T) {
 
 	view.Start()
 	runs.carryOut(t)
-	if view.stage != stageWritten {
-		t.Fatalf("the run ended in stage %d rather than having written its files", view.stage)
+	if view.run.Stage() != running.Wrote {
+		t.Fatalf("the run ended in stage %d rather than having written its files", view.run.Stage())
 	}
 	if watch.released != 1 {
 		t.Errorf("the run ended and the watch was released %d times rather than once",
@@ -174,8 +175,8 @@ func TestASignalThatArrivesAfterTheRunGivesTheWindowUpAtOnce(t *testing.T) {
 	// refuse the second run for a reason this guard is not about.
 	view.out.SetText(t.TempDir())
 	view.Start()
-	if view.stage != stageRunning {
+	if view.run.Stage() != running.Going {
 		t.Errorf("the next run is in stage %d rather than going on, so the late signal was "+
-			"kept and ended a run somebody started afterwards", view.stage)
+			"kept and ended a run somebody started afterwards", view.run.Stage())
 	}
 }

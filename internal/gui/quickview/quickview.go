@@ -40,17 +40,6 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
-// Clipboard is where a value goes when somebody presses Copy.
-//
-// It is a port rather than the toolkit's own clipboard for the reason every
-// other outside thing in this window is: a screen built to be read rather than
-// shown has no application behind it, and the toolkit's clipboard asks for one.
-// It is also the first time anything this tool produces leaves its own files
-// and channels, so the way out is named rather than reached for.
-type Clipboard interface {
-	SetContent(string)
-}
-
 // View is the screen.
 type View struct {
 	text i18n.Catalogue
@@ -61,7 +50,9 @@ type View struct {
 	// generators is the register this build carries, asked once and kept, so
 	// that the list on screen and the list the mode knows are one list.
 	generators []string
-	clipboard  Clipboard
+	// clipboard is where a value goes when somebody presses Copy, or nil for a
+	// screen that is drawn rather than used.
+	clipboard parts.Clipboard
 	// confirmed is the control saying it filled the clipboard, nil for none.
 	confirmed confirmer
 
@@ -153,20 +144,14 @@ type View struct {
 	// described is which kind and locale it holds now.
 	about     *fyne.Container
 	described describedFor
-	// terminal is the band at the foot, held so that settle can take it away
-	// when there is no line to show.
-	terminal fyne.CanvasObject
 
-	// command is the line that would do this in a terminal, and the button
-	// beside it puts that line in the clipboard.
+	// commandBar is the band at the foot: the line that would do this in a
+	// terminal, and the button that puts it in the clipboard.
 	//
-	// It is shown rather than run. A window able to run the command line would
-	// be a second way to do everything on this screen, and the two would
-	// answer differently the first time one of them changed. The band holding
-	// both is commandBar, and command and copyCommand are its two parts.
-	commandBar  *parts.CommandLine
-	command     *widget.Label
-	copyCommand *parts.Button
+	// The line is shown rather than run. A window able to run the command line
+	// would be a second way to do everything on this screen, and the two would
+	// answer differently the first time one of them changed.
+	commandBar *parts.CommandLine
 
 	// shown is the request the values on screen came from, and shownLine is
 	// the line that reproduces them. Both are empty while no values are shown.
@@ -180,7 +165,7 @@ type View struct {
 // New builds the screen. work says where values are worked out: off the thread
 // that draws in a window, and where they are asked for in a stored state or a
 // test (working.go).
-func New(text i18n.Catalogue, clipboard Clipboard, work background.Work) *View {
+func New(text i18n.Catalogue, clipboard parts.Clipboard, work background.Work) *View {
 	view := &View{text: text, clipboard: clipboard, work: work}
 	if view.work.Read == nil {
 		view.work.Read = background.ReadHere
@@ -303,8 +288,8 @@ func (v *View) buildActions() {
 	// rather than cut (UX-GUI-028). parts.CommandLine says why it is neither
 	// cut nor wrapped.
 	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
-		v.putCommandInClipboard, nil)
-	v.command, v.copyCommand = v.commandBar.Line, v.commandBar.Copy
+		v.clipboard, nil)
+	v.commandBar.Confirm = func() { v.confirmOnly(v.commandBar.Copy) }
 
 	// 🔴 The button that filled the clipboard says so itself, for a moment
 	// (parts.Button.Confirm). A clipboard cannot be seen, so a person who finds
@@ -388,7 +373,6 @@ func (v *View) lay() {
 	v.settings = container.NewStack()
 	v.result = container.NewStack()
 	v.about = container.NewStack()
-	v.terminal = v.commandBand()
 
 	// 🔴 The panel is wrapped so that it takes the height of what is IN it
 	// rather than the height of the window. Given the edge of a border it would
@@ -410,7 +394,7 @@ func (v *View) lay() {
 		container.New(layout.NewBorderLayout(nil, nil, nil, hugging),
 			v.result, hugging))
 
-	v.content = v.shape(v.settingsBand(v.settings), body, v.terminal)
+	v.content = v.shape(v.settingsBand(v.settings), body, v.commandBar.OnScreen())
 }
 
 // settle puts into the screen whatever this screen currently has to say.
@@ -435,14 +419,6 @@ func (v *View) lay() {
 func (v *View) settle() {
 	v.result.Objects = []fyne.CanvasObject{v.answer()}
 	v.result.Refresh()
-
-	// The band follows the LINE, which refuse and show keep: the line of the
-	// values on screen, or of a request only this screen's ceiling turned down.
-	if v.command.Text == "" {
-		v.terminal.Hide()
-		return
-	}
-	v.terminal.Show()
 }
 
 // reloadGenerators puts the list of values back in step with the locale.
@@ -1068,16 +1044,6 @@ func (v *View) commandFor(asked quick.Request) string {
 	return line.Flag(commandline.Seed, asked.Seed).
 		Argument(asked.Generator).
 		String()
-}
-
-// putCommandInClipboard copies the line and says that it did, for the reason
-// the value's own button says it.
-func (v *View) putCommandInClipboard() {
-	if v.command.Text == "" || v.clipboard == nil {
-		return
-	}
-	v.clipboard.SetContent(v.command.Text)
-	v.confirmOnly(v.copyCommand)
 }
 
 // copyOne puts a single value in the clipboard, which is what clicking a row
