@@ -269,10 +269,14 @@ func Describe(generator, locale string) Description {
 		return about
 	}
 	about.Scheme = scheme
-	numbering, found := source.ProviderNamed(scheme)
-	if !found {
-		return about
+	if numbering, found := source.ProviderNamed(scheme); found {
+		about.numbered(numbering)
 	}
+	return about
+}
+
+// numbered adds what the numbering scheme behind a kind says about itself.
+func (about *Description) numbered(numbering provider.Provider) {
 	if shaped, saysSo := numbering.(provider.Shaped); saysSo {
 		about.Masks = shaped.Masks()
 	}
@@ -293,7 +297,6 @@ func Describe(generator, locale string) Description {
 			// The rest say what a layer of damage may ask for, not a person.
 		}
 	}
-	return about
 }
 
 // Holds is what one varying place of a mask may hold.

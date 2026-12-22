@@ -5,6 +5,7 @@ package screens
 import (
 	"slices"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/recipefile"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
@@ -65,6 +66,23 @@ func producedHere(work func() (produce.Written, error), done func(produce.Writte
 // settleRecipe takes the recipe editor the rest of the way, through the calls a
 // person makes: the form picked from its list, then the button.
 func settleRecipe(screen *recipeview.View, state State) {
+	if state.Into != "" {
+		screen.SetOut(state.Into)
+	}
+	switch {
+	case state.RecipeFile != "":
+		// What a read of that file would have answered, handed over, since a
+		// picture reads no disk.
+		screen.Took(recipefile.Opened{Path: state.RecipeFile, Text: state.Recipe})
+		if state.RecipeEdited != "" {
+			screen.SetRecipe(state.Recipe + state.RecipeEdited)
+		}
+	case state.Recipe != "":
+		screen.SetRecipe(state.Recipe)
+	}
+	if state.Generators {
+		screen.ShowGenerators()
+	}
 	if state.Form != "" {
 		screen.ChooseForm(state.Form)
 	}

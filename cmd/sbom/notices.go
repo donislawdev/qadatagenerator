@@ -86,49 +86,72 @@ func parseNotices(text string) (notices, error) {
 	if err != nil {
 		return notices{}, err
 	}
-	n := notices{modules: map[string]component{}}
-	haveStd := false
-	extracted := map[string]bool{}
+	r := reading{notices: notices{modules: map[string]component{}}, quoted: map[string]bool{}}
 	for _, s := range sections {
 		c, named, err := readComponent(s)
 		if err != nil {
 			return notices{}, err
 		}
-		for _, id := range named {
-			if !strings.HasPrefix(id, refPrefix) || extracted[id] {
-				continue
-			}
-			e, err := extract(id, s)
-			if err != nil {
-				return notices{}, err
-			}
-			n.extracted = append(n.extracted, e)
-			extracted[id] = true
+		if err := r.quote(named, s); err != nil {
+			return notices{}, err
 		}
-		w, isWork := works[c.path]
-		switch {
-		case c.path == "" && haveStd:
-			return notices{}, fmt.Errorf("the section %q appears twice", stdHeading)
-		case c.path == "":
-			n.std, haveStd = c, true
-		case n.modules[c.path].path != "" || n.works[c.path].path != "":
-			return notices{}, fmt.Errorf("the section %q appears twice", c.path)
-		case isWork:
-			if err := w.check(c); err != nil {
-				return notices{}, err
-			}
-			if n.works == nil {
-				n.works = map[string]component{}
-			}
-			n.works[c.path] = c
-		default:
-			n.modules[c.path] = c
+		if err := r.hold(c); err != nil {
+			return notices{}, err
 		}
 	}
-	if !haveStd {
+	if !r.haveStd {
 		return notices{}, fmt.Errorf("there is no section %q, and every build links the standard library", stdHeading)
 	}
-	return n, nil
+	return r.notices, nil
+}
+
+// reading is a notices file part of the way through being read.
+type reading struct {
+	notices
+	haveStd bool
+	quoted  map[string]bool // the identifiers whose texts are in extracted
+}
+
+// quote keeps the text of every licence a section names that no SPDX identifier
+// stands for, once for the whole file.
+func (r *reading) quote(named []string, s section) error {
+	for _, id := range named {
+		if !strings.HasPrefix(id, refPrefix) || r.quoted[id] {
+			continue
+		}
+		e, err := extract(id, s)
+		if err != nil {
+			return err
+		}
+		r.extracted = append(r.extracted, e)
+		r.quoted[id] = true
+	}
+	return nil
+}
+
+// hold puts one section where it belongs: the standard library, a work that is
+// not a module, or a module. A second section for any of them is refused.
+func (r *reading) hold(c component) error {
+	w, isWork := works[c.path]
+	switch {
+	case c.path == "" && r.haveStd:
+		return fmt.Errorf("the section %q appears twice", stdHeading)
+	case c.path == "":
+		r.std, r.haveStd = c, true
+	case r.modules[c.path].path != "" || r.works[c.path].path != "":
+		return fmt.Errorf("the section %q appears twice", c.path)
+	case isWork:
+		if err := w.check(c); err != nil {
+			return err
+		}
+		if r.works == nil {
+			r.works = map[string]component{}
+		}
+		r.works[c.path] = c
+	default:
+		r.modules[c.path] = c
+	}
+	return nil
 }
 
 // check refuses a section that does not say what this work is: files that

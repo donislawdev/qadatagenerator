@@ -74,18 +74,11 @@ const closeWait = 2 * time.Second
 // folder to start in may be on a share that answers slowly, and the answer
 // comes when a person gives it. So it is called off the thread that draws.
 func Ask(asked context.Context, question Question) Answer {
-	// A connection of its own, never the shared one, so the only signals on
-	// it are the ones this question asked for and closing it ends nothing
-	// the toolkit is listening to. Without autostart, because starting a bus
-	// would start a program, which this window does not do.
-	bus, err := dbus.SessionBusPrivateNoAutoStartup()
-	if err != nil {
+	bus, connected := ownConnection()
+	if !connected {
 		return Answer{Outcome: Unanswered}
 	}
 	defer func() { _ = bus.Close() }()
-	if bus.Auth(nil) != nil || bus.Hello() != nil {
-		return Answer{Outcome: Unanswered}
-	}
 	portal := bus.Object(portalName, portalPath)
 	var version dbus.Variant
 	if err := portal.CallWithContext(asked, propertiesGet, 0, chooserInterface, "version").Store(&version); err != nil {
@@ -106,25 +99,57 @@ func Ask(asked context.Context, question Question) Answer {
 	// choosing before the portal has said which request it made still has a
 	// chooser coming, and closing it needs that request.
 	call := portal.Go(method, 0, make(chan *dbus.Call, 1), x11Parent(question.Parent), question.Title, options)
+	select {
+	case <-asked.Done():
+		closeWhatIsComing(bus, call)
+		return Answer{}
+	case <-call.Done:
+	}
 	var request dbus.ObjectPath
+	if call.Err != nil || call.Store(&request) != nil {
+		return Answer{Outcome: Unanswered}
+	}
+	return answerTo(asked, bus, request, responses)
+}
+
+// ownConnection is a connection to the session bus for one question, or false
+// when there is no bus to speak to.
+//
+// Never the shared one, so the only signals on it are the ones this question
+// asked for and closing it ends nothing the toolkit is listening to. Without
+// autostart, because starting a bus would start a program, which this window
+// does not do.
+func ownConnection() (*dbus.Conn, bool) {
+	bus, err := dbus.SessionBusPrivateNoAutoStartup()
+	if err != nil {
+		return nil, false
+	}
+	if bus.Auth(nil) != nil || bus.Hello() != nil {
+		_ = bus.Close()
+		return nil, false
+	}
+	return bus, true
+}
+
+// closeWhatIsComing closes the chooser of a question a person stopped before the
+// portal had said which request it made.
+func closeWhatIsComing(bus *dbus.Conn, call *dbus.Call) {
 	select {
 	case <-call.Done:
-		if call.Err != nil || call.Store(&request) != nil {
-			return Answer{Outcome: Unanswered}
+		var request dbus.ObjectPath
+		if call.Err == nil && call.Store(&request) == nil {
+			closeTheChooser(bus, request)
 		}
-	case <-asked.Done():
-		select {
-		case <-call.Done:
-			if call.Err == nil && call.Store(&request) == nil {
-				closeTheChooser(bus, request)
-			}
-		case <-time.After(closeWait):
-			// A portal this slow is still starting. The connection closes
-			// on the way out, and a portal drops the requests of a caller
-			// that is gone (measured with the GTK portal on 2026-12-02).
-		}
-		return Answer{}
+	case <-time.After(closeWait):
+		// A portal this slow is still starting. The connection closes
+		// on the way out, and a portal drops the requests of a caller
+		// that is gone (measured with the GTK portal on 2026-12-02).
 	}
+}
+
+// answerTo waits for the answer to a request, or for the person to stop choosing,
+// which closes its chooser.
+func answerTo(asked context.Context, bus *dbus.Conn, request dbus.ObjectPath, responses <-chan *dbus.Signal) Answer {
 	for {
 		select {
 		case <-asked.Done():

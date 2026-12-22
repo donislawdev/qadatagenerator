@@ -323,6 +323,20 @@ func Inspect(req Request) (Result, Refusal) {
 
 // answer reads one value when no kind was named, given which schemes accept it.
 func answer(value string, all []scheme, accepted []int, list scheme, hasList bool) Answer {
+	if own, found := ownKind(value, all, accepted); found {
+		return apart(settled(value, own, ByValue), list, hasList)
+	}
+	if hasList {
+		return settled(value, list, ByList)
+	}
+	readings := everyReading(value, all, accepted)
+	return Answer{Value: value, Outcome: agreed(readings), Basis: ByReadings, Readings: readings}
+}
+
+// ownKind is the one scheme a value settles by itself, or none: the one with a
+// check digit that accepts it, or the one without, as long as the value has the
+// shape of none that has one.
+func ownKind(value string, all []scheme, accepted []int) (scheme, bool) {
 	var strong, weak []scheme
 	for _, at := range accepted {
 		if all[at].strong {
@@ -332,30 +346,32 @@ func answer(value string, all []scheme, accepted []int, list scheme, hasList boo
 		}
 	}
 	if one, found := pick(strong); found {
-		return apart(settled(value, one, ByValue), list, hasList)
+		return one, true
 	}
-	if len(weak) > 0 && !slices.ContainsFunc(all, func(s scheme) bool { return s.strong && fits(s, value) }) {
-		if one, found := pick(weak); found {
-			return apart(settled(value, one, ByValue), list, hasList)
-		}
+	if slices.ContainsFunc(all, func(s scheme) bool { return s.strong && fits(s, value) }) {
+		return scheme{}, false
 	}
-	if hasList {
-		return settled(value, list, ByList)
-	}
+	return pick(weak)
+}
+
+// everyReading is what each scheme that accepts a value or has its shape says of
+// it, and without any, what those that recognise it unchecked say.
+func everyReading(value string, all []scheme, accepted []int) []Reading {
 	var readings []Reading
 	for at, each := range all {
 		if slices.Contains(accepted, at) || fits(each, value) {
 			readings = append(readings, read(value, each))
 		}
 	}
-	if len(readings) == 0 {
-		for _, each := range all {
-			if verdict := each.Validate(value); verdict.Unsupported {
-				readings = append(readings, Reading{Kind: each.kind, Scheme: each.ID(), Verdict: verdict})
-			}
+	if len(readings) > 0 {
+		return readings
+	}
+	for _, each := range all {
+		if verdict := each.Validate(value); verdict.Unsupported {
+			readings = append(readings, Reading{Kind: each.kind, Scheme: each.ID(), Verdict: verdict})
 		}
 	}
-	return Answer{Value: value, Outcome: agreed(readings), Basis: ByReadings, Readings: readings}
+	return readings
 }
 
 // settled is a value read as one scheme.

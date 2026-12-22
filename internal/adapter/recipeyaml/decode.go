@@ -639,41 +639,46 @@ func (r *reader) fieldKey(built *recipe.Field, where, key string, value any) {
 	case "max_value":
 		built.MaxValue = r.bound(where+".max_value", value)
 	default:
-		// A generator setting, such as the age range of a date of birth. It is
-		// kept rather than refused, because the format documents this shape,
-		// and it is reported rather than accepted in silence, because a
-		// misspelled generic key would otherwise land here and turn itself
-		// off. Result.ReadBy then asks the generator, which takes the note
-		// away from a setting it reads (DEC-363).
-		//
-		// A setting takes one value. A list or a section is refused here, on
-		// its line, rather than turned into text below, because the text of a
-		// list is its Go spelling: pattern: [A, "##"] became the pattern
-		// [A ##], which a SKU reads as characters to copy, and the brackets
-		// reached the data with validate saying nothing (B-462).
-		if shape := settingShape(value); shape != "" {
-			r.report(where+"."+key, "the setting "+key+" is written as a "+shape+", and a generator setting takes one value",
-				"one value after "+key+":", "write the one value you meant in place of the "+shape)
-			return
-		}
-		// A null is kept as nothing written rather than as the word <nil>. A
-		// pattern written as ### without quotes is a YAML comment, so it
-		// arrives as null, and a refusal quoting "<nil>" back would name a
-		// value nobody wrote.
-		written := ""
-		if value != nil {
-			written = fmt.Sprint(value)
-		}
-		_, text := value.(string)
-		built.Parameters = append(built.Parameters, recipe.Parameter{
-			Name:  key,
-			Value: written,
-			Text:  text,
-		})
-		r.note(where+"."+key, "the setting "+key,
-			"nothing asked the generator whether it takes this setting. "+
-				"A misspelling of "+strings.Join(fieldKeys, ", ")+" also lands here")
+		r.setting(built, where, key, value)
 	}
+}
+
+// setting reads a generator setting, such as the age range of a date of birth.
+//
+// It is kept rather than refused, because the format documents this shape,
+// and it is reported rather than accepted in silence, because a misspelled
+// generic key would otherwise land here and turn itself off. Result.ReadBy
+// then asks the generator, which takes the note away from a setting it reads
+// (DEC-363).
+//
+// A setting takes one value. A list or a section is refused here, on its
+// line, rather than turned into text below, because the text of a list is its
+// Go spelling: pattern: [A, "##"] became the pattern [A ##], which a SKU reads
+// as characters to copy, and the brackets reached the data with validate saying
+// nothing (B-462).
+func (r *reader) setting(built *recipe.Field, where, key string, value any) {
+	if shape := settingShape(value); shape != "" {
+		r.report(where+"."+key, "the setting "+key+" is written as a "+shape+", and a generator setting takes one value",
+			"one value after "+key+":", "write the one value you meant in place of the "+shape)
+		return
+	}
+	// A null is kept as nothing written rather than as the word <nil>. A
+	// pattern written as ### without quotes is a YAML comment, so it
+	// arrives as null, and a refusal quoting "<nil>" back would name a
+	// value nobody wrote.
+	written := ""
+	if value != nil {
+		written = fmt.Sprint(value)
+	}
+	_, text := value.(string)
+	built.Parameters = append(built.Parameters, recipe.Parameter{
+		Name:  key,
+		Value: written,
+		Text:  text,
+	})
+	r.note(where+"."+key, "the setting "+key,
+		"nothing asked the generator whether it takes this setting. "+
+			"A misspelling of "+strings.Join(fieldKeys, ", ")+" also lands here")
 }
 
 // settingShape names the shape of a value that is not one value, a list or a
@@ -702,45 +707,48 @@ func (r *reader) consistency(where string, node any) ([]recipe.Rule, []string) {
 	var wheres []string
 	for index, entry := range entries {
 		at := fmt.Sprintf("%s[%d]", where, index)
-		items, ok := r.mapping(at, entry)
-		if !ok {
-			continue
+		if rule, ok := r.rule(at, entry); ok {
+			rules = append(rules, rule)
+			wheres = append(wheres, at)
 		}
-		if len(items) != 1 {
-			r.report(at, "a rule has to be one line saying which field follows which",
-				"", "write one rule per line, such as pesel matches: [birth_date, gender]")
-			continue
-		}
-		key, ok := r.key(at, items[0])
-		if !ok {
-			continue
-		}
-		parts := strings.Fields(key)
-		if len(parts) != 2 {
-			r.report(at, "a rule needs a field and a way it follows the others",
-				string(recipe.Matches)+", "+string(recipe.DerivedFrom),
-				"write it as pesel matches: [birth_date, gender]")
-			continue
-		}
-		kind := recipe.RuleKind(parts[1])
-		if kind != recipe.Matches && kind != recipe.DerivedFrom {
-			r.report(at, "there is no such way of following a field",
-				string(recipe.Matches)+", "+string(recipe.DerivedFrom), "")
-			continue
-		}
-		reportedBefore := len(r.problems)
-		with := r.listOrOne(at, items[0].Value)
-		if !r.ruleSaysSomething(at, parts[0], with, reportedBefore) {
-			continue
-		}
-		rules = append(rules, recipe.Rule{
-			Field: parts[0],
-			Kind:  kind,
-			With:  with,
-		})
-		wheres = append(wheres, at)
 	}
 	return rules, wheres
+}
+
+// rule reads one rule, and reports why when it is not one.
+func (r *reader) rule(at string, entry any) (recipe.Rule, bool) {
+	items, ok := r.mapping(at, entry)
+	if !ok {
+		return recipe.Rule{}, false
+	}
+	if len(items) != 1 {
+		r.report(at, "a rule has to be one line saying which field follows which",
+			"", "write one rule per line, such as pesel matches: [birth_date, gender]")
+		return recipe.Rule{}, false
+	}
+	key, ok := r.key(at, items[0])
+	if !ok {
+		return recipe.Rule{}, false
+	}
+	parts := strings.Fields(key)
+	if len(parts) != 2 {
+		r.report(at, "a rule needs a field and a way it follows the others",
+			string(recipe.Matches)+", "+string(recipe.DerivedFrom),
+			"write it as pesel matches: [birth_date, gender]")
+		return recipe.Rule{}, false
+	}
+	kind := recipe.RuleKind(parts[1])
+	if kind != recipe.Matches && kind != recipe.DerivedFrom {
+		r.report(at, "there is no such way of following a field",
+			string(recipe.Matches)+", "+string(recipe.DerivedFrom), "")
+		return recipe.Rule{}, false
+	}
+	reportedBefore := len(r.problems)
+	with := r.listOrOne(at, items[0].Value)
+	if !r.ruleSaysSomething(at, parts[0], with, reportedBefore) {
+		return recipe.Rule{}, false
+	}
+	return recipe.Rule{Field: parts[0], Kind: kind, With: with}, true
 }
 
 func (r *reader) parents(where string, node any) []recipe.Parent {

@@ -148,25 +148,7 @@ type manifestDocument struct {
 func asManifest(read manifestDocument) (manifest.Manifest, []string) {
 	var defects []manifest.Defect
 	for _, entry := range read.Defects {
-		defect := manifest.Defect{
-			ID:            entry.ID,
-			Mutator:       catalog.ID(entry.Mutator),
-			Layer:         catalog.Layer(entry.Layer),
-			Applied:       entry.Applied,
-			Expectation:   catalog.Expectation(entry.Expectation),
-			Confidence:    catalog.Confidence(entry.Confidence),
-			Rationale:     entry.Rationale,
-			FailureReason: entry.FailureReason,
-			FailureKind:   manifest.FailureKind(entry.FailureKind),
-		}
-		defect.Location = locationFrom(entry.Location)
-		if entry.ValueBefore != nil {
-			defect.ValueBefore, defect.HasValueBefore = *entry.ValueBefore, true
-		}
-		if entry.ValueAfter != nil {
-			defect.ValueAfter, defect.HasValueAfter = *entry.ValueAfter, true
-		}
-		defects = append(defects, defect)
+		defects = append(defects, defectFrom(entry))
 	}
 	// 🔴 Built through the model rather than assembled as a value, so that a
 	// manifest somebody edited by hand is refused by the same rules that
@@ -192,6 +174,29 @@ func asManifest(read manifestDocument) (manifest.Manifest, []string) {
 			"lists every entity of its dataset with the rows each one had")
 	}
 	return built, problems
+}
+
+// defectFrom is one entry in the terms of the model.
+func defectFrom(entry defectDocument) manifest.Defect {
+	defect := manifest.Defect{
+		ID:            entry.ID,
+		Mutator:       catalog.ID(entry.Mutator),
+		Layer:         catalog.Layer(entry.Layer),
+		Applied:       entry.Applied,
+		Expectation:   catalog.Expectation(entry.Expectation),
+		Confidence:    catalog.Confidence(entry.Confidence),
+		Rationale:     entry.Rationale,
+		FailureReason: entry.FailureReason,
+		FailureKind:   manifest.FailureKind(entry.FailureKind),
+		Location:      locationFrom(entry.Location),
+	}
+	if entry.ValueBefore != nil {
+		defect.ValueBefore, defect.HasValueBefore = *entry.ValueBefore, true
+	}
+	if entry.ValueAfter != nil {
+		defect.ValueAfter, defect.HasValueAfter = *entry.ValueAfter, true
+	}
+	return defect
 }
 
 // entitiesSince is the version of the format that started listing entities.

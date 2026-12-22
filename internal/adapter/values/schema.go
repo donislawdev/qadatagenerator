@@ -57,53 +57,66 @@ func (s Schema) FieldsOf(entity string) []recipe.FieldInfo {
 		if !has {
 			continue
 		}
-		// A field described by a type that a generator fills is that
-		// generator under another name (fillers), so damage reads it as the
-		// generator's column, with its type and its scheme.
-		generator := field.Generator
-		if filler, filled := s.source.FillerOf(field.Type); generator == "" && filled {
-			generator = filler
-		}
+		generator := s.generatorOf(field)
 		if generator == "" {
 			continue
 		}
-		field.Generator = generator
-		// 🔴 There is deliberately no check here for a type the recipe stated
-		// itself, and the reason is worth keeping. One was written, and a
-		// mutation came back PRZEOCZONA against it: a field naming a type never
-		// names a generator, because the parser refuses a field that says twice
-		// where its value comes from. So the guard could never run, and a
-		// condition nobody can break is a condition nobody can prove. The same
-		// finding as the dead ninth weight in ABA and the overlapping conditions
-		// in the postal oracle.
-		//
-		// What protects a stated type is therefore the parser, not this loop.
-		// If the two ever become expressible together, this needs the check back
-		// and a mutation that can fail.
-		if kind, produces := s.source.TypeOf(field.Generator); produces {
-			fields[i].Type = kind
-		}
-		// Which scheme the column follows, for the same reason as the type and
-		// from the same place. A generator drawing on a word list or on
-		// arithmetic leaves this empty, which is the truthful answer: nothing
-		// has said those values obey any published numbering rules.
-		if scheme, draws := s.source.ProviderOf(field.Generator); draws {
-			fields[i].Scheme = scheme
-		}
-		// Which part of a person's name the column holds, from the same place
-		// again. A recipe that writes names into a field of type string, with
-		// no generator, says nothing about what is in it, so nothing is set.
-		if part, names := s.source.NamePartOf(field.Generator); names {
-			fields[i].NamePart = part
-		}
-		if part, holds := s.source.CardPartOf(field.Generator); holds {
-			fields[i].CardPart = part
-		}
+		s.describe(&fields[i], generator)
 		if fields[i].CardPart == recipe.CardSecurityCode {
 			fields[i].CardIn = s.cardFollowedBy(found, field.Name)
 		}
 	}
 	return fields
+}
+
+// generatorOf names what fills a field, or nothing for one a type or an
+// expression describes.
+//
+// A field described by a type that a generator fills is that generator under
+// another name (fillers), so damage reads it as the generator's column, with its
+// type and its scheme.
+func (s Schema) generatorOf(field recipe.Field) string {
+	if field.Generator != "" {
+		return field.Generator
+	}
+	filler, _ := s.source.FillerOf(field.Type)
+	return filler
+}
+
+// describe writes down what a generator says about the column it fills.
+//
+// 🔴 There is deliberately no check here for a type the recipe stated
+// itself, and the reason is worth keeping. One was written, and a
+// mutation came back PRZEOCZONA against it: a field naming a type never
+// names a generator, because the parser refuses a field that says twice
+// where its value comes from. So the guard could never run, and a
+// condition nobody can break is a condition nobody can prove. The same
+// finding as the dead ninth weight in ABA and the overlapping conditions
+// in the postal oracle.
+//
+// What protects a stated type is therefore the parser, not this function.
+// If the two ever become expressible together, this needs the check back
+// and a mutation that can fail.
+func (s Schema) describe(column *recipe.FieldInfo, generator string) {
+	if kind, produces := s.source.TypeOf(generator); produces {
+		column.Type = kind
+	}
+	// Which scheme the column follows, for the same reason as the type and
+	// from the same place. A generator drawing on a word list or on
+	// arithmetic leaves this empty, which is the truthful answer: nothing
+	// has said those values obey any published numbering rules.
+	if scheme, draws := s.source.ProviderOf(generator); draws {
+		column.Scheme = scheme
+	}
+	// Which part of a person's name the column holds, from the same place
+	// again. A recipe that writes names into a field of type string, with
+	// no generator, says nothing about what is in it, so nothing is set.
+	if part, names := s.source.NamePartOf(generator); names {
+		column.NamePart = part
+	}
+	if part, holds := s.source.CardPartOf(generator); holds {
+		column.CardPart = part
+	}
 }
 
 // cardFollowedBy names the column of card numbers a column follows, or nothing

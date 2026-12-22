@@ -82,30 +82,15 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, from tree) in
 		say("%s", usage)
 		return 2
 	}
-	input, err := io.ReadAll(io.LimitReader(stdin, inputCeiling+1))
-	if err != nil {
-		say("sbom: reading standard input: %v", err)
-		return 2
-	}
-	if len(input) > inputCeiling {
-		say("sbom: standard input is over %d bytes, which no listing of builds is", inputCeiling)
-		return 2
-	}
-	builds, err := parseBuilds(string(input))
+	builds, err := buildsListed(stdin)
 	if err != nil {
 		say("sbom: %v", err)
 		return 2
 	}
-	notes, err := parseTree(from)
+	notes, err := notesOf(from, *rendererDir)
 	if err != nil {
 		say("sbom: %v", err)
 		return 1
-	}
-	if *rendererDir != "" {
-		if err := addRenderer(notes, os.DirFS(*rendererDir), *rendererDir); err != nil {
-			say("sbom: %v", err)
-			return 1
-		}
 	}
 	if problems := reconcile(builds, notes); len(problems) > 0 {
 		say("sbom: the builds and their notices disagree, so no document was written:")
@@ -125,4 +110,27 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, from tree) in
 	}
 	say("sbom: %s", summary(from.version, builds, notes))
 	return 0
+}
+
+// buildsListed reads the listing of the builds, and refuses one longer than any
+// listing is.
+func buildsListed(stdin io.Reader) ([]build, error) {
+	input, err := io.ReadAll(io.LimitReader(stdin, inputCeiling+1))
+	if err != nil {
+		return nil, fmt.Errorf("reading standard input: %w", err)
+	}
+	if len(input) > inputCeiling {
+		return nil, fmt.Errorf("standard input is over %d bytes, which no listing of builds is", inputCeiling)
+	}
+	return parseBuilds(string(input))
+}
+
+// notesOf reads the notices of every program, and those of the software renderer
+// when a folder with them is given.
+func notesOf(from tree, rendererDir string) (map[string]notices, error) {
+	notes, err := parseTree(from)
+	if err != nil || rendererDir == "" {
+		return notes, err
+	}
+	return notes, addRenderer(notes, os.DirFS(rendererDir), rendererDir)
 }

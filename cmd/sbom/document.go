@@ -35,17 +35,8 @@ func render(version string, builds []build, notes map[string]notices) ([]byte, e
 			LicenseListVersion: licenseListVersion,
 			Comment:            creationComment(present, notes),
 		},
+		Extracted: extractedOnce(present, notes),
 	}
-	seen := map[string]bool{}
-	for _, p := range present {
-		for _, e := range notes[p.path].extracted {
-			if !seen[e.id] {
-				doc.Extracted = append(doc.Extracted, spdxExtracted{LicenseID: e.id, ExtractedText: e.text, Name: e.name})
-				seen[e.id] = true
-			}
-		}
-	}
-
 	for _, p := range present {
 		mine := buildsOf(builds, p)
 		root := programPackage(p, version, revision, mine, linksTheSame(mine))
@@ -67,7 +58,27 @@ func render(version string, builds []build, notes map[string]notices) ([]byte, e
 		doc.Packages = append(doc.Packages, part.pkg)
 	}
 	doc.Relationships = append(doc.Relationships, relationships(present, parts)...)
+	return encoded(doc)
+}
 
+// extractedOnce is every licence text the notices of the programs quote, each
+// once, in the order they first name it.
+func extractedOnce(present []program, notes map[string]notices) []spdxExtracted {
+	var texts []spdxExtracted
+	seen := map[string]bool{}
+	for _, p := range present {
+		for _, e := range notes[p.path].extracted {
+			if !seen[e.id] {
+				texts = append(texts, spdxExtracted{LicenseID: e.id, ExtractedText: e.text, Name: e.name})
+				seen[e.id] = true
+			}
+		}
+	}
+	return texts
+}
+
+// encoded is the document as JSON a person can read.
+func encoded(doc spdxDocument) ([]byte, error) {
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)
 	// A quoted text may carry angle brackets or an ampersand, and escaping them
@@ -101,30 +112,11 @@ type part struct {
 // partsOf lists the standard library, then every module by path, then every
 // work by heading, each once.
 func partsOf(present []program, notes map[string]notices, builds []build) ([]part, error) {
-	var std merged
-	modules, worksHeld := map[string]*merged{}, map[string]*merged{}
-	for _, p := range present {
-		n := notes[p.path]
-		if err := std.add(n.std, p, contained); err != nil {
-			return nil, err
-		}
-		for path, c := range n.modules {
-			if err := addTo(modules, path, c, p, contained); err != nil {
-				return nil, err
-			}
-		}
-		for heading, c := range n.works {
-			how, held := holds(works[heading], p, builds)
-			if !held {
-				continue
-			}
-			if err := addTo(worksHeld, heading, c, p, how); err != nil {
-				return nil, err
-			}
-		}
+	all, err := mergeNotices(present, notes, builds)
+	if err != nil {
+		return nil, err
 	}
-
-	pkg, err := stdlibPackage(std.c)
+	pkg, err := stdlibPackage(all.std.c)
 	if err != nil {
 		return nil, err
 	}
@@ -132,18 +124,52 @@ func partsOf(present []program, notes map[string]notices, builds []build) ([]par
 		pkg.Comment = "The Go runtime and standard library, linked into every build of every program. Its licence names " +
 			"every notice in the parts of it that any of them links."
 	}
-	parts := []part{{pkg: pkg, holders: std.holders}}
-	for _, path := range sortedKeys(modules) {
-		m := modules[path]
+	parts := []part{{pkg: pkg, holders: all.std.holders}}
+	for _, path := range sortedKeys(all.modules) {
+		m := all.modules[path]
 		pkg := modulePackage(m.c)
 		pkg.Comment = moduleComment(path, present, builds)
 		parts = append(parts, part{pkg: pkg, holders: m.holders})
 	}
-	for _, heading := range sortedKeys(worksHeld) {
-		m := worksHeld[heading]
+	for _, heading := range sortedKeys(all.works) {
+		m := all.works[heading]
 		parts = append(parts, part{pkg: workPackage(m.c, works[heading]), holders: m.holders})
 	}
 	return parts, nil
+}
+
+// everything is what the notices of several programs name, each part once.
+type everything struct {
+	std     merged
+	modules map[string]*merged // by path
+	works   map[string]*merged // by heading
+}
+
+// mergeNotices puts the notices of the programs together, without the works no
+// build given carries.
+func mergeNotices(present []program, notes map[string]notices, builds []build) (everything, error) {
+	all := everything{modules: map[string]*merged{}, works: map[string]*merged{}}
+	for _, p := range present {
+		n := notes[p.path]
+		if err := all.std.add(n.std, p, contained); err != nil {
+			return everything{}, err
+		}
+		for path, c := range n.modules {
+			if err := addTo(all.modules, path, c, p, contained); err != nil {
+				return everything{}, err
+			}
+		}
+		for heading, c := range n.works {
+			how, held := holds(works[heading], p, builds)
+			if !held {
+				continue
+			}
+			if err := addTo(all.works, heading, c, p, how); err != nil {
+				return everything{}, err
+			}
+		}
+	}
+	return all, nil
 }
 
 // holds is how a program holds a work, and whether the builds given carry it

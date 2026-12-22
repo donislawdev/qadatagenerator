@@ -120,31 +120,13 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 	if err != nil {
 		return fail(out, err)
 	}
-	plan := prepared.Plan()
 	settings := produce.Settings{
 		Into: outputDir(built), Replace: *own.overwrite, Manifest: *own.manifest,
 		Overrides: applied,
 	}
 
 	if *own.dryRun {
-		// Named before anything is said, so that a writer refusing the plan
-		// ends the dry run the way it would end the run, with nothing above.
-		names, err := prepared.Files(settings)
-		if err != nil {
-			return fail(out, err)
-		}
-		writePlan(out, plan, built.Unchecked, applied, flags, true)
-		for _, line := range plannedDamage(built) {
-			out.note(line)
-		}
-		for _, line := range unusedForm(built, settings) {
-			out.note(line)
-		}
-		// The files last, as the dry run of corrupt says them, with what is
-		// already there under them (B-444).
-		out.note(noteDryRunWrites + fault.Listed(names) + " in " + settings.Into)
-		sayWhatIsInTheWay(out, settings.Into, names, settings.Replace)
-		return finish(out, codeOK)
+		return sayWhatWouldBeWritten(out, built, prepared, settings, flags)
 	}
 
 	// The watch starts here rather than at the top of the run, because up to
@@ -155,7 +137,7 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 	if err != nil {
 		return fail(out, err)
 	}
-	writePlan(out, plan, built.Unchecked, applied, flags, false)
+	writePlan(out, prepared.Plan(), built.Unchecked, applied, flags, false)
 	// What the damage did goes after the counts of what was produced, because
 	// it is a statement about the same files and reads as one continuous answer.
 	for _, line := range damageTold(built, written, settings) {
@@ -164,6 +146,30 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 	if written.Damaged {
 		sayNothingDamaged(out, written.Counts, raiseRecipeRows)
 	}
+	return finish(out, codeOK)
+}
+
+// sayWhatWouldBeWritten is the dry run: the plan, the damage it orders and the
+// files a run would write, with nothing written.
+func sayWhatWouldBeWritten(out *streams, built recipe.Recipe, prepared produce.Prepared,
+	settings produce.Settings, flags crossCutting) int {
+	// Named before anything is said, so that a writer refusing the plan
+	// ends the dry run the way it would end the run, with nothing above.
+	names, err := prepared.Files(settings)
+	if err != nil {
+		return fail(out, err)
+	}
+	writePlan(out, prepared.Plan(), built.Unchecked, settings.Overrides, flags, true)
+	for _, line := range plannedDamage(built) {
+		out.note(line)
+	}
+	for _, line := range unusedForm(built, settings) {
+		out.note(line)
+	}
+	// The files last, as the dry run of corrupt says them, with what is
+	// already there under them (B-444).
+	out.note(noteDryRunWrites + fault.Listed(names) + " in " + settings.Into)
+	sayWhatIsInTheWay(out, settings.Into, names, settings.Replace)
 	return finish(out, codeOK)
 }
 

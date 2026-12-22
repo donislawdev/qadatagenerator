@@ -33,7 +33,6 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/recipefile"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
@@ -473,53 +472,8 @@ func settleScreens(state State, data Data, quickScreen *quickview.View, held *he
 	if state.Quick.Stopped {
 		quickScreen.Stop()
 	}
-	if state.Into != "" {
-		recipeScreen.SetOut(state.Into)
-	}
-	switch {
-	case state.RecipeFile != "":
-		// What a read of that file would have answered, handed over, since a
-		// picture reads no disk.
-		recipeScreen.Took(recipefile.Opened{Path: state.RecipeFile, Text: state.Recipe})
-		if state.RecipeEdited != "" {
-			recipeScreen.SetRecipe(state.Recipe + state.RecipeEdited)
-		}
-	case state.Recipe != "":
-		recipeScreen.SetRecipe(state.Recipe)
-	}
-	if state.Generators {
-		recipeScreen.ShowGenerators()
-	}
 	settleRecipe(recipeScreen, state)
-	// The manifest and the record arrive parsed, so they are named here by the
-	// name a run gives its manifest and by a name a response record could
-	// carry, which is what a picture of this screen should show rather than
-	// a directory of the machine it was rendered on: a bare name is a path a
-	// person can paste from the directory the files are in.
-	if state.NeedsManifest {
-		view.Open(data.Promised, manifestjson.Name)
-	}
-	if state.NeedsResponse && data.HasActual {
-		view.Compare(data.Actual, sampleResponseName)
-	}
-	if state.Envelope {
-		view.ShowRun()
-	}
-	if state.Limits {
-		view.ShowLimits()
-	}
-	if state.Unanswered {
-		view.ShowUnanswered()
-	}
-	if state.Format {
-		view.ShowFormat()
-	}
-	if state.Refused {
-		view.Compare(refusedResponse(), sampleResponseName)
-	}
-	if state.Show != manifestview.ShowAll {
-		view.ShowOnly(state.Show)
-	}
+	settleManifest(view, state, data)
 	if state.NeedsSource && data.SourcePath != "" {
 		takeScreen.Open(data.SourcePath)
 	}
@@ -527,6 +481,41 @@ func settleScreens(state State, data Data, quickScreen *quickview.View, held *he
 		// A state whose read never answers stops here, because everything below
 		// asks the screen for something only a finished read can give it.
 		settle(takeScreen, state)
+	}
+}
+
+// settleManifest puts the manifest browser into the state asked for.
+//
+// The manifest and the record arrive parsed, so they are named here by the
+// name a run gives its manifest and by a name a response record could
+// carry, which is what a picture of this screen should show rather than
+// a directory of the machine it was rendered on: a bare name is a path a
+// person can paste from the directory the files are in.
+func settleManifest(view *manifestview.View, state State, data Data) {
+	if state.NeedsManifest {
+		view.Open(data.Promised, manifestjson.Name)
+	}
+	if state.NeedsResponse && data.HasActual {
+		view.Compare(data.Actual, sampleResponseName)
+	}
+	for _, part := range []struct {
+		asked bool
+		show  func()
+	}{
+		{state.Envelope, view.ShowRun},
+		{state.Limits, view.ShowLimits},
+		{state.Unanswered, view.ShowUnanswered},
+		{state.Format, view.ShowFormat},
+	} {
+		if part.asked {
+			part.show()
+		}
+	}
+	if state.Refused {
+		view.Compare(refusedResponse(), sampleResponseName)
+	}
+	if state.Show != manifestview.ShowAll {
+		view.ShowOnly(state.Show)
 	}
 }
 

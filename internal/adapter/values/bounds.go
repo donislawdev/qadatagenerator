@@ -117,25 +117,33 @@ func (s span) bound(req generate.Request) (span, error) {
 			"min_value %s is above max_value %s", req.MinValue, req.MaxValue)).
 			DoInstead("swap the two, or change one of them")
 	}
-	if !req.HasMaxLength {
-		return s, nil
+	if req.HasMaxLength {
+		if err := s.within(req.MaxLength); err != nil {
+			return span{}, err
+		}
 	}
-	// The longest number of a range is at one of its ends, because a number
-	// grows longer as it moves away from nought on either side. Every
-	// character of a number is one byte and one grapheme, so the unit the
-	// limit is counted in does not change the answer.
+	return s, nil
+}
+
+// within refuses a range holding a number longer than the field accepts.
+//
+// The longest number of a range is at one of its ends, because a number
+// grows longer as it moves away from nought on either side. Every
+// character of a number is one byte and one grapheme, so the unit the
+// limit is counted in does not change the answer.
+func (s span) within(length int) error {
 	for _, end := range []struct {
 		name  string
 		units int64
 	}{{"smallest", s.low}, {"largest", s.high}} {
-		if written := s.text(end.units); len(written) > req.MaxLength {
-			return span{}, fault.New(fault.Config, fmt.Sprintf(
+		if written := s.text(end.units); len(written) > length {
+			return fault.New(fault.Config, fmt.Sprintf(
 				"%s, the %s number the field draws, is %d characters long, and the field accepts %d",
-				written, end.name, len(written), req.MaxLength)).
+				written, end.name, len(written), length)).
 				DoInstead("raise max_length, or narrow min_value and max_value")
 		}
 	}
-	return s, nil
+	return nil
 }
 
 // units reads a bound as a count of the smallest step of the type.

@@ -107,15 +107,8 @@ func parseTree(t tree) (map[string]notices, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s cannot describe a build: %w", p.file, err)
 		}
-		for heading := range n.works {
-			w := works[heading]
-			if w.renderer {
-				return nil, fmt.Errorf("%s has the section %q, whose notices are the software renderer's own and are read from -renderer",
-					p.file, heading)
-			}
-			if !w.of(p.path) {
-				return nil, fmt.Errorf("%s has the section %q, which is a work of %s", p.file, heading, namesOf(w.programs))
-			}
+		if err := p.holdsOnlyItsWorks(n); err != nil {
+			return nil, err
 		}
 		for _, e := range n.extracted {
 			if earlier, ok := texts[e.id]; ok && earlier != e.text {
@@ -125,17 +118,8 @@ func parseTree(t tree) (map[string]notices, error) {
 		}
 		read[p.path] = n
 	}
-	for _, heading := range sortedKeys(works) {
-		w := works[heading]
-		if w.renderer {
-			continue
-		}
-		for _, owner := range w.programs {
-			if _, ok := read[owner].works[heading]; !ok {
-				return nil, fmt.Errorf("programs.go names the work %q for %s, and %s has no section for it",
-					heading, programNamed(owner).name, programNamed(owner).file)
-			}
-		}
+	if err := everyWorkIsNoticed(read); err != nil {
+		return nil, err
 	}
 	for _, u := range unlisted {
 		if _, ok := texts[u.id]; !ok {
@@ -143,6 +127,40 @@ func parseTree(t tree) (map[string]notices, error) {
 		}
 	}
 	return read, nil
+}
+
+// holdsOnlyItsWorks refuses the notices of a program with a section for a work of
+// another one, or for the renderer, whose notices are its own.
+func (p program) holdsOnlyItsWorks(n notices) error {
+	for heading := range n.works {
+		w := works[heading]
+		if w.renderer {
+			return fmt.Errorf("%s has the section %q, whose notices are the software renderer's own and are read from -renderer",
+				p.file, heading)
+		}
+		if !w.of(p.path) {
+			return fmt.Errorf("%s has the section %q, which is a work of %s", p.file, heading, namesOf(w.programs))
+		}
+	}
+	return nil
+}
+
+// everyWorkIsNoticed refuses a work that one of its programs has no section for.
+// The renderer is left out, because its notices are read apart.
+func everyWorkIsNoticed(read map[string]notices) error {
+	for _, heading := range sortedKeys(works) {
+		w := works[heading]
+		if w.renderer {
+			continue
+		}
+		for _, owner := range w.programs {
+			if _, ok := read[owner].works[heading]; !ok {
+				return fmt.Errorf("programs.go names the work %q for %s, and %s has no section for it",
+					heading, programNamed(owner).name, programNamed(owner).file)
+			}
+		}
+	}
+	return nil
 }
 
 // namesOf is the programs' names, for a message.
