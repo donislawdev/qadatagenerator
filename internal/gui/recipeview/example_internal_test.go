@@ -53,22 +53,22 @@ func TestEveryExampleThisScreenOffersIsARecipeThatRuns(t *testing.T) {
 			view, window := exampleScreen(t)
 			test.Tap(view.examples[at].button)
 
-			if !view.checked {
+			if !view.verdict.checked {
 				t.Fatal("pressing the button judged nothing, so the example never reached the field")
 			}
 			if view.editor.Text != each.recipe {
 				t.Fatalf("the button named %s put another recipe in the field", each.name)
 			}
-			if problems := view.answer.Report.Problems; len(problems) > 0 {
+			if problems := view.verdict.answer.Report.Problems; len(problems) > 0 {
 				t.Fatalf("the example has %d problems in it: %v", len(problems), problems)
 			}
-			if view.answer.Refused != nil {
-				t.Fatalf("the example reads correctly and cannot be run: %v", view.answer.Refused)
+			if view.verdict.answer.Refused != nil {
+				t.Fatalf("the example reads correctly and cannot be run: %v", view.verdict.answer.Refused)
 			}
 			// The count of a real run rather than the tables, because the tables
 			// are the readable view of the comma separated form only, and an
 			// example writing JSON has none however many rows it makes.
-			if view.answer.Sample.Total == 0 {
+			if view.verdict.answer.Sample.Total == 0 {
 				t.Fatal("the example produces no rows, so the screen under it is an empty preview")
 			}
 			if each.summary == "" {

@@ -83,7 +83,7 @@ func (v *View) buildExamples() {
 // thing anybody wants to do next.
 func (v *View) startFrom(recipe string) {
 	v.SetRecipe(recipe)
-	v.focusEditor()
+	focusOn(v.editor)
 }
 
 // exampleRows is the examples one to a row: the button naming the file, and

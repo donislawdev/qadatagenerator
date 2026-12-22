@@ -381,7 +381,7 @@ func (v *View) planContent() fyne.CanvasObject {
 // thread that draws, and then the whole screen is drawn again, because redraw
 // is the one drawing that holds in every state the screen may be in by then.
 func (v *View) writes(planned take.Plan) fyne.CanvasObject {
-	writes := v.fact(i18n.TakePlanWrites,
+	writes := paint.Fact(v.text.T(i18n.TakePlanWrites),
 		fault.Listed(planned.Writes)+" "+v.text.T(i18n.TakePlanWritesTo)+" "+planned.Out)
 	there := v.inTheWay.Look(planned.Out, planned.Writes, v.redraw)
 	if len(there) == 0 {
@@ -426,12 +426,4 @@ func (v *View) chosenRecords(planned take.Plan) fyne.CanvasObject {
 		lines = append(lines, damageparts.Unpartnered(v.text, expected.Unpartnered)...)
 	}
 	return paint.Column(palette.NameStepTight, lines...)
-}
-
-// fact is a caption over a value, the way the panel beside the values on the
-// Quick screen states one.
-func (v *View) fact(name i18n.Key, value string) fyne.CanvasObject {
-	return paint.Column(palette.NameStepHairline,
-		paint.Caption(v.text.T(name)),
-		paint.Paragraph(value))
 }

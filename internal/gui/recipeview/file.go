@@ -6,6 +6,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipefile"
@@ -40,27 +41,77 @@ import (
 // its place. A chooser handing over a file it opened for writing would have
 // emptied it already, before anything was written.
 
+// recipeFile is the file of the recipe on the screen: which one it is, whether
+// what is in the field is what it holds, and the ways to open and save one.
+type recipeFile struct {
+	text i18n.Catalogue
+	work background.Work
+	// picker asks for the file, and asking holds the question asked over the
+	// window.
+	picker pick.Picker
+	asking parts.Asking
+	// editor is the field holding the recipe.
+	editor *parts.Editor
+	// changed is told when another file, or another state of it, is the one on the
+	// screen, and stop ends a run, which somebody closing the window during a save
+	// asks for.
+	changed, stop func()
+
+	// kept is the file as it was opened or last saved, which is what is compared
+	// with the field to say whether anything is unsaved. Empty for a recipe never
+	// saved.
+	kept recipefile.Opened
+	// opening is the file being read, saving says a save is going on and
+	// savingText is what it writes.
+	opening    string
+	saving     bool
+	savingText string
+	// reads is the queue the reads of files go through, apart from the checks, so
+	// that a file chosen twice in a row is read once.
+	reads *background.Latest
+
+	openButton, saveButton, saveAsButton *parts.Button
+	name                                 *widget.Label
+}
+
 // buildFile makes the three buttons and the line naming the file, once, for the
-// reason buildBand gives: a control rebuilt under somebody loses the keyboard.
+// reason the settings are: a control rebuilt under somebody loses the keyboard.
 //
 // None of the three is ever disabled. A button that went grey once a file was
 // saved would take the keyboard standing on it to the top of the screen, which
 // is what the handover of a run exists to avoid, and the line beside them
 // already says whether there is anything to save.
-func (v *View) buildFile() {
-	v.openFile = parts.NewButton(v.text.T(i18n.RecipeOpen), v.chooseToOpen)
-	v.saveFile = parts.NewButton(v.text.T(i18n.RecipeSave), func() { v.Save(nil) })
-	v.saveFileAs = parts.NewButton(v.text.T(i18n.RecipeSaveAs), func() { v.chooseToSave(nil) })
-	// The name of the file is cut rather than folded, so a long one gives
-	// up its end rather than widening the column it stands in.
-	v.fileName = paint.Cut("")
-	v.files = background.NewLatest(v.work.Read)
-	if v.work.AskFirst != nil {
-		v.work.AskFirst(v.keepFirst)
+func (v *View) buildFile(window fyne.Window) {
+	f := &recipeFile{
+		text: v.text, work: v.work, picker: v.picker, asking: parts.AskingOver(window),
+		editor: v.editor, changed: v.drawCommand, stop: v.Stop,
+		reads: background.NewLatest(v.work.Read),
+		// The name of the file is cut rather than folded, so a long one gives
+		// up its end rather than widening the column it stands in.
+		name: paint.Cut(""),
 	}
+	f.openButton = parts.NewButton(v.text.T(i18n.RecipeOpen), f.chooseToOpen)
+	f.saveButton = parts.NewButton(v.text.T(i18n.RecipeSave), func() { f.save(nil) })
+	f.saveAsButton = parts.NewButton(v.text.T(i18n.RecipeSaveAs), func() { f.chooseToSave(nil) })
+	// Ctrl+S in the field, where a person writing a recipe presses it. The
+	// toolkit hands a shortcut to the field holding the keyboard and to nothing
+	// else, so a shortcut of the window would not hear it there.
+	v.editor.OnSave = func() { f.save(nil) }
+	if v.work.AskFirst != nil {
+		v.work.AskFirst(f.keepFirst)
+	}
+	v.file = f
 }
 
-// fileHeading is the heading of the first step with the three buttons at its
+// Dropped takes a file dropped onto the window while this screen is open.
+func (v *View) Dropped(files []fyne.URI) { v.file.dropped(files) }
+
+// Took puts a recipe read from a file on the screen. Exported for the stored
+// pictures, which reach a screen holding a file without a disk, by handing over
+// what a read would have answered.
+func (v *View) Took(opened recipefile.Opened) { v.file.took(opened) }
+
+// heading is the heading of the first step with the three buttons at its
 // far end, and under the words of the heading the name of the file the recipe
 // came from and whether it is saved.
 //
@@ -74,40 +125,40 @@ func (v *View) buildFile() {
 //
 // The line is there in every state, empty when there is nothing to name, so
 // that the editor under it does not move when a recipe is first typed.
-func (v *View) fileHeading(step fyne.CanvasObject) fyne.CanvasObject {
+func (f *recipeFile) heading(step fyne.CanvasObject) fyne.CanvasObject {
 	actions := paint.Row(palette.NameStepRelated,
-		v.openFile.OnScreen(), v.saveFile.OnScreen(), v.saveFileAs.OnScreen())
+		f.openButton.OnScreen(), f.saveButton.OnScreen(), f.saveAsButton.OnScreen())
 	words := paint.Middle(step)
 	heading := container.New(layout.NewBorderLayout(nil, nil, words, actions), words, actions)
 	// The words of a label stand one hairline in from its edge, and the words
 	// of the heading one tight step past the disc, so the line is moved in by
 	// the difference to start under them.
 	inset := palette.StepDisc + palette.StepOf(palette.NameStepTight) - palette.StepOf(palette.NameStepHairline)
-	name := paint.Lead(paint.Space(inset, 0), v.fileName)
+	name := paint.Lead(paint.Space(inset, 0), f.name)
 	return container.New(layout.NewVBoxLayout(), heading, name)
 }
 
-// drawFile says which file the recipe on the screen is, and whether what is on
+// draw says which file the recipe on the screen is, and whether what is on
 // the screen is what the file holds.
-func (v *View) drawFile() {
-	v.fileName.SetText(v.fileSays())
+func (f *recipeFile) draw() {
+	f.name.SetText(f.says())
 }
 
-// fileSays is the line beside the heading. Nothing at all on an empty screen
+// says is the line beside the heading. Nothing at all on an empty screen
 // that came from no file, where there is nothing to name and nothing to lose.
-func (v *View) fileSays() string {
-	name := filepath.Base(v.kept.Path)
+func (f *recipeFile) says() string {
+	name := filepath.Base(f.kept.Path)
 	switch {
-	case v.opening != "":
-		return v.text.T(i18n.RecipeFileOpening) + " " + filepath.Base(v.opening)
-	case v.saving:
-		return v.text.T(i18n.RecipeFileSaving)
-	case v.kept.Path == "" && v.editor.Text == "":
+	case f.opening != "":
+		return f.text.T(i18n.RecipeFileOpening) + " " + filepath.Base(f.opening)
+	case f.saving:
+		return f.text.T(i18n.RecipeFileSaving)
+	case f.kept.Path == "" && f.editor.Text == "":
 		return ""
-	case v.kept.Path == "":
-		return v.text.T(i18n.RecipeFileNone)
-	case v.unsaved():
-		return name + " (" + v.text.T(i18n.RecipeFileChanged) + ")"
+	case f.kept.Path == "":
+		return f.text.T(i18n.RecipeFileNone)
+	case f.unsaved():
+		return name + " (" + f.text.T(i18n.RecipeFileChanged) + ")"
 	}
 	return name
 }
@@ -116,82 +167,69 @@ func (v *View) fileSays() string {
 // does: text never saved, or changes made since the file was opened or saved.
 // Text on its way to the disk in a save going on is not counted, because the
 // save is already keeping it.
-func (v *View) unsaved() bool {
-	text := v.editor.Text
-	if v.saving && text == v.savingText {
+func (f *recipeFile) unsaved() bool {
+	text := f.editor.Text
+	if f.saving && text == f.savingText {
 		return false
 	}
-	return text != v.kept.Text
+	return text != f.kept.Text
 }
 
-// File is the path of the file the recipe on the screen came from or was last
-// saved to, and empty for a recipe never saved, for a caller with nobody
-// looking at the screen.
-func (v *View) File() string { return v.kept.Path }
-
-// Unsaved reports whether closing the window now would ask first, for the same
-// callers.
-func (v *View) Unsaved() bool { return v.unsaved() }
-
-// Asked is the question the screen is waiting for an answer to, or nothing, so
+// asked is the question the screen is waiting for an answer to, or nothing, so
 // that a test can answer it the way a person would. A screen with no window
 // behind it asks without showing anything, which is how its questions are
 // answered in a test.
-func (v *View) Asked() *parts.Question { return v.asking.Open() }
+func (f *recipeFile) asked() *parts.Question { return f.asking.Open() }
 
-// OpenFile reads a recipe file into the field, off the thread that draws.
+// open reads a recipe file into the field, off the thread that draws.
 //
 // It does not ask about the recipe on the screen, which the button does before
-// calling this and a drop does once its file is read (Dropped). Exported for
-// the reason SetRecipe is: a test and a picture reach the state a person
-// reaches by choosing a file.
+// calling this and a drop does once its file is read (dropped).
 //
 // 🔴 The read goes to a place of work for the reason the check does: a file can
 // be on a share that answers slowly or a pipe that never answers, and the
 // window has to go on answering meanwhile.
-func (v *View) OpenFile(path string) { v.read(path, v.Took) }
+func (f *recipeFile) open(path string) { f.read(path, f.took) }
 
 // read reads a recipe file off the thread that draws and hands what it read to
 // then, or says why it could not be read and changes nothing else.
-func (v *View) read(path string, then func(recipefile.Opened)) {
-	v.opening = path
-	v.drawFile()
-	v.files.Ask(func(*background.Stopper) func() {
+func (f *recipeFile) read(path string, then func(recipefile.Opened)) {
+	f.opening = path
+	f.draw()
+	f.reads.Ask(func(*background.Stopper) func() {
 		opened, err := recipefile.Read(path)
 		return func() {
-			v.opening = ""
+			f.opening = ""
 			if err != nil {
-				v.drawFile()
-				v.tell(i18n.RecipeNotOpened, fault.Says(err))
+				f.draw()
+				f.tell(i18n.RecipeNotOpened, fault.Says(err))
 				return
 			}
 			then(opened)
 		}
 	}, func(err error) func() {
 		return func() {
-			v.opening = ""
-			v.drawFile()
-			v.tell(i18n.RecipeNotOpened, fault.Says(err))
+			f.opening = ""
+			f.draw()
+			f.tell(i18n.RecipeNotOpened, fault.Says(err))
 		}
 	})
 }
 
-// Took puts a recipe read from a file on the screen and remembers the file.
+// took puts a recipe read from a file on the screen and remembers the file.
 //
-// Exported for the stored pictures, which reach a screen holding a file
-// without a disk, by handing over what a read would have answered. The file is
-// remembered BEFORE the text goes in, because putting the text in judges it
-// and draws the line beside the heading, which must then say saved rather
-// than changed.
-func (v *View) Took(opened recipefile.Opened) {
-	v.kept = opened
-	v.SetRecipe(opened.Text)
-	v.drawFile()
-	v.drawCommand()
-	v.focusEditor()
+// The file is remembered BEFORE the text goes in, because putting the text in
+// judges it and draws the line beside the heading, which must then say saved
+// rather than changed.
+func (f *recipeFile) took(opened recipefile.Opened) {
+	f.kept = opened
+	f.editor.SetText(opened.Text)
+	f.draw()
+	f.changed()
+	focusOn(f.editor)
 }
 
-// Dropped takes a file dropped onto the window while this screen is open.
+// dropped takes a file dropped onto the window while this screen is open.
 //
 // Only the first, as on the take screen. Any file is taken, whatever its name
 // ends in, because the command line reads a recipe from any path and a file
@@ -208,63 +246,58 @@ func (v *View) Took(opened recipefile.Opened) {
 //
 // A question still open when the read answers is one the person is answering,
 // about closing the window or about a save, and the drop gives way to it.
-func (v *View) Dropped(dropped []fyne.URI) {
-	if len(dropped) == 0 || v.Asked() != nil || v.saving {
+func (f *recipeFile) dropped(dropped []fyne.URI) {
+	if len(dropped) == 0 || f.asked() != nil || f.saving {
 		return
 	}
-	v.read(dropped[0].Path(), func(opened recipefile.Opened) {
-		if v.Asked() != nil || v.saving {
-			v.drawFile()
+	f.read(dropped[0].Path(), func(opened recipefile.Opened) {
+		if f.asked() != nil || f.saving {
+			f.draw()
 			return
 		}
-		v.keepFirst(func() { v.Took(opened) }, func() {})
+		f.keepFirst(func() { f.took(opened) }, func() {})
 	})
 }
 
 // chooseToOpen asks about the recipe on the screen, then for a file.
-func (v *View) chooseToOpen() {
-	if v.Asked() != nil {
+func (f *recipeFile) chooseToOpen() {
+	if f.asked() != nil {
 		return
 	}
-	v.keepFirst(func() {
-		v.picker.Pick(pick.Ask{Kind: pick.File, Title: v.text.T(i18n.PickRecipeTitle),
-			Sorts: []pick.Sort{pick.Recipes(v.text)}, In: v.besideTheFile()}, func(path string, err error) {
+	f.keepFirst(func() {
+		f.picker.Pick(pick.Ask{Kind: pick.File, Title: f.text.T(i18n.PickRecipeTitle),
+			Sorts: []pick.Sort{pick.Recipes(f.text)}, In: f.besideTheFile()}, func(path string, err error) {
 			if err != nil {
-				v.tell(i18n.RecipeNotOpened, fault.Says(err))
+				f.tell(i18n.RecipeNotOpened, fault.Says(err))
 				return
 			}
 			// Nothing chosen is a person changing their mind.
 			if path != "" {
-				v.OpenFile(path)
+				f.open(path)
 			}
 		})
 	}, func() {})
 }
 
-// Save writes the recipe on the screen into the file it came from, or asks
+// save writes the recipe on the screen into the file it came from, or asks
 // where when it came from none. done hears whether it was saved, and may be
 // nothing.
 //
 // A file somebody else changed on the disk since it was opened here is asked
 // about before it is replaced, because the save would throw their change away.
-func (v *View) Save(done func(saved bool)) {
+func (f *recipeFile) save(done func(saved bool)) {
 	// A question answering with Save has already let go of itself, so a
 	// question still standing here is somebody pressing the button behind it.
-	if v.saving || v.Asked() != nil {
+	if f.saving || f.asked() != nil {
 		finish(done, false)
 		return
 	}
-	if v.kept.Path == "" {
-		v.chooseToSave(done)
+	if f.kept.Path == "" {
+		f.chooseToSave(done)
 		return
 	}
-	v.saveInto(v.kept.Path, false, done)
+	f.saveInto(f.kept.Path, false, done)
 }
-
-// SaveTo writes the recipe on the screen into this file and makes it the file
-// of the screen, which is what choosing a name in Save as does. Exported for a
-// test, which reaches the state without the dialog.
-func (v *View) SaveTo(path string) { v.saveInto(path, true, nil) }
 
 // chooseToSave asks for a file to save into, then saves.
 //
@@ -272,26 +305,26 @@ func (v *View) SaveTo(path string) { v.saveInto(path, true, nil) }
 // stays as it was until the save has written the new one beside it and put it
 // in its place (DEC-351). A person who agreed in the chooser to replace it is
 // not asked again.
-func (v *View) chooseToSave(done func(saved bool)) {
-	if v.saving {
+func (f *recipeFile) chooseToSave(done func(saved bool)) {
+	if f.saving {
 		finish(done, false)
 		return
 	}
-	name := v.text.T(i18n.RecipeCommandFile)
-	if v.kept.Path != "" {
-		name = filepath.Base(v.kept.Path)
+	name := f.text.T(i18n.RecipeCommandFile)
+	if f.kept.Path != "" {
+		name = filepath.Base(f.kept.Path)
 	}
-	asked := v.picker.Pick(pick.Ask{Kind: pick.NewFile, Title: v.text.T(i18n.PickSaveAsTitle),
-		Sorts: []pick.Sort{pick.Recipes(v.text)}, In: v.besideTheFile(), Name: name},
+	asked := f.picker.Pick(pick.Ask{Kind: pick.NewFile, Title: f.text.T(i18n.PickSaveAsTitle),
+		Sorts: []pick.Sort{pick.Recipes(f.text)}, In: f.besideTheFile(), Name: name},
 		func(path string, err error) {
 			switch {
 			case err != nil:
-				v.tell(i18n.RecipeNotSaved, fault.Says(err))
+				f.tell(i18n.RecipeNotSaved, fault.Says(err))
 				finish(done, false)
 			case path == "":
 				finish(done, false)
 			default:
-				v.saveInto(path, true, done)
+				f.saveInto(path, true, done)
 			}
 		})
 	// A chooser that asks nothing, with no window behind the screen or with
@@ -304,11 +337,11 @@ func (v *View) chooseToSave(done func(saved bool)) {
 
 // besideTheFile is the folder of the file on the screen, where the next file is
 // looked for, or nothing when the recipe came from no file.
-func (v *View) besideTheFile() string {
-	if v.kept.Path == "" {
+func (f *recipeFile) besideTheFile() string {
+	if f.kept.Path == "" {
 		return ""
 	}
-	return filepath.Dir(v.kept.Path)
+	return filepath.Dir(f.kept.Path)
 }
 
 // saveInto saves the recipe on the screen into a file, off the thread that draws,
@@ -316,58 +349,58 @@ func (v *View) besideTheFile() string {
 //
 // chosen says the person picked this file in the save dialog just now, and
 // agreed there to replace it if it was there, so it is not asked about again.
-func (v *View) saveInto(path string, chosen bool, done func(saved bool)) {
+func (f *recipeFile) saveInto(path string, chosen bool, done func(saved bool)) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
 		absolute = path
 	}
-	text, form, stamp := v.editor.Text, v.kept.Form, v.kept.Stamp
-	samePlace := absolute == v.kept.Path
-	v.saving, v.savingText = true, text
-	v.drawFile()
-	letGo := v.work.HoldWindow(v.Stop)
-	v.work.Read(func() func() {
+	text, form, stamp := f.editor.Text, f.kept.Form, f.kept.Stamp
+	samePlace := absolute == f.kept.Path
+	f.saving, f.savingText = true, text
+	f.draw()
+	letGo := f.work.HoldWindow(f.stop)
+	f.work.Read(func() func() {
 		if !chosen && samePlace && recipefile.Changed(absolute, stamp) {
 			return func() {
-				v.saved(letGo)
-				v.askToReplace(absolute, done)
+				f.saved(letGo)
+				f.askToReplace(absolute, done)
 			}
 		}
 		written, err := recipefile.Write(absolute, text, form)
 		return func() {
-			v.saved(letGo)
+			f.saved(letGo)
 			if err != nil {
-				v.tell(i18n.RecipeNotSaved, fault.Says(err))
+				f.tell(i18n.RecipeNotSaved, fault.Says(err))
 				finish(done, false)
 				return
 			}
-			v.kept = recipefile.Opened{Path: absolute, Text: text, Form: form, Stamp: written}
-			v.drawFile()
-			v.drawCommand()
+			f.kept = recipefile.Opened{Path: absolute, Text: text, Form: form, Stamp: written}
+			f.draw()
+			f.changed()
 			finish(done, true)
 		}
 	}, func(err error) func() {
 		return func() {
-			v.saved(letGo)
-			v.tell(i18n.RecipeNotSaved, fault.Says(err))
+			f.saved(letGo)
+			f.tell(i18n.RecipeNotSaved, fault.Says(err))
 			finish(done, false)
 		}
 	})
 }
 
 // saved ends a save on the screen and lets go of the window held for it.
-func (v *View) saved(letGo func()) {
-	v.saving, v.savingText = false, ""
+func (f *recipeFile) saved(letGo func()) {
+	f.saving, f.savingText = false, ""
 	letGo()
-	v.drawFile()
+	f.draw()
 }
 
 // askToReplace asks whether a file changed on the disk behind the window may be
 // replaced by the recipe on the screen.
-func (v *View) askToReplace(path string, done func(saved bool)) {
-	v.ask(i18n.RecipeChangedTitle, filepath.Base(path)+" "+v.text.T(i18n.RecipeChangedOnDisk),
-		parts.Reply{Words: v.text.T(i18n.ToolkitCancel), Do: func() { finish(done, false) }},
-		parts.Reply{Words: v.text.T(i18n.RecipeReplaceFile), Do: func() { v.saveInto(path, true, done) }})
+func (f *recipeFile) askToReplace(path string, done func(saved bool)) {
+	f.ask(i18n.RecipeChangedTitle, filepath.Base(path)+" "+f.text.T(i18n.RecipeChangedOnDisk),
+		parts.Reply{Words: f.text.T(i18n.ToolkitCancel), Do: func() { finish(done, false) }},
+		parts.Reply{Words: f.text.T(i18n.RecipeReplaceFile), Do: func() { f.saveInto(path, true, done) }})
 }
 
 // keepFirst goes on at once when nothing on the screen would be lost, and asks
@@ -377,20 +410,20 @@ func (v *View) askToReplace(path string, done func(saved bool)) {
 //
 // stay is called when the person keeps the recipe, by cancelling or because
 // the save they chose did not happen, so the window knows not to go.
-func (v *View) keepFirst(goOn, stay func()) {
-	if !v.unsaved() {
+func (f *recipeFile) keepFirst(goOn, stay func()) {
+	if !f.unsaved() {
 		goOn()
 		return
 	}
-	sentence := v.text.T(i18n.RecipeKeepUntitled)
-	if v.kept.Path != "" {
-		sentence = filepath.Base(v.kept.Path) + " " + v.text.T(i18n.RecipeKeepChanged)
+	sentence := f.text.T(i18n.RecipeKeepUntitled)
+	if f.kept.Path != "" {
+		sentence = filepath.Base(f.kept.Path) + " " + f.text.T(i18n.RecipeKeepChanged)
 	}
-	v.ask(i18n.RecipeKeepTitle, sentence,
-		parts.Reply{Words: v.text.T(i18n.ToolkitCancel), Do: stay},
-		parts.Reply{Words: v.text.T(i18n.RecipeKeepDiscard), Do: goOn},
-		parts.Reply{Words: v.text.T(i18n.RecipeSave), Do: func() {
-			v.Save(func(saved bool) {
+	f.ask(i18n.RecipeKeepTitle, sentence,
+		parts.Reply{Words: f.text.T(i18n.ToolkitCancel), Do: stay},
+		parts.Reply{Words: f.text.T(i18n.RecipeKeepDiscard), Do: goOn},
+		parts.Reply{Words: f.text.T(i18n.RecipeSave), Do: func() {
+			f.save(func(saved bool) {
 				if saved {
 					goOn()
 					return
@@ -401,21 +434,28 @@ func (v *View) keepFirst(goOn, stay func()) {
 }
 
 // tell says that something did not happen, and why, with one answer.
-func (v *View) tell(title i18n.Key, why string) {
-	v.ask(title, why, parts.Reply{Words: v.text.T(i18n.ToolkitOK)})
+func (f *recipeFile) tell(title i18n.Key, why string) {
+	f.ask(title, why, parts.Reply{Words: f.text.T(i18n.ToolkitOK)})
 }
 
 // ask puts a question over the window, or keeps it for a test to answer when
 // there is no window.
-func (v *View) ask(title i18n.Key, sentence string, replies ...parts.Reply) {
-	v.asking.Ask(v.text.T(title), sentence, replies...)
+func (f *recipeFile) ask(title i18n.Key, sentence string, replies ...parts.Reply) {
+	f.asking.Ask(f.text.T(title), sentence, replies...)
 }
 
-// focusEditor puts the keyboard in the field, after starting from the example
+// finish tells whoever waits on a save how it ended, when anybody does.
+func finish(done func(saved bool), saved bool) {
+	if done != nil {
+		done(saved)
+	}
+}
+
+// focusOn puts the keyboard in the field, after starting from the example
 // and after opening a file, because editing what has just arrived is what
 // comes next. The toolkit clears focus on a tap of its own accord, so this is
 // not taking the keyboard from somebody, it is giving it somewhere to be.
-func (v *View) focusEditor() {
+func focusOn(editor *parts.Editor) {
 	// No application means nothing is running this screen, which happens to a
 	// screen built to be read rather than shown. Asking the driver for a canvas
 	// then would end the process inside a courtesy.
@@ -423,14 +463,7 @@ func (v *View) focusEditor() {
 	if app == nil {
 		return
 	}
-	if canvas := app.Driver().CanvasForObject(v.editor); canvas != nil {
-		canvas.Focus(v.editor)
-	}
-}
-
-// finish tells whoever waits on a save how it ended, when anybody does.
-func finish(done func(saved bool), saved bool) {
-	if done != nil {
-		done(saved)
+	if canvas := app.Driver().CanvasForObject(editor); canvas != nil {
+		canvas.Focus(editor)
 	}
 }

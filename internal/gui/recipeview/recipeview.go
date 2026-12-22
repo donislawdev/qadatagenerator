@@ -39,20 +39,15 @@
 package recipeview
 
 import (
-	"strconv"
-
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/recipefile"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipeyaml"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/app/validate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
-	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
@@ -124,30 +119,12 @@ type View struct {
 	check Check
 	write Write
 	work  background.Work
-	// asking holds the question asked over the window, and the window is
-	// reached for that and for what a run takes over while it is going on,
-	// and nothing else. A screen that reaches further into the window than
-	// that is a screen that cannot be built without one, and every stored
-	// state of this one is built without.
-	asking parts.Asking
 	// picker asks for the folder to write into and the file of the recipe.
 	picker pick.Picker
 
 	editor *parts.Editor
-	// answer is what the last finished check said about the recipe.
-	answer Answer
-	// crashed is set when reading the recipe came apart rather than finished.
-	//
-	// It is a field of its own rather than a fourth outcome inside Answer,
-	// because Answer is what a check says about a recipe and this says nothing
-	// about the recipe at all. It is cleared by the next check, like every
-	// other thing on this screen that describes what is written beside it.
-	crashed error
-	// checked says whether anything has been judged yet, which is not the same
-	// as a report with no problems in it. An empty screen has no report and a
-	// valid recipe has one, and drawing them alike would tell somebody their
-	// blank window had been approved.
-	checked bool
+	// verdict is what the last finished check said about the recipe.
+	verdict verdict
 	// checks is the queue every check goes through, so that the letters typed
 	// during one check stop it and wait for it rather than each starting a
 	// parse of their own beside it. The reasons stand on background.Latest,
@@ -160,8 +137,6 @@ type View struct {
 	// on screen describing a recipe that is no longer in the field, which is
 	// the worst of the three outcomes because it looks like an answer.
 	checks *background.Latest
-	// checking is true while a check is in flight, so the screen can say so.
-	checking bool
 
 	// The one card and the heading over it, refilled with what is on screen.
 	// The card is a column inside a scrolling area, so it hugs a sentence and
@@ -169,7 +144,6 @@ type View struct {
 	// about the last run.
 	cardHeading *fyne.Container
 	cardBox     *fyne.Container
-	card        *parts.KeyScroll
 	content     fyne.CanvasObject
 
 	// The controls that answer what can be written here rather than what is
@@ -182,18 +156,11 @@ type View struct {
 	// than from the recipe (suggest.go).
 	vocabulary recipeyaml.Vocabulary
 
-	// The band along the top: where a run writes, whether it may replace what
-	// is there, and the one action, which is the button that generates or the
-	// button that stops, of which one is shown.
-	out      *parts.FieldEntry
-	choose   *parts.Button
-	replace  *parts.Check
-	manifest *parts.Select
+	// goes is the second step, where a run writes, and generate the one action of
+	// the screen, which action holds in turn with the button that stops.
+	goes     *destination
 	generate *parts.Button
 	action   *fyne.Container
-	// form is the extra form of the manifest a run exports, as the run takes
-	// it: empty for none.
-	form string
 	// commandBar is the band at the foot: the line that would do this in a
 	// terminal, the button beside it, which can be pressed once the recipe is in
 	// a file, and the note under them (command.go).
@@ -202,27 +169,12 @@ type View struct {
 	// run is the run going on and what the last one left, which takes the place
 	// of the answer in the card (running.Run).
 	run *running.Run[produce.Written]
-	// home is the folder a folder typed without its root goes inside (into),
-	// or nothing, when such a folder is taken as typed.
-	home string
 	// inTheWay is what already stands in the folder the next run would write
 	// to, which the files a run would write are followed by (UX-GUI-014).
 	inTheWay *outward.InTheWay
 
-	// The file the recipe on the screen came from or was last saved to, as it
-	// was then, which is what is compared with the field to say whether
-	// anything is unsaved (file.go). Empty for a recipe never saved.
-	kept recipefile.Opened
-	// opening is the file being read, saving says a save is going on and
-	// savingText is what it writes.
-	opening    string
-	saving     bool
-	savingText string
-	// files is the queue the reads of files go through, apart from the
-	// checks, so that a file chosen twice in a row is read once.
-	files                          *background.Latest
-	openFile, saveFile, saveFileAs *parts.Button
-	fileName                       *widget.Label
+	// file is the file of the recipe on the screen (file.go).
+	file *recipeFile
 }
 
 // New builds the screen.
@@ -232,23 +184,20 @@ type View struct {
 func New(text i18n.Catalogue, check Check, write Write, work background.Work,
 	folders outward.Folders, window fyne.Window) *View {
 	view := &View{
-		text: text, check: check, write: write, work: work, asking: parts.AskingOver(window),
+		text: text, check: check, write: write, work: work,
 		picker:      pick.On(text, window),
 		cardHeading: container.NewStack(), action: container.NewStack(),
 		checks: background.NewLatest(work.Read),
 	}
 	view.inTheWay = folders.InTheWay()
-	view.buildBand()
+	view.goes = newDestination(text, view.picker, view.settingChanged)
 	view.buildRun(folders)
 	view.editor = parts.NewEditor(view.Recheck)
 	view.editor.SetPlaceHolder(text.T(i18n.RecipePlaceholder))
 	view.vocabulary = buildVocabulary()
 	view.editor.Suggest(view.suggest)
-	// Ctrl+S in the field, where a person writing a recipe presses it. The
-	// toolkit hands a shortcut to the field holding the keyboard and to
-	// nothing else, so a shortcut of the window would not hear it there.
-	view.editor.OnSave = func() { view.Save(nil) }
-	view.buildFile()
+	view.verdict.text, view.verdict.goTo = text, view.editor.GoToLine
+	view.buildFile(window)
 	view.buildHints()
 	view.buildCommand()
 	view.lay()
@@ -276,7 +225,7 @@ func (v *View) lay() {
 	// scrolls. No layout of our own was needed for that, which matters: two
 	// of those already stand red in the register without an entry.
 	v.cardBox = paint.Column(palette.NameStepGroup)
-	v.card = parts.NewKeyScroll(container.NewVBox(paint.Card(palette.NameStepGroup, v.cardBox)))
+	card := parts.NewKeyScroll(container.NewVBox(paint.Card(palette.NameStepGroup, v.cardBox)))
 
 	// The recipe is the first step and fills the left column. Where it goes is
 	// the second, at the top of the right one beside the first and ending on
@@ -301,13 +250,13 @@ func (v *View) lay() {
 	// it and showed no such thing, but the site shows the picture.
 	steps := paint.StepHeadings(v.text.T(i18n.RecipeHeadingRecipe), v.text.T(i18n.RecipeStepGenerate))
 	recipeHeading := paint.Pad(palette.NameStepHairline, palette.NameStepRelated,
-		palette.NameStepHairline, palette.NameStepHairline, v.fileHeading(steps[0]))
+		palette.NameStepHairline, palette.NameStepHairline, v.file.heading(steps[0]))
 	// The heading of the step is as tall as the buttons of the file beside
 	// the first one, asked of the very button, so that the two headings stand
 	// on one line whichever of them changes.
-	level := paint.AtLeast(0, v.saveFile.MinSize().Height, paint.Middle(steps[1]))
+	level := paint.AtLeast(0, v.file.saveButton.MinSize().Height, paint.Middle(steps[1]))
 	generate := paint.Pad(palette.NameStepHairline, palette.NameStepHairline,
-		palette.NameStepHairline, palette.NameStepHairline, v.generateStep(level))
+		palette.NameStepHairline, palette.NameStepHairline, v.goes.step(level, v.action))
 	// What Tab does in the field and how the keyboard leaves it, right under
 	// the field, where the person typing looks (DEC-275). A column, because a
 	// paragraph folds only inside one.
@@ -316,7 +265,7 @@ func (v *View) lay() {
 	left := container.New(layout.NewBorderLayout(recipeHeading, keys, nil, nil),
 		recipeHeading, v.editor.Framed(), keys)
 	over := container.NewVBox(generate, v.cardHeading)
-	right := container.New(layout.NewBorderLayout(over, nil, nil, nil), over, v.card.Framed())
+	right := container.New(layout.NewBorderLayout(over, nil, nil, nil), over, card.Framed())
 	// Two equal columns: as many columns as halves, so the count is read from
 	// the slice rather than written as a bare number the theme has no name for.
 	// The gap between them is one step of the scale, taken half from each cell,
@@ -345,6 +294,22 @@ func (v *View) heading(key i18n.Key) fyne.CanvasObject {
 		paint.SectionHeading(v.text.T(key), paint.Spacer()))
 }
 
+// purposeBand is the header under the name of the screen: what the screen is
+// for, and nothing else.
+//
+// # Why the directory and the button left it on 2026-10-21 (DEC-261)
+//
+// The band asked where to write before anybody had written a recipe, and the
+// one action of the screen stood in its top right corner, where a person seeing
+// the window for the first time read it as part of the header. The recipe is
+// now the first step and where it goes the second, with the button after it.
+func (v *View) purposeBand() fyne.CanvasObject {
+	// The sentence wraps, because it is the longest line on this screen and a
+	// piece of canvas text would otherwise decide how narrow the window may be.
+	return paint.Band(paint.BandBelow, palette.NameStepGroup, palette.NameStepMajor,
+		paint.Paragraph(v.text.T(i18n.PurposeRecipe)))
+}
+
 // SetRecipe puts a recipe on the screen and judges it, without anybody typing.
 //
 // # Why this is exported
@@ -366,8 +331,32 @@ func (v *View) SetRecipe(recipe string) {
 	v.editor.SetText(recipe)
 }
 
+// SetOut puts a directory in the field, without anybody typing it.
+//
+// Exported for the reason SetRecipe is: the guard holding what every screen
+// draws and the probe that photographs each one both have to reach the state
+// where the button can be pressed, and reaching it through the field a person
+// types into is what keeps those pictures pictures of a state somebody can get
+// to.
+func (v *View) SetOut(into string) { v.goes.out.SetText(into) }
+
+// CountFrom names the folder a folder typed without its root goes inside: the
+// home folder of the person at the window, handed in by the window. Until it
+// is called such a folder is taken as typed, which is what a test and a
+// picture of this screen want, since a real home folder in a stored tree
+// would differ between two machines and put somebody's name in the
+// repository.
+func (v *View) CountFrom(home string) {
+	v.goes.home = home
+	v.settingChanged()
+}
+
+// ChooseForm picks an extra form of the manifest, the way a person picking it
+// from the list would, for the same callers and the same reason as SetOut.
+func (v *View) ChooseForm(form string) { v.goes.manifest.SetSelected(form) }
+
 // Report is what the last finished check said, and whether there has been one.
-func (v *View) Report() (validate.Report, bool) { return v.answer.Report, v.checked }
+func (v *View) Report() (validate.Report, bool) { return v.verdict.answer.Report, v.verdict.checked }
 
 // Marked is the lines marked beside their numbers, and LineOfCaret the line
 // the caret is on, both for a caller with nobody looking at the screen, as
@@ -376,6 +365,24 @@ func (v *View) Marked() []int { return v.editor.Marked() }
 
 // LineOfCaret: see Marked.
 func (v *View) LineOfCaret() int { return v.editor.LineOfCaret() }
+
+// settingChanged redraws what depends on the directory and on whether files
+// may be replaced: the card, the button and the terminal line.
+//
+// 🔴 What the last run did is let go of the moment a setting changes, the way
+// the take screen lets go of it (DEC-245, DEC-246). The card says one thing:
+// what pressing the button now would do, or what the last press did, whichever
+// is newer, and a result kept beside settings it was not made with would
+// belong to neither.
+func (v *View) settingChanged() {
+	if v.cardBox == nil {
+		// Asked while the controls are still being built, before there is a
+		// card to draw into.
+		return
+	}
+	v.run.Forget()
+	v.draw()
+}
 
 // Recheck judges what is on the screen, off the thread that draws.
 //
@@ -399,7 +406,7 @@ func (v *View) Recheck(recipe string) {
 	// Whether the recipe is saved changes with the letter just typed, and the
 	// answer of the check below may arrive later, so the line beside the
 	// heading and the note under the command are said now.
-	v.drawFile()
+	v.file.draw()
 	v.drawCommand()
 
 	// An empty screen is not a recipe with no problems. It gets a sentence
@@ -409,15 +416,12 @@ func (v *View) Recheck(recipe string) {
 	// would arrive later and be drawn over the empty screen.
 	if recipe == "" {
 		v.checks.Forget()
-		v.checking = false
-		v.checked = false
-		v.answer = Answer{}
-		v.crashed = nil
+		v.verdict.forget()
 		v.draw()
 		return
 	}
 
-	v.checking = true
+	v.verdict.checking = true
 	// 🔴 An answer already on the screen STAYS there until the next one
 	// arrives, changed on 2026-10-21. Until then every keystroke put the
 	// sentence saying a check is going on in place of the answer, and the
@@ -429,15 +433,11 @@ func (v *View) Recheck(recipe string) {
 	// those milliseconds does nothing rather than run what nobody has seen
 	// judged. A last run let go of above is the one thing redrawn at once,
 	// because what it said is no longer true.
-	if !v.judgedBefore() || ranBefore {
+	if !v.verdict.judgedBefore() || ranBefore {
 		v.draw()
 	}
 	v.judge(recipe)
 }
-
-// judgedBefore reports whether the card holds an answer about some recipe,
-// which is what a check going on may leave standing.
-func (v *View) judgedBefore() bool { return v.checked || v.crashed != nil }
 
 // judge starts the check of one recipe on a place of work and puts its answer
 // on the screen, unless a later keystroke has asked the question again.
@@ -452,10 +452,7 @@ func (v *View) judge(recipe string) {
 	v.checks.Ask(func(stale *background.Stopper) func() {
 		report := check(name, data, stale)
 		return func() {
-			v.checking = false
-			v.checked = true
-			v.answer = report
-			v.crashed = nil
+			v.verdict.takes(report, nil)
 			v.draw()
 		}
 	}, func(err error) func() {
@@ -465,10 +462,7 @@ func (v *View) judge(recipe string) {
 		// somebody wrote. This is a sentence about us, and putting our defect
 		// under their heading is the dishonesty this whole tool argues against.
 		return func() {
-			v.checking = false
-			v.checked = true
-			v.answer = Answer{}
-			v.crashed = err
+			v.verdict.takes(Answer{}, err)
 			v.draw()
 		}
 	})
@@ -476,17 +470,17 @@ func (v *View) judge(recipe string) {
 
 // Checking reports whether a check is going on, for a caller with nobody
 // looking at the screen.
-func (v *View) Checking() bool { return v.checking }
+func (v *View) Checking() bool { return v.verdict.checking }
 
 // draw puts on the screen everything that depends on its state: the card and
 // its heading, the marks beside the lines it names, the one action in the
 // band, and the terminal line.
 func (v *View) draw() {
 	v.drawCard()
-	v.markProblems()
+	v.editor.MarkLines(v.verdict.problemLines())
 	v.drawAction()
 	v.drawCommand()
-	v.drawFile()
+	v.file.draw()
 }
 
 // drawCard fills the card with the one thing it says, and the heading over it
@@ -525,27 +519,28 @@ func (v *View) drawCard() {
 // as one ended the process on 2026-09-08 with a field laid out at minus 171.
 func (v *View) answerContent() []fyne.CanvasObject {
 	var blocks []fyne.CanvasObject
+	said := &v.verdict
 	switch {
-	case v.checking && !v.judgedBefore():
+	case said.checking && !said.judgedBefore():
 		blocks = append(blocks, paint.Paragraph(v.text.T(i18n.RecipeChecking)))
-	case v.crashed != nil:
-		blocks = append(blocks, v.crash()...)
-	case !v.checked:
+	case said.crashed != nil:
+		blocks = append(blocks, said.crash()...)
+	case !said.checked:
 		blocks = append(blocks, v.empty()...)
-	case len(v.answer.Report.Problems) > 0:
-		blocks = append(blocks, v.problems()...)
-	case v.answer.Refused != nil:
+	case len(said.answer.Report.Problems) > 0:
+		blocks = append(blocks, said.problems()...)
+	case said.answer.Refused != nil:
 		// 🔴 A recipe the validator approved and the plan will not run. It takes
 		// the place of the approval rather than standing under it, for the same
 		// reason the problems do: two answers to one question make a person work
 		// out which is current, and here one of them would be wrong.
-		blocks = append(blocks, v.refusal()...)
+		blocks = append(blocks, said.refusal()...)
 	default:
 		blocks = append(blocks, v.clean()...)
-		blocks = append(blocks, v.preview()...)
+		blocks = append(blocks, sampleOnScreen{v.text}.blocks(said.answer.Sample)...)
 	}
-	blocks = append(blocks, v.willNotDo()...)
-	blocks = append(blocks, v.unchecked()...)
+	blocks = append(blocks, said.willNotDo()...)
+	blocks = append(blocks, said.unchecked()...)
 	return append(blocks, paint.Hairline(palette.LineQuiet), v.generators.OnScreen())
 }
 
@@ -568,117 +563,6 @@ func (v *View) empty() []fyne.CanvasObject {
 	}
 }
 
-// refusal says that the recipe reads correctly and cannot be run anyway.
-//
-// The failure carries the four parts a refusal has, already assembled by
-// whoever raised it, so it is drawn as the sentence it is rather than taken
-// apart here.
-func (v *View) refusal() []fyne.CanvasObject {
-	return []fyne.CanvasObject{
-		v.told(paint.IconAlert, palette.StateWarning, v.text.T(i18n.RecipeRefused)),
-		paint.Paragraph(fault.Says(v.answer.Refused)),
-	}
-}
-
-// crash says that this build came apart while reading the recipe.
-//
-// What happened comes first and what to do about it second, which is the order
-// a refusal uses on the other surface. The first line names itself as a defect
-// of ours, because that is how the failure was built, so the second line does
-// not have to argue it and can be the one thing a person can actually do.
-func (v *View) crash() []fyne.CanvasObject {
-	return []fyne.CanvasObject{
-		paint.Marked(paint.IconBug, palette.StateDanger, sentence(fault.Says(v.crashed))),
-		paint.Paragraph(v.text.T(i18n.RecipeCrashed)),
-	}
-}
-
-// willNotDo lists what the plan says the run will not do.
-//
-// # Why this is a second list beside what was not checked
-//
-// They answer different questions and this project has one rule about that: a
-// list that answers two is a list somebody reads as answering the easier one.
-// What was not checked is about the READING of the recipe, and this is about
-// the RUN it describes: a column this build has no values for, a setting that
-// changes nothing in the form asked for. Until now the window carried the first
-// and dropped the second, so a column that will come out empty had nowhere to
-// be said.
-func (v *View) willNotDo() []fyne.CanvasObject {
-	if len(v.answer.Sample.Notes) == 0 {
-		return nil
-	}
-	lines := []fyne.CanvasObject{paint.Caption(v.text.T(i18n.RecipeWillNotDo) + " (" +
-		strconv.Itoa(len(v.answer.Sample.Notes)) + ")")}
-	for _, note := range v.answer.Sample.Notes {
-		lines = append(lines, paint.Paragraph(note.Where+": "+note.What))
-	}
-	return []fyne.CanvasObject{paint.Column(palette.NameStepHairline, lines...)}
-}
-
-// problems lists what is wrong, each at the line it was written on.
-func (v *View) problems() []fyne.CanvasObject {
-	blocks := []fyne.CanvasObject{
-		v.told(paint.IconAlert, palette.StateDanger, v.text.T(i18n.RecipeHeadingProblems)+" ("+
-			strconv.Itoa(len(v.answer.Report.Problems))+")"),
-	}
-	if len(v.problemLines()) > 0 {
-		blocks = append(blocks, paint.Paragraph(v.text.T(i18n.RecipeProblemsGoTo)))
-	}
-	for _, found := range v.answer.Report.Problems {
-		blocks = append(blocks, v.problem(found))
-	}
-	return blocks
-}
-
-// problem is one entry of the list. An entry that names a line is a row a
-// click on takes the caret to that line, the way a list of problems in a code
-// editor does (DEC-337), and it lights under the pointer to say so.
-//
-// It does not take the keyboard, for the reason the rows of values on the
-// quick screen do not (TapRow): a recipe can have hundreds of problems, and a
-// stop for each would put them all between the editor and the button. The
-// keyboard reaches the same line with the arrow keys, the number in sight in
-// the column beside the editor.
-func (v *View) problem(found recipe.Problem) fyne.CanvasObject {
-	lines := []fyne.CanvasObject{sentence(v.place(found.Where, found.Line) + found.What)}
-	if found.Allowed != "" {
-		lines = append(lines, paint.Paragraph(v.text.T(i18n.RecipeAllowed)+": "+found.Allowed))
-	}
-	if found.Hint != "" {
-		lines = append(lines, paint.Paragraph(v.text.T(i18n.RecipeTry)+": "+found.Hint))
-	}
-	entry := paint.Column(palette.NameStepHairline, lines...)
-	if found.Line <= 0 {
-		return entry
-	}
-	line := found.Line
-	return parts.NewTapRow(func(hovered bool) fyne.CanvasObject {
-		if !hovered {
-			return entry
-		}
-		return container.NewStack(paint.Fill(palette.BgHover, palette.RadiusControl), entry)
-	}, func() { v.editor.GoToLine(line) })
-}
-
-// markProblems marks, in the column beside the editor, the lines the answer on
-// the card names a problem on, and nothing when the card says anything else.
-func (v *View) markProblems() { v.editor.MarkLines(v.problemLines()) }
-
-// problemLines is every line the answer on the card names a problem on, and
-// nothing when the card says anything else.
-func (v *View) problemLines() []int {
-	var lines []int
-	if v.checked && v.crashed == nil {
-		for _, found := range v.answer.Report.Problems {
-			if found.Line > 0 {
-				lines = append(lines, found.Line)
-			}
-		}
-	}
-	return lines
-}
-
 // clean says the recipe can be used, what was read to say so, and what a run
 // would write.
 //
@@ -688,9 +572,9 @@ func (v *View) problemLines() []int {
 // must never give.
 func (v *View) clean() []fyne.CanvasObject {
 	verdict := paint.Column(palette.NameStepTight,
-		v.told(paint.IconCheck, palette.StateSuccess, v.text.T(i18n.RecipeNoObjections)),
-		paint.Paragraph(v.text.Counted(v.answer.Report.Entities, i18n.RecipeEntity, i18n.RecipeEntities)+
-			", "+v.text.Counted(v.answer.Report.Fields, i18n.RecipeField, i18n.RecipeFields)))
+		paint.Headline(paint.IconCheck, palette.StateSuccess, v.text.T(i18n.RecipeNoObjections)),
+		paint.Paragraph(v.text.Counted(v.verdict.answer.Report.Entities, i18n.RecipeEntity, i18n.RecipeEntities)+
+			", "+v.text.Counted(v.verdict.answer.Report.Fields, i18n.RecipeField, i18n.RecipeFields)))
 	blocks := []fyne.CanvasObject{verdict}
 	if would := v.wouldWrite(); would != nil {
 		blocks = append(blocks, would)
@@ -715,21 +599,21 @@ func (v *View) clean() []fyne.CanvasObject {
 // run, so rows damaged here would be a promise about which rows get damaged
 // that nothing has checked.
 func (v *View) damageOrdered() []fyne.CanvasObject {
-	if !v.answer.Damaged {
-		if v.form == "" {
+	if !v.verdict.answer.Damaged {
+		if v.goes.form == "" {
 			return nil
 		}
 		return []fyne.CanvasObject{v.formUnused()}
 	}
-	layers := make([]string, 0, len(v.answer.Planned.ByLayer))
-	for _, layer := range v.answer.Planned.ByLayer {
+	layers := make([]string, 0, len(v.verdict.answer.Planned.ByLayer))
+	for _, layer := range v.verdict.answer.Planned.ByLayer {
 		layers = append(layers, layer.Layer)
 	}
 	// The two sentences stand together under the plan, because they are one
 	// answer about what the run writes: an entry for every order, into files
 	// that carry the damage the rows below do not show.
 	return []fyne.CanvasObject{paint.Column(palette.NameStepRelated,
-		damageparts.PlanRows(v.text, v.answer.Planned, damageparts.NameWidth(v.text, layers)),
+		damageparts.PlanRows(v.text, v.verdict.answer.Planned, damageparts.NameWidth(v.text, layers)),
 		paint.Column(palette.NameStepTight,
 			paint.Paragraph(v.text.T(i18n.TakePlanEveryOrder)),
 			paint.Paragraph(v.text.T(i18n.RecipeSampleBeforeDamage))))}
@@ -755,26 +639,26 @@ func (v *View) formUnused() fyne.CanvasObject {
 // the first thing in the card after the verdict, so it stands above the fold,
 // and it is about exactly the thing it stands under.
 func (v *View) wouldWrite() fyne.CanvasObject {
-	if len(v.answer.Sample.Files) == 0 {
+	if len(v.verdict.answer.Sample.Files) == 0 {
 		return nil
 	}
-	data := make([]string, 0, len(v.answer.Sample.Files))
-	for _, file := range v.answer.Sample.Files {
+	data := make([]string, 0, len(v.verdict.answer.Sample.Files))
+	for _, file := range v.verdict.answer.Sample.Files {
 		data = append(data, file.Name)
 	}
 	// The manifest and the note beside the data are named by the function the
 	// run names them with, so that this list and the one after the run are one
 	// sentence rather than two that agree today.
-	names := produce.Writes(data, v.answer.Damaged, v.form)
-	into := v.into()
+	names := produce.Writes(data, v.verdict.answer.Damaged, v.goes.form)
+	into := v.goes.into()
 	if into == "" {
 		return paint.Column(palette.NameStepHairline,
 			paint.Caption(v.text.T(i18n.RecipePlanWrites)),
 			paint.Paragraph(fault.Listed(names)),
 			paint.Paragraph(v.text.T(i18n.RecipeNeedDirectory)))
 	}
-	writes := v.fact(i18n.RecipePlanWrites, fault.Listed(names)+" "+v.text.T(i18n.RecipeIn)+" "+into)
-	if v.countedAtHome() {
+	writes := paint.Fact(v.text.T(i18n.RecipePlanWrites), fault.Listed(names)+" "+v.text.T(i18n.RecipeIn)+" "+into)
+	if v.goes.countedAtHome() {
 		writes = paint.Column(palette.NameStepTight, writes, paint.Paragraph(v.text.T(i18n.RecipeOutAtHome)))
 	}
 	there := v.inTheWay.Look(into, names, v.draw)
@@ -785,38 +669,5 @@ func (v *View) wouldWrite() fyne.CanvasObject {
 	// both cases: one run would stop, the other would replace somebody's files.
 	return paint.Column(palette.NameStepTight, writes,
 		paint.Marked(paint.IconWarn, palette.StateWarning, paint.Paragraph(
-			v.inTheWay.Said(there, v.replace.Checked, v.text.T(i18n.RecipeReplace)))))
-}
-
-// unchecked says what this build did not look at.
-//
-// It is drawn whether or not there were problems, for the reason the report
-// type gives: a clean answer that hides its own blind spots invites trust it
-// has not earned.
-func (v *View) unchecked() []fyne.CanvasObject {
-	if !v.checked || len(v.answer.Report.Unchecked) == 0 {
-		return nil
-	}
-	lines := []fyne.CanvasObject{paint.Caption(v.text.T(i18n.RecipeUnchecked) + " (" +
-		strconv.Itoa(len(v.answer.Report.Unchecked)) + ")")}
-	for _, skipped := range v.answer.Report.Unchecked {
-		lines = append(lines, paint.Paragraph(skipped.Where+": "+skipped.What+" - "+skipped.Reason))
-	}
-	return []fyne.CanvasObject{paint.Column(palette.NameStepHairline, lines...)}
-}
-
-// place names where a problem is, in the same words the command line uses.
-//
-// A problem about the file as a whole has no place inside it, and a place that
-// cannot be resolved to exactly one line carries no line rather than a wrong
-// one. Both of those are ordinary answers, so both are drawn as the absence of
-// a word rather than as a zero.
-func (v *View) place(where string, line int) string {
-	if where == "" {
-		return ""
-	}
-	if line <= 0 {
-		return where + ": "
-	}
-	return where + " (" + v.text.T(i18n.RecipeLine) + " " + strconv.Itoa(line) + "): "
+			v.inTheWay.Said(there, v.goes.replace.Checked, v.text.T(i18n.RecipeReplace)))))
 }

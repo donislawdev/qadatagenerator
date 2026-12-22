@@ -150,11 +150,11 @@ func (v *View) outcome() fyne.CanvasObject {
 		return v.written()
 	case running.Stopped:
 		return paint.Column(palette.NameStepTight,
-			v.told(i18n.TakeResultStopped, paint.IconInfo, palette.TextAccent),
+			paint.Headline(paint.IconInfo, palette.TextAccent, v.text.T(i18n.TakeResultStopped)),
 			paint.Paragraph(v.text.T(i18n.TakeResultStoppedWhy)))
 	case running.Failed:
 		return paint.Column(palette.NameStepTight, v.run.WithFolder(
-			v.told(i18n.TakeResultFailed, paint.IconWarn, palette.StateWarning),
+			paint.Headline(paint.IconWarn, palette.StateWarning, v.text.T(i18n.TakeResultFailed)),
 			paint.Paragraph(v.inTheWay.Failure(v.run.Failure(), v.text.T(i18n.TakeSettingOverwrite))),
 			paint.Paragraph(v.text.T(i18n.TakeResultFailedWhy)))...)
 	default:
@@ -169,7 +169,7 @@ func (v *View) outcome() fyne.CanvasObject {
 func (v *View) written() fyne.CanvasObject {
 	result := v.run.Result()
 	lines := []fyne.CanvasObject{
-		v.fact(i18n.TakeResultWritten,
+		paint.Fact(v.text.T(i18n.TakeResultWritten),
 			fault.Listed(result.Written)+" "+v.text.T(i18n.TakeResultIn)+" "+result.Out),
 		// Under the sentence naming the folder, which is what it opens, and
 		// above the counts.
@@ -178,13 +178,4 @@ func (v *View) written() fyne.CanvasObject {
 	lines = append(lines, damageparts.Counts(v.text, result.Counts, result.Oversized,
 		i18n.TakeResultNone, i18n.TakeNoneDo)...)
 	return paint.Column(palette.NameStepTight, lines...)
-}
-
-// told is a headline with a shape beside it.
-//
-// The shape rather than a colour on its own, for the reason measured for this
-// palette: the colours that carry meaning differ in hue while barely differing
-// in lightness, so somebody who does not separate hues sees one shade of grey.
-func (v *View) told(key i18n.Key, icon, ink string) fyne.CanvasObject {
-	return paint.Marked(icon, ink, paint.Strong(v.text.T(key), palette.TypeBody, palette.TextPrimary))
 }

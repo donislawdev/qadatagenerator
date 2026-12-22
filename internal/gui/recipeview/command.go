@@ -55,22 +55,22 @@ func (v *View) CopyCommandTo(clipboard parts.Clipboard) { v.commandBar.Clipboard
 func (v *View) drawCommand() {
 	file, note := v.text.T(i18n.RecipeCommandFile), i18n.RecipeCommandExample
 	switch {
-	case v.kept.Path != "" && v.unsaved():
-		file, note = v.kept.Path, i18n.RecipeCommandUnsaved
-	case v.kept.Path != "":
-		file, note = v.kept.Path, i18n.RecipeCommandSaved
+	case v.file.kept.Path != "" && v.file.unsaved():
+		file, note = v.file.kept.Path, i18n.RecipeCommandUnsaved
+	case v.file.kept.Path != "":
+		file, note = v.file.kept.Path, i18n.RecipeCommandSaved
 	}
 	v.commandBar.SetText(commandline.New(commandline.Generate).
-		Flag(commandline.Out, v.into()).
-		Switch(commandline.Overwrite, v.replace.Checked).
-		Flag(commandline.Manifest, v.form).
+		Flag(commandline.Out, v.goes.into()).
+		Switch(commandline.Overwrite, v.goes.replace.Checked).
+		Flag(commandline.Manifest, v.goes.form).
 		Argument(file).
 		String())
 	v.commandBar.Note.Text = v.text.T(note)
 	v.commandBar.Note.Refresh()
 	// Alive once there is a file, whether or not a clipboard was handed in, so
 	// a picture of the screen shows the button a person sees.
-	if v.kept.Path != "" {
+	if v.file.kept.Path != "" {
 		v.commandBar.Copy.Enable()
 	} else {
 		v.commandBar.Copy.Disable()

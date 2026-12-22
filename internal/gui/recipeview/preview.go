@@ -16,7 +16,10 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/produce"
 )
 
-// preview is the first rows of every table under the verdict.
+// sampleOnScreen draws the first rows a run would write, under the verdict.
+type sampleOnScreen struct{ text i18n.Catalogue }
+
+// blocks is the first rows of every table.
 //
 // # Why rows at all, when the verdict already says the recipe is usable
 //
@@ -28,28 +31,28 @@ import (
 //
 // The rows are the run's own first rows rather than an illustration of them, and
 // what makes that true is in internal/produce rather than here.
-func (v *View) preview() []fyne.CanvasObject {
+func (s sampleOnScreen) blocks(sample produce.Sample) []fyne.CanvasObject {
 	var blocks []fyne.CanvasObject
-	for _, table := range v.answer.Sample.Tables {
+	for _, table := range sample.Tables {
 		head := paint.Row(palette.NameStepTight,
 			paint.Strong(table.Entity, palette.TypeBody, palette.TextPrimary),
-			paint.Text(v.rowsShown(table), palette.TypeBody, palette.TextSecondary))
+			paint.Text(s.rowsShown(table), palette.TypeBody, palette.TextSecondary))
 		var body fyne.CanvasObject
 		switch {
 		case len(table.Columns) == 0:
-			body = paint.Paragraph(v.text.T(i18n.RecipeNoFields))
+			body = paint.Paragraph(s.text.T(i18n.RecipeNoFields))
 		case len(table.Rows) == 0:
 			// 🔴 A sentence rather than an empty rectangle, which is point eight
 			// of the GUI checklist. A count of nought is an ordinary thing to
 			// ask for while a test is being written, and a table drawn with a
 			// heading and nothing under it says the tool failed.
-			body = paint.Paragraph(v.text.T(i18n.RecipeNoRows))
+			body = paint.Paragraph(s.text.T(i18n.RecipeNoRows))
 		default:
-			body = v.rows(table)
+			body = s.rows(table)
 		}
 		blocks = append(blocks, paint.Column(palette.NameStepTight, head, body))
 	}
-	return append(blocks, v.writtenText()...)
+	return append(blocks, s.writtenText(sample)...)
 }
 
 // writtenText shows the file itself for a form that is not a table.
@@ -57,12 +60,12 @@ func (v *View) preview() []fyne.CanvasObject {
 // The object form nests children inside parents, so there is no row to put in a
 // column. Showing the bytes is the honest answer: it is what the file will
 // contain, and this screen has nothing truer to say about it.
-func (v *View) writtenText() []fyne.CanvasObject {
-	if len(v.answer.Sample.Tables) > 0 || len(v.answer.Sample.Files) == 0 {
+func (s sampleOnScreen) writtenText(sample produce.Sample) []fyne.CanvasObject {
+	if len(sample.Tables) > 0 || len(sample.Files) == 0 {
 		return nil
 	}
-	blocks := []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.RecipeAsText))}
-	for _, file := range v.answer.Sample.Files {
+	blocks := []fyne.CanvasObject{paint.Paragraph(s.text.T(i18n.RecipeAsText))}
+	for _, file := range sample.Files {
 		blocks = append(blocks, paint.Column(palette.NameStepTight,
 			paint.Strong(file.Name, palette.TypeBody, palette.TextPrimary),
 			written(file.Text)))
@@ -75,12 +78,12 @@ func (v *View) writtenText() []fyne.CanvasObject {
 // A table shorter than the sample and a table cut down to it are different
 // things and read differently, so the sentence differs rather than the number
 // alone. Somebody looking at three rows has seen the whole table.
-func (v *View) rowsShown(table produce.Table) string {
+func (s sampleOnScreen) rowsShown(table produce.Table) string {
 	if !table.Cut() {
-		return v.text.Counted(table.Total, i18n.RecipeRow, i18n.RecipeRows)
+		return s.text.Counted(table.Total, i18n.RecipeRow, i18n.RecipeRows)
 	}
-	return v.text.T(i18n.RecipeShowing) + " " + strconv.Itoa(len(table.Rows)) + " " +
-		v.text.T(i18n.RecipeOf) + " " + v.text.Counted(table.Total, i18n.RecipeRow, i18n.RecipeRows)
+	return s.text.T(i18n.RecipeShowing) + " " + strconv.Itoa(len(table.Rows)) + " " +
+		s.text.T(i18n.RecipeOf) + " " + s.text.Counted(table.Total, i18n.RecipeRow, i18n.RecipeRows)
 }
 
 // rows is the table itself.
@@ -92,13 +95,13 @@ func (v *View) rowsShown(table produce.Table) string {
 // heading is part of it, and cells exist only for what can be seen. The type
 // used here is the extension that says when the keyboard arrives and leaves,
 // which is shared with that screen rather than copied from it.
-func (v *View) rows(table produce.Table) fyne.CanvasObject {
+func (s sampleOnScreen) rows(table produce.Table) fyne.CanvasObject {
 	shown := table
 	built := parts.NewKeyTable(
 		func() (int, int) { return len(shown.Rows), len(shown.Columns) },
 		func() fyne.CanvasObject { return paint.TableCell() },
 		func(cell widget.TableCellID, object fyne.CanvasObject) {
-			paint.SetTableCell(object, v.cellText(shown, cell.Row, cell.Col))
+			paint.SetTableCell(object, s.cellText(shown, cell.Row, cell.Col))
 		},
 		nil,
 	)
@@ -110,7 +113,7 @@ func (v *View) rows(table produce.Table) fyne.CanvasObject {
 		}
 	}
 	for column := range shown.Columns {
-		built.SetColumnWidth(column, v.widthOf(shown, column))
+		built.SetColumnWidth(column, s.widthOf(shown, column))
 	}
 	// 🔴 The height is given and the width is NOT, and the difference is what
 	// rendering showed. A table has no height of its own, so inside a column
@@ -144,12 +147,12 @@ func (v *View) rows(table produce.Table) fyne.CanvasObject {
 // them would be the tool failing to answer without saying so. Everywhere else
 // an empty value is an ordinary thing for generated data to be, and stays
 // empty.
-func (v *View) cellText(table produce.Table, row, column int) string {
+func (s sampleOnScreen) cellText(table produce.Table, row, column int) string {
 	if row >= len(table.Rows) || column >= len(table.Rows[row]) {
 		return ""
 	}
 	if column == table.ParentColumn && table.ParentUnknown(row) {
-		return v.text.T(i18n.RecipeParentOutside)
+		return s.text.T(i18n.RecipeParentOutside)
 	}
 	return table.Rows[row][column]
 }
@@ -179,7 +182,7 @@ func written(text string) fyne.CanvasObject {
 // so the width is of the text rather than of a guess about characters. Only the
 // ends of the range are ours, and they live in the theme with everything else
 // this view is not allowed to decide.
-func (v *View) widthOf(table produce.Table, column int) float32 {
+func (s sampleOnScreen) widthOf(table produce.Table, column int) float32 {
 	widest := measure(table.Columns[column])
 	// 🔴 Measured on what the cell will SAY rather than on the value behind it,
 	// and the two differ. A cell whose parent lies outside the sample carries
@@ -187,7 +190,7 @@ func (v *View) widthOf(table produce.Table, column int) float32 {
 	// empty string it replaced, so the words came out truncated. One function
 	// answers what is in a cell, and both the measuring and the drawing ask it.
 	for row := range table.Rows {
-		if width := measure(v.cellText(table, row, column)); width > widest {
+		if width := measure(s.cellText(table, row, column)); width > widest {
 			widest = width
 		}
 	}

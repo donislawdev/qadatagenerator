@@ -60,10 +60,10 @@ func onDisk(t *testing.T, path string) string {
 // the test when it waits on none.
 func answer(t *testing.T, view *View, at int) {
 	t.Helper()
-	if view.Asked() == nil {
+	if view.file.asked() == nil {
 		t.Fatal("the screen asks nothing, so there is nothing to answer")
 	}
-	view.Asked().Answer(at)
+	view.file.asked().Answer(at)
 }
 
 // 🔴 A file opened here is saved back with the ends of its lines, and the line
@@ -73,28 +73,28 @@ func TestARecipeFileOpensIntoTheFieldAndSavesBack(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "customers.yaml")
 	put(t, path, strings.ReplaceAll(cleanEnough, "\n", "\r\n"))
 
-	view.OpenFile(path)
+	view.file.open(path)
 	if view.editor.Text != cleanEnough {
 		t.Fatalf("the field holds %q", view.editor.Text)
 	}
-	if view.File() != path || view.Unsaved() {
-		t.Fatalf("the file of the screen is %q and unsaved is %v", view.File(), view.Unsaved())
+	if view.file.kept.Path != path || view.file.unsaved() {
+		t.Fatalf("the file of the screen is %q and unsaved is %v", view.file.kept.Path, view.file.unsaved())
 	}
-	if view.fileName.Text != "customers.yaml" {
-		t.Errorf("the line beside the heading says %q", view.fileName.Text)
+	if view.file.name.Text != "customers.yaml" {
+		t.Errorf("the line beside the heading says %q", view.file.name.Text)
 	}
 
 	view.SetRecipe(cleanEnough + "# kept\n")
-	if !view.Unsaved() || !strings.Contains(view.fileName.Text, "not saved") {
-		t.Fatalf("an edit is not said: unsaved %v, the line says %q", view.Unsaved(), view.fileName.Text)
+	if !view.file.unsaved() || !strings.Contains(view.file.name.Text, "not saved") {
+		t.Fatalf("an edit is not said: unsaved %v, the line says %q", view.file.unsaved(), view.file.name.Text)
 	}
-	view.Save(nil)
+	view.file.save(nil)
 	want := strings.ReplaceAll(cleanEnough+"# kept\n", "\n", "\r\n")
 	if got := onDisk(t, path); got != want {
 		t.Errorf("saved %q, want %q", got, want)
 	}
-	if view.Unsaved() || view.fileName.Text != "customers.yaml" {
-		t.Errorf("after the save unsaved is %v and the line says %q", view.Unsaved(), view.fileName.Text)
+	if view.file.unsaved() || view.file.name.Text != "customers.yaml" {
+		t.Errorf("after the save unsaved is %v and the line says %q", view.file.unsaved(), view.file.name.Text)
 	}
 }
 
@@ -125,11 +125,11 @@ func TestASavedRecipeClosesWithoutAsking(t *testing.T) {
 	view, window := filed(t)
 	path := filepath.Join(t.TempDir(), "r.yaml")
 	put(t, path, cleanEnough)
-	view.OpenFile(path)
+	view.file.open(path)
 
 	window.intercept()
-	if view.Asked() != nil {
-		t.Fatalf("a saved recipe was asked about: %q", view.Asked().Says())
+	if view.file.asked() != nil {
+		t.Fatalf("a saved recipe was asked about: %q", view.file.asked().Says())
 	}
 	if window.closed != 1 {
 		t.Errorf("the window closed %d times rather than once", window.closed)
@@ -141,15 +141,15 @@ func TestSavingFromTheQuestionClosesOnceSaved(t *testing.T) {
 	view, window := filed(t)
 	path := filepath.Join(t.TempDir(), "r.yaml")
 	put(t, path, cleanEnough)
-	view.OpenFile(path)
+	view.file.open(path)
 	view.SetRecipe(cleanEnough + "# edited\n")
 
 	window.intercept()
-	if view.Asked() == nil {
+	if view.file.asked() == nil {
 		t.Fatal("an edited recipe was not asked about")
 	}
-	if !strings.HasPrefix(view.Asked().Says(), "r.yaml ") {
-		t.Errorf("the question does not name the file: %q", view.Asked().Says())
+	if !strings.HasPrefix(view.file.asked().Says(), "r.yaml ") {
+		t.Errorf("the question does not name the file: %q", view.file.asked().Says())
 	}
 	answer(t, view, answerSave)
 	if onDisk(t, path) != cleanEnough+"# edited\n" {
@@ -171,13 +171,13 @@ func TestADroppedFileAsksBeforeItTakesTheField(t *testing.T) {
 
 	view.Dropped(dropped)
 	answer(t, view, answerCancel)
-	if view.editor.Text != "mine: 1\n" || view.File() != "" {
+	if view.editor.Text != "mine: 1\n" || view.file.kept.Path != "" {
 		t.Fatalf("staying let the dropped file in: the field holds %q", view.editor.Text)
 	}
 	view.Dropped(dropped)
 	answer(t, view, answerDiscard)
-	if view.editor.Text != cleanEnough || view.File() != path {
-		t.Errorf("the dropped file did not take the field: %q from %q", view.editor.Text, view.File())
+	if view.editor.Text != cleanEnough || view.file.kept.Path != path {
+		t.Errorf("the dropped file did not take the field: %q from %q", view.editor.Text, view.file.kept.Path)
 	}
 }
 
@@ -192,16 +192,16 @@ func TestADroppedFolderIsToldAboutWithoutAskingAboutTheRecipe(t *testing.T) {
 	view.SetRecipe("mine: 1\n")
 
 	view.Dropped([]fyne.URI{storage.NewFileURI(folder)})
-	if view.Asked() == nil {
+	if view.file.asked() == nil {
 		t.Fatal("the drop of a folder was not answered at all")
 	}
-	if says := view.Asked().Says(); !strings.Contains(says, "is a folder") {
+	if says := view.file.asked().Says(); !strings.Contains(says, "is a folder") {
 		t.Fatalf("the first thing the screen says about a dropped folder is %q", says)
 	}
 	answer(t, view, 0)
-	if view.editor.Text != "mine: 1\n" || view.File() != "" || view.Asked() != nil {
+	if view.editor.Text != "mine: 1\n" || view.file.kept.Path != "" || view.file.asked() != nil {
 		t.Errorf("after the folder the field holds %q from %q, and the screen asks %v",
-			view.editor.Text, view.File(), view.Asked() != nil)
+			view.editor.Text, view.file.kept.Path, view.file.asked() != nil)
 	}
 }
 
@@ -211,7 +211,7 @@ func TestAFileChangedBehindTheWindowIsAskedAboutBeforeASave(t *testing.T) {
 	view, _ := filed(t)
 	path := filepath.Join(t.TempDir(), "r.yaml")
 	put(t, path, cleanEnough)
-	view.OpenFile(path)
+	view.file.open(path)
 	put(t, path, "theirs: 1\n")
 	later := time.Now().Add(time.Minute)
 	if err := os.Chtimes(path, later, later); err != nil {
@@ -219,12 +219,12 @@ func TestAFileChangedBehindTheWindowIsAskedAboutBeforeASave(t *testing.T) {
 	}
 	view.SetRecipe(cleanEnough + "# mine\n")
 
-	view.Save(nil)
+	view.file.save(nil)
 	answer(t, view, 0)
 	if onDisk(t, path) != "theirs: 1\n" {
 		t.Fatal("cancelling replaced the change another program made")
 	}
-	view.Save(nil)
+	view.file.save(nil)
 	answer(t, view, 1)
 	if onDisk(t, path) != cleanEnough+"# mine\n" {
 		t.Error("agreeing to replace the file did not save the recipe")
@@ -238,12 +238,12 @@ func TestAFileThatCannotBeOpenedSaysWhyAndChangesNothing(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "ansi.yaml")
 	put(t, path, "name: za\xbf\xf3\xb3\xe6\n")
 
-	view.OpenFile(path)
-	if view.Asked() == nil || !strings.Contains(view.Asked().Says(), "UTF-8") {
-		t.Fatalf("the refusal was not said, or not why: %v", view.Asked())
+	view.file.open(path)
+	if view.file.asked() == nil || !strings.Contains(view.file.asked().Says(), "UTF-8") {
+		t.Fatalf("the refusal was not said, or not why: %v", view.file.asked())
 	}
-	if view.editor.Text != "" || view.File() != "" {
-		t.Errorf("a refused file reached the screen: %q from %q", view.editor.Text, view.File())
+	if view.editor.Text != "" || view.file.kept.Path != "" {
+		t.Errorf("a refused file reached the screen: %q from %q", view.editor.Text, view.file.kept.Path)
 	}
 }
 
@@ -252,7 +252,7 @@ func TestControlSInTheFieldSaves(t *testing.T) {
 	view, _ := filed(t)
 	path := filepath.Join(t.TempDir(), "r.yaml")
 	put(t, path, cleanEnough)
-	view.OpenFile(path)
+	view.file.open(path)
 	view.SetRecipe(cleanEnough + "# typed\n")
 
 	view.editor.TypedShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyS, Modifier: fyne.KeyModifierShortcutDefault})
@@ -271,7 +271,7 @@ func TestTheCommandNamesTheFileOnceThereIsOne(t *testing.T) {
 	}
 
 	path := filepath.Join(t.TempDir(), "saved.yaml")
-	view.SaveTo(path)
+	view.file.saveInto(path, true, nil)
 	if onDisk(t, path) != cleanEnough {
 		t.Fatal("Save as wrote something else")
 	}

@@ -153,6 +153,21 @@ func Paragraph(words string) fyne.CanvasObject {
 	return container.NewStack(label)
 }
 
+// Headline is a sentence with a shape before it: the verdict on something, or on
+// a run.
+//
+// The shape rather than a colour on its own, for the reason measured for this
+// palette: the colours that carry meaning differ in hue while barely differing
+// in lightness, so somebody who does not separate hues sees one shade of grey.
+func Headline(icon, ink, words string) fyne.CanvasObject {
+	return Marked(icon, ink, Strong(words, theme.TypeBody, theme.TextPrimary))
+}
+
+// Fact is a caption over what it names, in a sentence that wraps.
+func Fact(name, value string) fyne.CanvasObject {
+	return Column(theme.NameStepHairline, Caption(name), Paragraph(value))
+}
+
 // Cut is one line in the type of the body and the ink of an explanation that
 // takes the width it is given and ends in an ellipsis where it does not fit.
 //

@@ -46,20 +46,15 @@ func (v *View) Start() {
 	// the same reason one level up, and this is the half that does not depend
 	// on a control staying disabled.
 	recipe := []byte(v.editor.Text)
-	settings := v.runSettings()
+	settings := v.goes.settings()
 	// The total is the one the preview of this same recipe worked out from the
 	// same plan, which the button is only offered beside.
-	v.run.Begin(settings.Into, v.answer.Sample.Total,
+	v.run.Begin(settings.Into, v.verdict.answer.Sample.Total,
 		func(halt *background.Stopper, done func(produce.Written, error)) {
 			v.work.Produce(func() (produce.Written, error) {
 				return v.write(recipe, settings, halt)
 			}, done)
 		})
-}
-
-// runSettings is what the band says about the next run, as the run takes it.
-func (v *View) runSettings() produce.Settings {
-	return produce.Settings{Into: v.into(), Replace: v.replace.Checked, Manifest: v.form}
 }
 
 // Stop asks a run in flight to end, which is what the other button does.
@@ -78,22 +73,16 @@ func (v *View) buildRun(folders outward.Folders) {
 		Text: v.text, Work: v.work, Folders: folders,
 		Start: v.generate, Stop: parts.NewButton(v.text.T(i18n.RecipeStopRun), v.Stop),
 		// The button that chooses a directory is always in the tree.
-		Anchor:   v.choose,
-		Settings: []fyne.Disableable{v.out, v.choose, v.replace, v.manifest},
+		Anchor:   v.goes.choose,
+		Settings: v.goes.controls(),
 		Going:    i18n.RecipeWriting, Stopping: i18n.RecipeStopping,
 		Draw: v.draw,
 	})
 }
 
 // canRun reports whether pressing the button now would produce anything.
-//
-// A check in flight refuses for a reason of its own: what stands on the screen
-// describes the recipe as it was a keystroke ago, and a run started from it
-// would write from bytes nobody has seen judged. The take screen refuses a run
-// during a read for the same reason.
 func (v *View) canRun() bool {
-	return !v.run.Busy() && !v.checking && v.checked && v.answer.Report.Usable() &&
-		v.answer.Refused == nil && v.out.Text != ""
+	return !v.run.Busy() && v.verdict.usable() && v.goes.out.Text != ""
 }
 
 // drawAction puts in the band the button that generates or the button that stops.
@@ -151,17 +140,17 @@ func (v *View) outcome() []fyne.CanvasObject {
 func (v *View) wrote() []fyne.CanvasObject {
 	written := v.run.Result()
 	lines := []fyne.CanvasObject{
-		v.told(paint.IconCheck, palette.StateSuccess, v.text.T(i18n.RecipeResultWritten)),
+		paint.Headline(paint.IconCheck, palette.StateSuccess, v.text.T(i18n.RecipeResultWritten)),
 		paint.Paragraph(fault.Listed(written.Files) + " " + v.text.T(i18n.RecipeIn) + " " + v.run.Into()),
 		// Under the sentence naming the folder, which is what it opens, and
 		// above the counts, which grow with the damage a recipe orders.
 		v.run.Folder(),
-		v.fact(i18n.RecipeResultRows, strconv.Itoa(written.Rows)),
+		paint.Fact(v.text.T(i18n.RecipeResultRows), strconv.Itoa(written.Rows)),
 	}
 	if written.Damaged {
 		lines = append(lines, paint.Column(palette.NameStepTight,
 			damageparts.Counts(v.text, written.Counts, written.Oversized, i18n.RecipeResultNone)...))
-	} else if v.form != "" {
+	} else if v.goes.form != "" {
 		lines = append(lines, v.formUnused())
 	}
 	return lines
