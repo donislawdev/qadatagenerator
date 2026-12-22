@@ -635,6 +635,7 @@ recipe.value.dialect.postgresql: PostgreSQL
 recipe.value.dialect.mysql: MySQL and MariaDB
 recipe.value.dialect.sqlserver: Microsoft SQL Server
 recipe.value.dialect.sqlite: SQLite
+recipe.value.dialect.oracle: Oracle Database
 recipe.value.consistency.matches: Agrees with the fields named after it
 recipe.value.consistency.derived_from: Is built from the fields named after it
 recipe.checking: Checking this recipe.

@@ -95,9 +95,14 @@ func TestEachDatabaseIsHandedEveryValueInTheFormItReadsBack(t *testing.T) {
 		"sqlite": {`'plain'`, `'O''Brien'`, `'a\b'`, `'a' || char(10) || 'b'`, `'' || char(13)`,
 			`'x' || char(0) || 'y'`, `'' || char(26)`, `'Zażółć 😀'`, `''`, `'Null'`,
 			`'` + replacement + `'`, `'a''\' || char(10)`, `'$(SQLCMDSERVER)'`, `'x$$(y' || char(10) || 'z'`},
+		// Oracle hears every character outside printable ASCII by its number,
+		// and the backslash is doubled only where the numbers are.
+		"oracle": {`'plain'`, `'O''Brien'`, `'a\b'`, `UNISTR('a\000Ab')`, `UNISTR('\000D')`,
+			`UNISTR('x\0000y')`, `UNISTR('\001A')`, `UNISTR('Za\017C\00F3\0142\0107 \D83D\DE00')`, `''`, `'Null'`,
+			`UNISTR('\FFFD')`, `UNISTR('a''\\\000A')`, `'$(SQLCMDSERVER)'`, `UNISTR('x$$(y\000Az')`},
 	}
 	quoted := map[string]string{"postgresql": `"t" ("v")`, "mysql": "`t` (`v`)",
-		"sqlserver": `[t] ([v])`, "sqlite": `"t" ("v")`}
+		"sqlserver": `[t] ([v])`, "sqlite": `"t" ("v")`, "oracle": `"T" ("V")`}
 	for _, dialect := range dataset.Dialects() {
 		t.Run(dialect, func(t *testing.T) {
 			written := writtenBy(t, sqlRecipe(dialect, false, entityT), oneColumn(values...)).
@@ -140,6 +145,8 @@ func TestACellWithoutAValueIsNullAndTheEmptyTextIsNot(t *testing.T) {
 	for dialect, want := range map[string]string{
 		"postgresql": "VALUES (NULL, '');", "mysql": "VALUES (NULL, '');", // punctuation: test data
 		"sqlserver": "VALUES (NULL, N'');", "sqlite": "VALUES (NULL, '');", // punctuation: test data
+		// Oracle then keeps both as no value, which is its rule and not the file's.
+		"oracle": "VALUES (NULL, '');", // punctuation: test data
 	} {
 		written := writtenBy(t, sqlRecipe(dialect, false, entity), both).written["dataset.sql"].String()
 		if !strings.Contains(written, want) {
@@ -148,9 +155,9 @@ func TestACellWithoutAValueIsNullAndTheEmptyTextIsNot(t *testing.T) {
 	}
 }
 
-// Every file starts with what its database needs, a table that follows another
-// starts after an empty line, and on SQL Server every statement is its own
-// batch.
+// Every file starts with what its database needs and ends with it, a table that
+// follows another starts after an empty line, and on SQL Server every statement
+// is its own batch.
 func TestEveryFileStartsWithWhatItsDatabaseNeeds(t *testing.T) {
 	second := recipe.Entity{Name: "u", Count: 1, HasCount: true, Fields: []recipe.Field{{Name: "v"}}}
 	other := oneColumn("x")
@@ -168,6 +175,9 @@ func TestEveryFileStartsWithWhatItsDatabaseNeeds(t *testing.T) {
 			"INSERT INTO [u] ([v]) VALUES (N'x');\nGO\n", // punctuation: test data
 		"sqlite": "INSERT INTO \"t\" (\"v\") VALUES ('a');\n\n" + // punctuation: test data
 			"INSERT INTO \"u\" (\"v\") VALUES ('x');\n", // punctuation: test data
+		"oracle": oracleOpening +
+			"INSERT INTO \"T\" (\"V\") VALUES ('a');\n\n" + // punctuation: test data
+			"INSERT INTO \"U\" (\"V\") VALUES ('x');\nCOMMIT;\n", // punctuation: test data
 	} {
 		written := writtenBy(t, sqlRecipe(dialect, false, entityT, second), oneColumn("a"), other)
 		if got := written.written["dataset.sql"].String(); got != want {
@@ -188,7 +198,20 @@ func TestEveryFileStartsWithWhatItsDatabaseNeeds(t *testing.T) {
 	if _, made := perTable.written["dataset.sql"]; made {
 		t.Error("a file per table also wrote the one file")
 	}
+
+	perTable = writtenBy(t, sqlRecipe("oracle", true, entityT, second), oneColumn("a"), other)
+	for _, name := range []string{"t.sql", "u.sql"} {
+		file := perTable.written[name].String()
+		if !strings.HasPrefix(file, oracleOpening) || !strings.HasSuffix(file, "\nCOMMIT;\n") { // punctuation: test data
+			t.Errorf("%s does not start and end with what Oracle needs:\n%s", name, file)
+		}
+	}
 }
+
+// oracleOpening is how every file for Oracle starts.
+const oracleOpening = "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD';\n" + // punctuation: test data
+	"ALTER SESSION SET NLS_TIMESTAMP_FORMAT = 'YYYY-MM-DD HH24:MI:SS.FF';\n" + // punctuation: test data
+	"ALTER SESSION SET NLS_NUMERIC_CHARACTERS = '.,';\n" // punctuation: test data
 
 // A table without rows still leaves the one file behind, holding what every
 // file starts with, so that the run never names a file it did not write.
@@ -294,7 +317,13 @@ func TestARecipeTheStatementsCannotExpressIsRefused(t *testing.T) {
 		{"a name sqlcmd would change", "sqlserver", []recipe.Entity{named("cost$(x)")}, "variable of its own"},
 		{"two names one in PostgreSQL", "postgresql", []recipe.Entity{{Name: "t", Count: 1, HasCount: true,
 			Fields: []recipe.Field{field(long63 + "x"), field(long63 + "y")}}}, "same 63 bytes"},
-		{"a database this build does not know", "oracle", []recipe.Entity{named("v")}, "asks for \"oracle\""},
+		{"a name with a double quote in Oracle", "oracle", []recipe.Entity{named(`a"b`)}, "no double quote"},
+		{"a name SQL*Plus would change", "oracle", []recipe.Entity{named("r&d")}, "variable of its own"},
+		{"a column of a name Oracle keeps", "oracle", []recipe.Entity{named("ROWID")}, "keeps ROWID"},
+		{"a name of 65 Polish letters in Oracle", "oracle", []recipe.Entity{named(strings.Repeat("ż", 65))}, "128 bytes"},
+		{"two names one in Oracle", "oracle", []recipe.Entity{{Name: "t", Count: 1, HasCount: true,
+			Fields: []recipe.Field{field("name"), field("NAME")}}}, "are both NAME in Oracle"},
+		{"a database this build does not know", "db2", []recipe.Entity{named("v")}, "asks for \"db2\""},
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			rec := sqlRecipe(one.dialect, false, one.entities...)
@@ -310,8 +339,8 @@ func TestARecipeTheStatementsCannotExpressIsRefused(t *testing.T) {
 	}
 
 	fitting := []recipe.Entity{parent("id"), child, named(strings.Repeat("ż", 32)), {Name: "u", Count: 1,
-		HasCount: true, Fields: []recipe.Field{field(long63 + "x"), field(strings.Repeat("😀", 64))}}}
-	for _, dialect := range []string{"postgresql", "sqlserver", "sqlite"} {
+		HasCount: true, Fields: []recipe.Field{field(long63 + "x"), field(strings.Repeat("😀", 32)), field("Name"), field("rowid")}}}
+	for _, dialect := range []string{"postgresql", "sqlserver", "sqlite", "oracle"} {
 		if err := format.Fits(sqlRecipe(dialect, false, fitting...), values.New("", "")); err != nil {
 			t.Errorf("%s refused a recipe it can express: %v", dialect, err)
 		}

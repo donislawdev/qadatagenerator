@@ -51,7 +51,8 @@ WORDS_STAMP = re.compile(r"^#\s*translatedFrom:\s*([0-9a-f]{40})\s*$", re.MULTIL
 
 def blob_id(data: bytes) -> str:
     """The id git gives a file holding these bytes."""
-    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+    # SHA-1 because that is what git names a file by. Nothing is protected by it.
+    return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
 
 
 def front_matter(text: str) -> str:

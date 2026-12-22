@@ -23,6 +23,8 @@ type dialect struct {
 	// opening are the statements at the top of every file, so that the bytes
 	// mean the same whatever the session they are loaded into was set to.
 	opening []string
+	// closing are the statements at the end of every file.
+	closing []string
 	// quote writes a name of a table or a column.
 	quote func(name string) string
 	// literal writes a value that is present, the empty text included.
@@ -31,10 +33,16 @@ type dialect struct {
 	after string
 	// nameFits says what is wrong with a name in this database, or nothing.
 	nameFits func(name string) string
-	// clipped is how many bytes of a name the database keeps, or zero when it
-	// keeps every one. Two names equal in their first clipped bytes are one
-	// name to it.
-	clipped int
+	// kept is the name the database keeps for the one a recipe gives, or nil
+	// when it keeps every name as it is. Two names kept as one are one name to
+	// it.
+	kept func(name string) string
+	// sameName says why two names are kept as one, after the two of them, and
+	// what to do about it.
+	sameName func(kept string) (what, instead string)
+	// width is the longest line of a statement this form writes, in bytes, or
+	// zero where the client that loads the file reads a line of any length.
+	width int
 	// table is what a table the file creates needs in this database.
 	table tableRules
 }
@@ -59,8 +67,9 @@ func dialectOf(name string) (dialect, bool) {
 			// The database cuts a longer name to its first 63 bytes with a
 			// notice, the same way in the CREATE TABLE a person wrote, so a
 			// long name works and two that share their first 63 bytes collide.
-			clipped: 63,
-			table:   tableRules{typeOf: postgresType, nativeUUID: true, refuses: postgresRefuses},
+			kept:     postgresKept,
+			sameName: postgresSameName,
+			table:    tableRules{typeOf: postgresType, nativeUUID: true, refuses: postgresRefuses},
 		}, true
 	case dataset.DialectMySQL:
 		return dialect{
@@ -113,6 +122,8 @@ func dialectOf(name string) (dialect, bool) {
 			table: tableRules{typeOf: sqliteType,
 				refuses: func(sqlTableShape) (string, string) { return "", "" }},
 		}, true
+	case dataset.DialectOracle:
+		return oracle(), true
 	}
 	return dialect{}, false
 }
@@ -309,15 +320,24 @@ func beyondBasicPlane(name string) bool {
 	return false
 }
 
-// clip returns the first so many bytes of a name, cut at the start of a
-// character, which is where PostgreSQL cuts one.
-func clip(name string, bytes int) string {
-	if bytes <= 0 || len(name) <= bytes {
+// postgresName is how many bytes of a name PostgreSQL keeps.
+const postgresName = 63
+
+// postgresKept is the start of a name PostgreSQL keeps, cut at the start of a
+// character, which is where it cuts one.
+func postgresKept(name string) string {
+	if len(name) <= postgresName {
 		return name
 	}
-	cut := bytes
+	cut := postgresName
 	for cut > 0 && !utf8.RuneStart(name[cut]) {
 		cut--
 	}
 	return name[:cut]
+}
+
+func postgresSameName(string) (string, string) {
+	bytes := strconv.Itoa(postgresName) + " bytes"
+	return "begin with the same " + bytes + ", and PostgreSQL keeps only those, so it would take both for one name",
+		"make them differ in their first " + bytes
 }

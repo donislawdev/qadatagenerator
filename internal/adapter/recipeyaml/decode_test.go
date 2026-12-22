@@ -546,9 +546,9 @@ func TestProblems(t *testing.T) {
 		},
 		{
 			name:  "a database the sql form does not write for",
-			yaml:  "version: \"0.1\"\nentities:\n  a:\n    fields:\n      x: { generator: y }\noutput:\n  format: sql\n  dialect: oracle\n",
+			yaml:  "version: \"0.1\"\nentities:\n  a:\n    fields:\n      x: { generator: y }\noutput:\n  format: sql\n  dialect: db2\n",
 			where: "output.dialect",
-			what:  "oracle",
+			what:  "db2",
 		},
 		{
 			name:  "tables asked for in words",

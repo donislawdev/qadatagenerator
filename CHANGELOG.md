@@ -132,6 +132,17 @@ repository once they are released.
   Damage to its check digit is not applied, and the manifest says why for each
   such defect. `qadg corrupt` reads a column of grouped numbers as plain text.
 
+- SQL files for Oracle Database. `dialect: oracle` in a recipe,
+  `qadg generate --dialect oracle` and the Recipe screen write a file you load
+  with `sqlplus user@//localhost:1521/FREEPDB1 @dataset.sql`. With
+  `create_tables: true` the file creates the tables too. We loaded such files
+  into Oracle 21c and Oracle 26ai and read every value back. Two things work
+  differently than in the other databases:
+  - Oracle keeps an empty text as `NULL`.
+  - A name written in small letters goes into the file in capitals, because
+    that is how Oracle names a table created without quotes. So `customer` in a
+    recipe fills the table you created as `customer`.
+
 - A new generator, `card_cvc`, makes the security code a payment form asks for
   beside the card number, also called CVV or CID. In a table with a `card`
   column each code fits the card in its row, with no rule to write: four digits
