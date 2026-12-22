@@ -3,6 +3,7 @@ package fynetheme
 import (
 	"image/color"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -190,5 +191,25 @@ func TestNoBackgroundOfAControlIsTheColourOfFocus(t *testing.T) {
 			t.Errorf("a control painted with %s carries the focus colour already, so focus lands on it "+
 				"and nothing on the screen changes", name)
 		}
+	}
+}
+
+// The label of a filled button of the toolkit is written in the ink the palette
+// measures on the colour the button is filled with.
+//
+// The confirming button of the toolkit's dialogs is the one control in this
+// window filled that way, and only on Linux, where there is no dialog of the
+// system to open a file with. Its label was white on near white until
+// 2026-12-22, and nothing said so, because a colour the theme does not answer
+// for falls through to the toolkit without a word.
+func TestTheWordsOnAFilledButtonOfTheToolkitAreMeasuredOnItsFill(t *testing.T) {
+	ink, claimed := tokenFor[toolkit.ColorNameForegroundOnPrimary]
+	if !claimed {
+		t.Fatal("the theme leaves the words on a filled button to the toolkit, which writes them in white")
+	}
+	token, known := palette.TokenOf(ink)
+	if !known || !slices.Contains(token.On, tokenFor[toolkit.ColorNamePrimary]) {
+		t.Errorf("the words are written in %s, which the palette does not measure on %s",
+			ink, tokenFor[toolkit.ColorNamePrimary])
 	}
 }

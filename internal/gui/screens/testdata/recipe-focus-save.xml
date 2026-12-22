@@ -657,10 +657,10 @@
 										<container pos="0,270" size="513x384">
 											<widget size="513x384" type="*parts.KeyScroll">
 												<container size="513x384">
-													<container size="513x312">
-														<rectangle fillColor="menuBackground" radius="10" size="513x312"/>
-														<container size="513x312">
-															<container pos="16,16" size="481x280">
+													<container size="513x329">
+														<rectangle fillColor="menuBackground" radius="10" size="513x329"/>
+														<container size="513x329">
+															<container pos="16,16" size="481x297">
 																<container size="481x23">
 																	<container size="27x23">
 																		<container size="27x23">
@@ -676,9 +676,9 @@
 																		</widget>
 																	</widget>
 																</container>
-																<widget pos="0,79" size="481x133" type="*parts.TapRow">
-																	<container size="481x133">
-																		<container size="481x133">
+																<widget pos="0,79" size="481x150" type="*parts.TapRow">
+																	<container size="481x150">
+																		<container size="481x150">
 																			<container size="481x41">
 																				<widget size="481x41" type="*widget.Label">
 																					<widget size="481x41" type="*widget.RichText">
@@ -687,16 +687,17 @@
 																					</widget>
 																				</widget>
 																			</container>
-																			<container pos="0,45" size="481x58">
-																				<widget size="481x58" type="*widget.Label">
-																					<widget size="481x58" type="*widget.RichText">
-																						<text color="disabled" pos="4,4" size="460x16">allowed: aba, bcrypt, bic, birth_date, card, card_cvc, card_expiry, city, currency,</text>
-																						<text color="disabled" pos="4,20" size="468x16">ean, email, first_name, gender, iban, imei, isbn, last_name, nip, password, pesel,</text>
-																						<text color="disabled" pos="4,37" size="331x16">pl_id_card, postal_code, region, regon, sku, ssn, uuid, vin</text>
+																			<container pos="0,45" size="481x75">
+																				<widget size="481x75" type="*widget.Label">
+																					<widget size="481x75" type="*widget.RichText">
+																						<text color="disabled" pos="4,4" size="403x16">allowed: aba, bcrypt, bic, birth_date, card, card_cvc, card_expiry, city,</text>
+																						<text color="disabled" pos="4,20" size="440x16">country_code, currency, ean, email, first_name, gender, iban, imei, isbn, krs,</text>
+																						<text color="disabled" pos="4,37" size="446x16">last_name, nip, password, pesel, pl_id_card, postal_code, region, regon, sku,</text>
+																						<text color="disabled" pos="4,54" size="75x16">ssn, uuid, vin</text>
 																					</widget>
 																				</widget>
 																			</container>
-																			<container pos="0,108" size="481x24">
+																			<container pos="0,125" size="481x24">
 																				<widget size="481x24" type="*widget.Label">
 																					<widget size="481x24" type="*widget.RichText">
 																						<text color="disabled" pos="4,4" size="460x16">try: pick one of the names above, or drop the generator and give the field a type</text>
@@ -706,8 +707,8 @@
 																		</container>
 																	</container>
 																</widget>
-																<rectangle fillColor="separator" pos="0,229" size="481x1"/>
-																<container pos="0,246" size="481x34">
+																<rectangle fillColor="separator" pos="0,246" size="481x1"/>
+																<container pos="0,263" size="481x34">
 																	<widget size="481x34" type="*parts.Button">
 																		<container size="481x34">
 																			<container size="481x34">
@@ -724,7 +725,7 @@
 																								</container>
 																								<container pos="23,0" size="254x26">
 																									<spacer size="254x4"/>
-																									<text pos="0,4" size="254x16">What this build can generate, 28 generators</text>
+																									<text pos="0,4" size="254x16">What this build can generate, 30 generators</text>
 																									<spacer pos="0,21" size="254x4"/>
 																								</container>
 																							</container>

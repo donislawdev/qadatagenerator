@@ -36,6 +36,8 @@ func statisticalGoldenPath() string { return filepath.Join("testdata", "regon.js
 
 func idCardGoldenPath() string { return filepath.Join("testdata", "id_card.json") }
 
+func registerGoldenPath() string { return filepath.Join("testdata", "krs.json") }
+
 // writeOrCompare is the whole of what a golden test does, and both providers do
 // it the same way. Keeping one copy means a change to how the file is written
 // cannot reach one identifier and miss the other.
@@ -137,6 +139,40 @@ func TestTheGeneratedStatisticalNumbersHaveNotMoved(t *testing.T) {
 	}
 
 	writeOrCompare(t, statisticalGoldenPath(), produced, "tools/wyrocznia_regon.py")
+}
+
+// The register numbers are frozen for the same reason as the other ones, and
+// for one more. They come from the part of the numbering the register has not
+// reached, and a draw that moved could move below it without a test on the shape
+// noticing.
+func TestTheGeneratedKRSNumbersHaveNotMoved(t *testing.T) {
+	cases := []struct {
+		seed string
+		row  int64
+	}{
+		{"release-2026-12", 0},
+		{"release-2026-12", 1},
+		{"release-2026-12", 2},
+		{"release-2026-12", 999},
+		{"release-2026-12", 123456},
+		{"another-seed", 0},
+		{"another-seed", 1},
+	}
+
+	produced := make([]sample, 0, len(cases))
+	for _, test := range cases {
+		at := seed.Coordinate{Entity: "company", Row: test.row, Field: "krs", Purpose: "value"}
+		value, err := pl.KRS{}.Generate(provider.Request{Source: seed.New(test.seed), At: at})
+		if err != nil {
+			t.Fatalf("seed %q row %d: %v", test.seed, test.row, err)
+		}
+		produced = append(produced, sample{
+			Seed: test.seed, Entity: at.Entity, Row: at.Row, Field: at.Field,
+			Purpose: at.Purpose, Value: value,
+		})
+	}
+
+	writeOrCompare(t, registerGoldenPath(), produced, "tools/wyrocznia_krs.py")
 }
 
 // The identity card numbers are frozen for the same reason as the other three.

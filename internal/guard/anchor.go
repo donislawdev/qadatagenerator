@@ -173,6 +173,51 @@ var Anchors = []Anchor{
 		Detail: "TestTheWorkedExampleFromTheSourceIsReproduced",
 	},
 
+	{
+		Rule:     "the code of the tax office that opens the number never begins with a nought and never ends in two",
+		Provider: "PL.nip",
+		Source: "the XML schema of basic data types for tax forms published by the Ministry of Finance of Poland, " +
+			"ElementarneTypyDanych_v10-0E.xsd, type TNrNIP, read at crd.gov.pl on 2026-12-22",
+		State: ByQuotedSentence,
+		Detail: "the pattern is held as the schema writes it in internal/oracle/nip.go and run there, while the " +
+			"provider compares three digits, and TestTheOfficeCodeAgreesWithThePublishedPattern walks all 1000 " +
+			"codes. 40 of 40 numbers of real companies in the court register fit it, measured the same day and " +
+			"not kept",
+	},
+
+	// --- PL.krs ------------------------------------------------------------
+	//
+	// A number with no arithmetic. What could be read wrongly is its length, and
+	// what could be missed is a check digit nobody mentions, so the second rule
+	// rests on the register itself rather than on the silence of the regulation.
+	{
+		Rule:     "the ten digit shape, noughts in front included",
+		Provider: "PL.krs",
+		Source: "the regulation of the Minister of Justice of 17 November 2014 on keeping the National Court " +
+			"Register, Journal of Laws of 2026 item 649, annex 2 point 21, and the type TNrKRS of the schema " +
+			"ElementarneTypyDanych_v10-0E.xsd of the Ministry of Finance, both read on 2026-12-22",
+		State:  ByQuotedSentence,
+		Detail: "the pattern of the schema is held in internal/oracle/krs.go",
+	},
+	{
+		Rule:     "there is no check digit",
+		Provider: "PL.krs",
+		Source: "the open interface of the register at api-krs.ms.gov.pl. The regulation gives a check number to " +
+			"the number of a court case and none to this one, which is a silence rather than a statement",
+		State: ByMeasurement,
+		Detail: "the register had an entry under each of the 10 numbers from 0001215010 to 0001215019 on " +
+			"2026-12-22, so the last digit takes all ten values after the same nine",
+	},
+	{
+		Rule:     "which numbers no entry has yet, so that a generated one is not the number of a company today",
+		Provider: "PL.krs",
+		Source: "the daily bulletin of the register at api-krs.ms.gov.pl. No source sets any block aside, and none " +
+			"is claimed",
+		State: ByMeasurement,
+		Detail: "the highest number was 0001286290 on 2026-12-17 and 0001286592 on 2026-12-18, against a lowest " +
+			"generated number of 0005000000. The register answered that 0005000000 and 0009999999 have no entry",
+	},
+
 	// --- US.ssn ------------------------------------------------------------
 	{
 		Rule:     "the areas never assigned, and the stronger claim that group 00 and serial 0000 are invalid",
@@ -350,9 +395,34 @@ var Anchors = []Anchor{
 	{
 		Rule:     "no currency is ever given a code beginning with AA, QM to QZ or ZZ, because ISO 3166-1 leaves those pairs to its users and ISO 4217 builds a national code from the country and keeps X for itself",
 		Provider: "currency",
-		Source:   "ISO 3166-1 on user-assigned code elements and ISO 4217 on how a code is built, as the English Wikipedia articles ISO 3166-1 alpha-2 and ISO 4217 give them citing the standards, read on 2026-12-15, when the pages of iso.org stopped an automated reader",
+		Source:   "ISO 3166-1 on user-assigned code elements and ISO 4217 on how a code is built, as the English Wikipedia articles ISO 3166-1 alpha-2 and ISO 4217 give them citing the standards, read on 2026-12-15, and the glossary ISO publishes for ISO 3166, read on 2026-12-22, which gives the same series",
 		State:    ByQuotedSentence,
 		Detail:   "the series is held in the notation of ISO 3166-1 in internal/oracle/currency.go and expanded there, and TestValidateAgreesWithTheSeriesISOPrints walks every code of three capitals against it",
+	},
+
+	// --- country_code -------------------------------------------------------
+	//
+	// The same two kinds of rule as the currency has. The list is compared with
+	// lists other people keep, and the series left to users is read out of the
+	// words of the glossary.
+	{
+		Rule:     "the 249 countries and the three codes of each",
+		Provider: "country_code",
+		Source: "iso_3166-1.json of the package iso-codes of Debian, the locale data of Unicode in " +
+			"golang.org/x/text, and the M49 list of the United Nations, read on 2026-12-22",
+		State: ByMeasurement,
+		Detail: "249 of 249 countries have the same three codes in the first two, and 248 of 248 in the third, " +
+			"which leaves Taiwan out, compared on 2026-12-22. TestEveryCountryHasTheThreeCodesAnotherListGivesIt repeats the comparison " +
+			"with the second one on every build, in both directions",
+	},
+	{
+		Rule:     "no country is ever given AA, QM to QZ, XA to XZ or ZZ, a three letter code beginning with one of them, or a number from 900 to 999",
+		Provider: "country_code",
+		Source:   "the glossary ISO publishes for ISO 3166, entry on user-assigned codes, read on 2026-12-22",
+		State:    ByQuotedSentence,
+		Detail: "the three series are held in the words of the glossary in internal/oracle/country.go and read " +
+			"there, and TestValidateAgreesWithTheCodesISOLeavesToItsUsers walks every code of every form " +
+			"against them",
 	},
 
 	// --- ean ----------------------------------------------------------------

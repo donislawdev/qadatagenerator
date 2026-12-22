@@ -90,6 +90,9 @@ type Finding struct {
 	// holds, empty for every other column. It is never set beside a scheme:
 	// a check digit is a proof, and a header disagreeing with one loses.
 	NamePart recipe.NamePart
+	// Choice is set when the header names a choice from a short list, and never
+	// beside a scheme either.
+	Choice bool
 }
 
 // Text reports whether the column was taken for text with nothing more known
@@ -144,9 +147,14 @@ func From(table dataset.Table, samples []dataset.Sample, schemes []provider.Prov
 			finding.NamePart = part
 			finding.Basis += nameBasis(part)
 		}
+		if choiceHeaders[foldedHeader(column)] && finding.Scheme == "" {
+			finding.Choice = true
+			finding.Basis += choiceBasis
+		}
 		built.findings = append(built.findings, finding)
 		built.fields = append(built.fields, recipe.FieldInfo{
 			Name: column, Type: finding.Type, Scheme: finding.Scheme, NamePart: finding.NamePart,
+			Choice: finding.Choice,
 		})
 	}
 

@@ -33,6 +33,7 @@ var schemesThisBuildHas = map[string]provider.Provider{
 	"PL.nip":     pl.NIP{},
 	"PL.regon":   pl.REGON{},
 	"PL.id_card": pl.IDCard{},
+	"PL.krs":     pl.KRS{},
 	"US.ssn":     us.SSN{},
 	"US.aba":     us.ABA{},
 	"US.postal":  us.Postal{},
@@ -47,7 +48,8 @@ var schemesThisBuildHas = map[string]provider.Provider{
 	"uuid": intl.UUID{},
 	// Text rather than an identifier, and here all the same: a scheme is a
 	// scheme whatever the type of its column (DEC-375).
-	"currency": intl.Currency{},
+	"currency":     intl.Currency{},
+	"country_code": intl.Country{},
 }
 
 func TestTheSchemesCheckedHereAreTheSchemesThisBuildCarries(t *testing.T) {

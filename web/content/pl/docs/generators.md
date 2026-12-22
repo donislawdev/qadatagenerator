@@ -1,8 +1,8 @@
 ---
-translatedFrom: 39f509cd723e699d20fe122be0260e15749243d4
+translatedFrom: 66b173c225379616318fad6890345c6524a23368
 title: Generatory
 seoTitle: "Generatory: PESEL, NIP, REGON, IBAN, VIN, ISBN i inne"
-description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, IBAN, imiona, miejsca, e-maile, hasła, UUID, karty testowe, kody BIC i walut, SKU, ISBN, VIN i SSN."
+description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, KRS, IBAN, imiona, miejsca, e-maile, hasła, UUID, karty testowe, kody walut i krajów, SKU i ISBN."
 lead: "Generator wypełnia kolumnę. Przepis wskazuje go kluczem `generator:`, a `qadg quick` wypisuje jego wartości bez przepisu."
 ---
 
@@ -26,6 +26,10 @@ Generatory stoją w tych samych grupach co na ekranie Quick value w oknie. Każd
 
 Każdy identyfikator, który ma cyfrę kontrolną, ma ją poprawną. Numery kart to wyłącznie numery testowe publikowane przez operatorów płatności, nigdy numer wymyślony tak, żeby przeszedł cyfrę kontrolną. Numery SSN zaczynają się od 666, czyli od obszaru, którego nigdy się nie przydziela, więc wygenerowany SSN nie może należeć do nikogo. Aplikacja, która sprawdza obszar, odrzuci je, także w poprawnych wierszach. [Identyfikatory](/identifiers/) opisują każdą cyfrę kontrolną i to, które numery mogą pokryć się z prawdziwymi.
 
+## Numery KRS
+
+Numery Krajowego Rejestru Sądowego (`krs`) mają dziesięć cyfr razem z zerami na początku, na przykład `0009669577`. Importuj tę kolumnę jako tekst, bo odczytana jako liczba traci te zera. Numer nie ma cyfry kontrolnej, więc aplikacja może sprawdzić tylko jego długość i to, czy składa się z samych cyfr, a o resztę musi zapytać rejestr. Rejestr nadaje numery po kolei i 18 grudnia 2026 doszedł do `0001286592`. Program losuje od `0005000000` do `0009999999`, więc wygenerowany numer nie należy dziś do żadnej firmy, a wyszukiwanie w rejestrze niczego pod nim nie znajdzie.
+
 ## Karty płatnicze
 
 Numery kart (`card`) mają 16 cyfr, a w American Express 15. Żeby losować numery jednej marki, podaj `brand:` w przepisie albo `--brand` przy `qadg quick`: `visa`, `mastercard`, `amex`, `discover`, `jcb` lub `unionpay`. Żeby zapisać cyfry w grupach, tak jak na karcie, podaj `grouping: spaces`, co daje `3782 822463 10005`, albo `grouping: hyphens`, czyli łączniki zamiast spacji. Na ekranie Quick value oba ustawienia to listy obok wybranego generatora.
@@ -46,11 +50,15 @@ Hash bcrypt (`bcrypt`) ma 60 znaków i zaczyna się od `$2a$`, czyli od postaci,
 
 UUID to wersja 4 z RFC 9562, losowa i zapisana małymi literami, a `type: uuid` daje te same wartości co `generator: uuid`. UUID-ów nikt nie wydaje, więc nie istnieje wydany UUID, z którym wygenerowany mógłby się pokryć. UUID nie ma cyfry kontrolnej, więc uszkodzenia wymierzone w cyfry kontrolne go nie ruszają. `max_length` poniżej 36 jest odrzucany, zanim cokolwiek zostanie zapisane.
 
-## Kody banków, kody walut i kody SKU
+## Kody banków, walut, krajów i SKU
 
 Kody banków (`bic`), nazywane też kodami SWIFT, należą do banku w kraju wybranego locale, na przykład `KJGBPLT0`. Każdy ma 0 na ósmym miejscu, co oznacza adres testowy, którego nigdy nie dostaje działający bank, więc aplikacja przyjmująca wyłącznie działające kody je odrzuci.
 
 Kody walut (`currency`) to trzy litery z ISO 4217, na przykład `PLN`, `USD` albo `JPY`. Każda waluta w obiegu jest tak samo prawdopodobna w każdym locale, więc zestaw `pl-PL` nie dostaje `PLN` częściej niż innych. Fundusze, metale szlachetne oraz kody `XTS` i `XXX` nigdy nie są losowane. Uszkodzenie wymierzone w kody, których nikt nie dostaje, zamienia kod na zaczynający się od `AA`, na przykład `PLN` na `AAN`. Żadna waluta nigdy nie dostaje kodu zaczynającego się od tych liter, więc aplikacja sprawdzająca kody z listą ISO 4217 powinna go odrzucić. Aplikacja sprawdzająca tylko, czy to trzy wielkie litery, go przyjmie, i dlatego manifest oznacza tę odpowiedź jako zależną od twojej aplikacji. To uszkodzenie trafia do kolumny zrobionej z przepisu. `qadg corrupt` nie odróżni w pliku kolumny kodów walut od innego tekstu, więc tam manifest zapisuje je jako niezastosowane, razem z powodem.
+
+Kody krajów (`country_code`) to kody, które ISO 3166-1 nadaje 249 krajom i terytoriom. Mają dwie litery, jak `PL`, chyba że podasz `code_format:` w przepisie albo `--code-format` przy `qadg quick`: `alpha-3` zapisuje trzy litery, jak `POL`, a `numeric` trzy cyfry, jak `616`. Na ekranie Quick value służy do tego lista Code format. Ten sam seed daje te same kraje w każdym zapisie. Każdy kraj jest tak samo prawdopodobny w każdym locale, więc kod nie zgadza się z miastem ani regionem z tego samego wiersza. Lista pochodzi z 22 grudnia 2026. Uszkodzenie wymierzone w kody, których nikt nie dostaje, zamienia `PL` na `AA`, `POL` na `AAL`, a `616` na `916`, a manifest oznacza tę odpowiedź jako zależną od twojej aplikacji, tak samo jak przy kodach walut.
+
+Trzy kody krajów sprawiają programom kłopot. `NA` to Namibia, a pandas czyta ten zapis jako brak wartości. `NO` to Norwegia, a parser YAML zgodny z wersją 1.1 czyta ten zapis bez cudzysłowu jako fałsz. `004` to Afganistan zapisany cyframi, a arkusz, który weźmie kolumnę za liczby, zapisze go jako `4`, więc importuj taką kolumnę jako tekst.
 
 Kody SKU (`sku`) to trzy wielkie litery, łącznik i pięć cyfr, na przykład `KXR-40213`, chyba że podasz wzór. We wzorze `#` to cyfra, `?` wielka litera, a `*` jedno albo drugie, a każdy inny znak zostaje taki, jak jest zapisany, więc `PL-??-####` daje wartości w rodzaju `PL-SV-5753`. Wzór podajesz jako `pattern:` obok `generator: sku` w przepisie albo jako `--pattern` przy `qadg quick`, za każdym razem w cudzysłowie, bo powłoka czyta `#`, `?` i `*`, a w YAML-u `#` po spacji zaczyna komentarz. Wzór nie jest wyrażeniem regularnym. Na ekranie Quick value przyjmuje go pole Pattern.
 

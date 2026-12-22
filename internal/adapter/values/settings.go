@@ -51,6 +51,9 @@ const (
 	// SettingYearDigits is how many digits the year of a date is written in
 	// (DEC-380).
 	SettingYearDigits = "year_digits"
+	// SettingCodeFormat is the form the code of a country is written in, such
+	// as alpha-3 for POL.
+	SettingCodeFormat = "code_format"
 )
 
 // The kinds of value a setting takes (DEC-367).

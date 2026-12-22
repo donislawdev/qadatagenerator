@@ -266,14 +266,16 @@ qadg verify expectation-manifest.json response.json
 <!-- readme-check: output -->
 ```
 compared 19 entries against what the application did
-warning: row 49, card: accepted although it should have been rejected. The value was taken. ...
+error: row 49, card: accepted although it should have been rejected. The value was taken. ...
 ...
-warning: row 293, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
+error: row 293, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
 ...
 ```
 
 It ends with exit code 4. Row 49 is a card number with two digits swapped that got in, and row 293
-is O'Connor, who was turned away. The whole format of that record is in
+is O'Connor, who was turned away. A line starting with `error:` is what fails the run. One starting
+with `warning:` does not: it is a disagreement on an answer that depends on your own rules, or
+something the record was not enough to settle. The whole format of that record is in
 [spec/application-response.md](spec/application-response.md).
 
 ### In the window
@@ -408,9 +410,9 @@ with what each one produces.
 | Places | `city`, `region` | cities and regions from the word lists of the locale. In `en-US` a city and its state agree with the ZIP code in the same row |
 | Accounts | `email`, `password`, `bcrypt` | email addresses made of the name in the same row at domains that take no mail, passwords in plain text, and bcrypt hashes of the password in the same row. Passwords come from the seed, so use them for tests only |
 | Commerce | `sku`, `card_cvc`, `card_expiry` | stock codes in a pattern you choose, card security codes as long as the card in the same row asks for, and card expiry dates from the years you choose |
-| International | `isbn`, `ean`, `imei`, `vin`, `bic`, `card`, `uuid`, `currency` | numbers and codes from standards that belong to no one country. Bank codes are test addresses only, card numbers come only from the published test numbers, and currency codes are the ISO 4217 codes of currencies in circulation |
+| International | `isbn`, `ean`, `imei`, `vin`, `bic`, `card`, `uuid`, `currency`, `country_code` | numbers and codes from standards that belong to no one country. Bank codes are test addresses only, card numbers come only from the published test numbers, currency codes are the ISO 4217 codes of currencies in circulation, and country codes are the ones ISO 3166-1 gives to countries today |
 | United States | `ssn`, `aba`, `postal_code` | social security numbers that belong to nobody, bank routing numbers and ZIP codes |
-| Poland | `pesel`, `pl_id_card`, `nip`, `regon`, `iban` | national ID numbers that agree with the birth date and gender, identity card, tax and business numbers, and bank account numbers |
+| Poland | `pesel`, `pl_id_card`, `nip`, `regon`, `krs`, `iban` | national ID numbers that agree with the birth date and gender, identity card, tax and business numbers, court register numbers no company has been given yet, and bank account numbers |
 
 Every identifier that has a check digit comes with a correct one. Names, cities and regions come from word lists for
 `en-US` and `pl-PL`, and `--locale` or `locale:` in a recipe picks one. `qadg help generators` prints
@@ -456,6 +458,7 @@ once, and the Recipe screen checks it as you type.
 | `grouping` | field | for `generator: card`, how the digits are written: `none`, `spaces` as in `3782 822463 10005`, or `hyphens`. Without it the digits stand together. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `first_year` and `last_year` | field | for `generator: card_expiry`, the years the dates are drawn from, both included, from 2000 to 2099 and written without quotes, such as `first_year: 2020` and `last_year: 2023` for cards that have expired. Without them the years are 2030 and 2039, whatever the date is today. A first year after the last one is refused with its line. Beside any other generator they are not read, and `qadg validate` lists them as not checked, with the reason |
 | `year_digits` | field | for `generator: card_expiry`, how the year is written: `2` as in `03/31`, or `4` as in `03/2031`. Without it the year has two digits. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
+| `code_format` | field | for `generator: country_code`, how the code is written: `alpha-2` as in `PL`, `alpha-3` as in `POL`, or `numeric` as in `616`. Without it the code has two letters. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `type: integer` or `type: decimal` | field | a random number: a whole number from 0 to 999999, or one with two decimal places from 0.00 to 999.99 |
 | `type: uuid` | field | a random UUID, the same as `generator: uuid` |
 | `min_value` and `max_value` | field | the smallest and the largest number a `type: integer` or `type: decimal` field draws, both included, such as `min_value: 1` and `max_value: 10`. Either can be left out, and either can be negative |

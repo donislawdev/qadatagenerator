@@ -132,6 +132,7 @@ func TestInspectRefusesWhatItCannotAnswer(t *testing.T) {
 		{"no values", Environment{}, []string{"inspect"}, codeUsage, []string{"nothing to inspect", "-"}},
 		{"only blanks", Environment{}, []string{"inspect", " ", ""}, codeUsage, []string{"nothing to inspect"}},
 		{"an empty input", Environment{Stdin: strings.NewReader("\n\n")}, []string{"inspect", "-"}, codeUsage, []string{"nothing to inspect"}},
+		{"an input in UTF-16", Environment{Stdin: strings.NewReader("\xff\xfe4\x004\x00\n\x00")}, []string{"inspect", "-"}, codeData, []string{"standard input", "UTF-16 little endian"}},
 		{"a dash among values", Environment{}, []string{"inspect", cliPeselValid, "-"}, codeUsage, []string{"- stands among values"}},
 		{"a kind nobody has", Environment{}, []string{"inspect", "--kind", "nope", "x"}, codeUsage, []string{"no kind called nope", "pesel"}},
 		{"a kind with nothing to check", Environment{}, []string{"inspect", "--kind", "first_name", "x"}, codeUsage, []string{"first_name", "pesel"}},

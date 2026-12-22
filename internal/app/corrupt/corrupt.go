@@ -143,6 +143,7 @@ func (e Engine) attempt(order Order, on Cell, beside mutator.Neighbour) (string,
 	if !described {
 		return value, undescribed(order), false
 	}
+	entry = expectedOf(entry, field)
 
 	// 🔴 Asked for once, here, and handed to the refusal below rather than
 	// asked for again after it.
@@ -332,6 +333,28 @@ func (e Engine) applyAt(order Order, field string, cell func(field string) (Cell
 	}
 	return attemptAt{entry: entry, change: Change{Field: field, Value: value}, wrote: true}, true
 }
+
+// expectedOf is the entry with the confidence it has on this column.
+//
+// The catalog says how firmly an application has to take a value that is only
+// unusual, and it says so about text somebody types. A choice from a short list
+// is not typed: a form compares what it gets with its own list, and one that
+// refuses a gender written in another normalisation form is doing its job.
+// Expected firmly, that was reported as a defect of a correct application
+// (measured on 2026-12-22 with one written for the purpose). Only ever made
+// softer, and only for acceptance: damage that has to be refused has to be
+// refused here as well.
+func expectedOf(entry catalog.Entry, field recipe.FieldInfo) catalog.Entry {
+	if field.Choice && entry.Expectation == catalog.Acceptance && entry.Confidence == catalog.Hard {
+		entry.Confidence = catalog.Soft
+		entry.Summary += " " + choiceRationale
+	}
+	return entry
+}
+
+// choiceRationale follows the summary of an entry expectedOf made softer.
+const choiceRationale = "This column holds a choice from a list, so an application that takes only what is on " +
+	"its list may refuse it."
 
 // besideOf is the value of the same row a column belongs to, as it stands now,
 // so an earlier order of this row that damaged it is seen. It is empty for a

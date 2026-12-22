@@ -246,3 +246,24 @@ func TestTheExampleIsARecordThisReaderTakes(t *testing.T) {
 		}
 	}
 }
+
+// A record written by a test on Windows often starts with a byte order mark, or
+// is in UTF-16 altogether. The first is read as the record it is and the second
+// is refused by the name of its encoding, where both used to be refused over an
+// invalid character nobody can see.
+func TestARecordSavedOnWindowsIsReadOrRefusedByItsEncoding(t *testing.T) {
+	record, err := responsejson.Load(written(t, "\xef\xbb\xbf"+sound))
+	if err != nil || len(record.Rows) != 2 {
+		t.Errorf("a record with a byte order mark came back as %+v, %v", record, err)
+	}
+	_, err = responsejson.Load(written(t, "\xff\xfe{\x00}\x00"))
+	if err == nil || !strings.Contains(err.Error(), "UTF-16 little endian") {
+		t.Errorf("a record in UTF-16 was answered with %v, which does not name the encoding", err)
+	}
+	// Read before this with a replacement character in place of each letter, so
+	// a value the application kept was reported as changed.
+	_, err = responsejson.Load(written(t, sound+"\n\"\xb3\""))
+	if err == nil || !strings.Contains(err.Error(), "not valid UTF-8") {
+		t.Errorf("a record in Windows-1250 was answered with %v, which does not say it is not UTF-8", err)
+	}
+}

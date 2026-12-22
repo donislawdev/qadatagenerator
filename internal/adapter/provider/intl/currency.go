@@ -215,19 +215,8 @@ func currencyShaped(value string) bool {
 // currencyNeverGiven reports whether a code of three capital letters begins
 // with AA, QM to QZ or ZZ.
 //
-// Written from the rule rather than from the words of the standard, which the
-// independent validator reads instead (internal/oracle/currency.go). The X
-// series ISO 3166-1 also leaves to its users is not here, because ISO 4217
-// takes it for its own codes.
+// These are the pairs ISO 3166-1 leaves to its users (country.go), without the
+// X series, because ISO 4217 takes it for its own codes.
 func currencyNeverGiven(code string) bool {
-	first, second := code[0], code[1]
-	switch first {
-	case 'A':
-		return second == 'A'
-	case 'Q':
-		return second >= 'M'
-	case 'Z':
-		return second == 'Z'
-	}
-	return false
+	return code[0] != 'X' && countryLeftToUsers(code)
 }

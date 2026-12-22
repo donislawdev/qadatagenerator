@@ -154,6 +154,41 @@ func TestDamageThatHappenedIsRecordedWithBothValues(t *testing.T) {
 
 // Damage that cannot be undone from the manifest does not carry the original.
 // Carrying it would offer a way back that does not exist.
+// An application is firmly expected to take an unusual value where people type
+// it, and only softly where they choose it from a list, whether the damage
+// happened or not. Damage that has to be refused stays firm on both columns.
+func TestAChoiceFromAListIsExpectedToBeTakenOnlySoftly(t *testing.T) {
+	unusual := entry()
+	unusual.Expectation = catalog.Acceptance
+	for _, tc := range []struct {
+		name    string
+		entry   catalog.Entry
+		choice  bool
+		outcome mutator.Outcome
+		want    catalog.Confidence
+	}{
+		{"typed", unusual, false, mutator.Done("n/a"), catalog.Hard},
+		{"chosen", unusual, true, mutator.Done("n/a"), catalog.Soft},
+		{"chosen and not done", unusual, true, mutator.Unfit("nothing to change"), catalog.Soft},
+		{"chosen and wrong", entry(), true, mutator.Done("n/a"), catalog.Hard},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			engine := corrupt.New(described(t, tc.entry), registry{damageID: stated{damageID, tc.outcome}},
+				noSchemes{}, able(), seed.New("corrupt test"))
+			field := numeric()
+			field.Choice = tc.choice
+			_, defect := engine.Apply(order(), field, "1250", seed.Coordinate{})
+			if defect.Confidence != tc.want || defect.Expectation != tc.entry.Expectation {
+				t.Errorf("the entry expects %v, %v, want %v, %v",
+					defect.Expectation, defect.Confidence, tc.entry.Expectation, tc.want)
+			}
+			if said := defect.Rationale != tc.entry.Summary; said != (tc.want != tc.entry.Confidence) {
+				t.Errorf("the rationale and the confidence disagree about the change: %q", defect.Rationale)
+			}
+		})
+	}
+}
+
 func TestIrreversibleDamageDoesNotCarryTheOriginal(t *testing.T) {
 	oneWay := entry()
 	oneWay.Reversible = false

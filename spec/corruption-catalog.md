@@ -129,7 +129,7 @@ This is why `L3.checksum.off_by_one`, `L3.checksum.transposed_digits` and `L3.ra
 
 **A capability that says what a column holds is asked of that column too.** These are among the `schema.*` capabilities, such as `schema.surname`, `schema.calendar-date` and `schema.card-expiry`. Many columns of text can look alike to `field_types` and mean different things, so an entry that lists `string` and requires one of them reaches only the columns the schema knows to hold that.
 
-A provider is not limited to fields of type `identifier`. A column of ISO 4217 currency codes is text, because the damage written for short text suits it, and it still follows the `currency` provider, which declares `identifier.unassigned-target`. That is why `L3.range.unassigned` lists `string` beside `identifier` in `field_types`.
+A provider is not limited to fields of type `identifier`. A column of ISO 4217 currency codes or ISO 3166-1 country codes is text, because the damage written for short text suits it, and it still follows the `currency` or the `country_code` provider, and both declare `identifier.unassigned-target`. That is why `L3.range.unassigned` lists `string` beside `identifier` in `field_types`.
 
 ### Expectation
 

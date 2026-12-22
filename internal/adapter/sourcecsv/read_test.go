@@ -482,3 +482,66 @@ func TestAFileThatDidNotChangeIsReadToTheEnd(t *testing.T) {
 		t.Errorf("read %d records, want 3", seen)
 	}
 }
+
+// A file in an encoding of one byte a letter is refused on the line where it
+// shows, in the header and in a record, and in the second reading as well.
+//
+// Until 2026-12-22 its bytes went out as they came in, under a note saying the
+// output is UTF-8. Windows-1250 is what a Polish Excel writes as plain CSV.
+func TestAFileThatIsNotUTF8IsRefusedOnItsLine(t *testing.T) {
+	for _, tc := range []struct{ name, content, says string }{
+		{"in the header", "id,imi\xea\n1,Ola\n", "Line 1 "},
+		{"in a record", "id,name\n1,Ola\n2,\xaf\xf3\xb3w\n", "Line 3 "},
+		{"after a value of two lines", "id,name\n1,\"a\nb\"\n2,\xb3\n", "Line 4 "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := sourcecsv.Open(written(t, "people.csv", tc.content), ',', corrupt.NeverStops{})
+			if err == nil {
+				t.Fatal("the file was read as if its letters were UTF-8")
+			}
+			if fault.KindOf(err) != fault.Data {
+				t.Errorf("the refusal is of kind %v, and the file is the data being worked on", fault.KindOf(err))
+			}
+			if !strings.Contains(err.Error(), tc.says) || !strings.Contains(err.Error(), "people.csv") {
+				t.Errorf("the refusal reads %q, without the file or without %q", err, tc.says)
+			}
+		})
+	}
+	if _, err := sourcecsv.Open(written(t, "people.csv", "id,name\n1,Żółw\n"), ',', corrupt.NeverStops{}); err != nil {
+		t.Errorf("Polish letters in UTF-8 were refused: %v", err)
+	}
+}
+
+// A file in UTF-16 or UTF-32 is refused by the name of its encoding, whatever
+// the parser would have made of it.
+//
+// The first two were read, damaged and written back as garbage with an exit
+// code of zero until 2026-12-22, and the third was called a picture or an
+// archive. They are what Windows PowerShell writes when > sends a file through
+// it, and what two entries of the save dialog in Notepad do.
+func TestAFileInAnotherEncodingIsRefusedByName(t *testing.T) {
+	for _, tc := range []struct{ name, mark, before, after, text, says string }{
+		{"one column", "\xff\xfe", "", "\x00", "pesel\n44051401359\n", "UTF-16 little endian"},
+		{"big endian", "\xfe\xff", "\x00", "", "id,pesel\n1,44051401359\n", "UTF-16 big endian"},
+		{"several columns", "\xff\xfe", "", "\x00", "id,pesel\n1,44051401359\n", "UTF-16 little endian"},
+		{"four bytes a letter", "\xff\xfe\x00\x00", "", "\x00\x00\x00", "pesel\n44051401359\n", "UTF-32 little endian"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			content := tc.mark
+			for _, letter := range tc.text {
+				content += tc.before + string(letter) + tc.after
+			}
+			path := written(t, "people.csv", content)
+			_, err := sourcecsv.Open(path, ',', nil)
+			if err == nil {
+				t.Fatal("the file was read as a table")
+			}
+			if fault.KindOf(err) != fault.Data {
+				t.Errorf("the refusal is of kind %v, and the file is the data being worked on", fault.KindOf(err))
+			}
+			if !strings.Contains(err.Error(), tc.says) || !strings.Contains(err.Error(), "people.csv") {
+				t.Errorf("the refusal reads %q, without the file or without %s", err, tc.says)
+			}
+		})
+	}
+}

@@ -48,7 +48,11 @@ func keptSection(text i18n.Catalogue, kept Kept) fyne.CanvasObject {
 	forget.ShowIcon(paint.IconAgain)
 	return section(text.T(i18n.AboutHeadingKept), "", paint.Column(palette.NameStepRelated,
 		parts.Sentence(text.T(i18n.AboutKeptWhat)),
-		form([]pair{{text.T(i18n.AboutKeptIn), kept.Folder()}}),
+		// A fact that wraps rather than a row of the form above it: a folder is
+		// as long as the name of somebody's account makes it, and one line of
+		// it asked for its whole width and made the window wider when this
+		// screen opened (measured on 2026-12-22, 1684 to 1985 pixels).
+		paint.Fact(text.T(i18n.AboutKeptIn), kept.Folder()),
 		paint.Row(palette.NameStepRelated, forget.OnScreen()),
 		line))
 }

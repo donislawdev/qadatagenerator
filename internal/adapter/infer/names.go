@@ -69,6 +69,27 @@ var namedHeaders = map[string]recipe.NamePart{
 	"nazwiskoimie":           recipe.FullName,
 }
 
+// choiceHeaders are the headers, written the way foldedHeader writes them, of a
+// column holding one answer out of a short list: a gender or a region, in the
+// words of either language. They are read for the reason namedHeaders gives,
+// and what they decide is smaller: how firmly the manifest expects an
+// application to take a value nobody could have picked from its list.
+var choiceHeaders = map[string]bool{
+	"gender":                 true,
+	"sex":                    true,
+	"plec":                   true,
+	"p\U00000142e\U00000107": true,
+	"region":                 true,
+	"state":                  true,
+	"province":               true,
+	"voivodeship":            true,
+	"wojewodztwo":            true,
+	"wojew\U000000F3dztwo":   true,
+}
+
+// choiceBasis is what the basis of such a column adds.
+const choiceBasis = ", and its header is one this build reads as naming a choice from a list"
+
 // namePartOfHeader returns the part of a person's name a header says its column
 // holds, and false when the header is not one this build reads.
 func namePartOfHeader(header string) (recipe.NamePart, bool) {

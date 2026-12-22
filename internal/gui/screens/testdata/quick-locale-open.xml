@@ -269,26 +269,26 @@
 								<text color="disabled" size="1058x16">Make test values to copy into a form or a test. Nothing on this screen is written to a file.</text>
 								<container pos="0,32" size="1058x70">
 									<container size="1058x70">
-										<container size="744x70">
-											<container size="370x70">
-												<container size="118x70">
-													<text color="disabled" size="118x14" textSize="11">Kind</text>
-													<widget pos="0,18" size="118x34" type="*parts.Select">
-														<container size="118x34">
-															<container size="118x34">
-																<rectangle size="118x34"/>
-																<container size="118x34">
-																	<container size="118x34">
-																		<rectangle fillColor="button" pos="1,1" radius="6" size="116x32" strokeColor="inputBorder" strokeWidth="2"/>
+										<container size="751x70">
+											<container size="377x70">
+												<container size="125x70">
+													<text color="disabled" size="125x14" textSize="11">Kind</text>
+													<widget pos="0,18" size="125x34" type="*parts.Select">
+														<container size="125x34">
+															<container size="125x34">
+																<rectangle size="125x34"/>
+																<container size="125x34">
+																	<container size="125x34">
+																		<rectangle fillColor="button" pos="1,1" radius="6" size="123x32" strokeColor="inputBorder" strokeWidth="2"/>
 																	</container>
-																	<container size="118x34">
-																		<container pos="12,4" size="98x26">
-																			<container size="71x26">
-																				<spacer size="71x4"/>
-																				<text pos="0,4" size="71x16">first_name</text>
-																				<spacer pos="0,21" size="71x4"/>
+																	<container size="125x34">
+																		<container pos="12,4" size="105x26">
+																			<container size="78x26">
+																				<spacer size="78x4"/>
+																				<text pos="0,4" size="78x16">first_name</text>
+																				<spacer pos="0,21" size="78x4"/>
 																			</container>
-																			<container pos="71,0" size="27x26">
+																			<container pos="78,0" size="27x26">
 																				<container pos="8,4" size="15x18">
 																					<spacer size="15x1"/>
 																					<image fillMode="contain" pos="0,1" rsc="chevron-down-acb4bd-15.svg" size="15x15"/>
@@ -302,7 +302,7 @@
 														</container>
 													</widget>
 												</container>
-												<container pos="130,0" size="79x70">
+												<container pos="137,0" size="79x70">
 													<text color="disabled" size="79x14" textSize="11">How many</text>
 													<container pos="0,18" size="79x52">
 														<rectangle size="79x52"/>
@@ -330,7 +330,7 @@
 														</container>
 													</container>
 												</container>
-												<container pos="221,0" size="149x70">
+												<container pos="228,0" size="149x70">
 													<text color="disabled" size="149x14" textSize="11">Seed</text>
 													<container pos="0,18" size="149x34">
 														<rectangle size="149x34"/>
@@ -356,7 +356,7 @@
 													</container>
 												</container>
 											</container>
-											<container pos="370,0" size="103x70">
+											<container pos="377,0" size="103x70">
 												<container pos="16,0" size="87x70">
 													<container size="87x14">
 														<rectangle size="87x14"/>
@@ -376,7 +376,7 @@
 																					<container pos="0,4" size="55x16">
 																						<container size="55x16">
 																							<spacer size="55x0"/>
-																							<text bold color="foregroundOnPrimary" size="55x16">Generate</text>
+																							<text bold color="rgba(255,255,255,255)" size="55x16">Generate</text>
 																							<spacer pos="0,16" size="55x0"/>
 																						</container>
 																					</container>
@@ -393,7 +393,7 @@
 													</container>
 												</container>
 											</container>
-											<container pos="473,0" size="270x70">
+											<container pos="481,0" size="270x70">
 												<container pos="24,0" size="246x70">
 													<container size="117x70">
 														<text color="disabled" size="117x14" textSize="11">Locale</text>
@@ -460,7 +460,7 @@
 												</container>
 											</container>
 										</container>
-										<spacer pos="744,0" size="313x70"/>
+										<spacer pos="751,0" size="306x70"/>
 									</container>
 								</container>
 							</container>
@@ -1010,7 +1010,7 @@
 				</container>
 			</widget>
 			<container size="1342x900">
-				<widget pos="749,160" size="117x108" type="*parts.picker">
+				<widget pos="757,160" size="117x108" type="*parts.picker">
 					<container size="117x108">
 						<rectangle fillColor="menuBackground" radius="10" shadowBlurRadius="26" shadowColor="rgba(0,0,0,156)" shadowOffset="0,10" shadowSpread="2" shadowVariant="1" size="117x108" strokeColor="separator" strokeWidth="2"/>
 						<container size="117x108">

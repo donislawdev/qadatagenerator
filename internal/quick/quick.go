@@ -262,6 +262,8 @@ const (
 	SettingLastYear  = values.SettingLastYear
 	// SettingYearDigits gives how many digits the year of a date has.
 	SettingYearDigits = values.SettingYearDigits
+	// SettingCodeFormat gives which form of its code a country is written in.
+	SettingCodeFormat = values.SettingCodeFormat
 )
 
 // Setting is one setting as a surface offers it: its kind, its default, and

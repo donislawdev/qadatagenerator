@@ -100,7 +100,13 @@ var tokenFor = map[fyne.ThemeColorName]string{
 	// control painted in the colour focus arrives in has nothing left to show
 	// that it HAS focus, and the pixels of the first window said so.
 	toolkit.ColorNamePrimary: palette.MarkActive,
-	toolkit.ColorNameFocus:   palette.MarkCurrent,
+	// The words on that colour, which the toolkit writes in white unless it is
+	// told otherwise. The mark is the lightest shade there is, so the button
+	// that opens a file in the dialog of the toolkit, the one a person on Linux
+	// gets, had a label nobody could read. Found on 2026-12-22 by a check that
+	// reads the words off the screen.
+	toolkit.ColorNameForegroundOnPrimary: palette.TextOnMark,
+	toolkit.ColorNameFocus:               palette.MarkCurrent,
 }
 
 // unpainted are the colours the toolkit asks for and this window answers with

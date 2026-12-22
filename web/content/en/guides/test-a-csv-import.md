@@ -43,7 +43,7 @@ For each row, write down whether your application accepted or rejected it, in a 
 
 {{< readme marker="run exit=4" kind="run" output="output" outputNth="3" exit="4" >}}
 
-Each warning is a row your application treated differently from what the manifest says: a value that should have been refused and got in, a valid one that was turned away, or a row nobody answered for. It ends with exit code 4, so a pipeline can fail on it. Answers marked `~` depend on your own rules, and a disagreement on one is reported without failing.
+Each line starting with `error:` is a row your application treated differently from what the manifest says: a value that should have been refused and got in, a valid one that was turned away, or a row nobody answered for. One such line is enough for exit code 4, so a pipeline can fail on it. A line starting with `warning:` never fails the run. It is a disagreement on an answer that depends on your own rules, marked `~` in the manifest, or something your record was not enough to settle.
 
 `verify` answers for the values that were damaged. A clean row your application refused is not in the manifest, so check those in your own report.
 

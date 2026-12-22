@@ -89,6 +89,27 @@ func TestAHeaderNamingAPartOfANameMarksItsColumn(t *testing.T) {
 	}
 }
 
+// A header naming a gender or a region marks its column as a choice from a
+// list, in both languages, and the basis says it was the header.
+func TestAHeaderNamingAChoiceMarksItsColumn(t *testing.T) {
+	for header, want := range map[string]bool{
+		"gender": true, "Sex": true, "plec": true, "P\U00000142e\U00000107": true,
+		"region": true, "STATE": true, "Wojew\U000000F3dztwo": true, "wojewodztwo": true,
+		"city": false, "status": false, "gender_note": false, "first_name": false,
+	} {
+		shape := shapeOf(t, tableOf(header),
+			[]dataset.Sample{sampleOf(header, []string{"a", "b", "c"})}, schemes())
+		finding := findingFor(t, shape, header)
+		if fields := shape.FieldsOf("records"); finding.Choice != want || len(fields) != 1 || fields[0].Choice != want {
+			t.Errorf("the header %+q was read as a choice: %v, and reaches the engine as %+v, want %v",
+				header, finding.Choice, fields, want)
+		}
+		if said := strings.HasSuffix(finding.Basis, "naming a choice from a list"); said != want {
+			t.Errorf("the header %+q: the basis reads %q", header, finding.Basis)
+		}
+	}
+}
+
 // A check digit is a proof and a header is a statement, so a column whose
 // values prove a numbering scheme keeps the scheme whatever its header says.
 // Taken for surnames it would invite damage expecting O'Brien accepted where a

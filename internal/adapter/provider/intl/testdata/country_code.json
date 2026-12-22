@@ -1,0 +1,110 @@
+[
+  {
+    "seed": "release-2026-12",
+    "entity": "address",
+    "row": 0,
+    "field": "country",
+    "purpose": "value",
+    "value": "RU",
+    "moved": "AA"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "address",
+    "row": 1,
+    "field": "country",
+    "purpose": "value",
+    "value": "DZ",
+    "moved": "AA"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "address",
+    "row": 2,
+    "field": "country",
+    "purpose": "value",
+    "value": "BJ",
+    "moved": "AA"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "address",
+    "row": 42,
+    "field": "country",
+    "purpose": "value",
+    "value": "NC",
+    "moved": "AA"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "address",
+    "row": 999,
+    "field": "country",
+    "purpose": "value",
+    "value": "SL",
+    "moved": "AA"
+  },
+  {
+    "seed": "release-2026-12",
+    "entity": "address",
+    "row": 1000000,
+    "field": "country",
+    "purpose": "value",
+    "value": "FM",
+    "moved": "AA"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "address",
+    "row": 0,
+    "field": "country",
+    "purpose": "value",
+    "value": "GY",
+    "moved": "AA"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "address",
+    "row": 1,
+    "field": "country",
+    "purpose": "value",
+    "value": "CV",
+    "moved": "AA"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "address",
+    "row": 2,
+    "field": "country",
+    "purpose": "value",
+    "value": "SA",
+    "moved": "AA"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "address",
+    "row": 42,
+    "field": "country",
+    "purpose": "value",
+    "value": "FJ",
+    "moved": "AA"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "address",
+    "row": 999,
+    "field": "country",
+    "purpose": "value",
+    "value": "LR",
+    "moved": "AA"
+  },
+  {
+    "seed": "another-seed",
+    "entity": "address",
+    "row": 1000000,
+    "field": "country",
+    "purpose": "value",
+    "value": "PR",
+    "moved": "AA"
+  }
+]

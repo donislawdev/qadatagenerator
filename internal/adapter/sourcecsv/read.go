@@ -40,6 +40,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
@@ -324,6 +325,10 @@ func (f *File) openAndReadHeader() (*pass, []string, error) {
 		_ = handle.Close()
 		return nil, nil, err
 	}
+	if err := f.saved(handle); err != nil {
+		_ = handle.Close()
+		return nil, nil, err
+	}
 	reading := newPass(handle, f.delimiter)
 
 	header, err := reading.next()
@@ -351,6 +356,27 @@ func (f *File) openAndReadHeader() (*pass, []string, error) {
 		header[0] = strings.TrimPrefix(header[0], byteOrderMark)
 	}
 	return reading, header, nil
+}
+
+// saved refuses a file that says it is written in an encoding this build does
+// not read.
+//
+// # Why this is asked before the parser rather than after it refused
+//
+// The parser does not always refuse. A file of one column has no delimiter to
+// miss, and in UTF-16 big endian every delimiter and every end of line is still
+// where the parser looks for it, so both were read, damaged and written back as
+// garbage with an exit code of zero. Measured on 2026-12-22.
+//
+// Read with ReadAt, which leaves the parser at the start of the file. A file
+// that cannot be read here is left to the parser, which says so in its words.
+func (f *File) saved(handle *os.File) error {
+	start := make([]byte, textmark.Longest)
+	read, _ := handle.ReadAt(start, 0)
+	if encoding, wrong := textmark.Foreign(start[:read]); wrong {
+		return fault.New(fault.Data, textmark.SavedAs(f.path, encoding)).DoInstead(textmark.Fix)
+	}
+	return nil
 }
 
 // usableHeader refuses a header this mode cannot name columns from.
@@ -410,14 +436,14 @@ func (f *File) readFailure(err error, line int) error {
 		return f.tooLong(line)
 	}
 	var badField *csv.ParseError
-	if errors.As(err, &badField) {
-		if f.holdsAZeroByte() {
-			return fault.New(fault.Data, f.path+" is not comma separated text. It holds a zero "+
-				"byte near its start, which text does not, so it is probably a picture, an "+
-				"archive, a program or a spreadsheet saved in its own format").
-				DoInstead("choose a CSV file with a header row, or save the data as CSV from the " +
-					"program that made it")
-		}
+	notUTF8 := errors.Is(err, errNotUTF8)
+	if (notUTF8 || errors.As(err, &badField)) && f.holdsAZeroByte() {
+		return f.notText()
+	}
+	if notUTF8 {
+		return f.notUTF8(line)
+	}
+	if badField != nil {
 		// 🔴 The move says what to do and never which control does it, because
 		// it travels to both surfaces and the window has no flags. It named one
 		// until 2026-09-03.
@@ -426,6 +452,15 @@ func (f *File) readFailure(err error, line int) error {
 			DoInstead("check the quoting on that line, or say which delimiter this file uses")
 	}
 	return fault.Wrap(fault.IO, err, "cannot read "+f.path)
+}
+
+// notText refuses a picture, an archive or a program chosen by mistake.
+func (f *File) notText() error {
+	return fault.New(fault.Data, f.path+" is not comma separated text. It holds a zero "+
+		"byte near its start, which text does not, so it is probably a picture, an "+
+		"archive, a program or a spreadsheet saved in its own format").
+		DoInstead("choose a CSV file with a header row, or save the data as CSV from the " +
+			"program that made it")
 }
 
 // zeroByteWindow is how far into a file holdsAZeroByte looks. A picture, an

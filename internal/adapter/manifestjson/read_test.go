@@ -254,3 +254,27 @@ func TestTheListOfEntitiesIsRequiredFromTheVersionThatAddedIt(t *testing.T) {
 		})
 	}
 }
+
+// A manifest somebody saved again on Windows is read behind its byte order mark
+// and refused by name in UTF-16, for the reason the response record gives.
+func TestAManifestSavedOnWindowsIsReadOrRefusedByItsEncoding(t *testing.T) {
+	sound := `{"spec_version":"0.1","run":{"generated_at":"2026-08-18T00:00:00Z","seed":"s",` +
+		`"locale":"pl-PL","catalog_version":"0.1","rows_total":1,"rows_mutated":0},"defects":[]}`
+	path := filepath.Join(t.TempDir(), "expectation-manifest.json")
+	for _, tc := range []struct{ name, content, says string }{
+		{"a byte order mark", "\xef\xbb\xbf" + sound, ""},
+		{"utf-16", "\xff\xfe{\x00}\x00", "UTF-16 little endian"},
+		{"windows-1250", strings.Replace(sound, `"s"`, "\"\xb3\"", 1), "Line 1 "},
+	} {
+		if err := os.WriteFile(path, []byte(tc.content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := manifestjson.Load(path)
+		if tc.says == "" && err != nil {
+			t.Errorf("%s: a sound manifest was refused: %v", tc.name, err)
+		}
+		if tc.says != "" && (err == nil || !strings.Contains(err.Error(), tc.says)) {
+			t.Errorf("%s: answered with %v, which does not name the encoding", tc.name, err)
+		}
+	}
+}

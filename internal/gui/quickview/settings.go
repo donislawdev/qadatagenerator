@@ -86,6 +86,10 @@ var settingFields = map[string]settingField{
 	quick.SettingYearDigits: {label: i18n.QuickLabelYearDigits, choices: map[string]i18n.Key{
 		"2": i18n.QuickYearDigitsTwo, "4": i18n.QuickYearDigitsFour,
 	}},
+	quick.SettingCodeFormat: {label: i18n.QuickLabelCodeFormat, choices: map[string]i18n.Key{
+		"alpha-2": i18n.QuickCodeFormatAlpha2, "alpha-3": i18n.QuickCodeFormatAlpha3,
+		"numeric": i18n.QuickCodeFormatNumeric,
+	}},
 }
 
 // fieldSample is what the field of a setting is as wide as: the sample its

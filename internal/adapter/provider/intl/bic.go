@@ -53,8 +53,10 @@ import (
 //
 // No check digit. One wrong character cannot be caught by the value itself, so
 // the mode that reads somebody else's file does not recognise a column of BICs.
-// The country is checked for its shape only, two capital letters, because this
-// build carries no list of the codes of ISO 3166.
+// The country is checked for its shape only, two capital letters. The list of
+// ISO 3166-1 is in this package (Country) and is left out of it on purpose: a
+// code the standard gives to no country can still be in use, as XK is for
+// Kosovo, and a bank there would be told its own code is wrong.
 type BIC struct {
 	// Country is the code of the country the institution is placed in, two
 	// capital letters. The register of generators fills it from the locale of

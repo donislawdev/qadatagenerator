@@ -13,7 +13,8 @@ const (
 	Card = "card"
 	UUID = "uuid"
 
-	Currency = "currency"
+	Currency    = "currency"
+	CountryCode = "country_code"
 )
 
 // internationalSchemes are the kinds whose provider is in the package intl.
@@ -39,4 +40,8 @@ var internationalSchemes = map[string]generator{
 	// can make: a code no currency is ever given. As an identifier it would
 	// lose the first three to gain the fourth.
 	Currency: {entries: currencies, behind: intl.Currency{}, fieldType: TypeString},
+	// Text for the same reasons, written in the form the setting names
+	// (country.go).
+	CountryCode: {entries: countries, behind: intl.Country{}, fieldType: TypeString,
+		settings: []setting{codeFormat}},
 }

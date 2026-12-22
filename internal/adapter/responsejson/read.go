@@ -15,6 +15,7 @@ import (
 	"strconv"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/boundedfile"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/version"
@@ -138,6 +139,18 @@ func bytesOf(from *os.File, path string) ([]byte, error) {
 // so the second one succeeding means the first failed on a member it did not
 // know, and whether that is allowed is the version's to decide.
 func decode(raw []byte, path string) (response.Record, error) {
+	if encoding, wrong := textmark.Foreign(raw); wrong {
+		return response.Record{}, fault.New(fault.Config, textmark.SavedAs(path, encoding)).
+			DoInstead(textmark.Fix)
+	}
+	// The decoder would put a replacement character in place of every letter it
+	// cannot read and say nothing.
+	if line, broken := textmark.Broken(raw); broken {
+		return response.Record{}, fault.New(fault.Config, textmark.NotUTF8(path, line)).
+			DoInstead(textmark.FixUnnamed)
+	}
+	raw = textmark.Strip(raw)
+
 	read, err := documentOf(raw, true)
 	if err != nil {
 		if lenient, again := documentOf(raw, false); again == nil {

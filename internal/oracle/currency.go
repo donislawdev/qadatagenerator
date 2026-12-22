@@ -11,9 +11,8 @@ import (
 // maintenance agency never gives them to a country. The series is held below
 // as ISO 3166-1 writes it, read on 2026-12-15 in the article ISO 3166-1
 // alpha-2 of the English Wikipedia, which cites the standard, and found in the
-// same words in the glossary ISO publishes for ISO 3166. The pages of iso.org
-// stopped an automated reader that day, so the glossary was seen as a search
-// result rather than read in full.
+// same words in the glossary ISO publishes for ISO 3166, which was read in full
+// on 2026-12-22.
 //
 // ISO 4217 builds the code of a national currency from the two letters of its
 // country and takes the codes beginning with X for itself, as the article ISO

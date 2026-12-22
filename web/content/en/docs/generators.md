@@ -1,7 +1,7 @@
 ---
 title: Generators
 seoTitle: "Generators: names, places, cards, ISBN, VIN, SSN"
-description: "What QA Data Generator fills a column with: names, places, emails, passwords, UUIDs, test cards, bank and currency codes, SKUs, ISBN, VIN, SSN and Polish IDs."
+description: "What QA Data Generator fills a column with: names, places, emails, passwords, UUIDs, test cards, currency and country codes, ISBN, VIN, SSN and Polish IDs."
 lead: "A generator fills a column. A recipe names one with `generator:`, and `qadg quick` prints values of one without a recipe."
 ---
 
@@ -25,6 +25,10 @@ The generators stand in the same groups as on the Quick value screen of the wind
 
 Every identifier that has a check digit comes with a correct one. Card numbers are only the test numbers payment providers publish, never a number made up to pass the check digit. Social security numbers start with 666, an area that is never issued, so a generated SSN cannot be anybody's. An application that checks the area will refuse them, valid rows included. [Identifiers](/identifiers/) explains every check digit, and which numbers can match real ones.
 
+## Polish court register numbers
+
+Numbers of the Polish National Court Register (`krs`) have ten digits with the noughts in front, such as `0009669577`. Import the column as text, because read as a number it loses them. The number has no check digit, so an application can check only its length and whether it is all digits, and has to ask the register for the rest. The register gives its numbers in order and had reached `0001286592` on 18 December 2026. The program draws from `0005000000` to `0009999999`, so a generated number does not belong to a company today, and a search in the register finds nothing under it.
+
 ## Payment cards
 
 Card numbers (`card`) have 16 digits, or 15 for American Express. To draw the numbers of one brand, give `brand:` in a recipe or `--brand` with `qadg quick`: `visa`, `mastercard`, `amex`, `discover`, `jcb` or `unionpay`. To write the digits in groups, the way a card is printed, give `grouping: spaces`, as in `3782 822463 10005`, or `grouping: hyphens`. On the Quick value screen both are lists beside the chosen generator.
@@ -45,11 +49,15 @@ A bcrypt hash (`bcrypt`) is 60 characters long and begins with `$2a$`, the form 
 
 UUIDs are version 4 of RFC 9562, random and in lowercase, and `type: uuid` gives the same values as `generator: uuid`. Nobody issues UUIDs, so there is no issued one a generated value could match. A UUID has no check digit, so damage aimed at check digits leaves it alone. A `max_length` below 36 is refused before anything is written.
 
-## Bank codes, currency codes and stock codes
+## Bank, currency, country and stock codes
 
 Bank codes (`bic`), also called SWIFT codes, belong to a bank in the country of the locale, such as `KJGBPLT0`. Every one has a 0 in the eighth place, which marks a test address and is never given to a live bank, so an application that accepts only live codes will refuse them.
 
 Currency codes (`currency`) are the three letters of ISO 4217, such as `PLN`, `USD` or `JPY`. Every currency in circulation is equally likely in every locale, so a `pl-PL` dataset does not get `PLN` more often than any other. Funds, precious metals and the codes `XTS` and `XXX` are never drawn. Damage aimed at codes nobody is given turns a code into one that begins with `AA`, such as `AAN` from `PLN`. No currency is ever given a code that begins with those letters, so an application that checks codes against the ISO 4217 list should refuse it. One that checks only for three capital letters will take it, and that is why the manifest marks this answer as one that depends on your application. This damage reaches a column made from a recipe. `qadg corrupt` cannot tell a column of currency codes from other text in a file, so there the manifest records it as not applied, with the reason.
+
+Country codes (`country_code`) are the codes ISO 3166-1 gives to 249 countries and territories. They have two letters, as in `PL`, unless you give `code_format:` in a recipe or `--code-format` with `qadg quick`: `alpha-3` writes three letters, as in `POL`, and `numeric` three digits, as in `616`. On the Quick value screen it is the Code format list. The same seed gives the same countries in every form. Every country is equally likely in every locale, so the code does not follow the city or the region in the same row. The list was read on 22 December 2026. Damage aimed at codes nobody is given turns `PL` into `AA`, `POL` into `AAL` and `616` into `916`, and the manifest marks the answer as one that depends on your application, as with currency codes.
+
+Three country codes catch software out. `NA` is Namibia, and pandas reads it as a missing value. `NO` is Norway, and a YAML parser that follows version 1.1 reads it as false when it stands without quotes. `004` is Afghanistan in digits, and a spreadsheet that takes the column for numbers writes it as `4`, so import such a column as text.
 
 Stock codes (`sku`) are three capital letters, a dash and five digits, such as `KXR-40213`, unless you give a pattern. In a pattern `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written, so `PL-??-####` gives values such as `PL-SV-5753`. Give it as `pattern:` beside `generator: sku` in a recipe or as `--pattern` with `qadg quick`, in quotes both times, because a shell reads `#`, `?` and `*`, and in YAML a `#` after a space starts a comment. A pattern is not a regular expression. On the Quick value screen the Pattern field takes it.
 

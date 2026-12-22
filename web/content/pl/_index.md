@@ -1,5 +1,5 @@
 ---
-translatedFrom: 5e4a490b280814aaa6433b691ccf12f1da8838db
+translatedFrom: 99fb55ec6b6703fde8e6ebf3205198e4782d10ff
 title: QA Data Generator
 seoTitle: "Generator danych testowych: dobre i złe dane z odpowiedzią"
 description: "Realistyczne dane testowe z przepisu YAML, potem celowo popsute. Przy każdej popsutej wartości to, co ma z nią zrobić aplikacja. Za darmo, offline, CLI i GUI."
@@ -61,16 +61,16 @@ good:
       examples: [sku]
     - shelf: international
       title: Międzynarodowe
-      text: Numery i kody ze standardów, które nie należą do jednego kraju, na przykład ISBN, kody kreskowe, numery VIN i kody walut. Kody banków (BIC) są wyłącznie w postaci testowej, a numery kart pochodzą wyłącznie z opublikowanych numerów testowych.
-      examples: [isbn, ean, imei, vin, bic, card, uuid, currency]
+      text: Numery i kody ze standardów, które nie należą do jednego kraju, na przykład ISBN, kody kreskowe, numery VIN oraz kody walut i krajów. Kody banków (BIC) są wyłącznie w postaci testowej, a numery kart pochodzą wyłącznie z opublikowanych numerów testowych.
+      examples: [isbn, ean, imei, vin, bic, card, uuid, currency, country_code]
     - shelf: US
       title: Stany Zjednoczone
       text: Numery ubezpieczenia społecznego (SSN), które nie należą do nikogo, numery rozliczeniowe banków (ABA) i kody ZIP zgodne z miastem i stanem z tego samego wiersza.
       examples: [ssn, aba, postal_code]
     - shelf: PL
       title: Polska
-      text: PESEL zgodny z datą urodzenia i płcią, numery dowodów osobistych, NIP, REGON i numery rachunków bankowych.
-      examples: [pesel, pl_id_card, nip, regon, iban]
+      text: PESEL zgodny z datą urodzenia i płcią, numery dowodów osobistych, NIP, REGON, KRS i numery rachunków bankowych.
+      examples: [pesel, pl_id_card, nip, regon, krs, iban]
   quick: jedna wartość w sekundę
   link:
     text: Wszystkie generatory

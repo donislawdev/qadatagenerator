@@ -37,6 +37,16 @@ repository once they are released.
   now applies to text columns as well as dates, and requires
   `schema.calendar-date`. A program has to check that the column holds dates
   before it damages one, because a column of text can hold anything.
+- `qadg corrupt` and the Damage a file screen refuse a CSV file that is not in
+  UTF-8 and name the first line that shows it. In Excel, save such a file as
+  "CSV UTF-8 (Comma delimited)". Before, a file in another encoding, such as
+  Windows-1250 with Polish letters in it, was accepted and those letters came
+  back broken in the damaged copy. A manifest and a response record that are not
+  in UTF-8 are refused as well. A file without such letters works as before.
+- `qadg verify` starts a disagreement that fails the run with `error:`. One that
+  depends on the rules of your application still starts with `warning:`. If a
+  script of yours looks for `warning:` in that output, change it. The exit codes
+  are the same.
 
 ### Added
 
@@ -64,7 +74,6 @@ repository once they are released.
   `valid_thru`, in a file with exactly one column of card numbers. The reason
   shown for the column says so. Under another header, or without a column of
   card numbers, they are treated as text.
-
 - A new screen in the window, Check values, under Verify. Paste values into
   the field, one to a line, and a table beside it answers each one as you
   type: the kind it was read as, whether it is valid, and why not. Lines whose
@@ -106,6 +115,21 @@ repository once they are released.
   applies when `qadg generate` makes the column. `qadg corrupt` does not tell a
   column of currency codes from other text, so there the manifest records this
   damage as not applied, with the reason.
+- A new generator, `country_code`, makes the codes of countries from
+  ISO 3166-1, 249 of them and each equally likely. They have two letters, as in
+  `PL`. `code_format: alpha-3` writes three letters, as in `POL`, and
+  `code_format: numeric` three digits, as in `616`. It is a key in a recipe,
+  `--code-format` for `qadg quick` and the Code format list on the Quick value
+  screen, and the same seed gives the same countries in every form. The damage
+  that writes a code nobody is ever given, `L3.range.unassigned`, works on them
+  too and turns `PL` into `AA`, `POL` into `AAL` and `616` into `916`.
+- A new generator, `krs`, makes numbers of the Polish National Court Register,
+  ten digits such as `0009669577`. They come from the part of the numbering the
+  register has not reached, so none of them is the number of a company today.
+  The number has no check digit.
+- `qadg inspect` and the Check values screen recognise both. A number such as
+  `0001286592` is read as a court register number and never as a tax number,
+  because the code of a tax office does not begin with 0.
 - On the Quick value screen, currency codes now say that they have no check
   digit, and "Public codes": every value is a real code from a public standard
   and names no person, company or account.
@@ -177,9 +201,27 @@ repository once they are released.
   they take longer than a quarter of a second, it says how many are ready so
   far and Generate turns into Stop. Stop keeps the values that were on screen
   before. The values stay on screen until the new ones are ready.
+- The manifest no longer counts on your application taking an unusual value in a
+  column of genders or regions, such as the word for a gender written in another
+  Unicode form. An application compares those with a list of its own, so refusing
+  one is not reported as a fault any more. Such an entry has the confidence
+  `soft`, and its rationale says why.
 
 ### Fixed
 
+- `qadg corrupt` and the Damage a file screen now refuse a CSV file saved as
+  UTF-16 and say so. Windows PowerShell saves output as UTF-16 when you send it
+  to a file with `>`. Before, such a file was called a picture or an archive,
+  and one with a single column was accepted and came back as garbage.
+- `qadg verify` and the Check results screen now read a manifest or a response
+  file that starts with a byte order mark, which Windows PowerShell adds when it
+  saves UTF-8. A file in UTF-16 is refused with the name of its encoding and how
+  to save it again. Before, both were refused over an invalid character that no
+  editor shows. `qadg inspect -` names the encoding too.
+- On Linux, the Open button of the window that picks a file can be read again.
+  Its label was white on an almost white button.
+- Opening the About screen no longer makes the window wider when the folder it
+  names is long.
 - Damage to birth dates in data made from a recipe now includes dates that do
   not exist, such as 31 November. Until now the manifest listed
   `L2.date.impossible` as damage this version could not carry out. In a file of

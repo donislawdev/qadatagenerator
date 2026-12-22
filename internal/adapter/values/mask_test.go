@@ -5,6 +5,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
+	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 )
 
@@ -115,7 +116,7 @@ const rowsAMaskIsCheckedOn = 48
 func checkOneSchemeIsWrittenAsItSays(t *testing.T, source Source, locale, generator, scheme string, masks []string) {
 	t.Helper()
 	produced := 0
-	met := make([]bool, len(masks))
+	met := formsASettingAsksFor(t, source, generator, masks)
 	for row := int64(0); row < rowsAMaskIsCheckedOn; row++ {
 		at := seed.Coordinate{Entity: "quick", Row: row, Field: generator, Purpose: "value"}
 		value, err := source.Produce(generate.Request{Generator: generator, At: at})
@@ -155,6 +156,35 @@ func checkOneSchemeIsWrittenAsItSays(t *testing.T, source Source, locale, genera
 				generator, locale)
 		}
 	}
+}
+
+// formsASettingAsksFor marks the masks some value fits once a setting that takes
+// one word out of a list is given, each of its words in turn.
+//
+// A form nobody gets without asking for it is still a form of the scheme: the
+// code of a country comes in two letters until the setting code_format asks for
+// three. A value fitting none of the masks is not refused here, because a setting
+// may write the same value another way on purpose, as the grouping of a card
+// number does.
+func formsASettingAsksFor(t *testing.T, source Source, generator string, masks []string) []bool {
+	t.Helper()
+	met := make([]bool, len(masks))
+	for _, name := range source.SettingsOf(generator) {
+		offered, _ := source.SettingOf(generator, name)
+		for _, choice := range offered.Choices {
+			at := seed.Coordinate{Entity: "quick", Field: generator, Purpose: "value"}
+			value, err := source.Produce(generate.Request{Generator: generator, At: at,
+				Settings: []recipe.Parameter{{Name: name, Value: choice}}})
+			if err != nil {
+				t.Errorf("%s with %s %s: %v", generator, name, choice, err)
+				continue
+			}
+			for which, mask := range masks {
+				met[which] = met[which] || provider.FitsMask(mask, value)
+			}
+		}
+	}
+	return met
 }
 
 // TestAMaskRefusesTheThingsItIsMeantTo is the guard over the reader itself.

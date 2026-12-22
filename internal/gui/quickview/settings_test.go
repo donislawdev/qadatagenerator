@@ -140,6 +140,30 @@ func TestEveryChoiceOfAListIsWorded(t *testing.T) {
 // The brand and the grouping are lists only beside a card. Choosing in them
 // draws the card numbers of that brand in those groups, and the line at the
 // foot carries each only while it is not the default (DEC-380).
+func TestTheFormOfACountryCodeIsChosenFromAList(t *testing.T) {
+	view := New(i18n.English, &heldClipboard{}, here)
+	view.UseSeed("for-the-test")
+	view.Choose("currency")
+	if view.Shows(quick.SettingCodeFormat) {
+		t.Error("a currency code has one form and the list of forms is on screen")
+	}
+	view.Choose("country_code")
+	if !view.Shows(quick.SettingCodeFormat) {
+		t.Fatal("a country code has three forms and the list of them is not on screen")
+	}
+	shapedLike(t, view, `^[A-Z]{2}$`)
+	if strings.Contains(view.commandBar.Line.Text, "--code-format") {
+		t.Errorf("the default was put on the line: %q", view.commandBar.Line.Text)
+	}
+	for choice, shape := range map[string]string{"alpha-3": `^[A-Z]{3}$`, "numeric": `^[0-9]{3}$`} {
+		view.SetSetting(quick.SettingCodeFormat, choice)
+		shapedLike(t, view, shape)
+		if !strings.Contains(view.commandBar.Line.Text, "--code-format "+choice) {
+			t.Errorf("the line at the foot does not carry %s: %q", choice, view.commandBar.Line.Text)
+		}
+	}
+}
+
 func TestABrandAndAGroupingAreChosenOnlyBesideACard(t *testing.T) {
 	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")

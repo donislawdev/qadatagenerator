@@ -1,5 +1,5 @@
 ---
-translatedFrom: 07e563c968465894fc9aac9f529499fda2465a45
+translatedFrom: 89a7321cabb8d8be8b95dc41fedbac6bb19b4fb8
 title: Test importu CSV
 seoTitle: "Jak przetestować import CSV z popsutymi wierszami"
 description: "Popsuj celowo kopię prawdziwego pliku CSV, zaimportuj ją i porównaj to, co zrobiła aplikacja, z oczekiwanym wynikiem dla każdej popsutej wartości."
@@ -44,7 +44,7 @@ Dla każdego wiersza zapisz w małym pliku JSON, czy aplikacja go przyjęła, cz
 
 {{< readme marker="run exit=4" kind="run" output="output" outputNth="3" exit="4" >}}
 
-Każde ostrzeżenie to wiersz, z którym aplikacja zrobiła coś innego, niż mówi manifest: wartość, która powinna zostać odrzucona, a weszła, poprawna wartość, którą odprawiono, albo wiersz, za który nikt nie odpowiedział. Przebieg kończy się kodem 4, na którym pipeline może paść. Odpowiedzi oznaczone `~` zależą od twoich reguł, a niezgodność przy nich jest zgłaszana bez błędu.
+Każda linia zaczynająca się od `error:` to wiersz, z którym aplikacja zrobiła coś innego, niż mówi manifest: wartość, która powinna zostać odrzucona, a weszła, poprawna wartość, którą odprawiono, albo wiersz, za który nikt nie odpowiedział. Wystarczy jedna taka linia, żeby przebieg skończył się kodem 4, na którym pipeline może paść. Linia zaczynająca się od `warning:` nigdy nie kończy przebiegu błędem. To niezgodność przy odpowiedzi, która zależy od twoich reguł (w manifeście ma znak `~`), albo coś, czego zapis z aplikacji nie pozwolił rozstrzygnąć.
 
 `verify` odpowiada za wartości, które zostały popsute. Czystego wiersza, który aplikacja odrzuciła, nie ma w manifeście, więc takie wiersze sprawdź we własnym raporcie.
 
