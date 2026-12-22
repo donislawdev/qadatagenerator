@@ -127,9 +127,9 @@ func TestTheScreenDrawsInEveryState(t *testing.T) {
 		t.Error("the first state draws no table")
 	}
 	never := i18n.English.T(i18n.ManifestFactsNeverAnswered)
-	if saying(view.responseFacts, never) || standsIn(view.cardHeading, view.seeLimits) {
+	if saying(view.responseFacts, never) || standsIn(view.head.box, view.head.limits) {
 		t.Errorf("the first state says what belongs to a comparison: band %q, button to the limits %v",
-			texts(view.responseFacts), standsIn(view.cardHeading, view.seeLimits))
+			texts(view.responseFacts), standsIn(view.head.box, view.head.limits))
 	}
 
 	actual := response.Record{SpecVersion: "0.1", Rows: []response.Row{{Number: 1, Verdict: response.Accepted}}}
@@ -145,9 +145,9 @@ func TestTheScreenDrawsInEveryState(t *testing.T) {
 	if !saying(view.responseFacts, "1 "+never) {
 		t.Errorf("one of two records was never answered and the band says %q", texts(view.responseFacts))
 	}
-	if !standsIn(view.cardHeading, view.seeLimits) {
+	if !standsIn(view.head.box, view.head.limits) {
 		t.Errorf("the second state leads nowhere to what the comparison could not see, heading %q",
-			texts(view.cardHeading))
+			texts(view.head.box))
 	}
 }
 
@@ -203,9 +203,9 @@ func TestACancelledChooserChangesNothingAndAFailedOneSaysSo(t *testing.T) {
 	if view.picked("", errors.New("the chooser could not open"), theResponse) {
 		t.Error("a chooser that failed was treated as a choice")
 	}
-	if view.detailBox.Objects[0] == before || view.Unread() == nil || view.triedWhat != theResponse {
+	if view.detailBox.Objects[0] == before || view.Unread() == nil || view.reads.triedWhat != theResponse {
 		t.Errorf("a chooser for the response that failed left the screen saying nothing, or said it "+
-			"at document %d", view.triedWhat)
+			"at document %d", view.reads.triedWhat)
 	}
 
 	if !view.picked("/tmp/expectation-manifest.json", nil, theManifest) {

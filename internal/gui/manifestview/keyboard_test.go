@@ -215,7 +215,7 @@ func TestTheKeyboardMeetsTheButtonsBeforeTheEntries(t *testing.T) {
 	// The chooser at the end of the table's heading (DEC-350) comes straight
 	// before the table it narrows.
 	canvas.FocusNext()
-	if canvas.Focused() != view.filter {
+	if canvas.Focused() != view.filter.list {
 		t.Errorf("after the buttons of the band the keyboard reaches %T rather than the chooser over the table",
 			canvas.Focused())
 	}

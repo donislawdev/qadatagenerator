@@ -43,7 +43,7 @@ func (v *View) runBlocks() []fyne.CanvasObject {
 	if !v.hasPromise {
 		waiting := Waiting(v.text)
 		fields, counts = waiting.Run, waiting.Counts
-		blocks = append(blocks, v.paragraph(v.text.T(i18n.ManifestRunWait)))
+		blocks = append(blocks, paint.Paragraph(v.text.T(i18n.ManifestRunWait)))
 	}
 	return append(blocks, v.envelope(append(append([]Field{}, fields...), counts...)))
 }
@@ -95,32 +95,6 @@ func form(fields []Field) fyne.CanvasObject {
 	return container.New(layout.NewFormLayout(), cells...)
 }
 
-// told is a sentence with the shape its ink asks for beside it: a warning
-// sign for what needs attention, a check for what agreed, and nothing for a
-// plain fact.
-//
-// The shape rather than the colour on its own, for the reason measured for
-// this palette: the colours that carry meaning differ in hue while barely
-// differing in lightness, so somebody who does not separate hues sees one
-// shade of grey.
-func (v *View) told(line Line) fyne.CanvasObject {
-	var words fyne.CanvasObject
-	if len(line.Marked) > 0 {
-		words = markedParagraph(line)
-	} else {
-		words = v.paragraphInk(line.Text, line.Color)
-	}
-	switch line.Color {
-	case palette.StateDanger:
-		return paint.Marked(paint.IconAlert, palette.StateDanger, words)
-	case palette.StateWarning:
-		return paint.Marked(paint.IconWarn, palette.StateWarning, words)
-	case palette.StateSuccess:
-		return paint.Marked(paint.IconCheck, palette.StateSuccess, words)
-	}
-	return words
-}
-
 // limitBlocks is what the comparison could not see, as the card reads it out.
 //
 // # Why in the card and not in a section over the table (DEC-251)
@@ -133,7 +107,7 @@ func (v *View) told(line Line) fyne.CanvasObject {
 func (v *View) limitBlocks() []fyne.CanvasObject {
 	blocks := make([]fyne.CanvasObject, 0, len(v.screen.Limits))
 	for _, limit := range v.screen.Limits {
-		blocks = append(blocks, v.paragraphInk(limit.Text, limit.Color))
+		blocks = append(blocks, inked(limit.Text, limit.Color))
 	}
 	return blocks
 }

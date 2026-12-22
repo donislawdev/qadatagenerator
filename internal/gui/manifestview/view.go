@@ -60,16 +60,8 @@ type View struct {
 	// no window does not ask at all.
 	picker pick.Picker
 	read   Readers
-	// load is where a document is read, so that the thread which draws is free
-	// while it happens.
-	//
-	// 🔴 It was read where the chooser answered until 2026-09-01, which is on
-	// the thread that draws. This screen reads manifests of up to 48 MB and
-	// then compares one against a record of what an application did, so the
-	// window stopped repainting and stopped answering the keyboard for the
-	// length of both. The file next door explains at length why a run may not
-	// happen there. Nothing had applied the same sentence to a read.
-	load background.Read
+	// reads is the reading of either of them (reading.go).
+	reads reads
 
 	// The band: the two buttons, kept because a read puts them out of reach
 	// and something has to hold them to do it, and the slot of facts beside
@@ -80,10 +72,8 @@ type View struct {
 	responseFacts *fyne.Container
 
 	// The body: the tally at the heading of the table, the slot the table or
-	// the shape of one stands in, and the card under it with its heading, the
-	// two buttons in that heading which put the run or the limits of a
-	// comparison in the card and take them out again, and the title and the
-	// buttons the heading was last drawn with.
+	// the shape of one stands in, and the card under it with its heading
+	// (card.go).
 	//
 	// There was a strip of notes over the table until 2026-09-24, and it made
 	// the window taller than the one it opened in the moment a response was
@@ -93,21 +83,14 @@ type View struct {
 	entries    *parts.KeyTable
 	// framed is the table as it stands in its slot, kept while a choice that
 	// lists nothing has a sentence in its place.
-	framed      fyne.CanvasObject
-	cardHeading *fyne.Container
-	about       *parts.Button
-	seeLimits   *parts.Button
-	// seeUnanswered puts the records nobody answered for in the card, and
-	// format what a response file holds. The first stands in the card's
-	// heading beside the limits, the second in the band beside the button
-	// that opens a response, because that is where the question is asked.
-	seeUnanswered    *parts.Button
-	format           *parts.Button
-	cardTitle        i18n.Key
-	headedLimit      bool
-	headedUnanswered bool
-	detailBox        *fyne.Container
-	detail           *parts.KeyScroll
+	framed fyne.CanvasObject
+	head   *cardHead
+	// format puts what a response file holds in the card. It stands in the band
+	// beside the button that opens a response, because that is where the
+	// question is asked.
+	format    *parts.Button
+	detailBox *fyne.Container
+	detail    *parts.KeyScroll
 	// foot is the card under the table with its heading, put away while no
 	// manifest is open (DEC-261): it had nothing to read out, and it stood as a
 	// second card of sentences under the first, with a hole between them.
@@ -129,23 +112,6 @@ type View struct {
 	manifestPath string
 	responsePath string
 	answered     int
-
-	// reading is the file being read right now and which of the two it is,
-	// and nothing while none is. It is a state of its own because point eight
-	// of the GUI checklist asks for a sentence rather than an unchanged
-	// screen: a window that has not answered yet and one that has nothing to
-	// say look alike, and telling them apart is the one thing a person cannot
-	// do. unread is what the last attempt to read ended with, and tried the
-	// file it was about, so that the band can name it after the path has been
-	// let go of.
-	reading     string
-	readingWhat document
-	unread      error
-	tried       string
-	triedWhat   document
-	// asked counts the reads, so that an answer which is no longer the latest
-	// question is dropped rather than drawn over a newer one.
-	asked int
 	// opened counts the manifests opened, so that a comparison worked out off
 	// the thread that draws against a manifest that has since been replaced is
 	// not drawn beside the one now open.
@@ -165,45 +131,13 @@ type View struct {
 	// does the button that took it away.
 	showing cardShows
 
-	// The chooser at the end of the table's heading and the word before it,
-	// the choice made, and the entries that choice lists. selected above is
-	// an entry of the manifest and highlight a cell of the table, and the
-	// listing is what turns one into the other. settingFilter is true while
-	// the screen writes the chooser itself, which the toolkit reports as a
-	// choice.
-	filter        *parts.Select
-	filterRow     fyne.CanvasObject
-	chosen        Show
-	listing       listing
-	settingFilter bool
+	// filter is the choice of entries over the table (filter.go) and listing the
+	// entries it lists. selected above is an entry of the manifest and
+	// highlight a cell of the table, and the listing is what turns one into the
+	// other.
+	filter  *filter
+	listing listing
 }
-
-// cardShows is the one thing the card under the table says at a time.
-//
-// 🔴 A failed read is one of them since 2026-12-01 (DEC-350). It used to take
-// the card over whatever it was set to hold, under the heading of a chosen
-// entry, and stayed there until the next read: clicking an entry went on
-// showing the failure (UX-GUI-022). Now it has its own heading, and choosing
-// anything else puts that in its place while the band keeps saying the file
-// could not be read.
-type cardShows int
-
-const (
-	cardEntry cardShows = iota
-	cardRun
-	cardLimits
-	cardUnanswered
-	cardFormat
-	cardUnread
-)
-
-// document says which of the two files a read or a failure was about.
-type document int
-
-const (
-	theManifest document = iota
-	theResponse
-)
 
 // New builds the screen.
 //
@@ -213,14 +147,15 @@ const (
 func New(text i18n.Catalogue, window fyne.Window, read Readers, load background.Read,
 	clipboard parts.Clipboard) *View {
 	view := &View{
-		text: text, picker: pick.On(text, window), read: read, load: load,
+		text: text, picker: pick.On(text, window), read: read, reads: reads{load: load},
 		manifestFacts: container.NewStack(), responseFacts: container.NewStack(),
 		tally: container.NewStack(), entriesBox: container.NewStack(),
-		cardHeading: container.NewStack(), detailBox: container.NewStack(),
+		detailBox: container.NewStack(),
 	}
+	view.head = newCardHead(text, view.toggle)
+	view.filter = newFilter(text, view.filterPicked)
 	view.buildBand()
 	view.buildCommand(clipboard)
-	view.buildFilter()
 	view.lay()
 	view.draw()
 	return view
@@ -240,7 +175,7 @@ func (v *View) lay() {
 	// the counts are read before the choice that narrows the table to one of
 	// them, and the keyboard reaches it straight before the table.
 	heading := headed(v.text.T(i18n.ManifestHeadingEntries),
-		paint.Row(palette.NameStepGroup, paint.Middle(v.tally), v.filterRow))
+		paint.Row(palette.NameStepGroup, paint.Middle(v.tally), v.filter.row))
 	middle := container.New(layout.NewBorderLayout(heading, nil, nil, nil), heading, v.entriesBox)
 
 	// The card under the table is a fixed height, so that reading out one
@@ -252,17 +187,10 @@ func (v *View) lay() {
 	// 🔴 The heading is refilled as the card changes what it says, and the
 	// button in it is one object moved from one heading to the next, so that a
 	// keyboard standing on it is still standing on it after the press.
-	v.about = parts.NewButton(v.text.T(i18n.ManifestHeadingRun), func() { v.toggle(cardRun) })
-	v.about.Plain = true
-	v.seeLimits = parts.NewButton(v.text.T(i18n.ManifestHeadingLimits), func() { v.toggle(cardLimits) })
-	v.seeLimits.Plain = true
-	v.seeUnanswered = parts.NewButton(v.text.T(i18n.ManifestHeadingUnanswered),
-		func() { v.toggle(cardUnanswered) })
-	v.seeUnanswered.Plain = true
 	v.detail = parts.NewKeyScroll(v.detailBox)
 	card := paint.AtLeast(0, palette.EntryDetailHeight,
 		paint.Card(palette.NameStepGroup, v.detail.Framed()))
-	v.foot = container.New(layout.NewBorderLayout(v.cardHeading, nil, nil, nil), v.cardHeading, card)
+	v.foot = container.New(layout.NewBorderLayout(v.head.box, nil, nil, nil), v.head.box, card)
 
 	body := paint.Pad(palette.NameStepSection, palette.NameStepSection,
 		palette.NameStepMajor, palette.NameStepMajor,
@@ -373,8 +301,7 @@ func (v *View) showCompared(actual response.Record, screen Screen, err error, pa
 	// file named in the band. The comparison already on screen stays, because
 	// nothing about it changed.
 	if err != nil {
-		v.tried, v.triedWhat = path, theResponse
-		v.unreadable(err)
+		v.unreadable(path, theResponse, err)
 		return false
 	}
 	v.screen = screen
@@ -394,86 +321,6 @@ func (v *View) showCompared(actual response.Record, screen Screen, err error, pa
 	v.refit(before)
 	v.draw()
 	return true
-}
-
-// ShowRun puts the envelope of the run in the card, which is what the button in
-// the card's heading does, and it is exported for a picture of that state.
-//
-// The table lets go of its selection while the card is about the run. The
-// entry stays chosen here, which is what the button that brings it back reads
-// out, but a click on the very entry that was selected would otherwise be
-// ignored by the toolkit - it selects nothing that is already selected - and
-// the card would go on saying what the run was under a person clicking an
-// entry to read it.
-func (v *View) ShowRun() { v.show(cardRun) }
-
-// ShowLimits puts what the comparison could not see in the card, which is what
-// the second button in the card's heading does, and it is exported for a
-// picture of that state. It does nothing without a comparison that has limits,
-// because the button that leads there does not exist then either.
-func (v *View) ShowLimits() {
-	if len(v.screen.Limits) == 0 {
-		return
-	}
-	v.show(cardLimits)
-}
-
-// ShowUnanswered puts the records the response never answered for in the card,
-// which is what the button beside the limits does, and it is exported for a
-// picture of that state. It does nothing when there are none, because the
-// button does not exist then either.
-func (v *View) ShowUnanswered() {
-	if !v.hasResponse || v.screen.NeverAnswered == 0 {
-		return
-	}
-	v.show(cardUnanswered)
-}
-
-// ShowFormat puts what a response file holds in the card, which is what the
-// button beside the one opening a response does, and it is exported for a
-// picture of that state. It does nothing before a manifest is open, when the
-// card is put away.
-func (v *View) ShowFormat() {
-	if !v.hasPromise {
-		return
-	}
-	v.show(cardFormat)
-}
-
-// show puts the run or the limits in the card in place of an entry.
-func (v *View) show(what cardShows) {
-	v.showing = what
-	if v.entries != nil {
-		v.entries.UnselectAll()
-	}
-	v.detail.ScrollToTop()
-	v.drawDetail()
-}
-
-// showEntry takes the run or the limits out of the card and puts back the
-// entry chosen before, selected again in the table so that the selection and
-// the card agree.
-func (v *View) showEntry() {
-	v.showing = cardEntry
-	if position, listed := v.listing.position(v.selected); v.entries != nil && v.hasSelected && listed {
-		column := 0
-		if v.hasHighlight && v.highlight.Row == position {
-			column = v.highlight.Col
-		}
-		v.entries.Select(widget.TableCellID{Row: position, Col: column})
-	}
-	v.detail.ScrollToTop()
-	v.drawDetail()
-}
-
-// toggle is the press of one of the two buttons in the card's heading: it puts
-// its own view in the card, or the entry back when its view is already there.
-func (v *View) toggle(what cardShows) {
-	if v.showing == what {
-		v.showEntry()
-		return
-	}
-	v.show(what)
 }
 
 // draw puts on the screen everything that depends on its state.

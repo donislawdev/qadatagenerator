@@ -162,10 +162,10 @@ func TestTheRunTakesThePlaceOfTheEntryAndTheWindowDoesNotGrow(t *testing.T) {
 		if !saying(view.detailBox, i18n.English.T(i18n.ManifestRunGenerated)) {
 			t.Errorf("compared %v: the envelope is open and the card says %q", compared, texts(view.detailBox))
 		}
-		if !saying(view.cardHeading, i18n.English.T(i18n.ManifestHeadingRun)) ||
-			view.about.Text != i18n.English.T(i18n.ManifestShowEntry) {
+		if !saying(view.head.box, i18n.English.T(i18n.ManifestHeadingRun)) ||
+			view.head.about.Text != i18n.English.T(i18n.ManifestShowEntry) {
 			t.Errorf("compared %v: the heading says %q and its button %q while the card holds the run",
-				compared, texts(view.cardHeading), view.about.Text)
+				compared, texts(view.head.box), view.head.about.Text)
 		}
 		window.Close()
 	}
@@ -191,12 +191,12 @@ func TestChoosingAnEntryPutsItBackInPlaceOfTheRun(t *testing.T) {
 		t.Errorf("a click on the entry chosen before left the card showing %d, reading entry %d",
 			view.showing, view.selected+1)
 	}
-	if !saying(view.cardHeading, i18n.English.T(i18n.ManifestHeadingEntry)) {
-		t.Errorf("the card reads out an entry under a heading saying %q", texts(view.cardHeading))
+	if !saying(view.head.box, i18n.English.T(i18n.ManifestHeadingEntry)) {
+		t.Errorf("the card reads out an entry under a heading saying %q", texts(view.head.box))
 	}
 
 	view.ShowRun()
-	view.about.Tapped(&fyne.PointEvent{})
+	view.head.about.Tapped(&fyne.PointEvent{})
 	if view.showing != cardEntry || view.selected != 1 {
 		t.Errorf("the button bringing the entry back left the card showing %d, reading entry %d",
 			view.showing, view.selected+1)
@@ -256,18 +256,18 @@ func TestTheLimitsTakeThePlaceOfTheEntryAndComeBack(t *testing.T) {
 	view.Compare(partlyAnswered(), "")
 
 	count := " (" + strconv.Itoa(len(view.screen.Limits)) + ")"
-	if want := i18n.English.T(i18n.ManifestHeadingLimits) + count; view.seeLimits.Text != want {
-		t.Errorf("the button leading to the limits says %q, want %q", view.seeLimits.Text, want)
+	if want := i18n.English.T(i18n.ManifestHeadingLimits) + count; view.head.limits.Text != want {
+		t.Errorf("the button leading to the limits says %q, want %q", view.head.limits.Text, want)
 	}
-	view.seeLimits.Tapped(&fyne.PointEvent{})
+	view.head.limits.Tapped(&fyne.PointEvent{})
 	if view.showing != cardLimits || !saying(view.detailBox, view.screen.Limits[0].Text) {
 		t.Fatalf("the button left the card showing %d and saying %q", view.showing, texts(view.detailBox))
 	}
-	if view.seeLimits.Text != i18n.English.T(i18n.ManifestShowEntry) {
-		t.Errorf("while the card holds the limits its button says %q", view.seeLimits.Text)
+	if view.head.limits.Text != i18n.English.T(i18n.ManifestShowEntry) {
+		t.Errorf("while the card holds the limits its button says %q", view.head.limits.Text)
 	}
 
-	view.seeLimits.Tapped(&fyne.PointEvent{})
+	view.head.limits.Tapped(&fyne.PointEvent{})
 	if view.showing != cardEntry || !saying(view.detailBox, "entry 1 of 3") {
 		t.Errorf("the second press left the card showing %d and saying %q", view.showing, texts(view.detailBox))
 	}
@@ -282,9 +282,9 @@ func TestTheLimitsTakeThePlaceOfTheEntryAndComeBack(t *testing.T) {
 	// reading out, and the button leading to them goes with them.
 	view.ShowLimits()
 	view.Open(view.promised, "")
-	if view.showing == cardLimits || standsIn(view.cardHeading, view.seeLimits) {
+	if view.showing == cardLimits || standsIn(view.head.box, view.head.limits) {
 		t.Errorf("after another manifest was opened the card shows %d, button to the limits in the heading %v",
-			view.showing, standsIn(view.cardHeading, view.seeLimits))
+			view.showing, standsIn(view.head.box, view.head.limits))
 	}
 }
 

@@ -15,12 +15,12 @@ import (
 func choose(t *testing.T, view *View, show Show) {
 	t.Helper()
 	words := view.showLabel(show)
-	if !slices.Contains(view.filter.Options, words) {
-		t.Fatalf("the chooser offers %q and not %q", view.filter.Options, words)
+	if !slices.Contains(view.filter.list.Options, words) {
+		t.Fatalf("the chooser offers %q and not %q", view.filter.list.Options, words)
 	}
-	view.filter.SetSelected(words)
-	if view.chosen != show {
-		t.Fatalf("picking %q left the table listing choice %d", words, view.chosen)
+	view.filter.list.SetSelected(words)
+	if view.filter.chosen != show {
+		t.Fatalf("picking %q left the table listing choice %d", words, view.filter.chosen)
 	}
 }
 
@@ -38,9 +38,9 @@ func TestTheChooserOverTheTableListsOneKindOfEntry(t *testing.T) {
 	view, window := threeEntries(t)
 	defer window.Close()
 	alone := []string{view.showLabel(ShowAll), view.showLabel(ShowProblemsFirst), view.showLabel(ShowNotApplied)}
-	if !view.filterRow.Visible() || !slices.Equal(view.filter.Options, alone) {
+	if !view.filter.row.Visible() || !slices.Equal(view.filter.list.Options, alone) {
 		t.Fatalf("beside a manifest alone the chooser offers %q (shown: %v), want %q",
-			view.filter.Options, view.filterRow.Visible(), alone)
+			view.filter.list.Options, view.filter.row.Visible(), alone)
 	}
 	// The points are found while every entry is listed, so they are the rows of
 	// the table: under a choice, row 0 is the first entry the choice lists.
@@ -49,9 +49,9 @@ func TestTheChooserOverTheTableListsOneKindOfEntry(t *testing.T) {
 	view.Compare(partlyAnswered(), "")
 
 	want := withCount(i18n.English.T(i18n.ManifestFilterDisagree), view.screen.Disagreed)
-	if len(view.filter.Options) != len(showsCompared) || view.filter.Options[2] != want || view.screen.Disagreed != 2 {
+	if len(view.filter.list.Options) != len(showsCompared) || view.filter.list.Options[2] != want || view.screen.Disagreed != 2 {
 		t.Fatalf("beside a comparison the chooser offers %q, want %q third and 2 in the tally (%d)",
-			view.filter.Options, want, view.screen.Disagreed)
+			view.filter.list.Options, want, view.screen.Disagreed)
 	}
 
 	choose(t, view, ShowDisagree)
@@ -87,14 +87,14 @@ func TestTheChooserOverTheTableListsOneKindOfEntry(t *testing.T) {
 	// Another manifest closes the response, and with it the choices about an
 	// answer. Problems first is still offered and stays.
 	view.Open(built(t, applied("d1", 1, catalog.Rejection, catalog.Hard)), "")
-	if view.chosen != ShowProblemsFirst {
-		t.Errorf("opening another manifest changed problems first to choice %d", view.chosen)
+	if view.filter.chosen != ShowProblemsFirst {
+		t.Errorf("opening another manifest changed problems first to choice %d", view.filter.chosen)
 	}
 	view.Compare(partlyAnswered(), "")
 	choose(t, view, ShowDisagree)
 	view.Open(built(t, applied("d1", 1, catalog.Rejection, catalog.Hard)), "")
-	if view.chosen != ShowAll || view.filter.Selected != view.showLabel(ShowAll) {
+	if view.filter.chosen != ShowAll || view.filter.list.Selected != view.showLabel(ShowAll) {
 		t.Errorf("without a response the table lists choice %d and the chooser says %q",
-			view.chosen, view.filter.Selected)
+			view.filter.chosen, view.filter.list.Selected)
 	}
 }

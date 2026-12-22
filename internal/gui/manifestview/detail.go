@@ -5,14 +5,12 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
-	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -46,27 +44,27 @@ import (
 // drawDetail fills the card with the one thing it says, and its heading with
 // what that is.
 func (v *View) drawDetail() {
-	v.drawCardHeading()
+	v.head.draw(v.held(), len(v.screen.Limits), v.screen.NeverAnswered)
 	var blocks []fyne.CanvasObject
 	switch {
-	case v.reading != "":
-		blocks = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.ManifestReading))}
-	case v.showing == cardUnread && v.unread != nil:
+	case v.Reading():
+		blocks = []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.ManifestReading))}
+	case v.held() == cardUnread:
 		// The sentence names the failure and the failure names itself, so the
 		// two together say whose fault it is without this screen deciding.
 		// Which of the two files it was decides the first half: a response
 		// refused for rows that do not fit was read, and "could not be read
 		// as a manifest" said of it was wrong about which file it was.
 		said := i18n.ManifestUnreadable
-		if v.triedWhat == theResponse {
+		if v.reads.lost(theResponse) {
 			said = i18n.ManifestUnreadableResponse
 		}
 		// Joined by a colon and closed with a full stop, because the reason
 		// is written to follow other words and begins in lower case: after a
 		// full stop of its own it read as a sentence without its capital, and
 		// raising its first letter could change a path it begins with.
-		blocks = []fyne.CanvasObject{v.told(Line{
-			Text: sentence(v.text.T(said) + ": " + fault.Says(v.unread)), Color: palette.StateDanger})}
+		blocks = []fyne.CanvasObject{told(Line{
+			Text: sentence(v.text.T(said) + ": " + fault.Says(v.reads.failed)), Color: palette.StateDanger})}
 	case v.showing == cardRun:
 		blocks = v.runBlocks()
 	case v.showing == cardLimits:
@@ -76,93 +74,17 @@ func (v *View) drawDetail() {
 	case v.showing == cardFormat:
 		blocks = v.formatBlocks()
 	case !v.hasPromise:
-		blocks = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.ManifestDetailWait))}
+		blocks = []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.ManifestDetailWait))}
 	case !v.hasSelected || v.selected >= len(v.screen.Rows) || !v.isListed(v.selected):
 		// An entry the chooser over the table leaves out is not read out: the
 		// card would be about a row nobody can see. It stays chosen, and comes
 		// back with its mark when a choice lists it again.
-		blocks = []fyne.CanvasObject{v.paragraph(v.text.T(i18n.ManifestDetailSelect))}
+		blocks = []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.ManifestDetailSelect))}
 	default:
 		blocks = v.entry(v.selected, v.screen.Rows[v.selected])
 	}
 	v.detailBox.Objects = []fyne.CanvasObject{paint.Column(palette.NameStepHairline, blocks...)}
 	v.detailBox.Refresh()
-}
-
-// drawCardHeading names what the card holds, and labels each button beside the
-// name with where a press takes it.
-//
-// The heading is built again only when its title changes or the button for
-// the limits comes or goes, because this runs on every arrow key and both
-// change only when the card switches what it holds or a comparison is opened.
-// It stands a group's step under the table, which is the room the card had
-// above it before it had a heading, and that step is above it only: padded on
-// the sides as well, its words stood four pixels in from the heading of the
-// table on the first render.
-//
-// # Why the limits have a button of their own and only beside a comparison
-//
-// What a comparison could not see is a third thing the card can hold (DEC-251).
-// Its button exists only while there is such a comparison, since a button that
-// leads to nothing is a stop for the keyboard and a promise the screen breaks.
-// Its label carries the count, so how much is there is known without pressing.
-func (v *View) drawCardHeading() {
-	title := i18n.ManifestHeadingEntry
-	aboutSays, limitsSays := i18n.ManifestHeadingRun, i18n.ManifestHeadingLimits
-	unansweredSays := i18n.ManifestHeadingUnanswered
-	switch {
-	case v.reading != "":
-	case v.showing == cardRun:
-		title, aboutSays = i18n.ManifestHeadingRun, i18n.ManifestShowEntry
-	case v.showing == cardLimits:
-		title, limitsSays = i18n.ManifestHeadingLimits, i18n.ManifestShowEntry
-	case v.showing == cardUnanswered:
-		title, unansweredSays = i18n.ManifestHeadingUnanswered, i18n.ManifestShowEntry
-	case v.showing == cardFormat:
-		title = i18n.ManifestHeadingFormat
-	case v.showing == cardUnread && v.unread != nil:
-		title = i18n.ManifestHeadingUnread
-	}
-	if label := v.text.T(aboutSays); v.about.Text != label {
-		v.about.SetText(label)
-	}
-	v.label(v.seeLimits, limitsSays, i18n.ManifestHeadingLimits, len(v.screen.Limits))
-	v.label(v.seeUnanswered, unansweredSays, i18n.ManifestHeadingUnanswered, v.screen.NeverAnswered)
-	withLimits := v.hasResponse && len(v.screen.Limits) > 0
-	withUnanswered := v.hasResponse && v.screen.NeverAnswered > 0
-	if title == v.cardTitle && withLimits == v.headedLimit && withUnanswered == v.headedUnanswered &&
-		len(v.cardHeading.Objects) > 0 {
-		return
-	}
-	v.cardTitle, v.headedLimit, v.headedUnanswered = title, withLimits, withUnanswered
-	// In reading order, which is the order of the keyboard: what went wrong
-	// with the response first, then what the comparison could not see, then
-	// the run.
-	var shown []fyne.CanvasObject
-	if withUnanswered {
-		shown = append(shown, v.seeUnanswered)
-	}
-	if withLimits {
-		shown = append(shown, v.seeLimits)
-	}
-	buttons := paint.Row(palette.NameStepTight, append(shown, v.about)...)
-	above := paint.Gap(palette.NameStepGroup)
-	v.cardHeading.Objects = []fyne.CanvasObject{container.New(layout.NewBorderLayout(above, nil, nil, nil),
-		above, headed(v.text.T(title), buttons))}
-	v.cardHeading.Refresh()
-}
-
-// label writes the words of one button of the card's heading: where a press
-// takes the card, with the count after it while that is the card's own view,
-// so that how much is there is known without pressing.
-func (v *View) label(button *parts.Button, says, own i18n.Key, count int) {
-	words := v.text.T(says)
-	if says == own {
-		words = withCount(words, count)
-	}
-	if button.Text != words {
-		button.SetText(words)
-	}
 }
 
 // unansweredBlocks is the records the response never answered for: what that
@@ -172,12 +94,12 @@ func (v *View) label(button *parts.Button, says, own i18n.Key, count int) {
 // the card says so rather than standing empty under a heading that promised
 // rows.
 func (v *View) unansweredBlocks() []fyne.CanvasObject {
-	blocks := []fyne.CanvasObject{v.paragraph(v.text.T(i18n.ManifestUnansweredSaid))}
+	blocks := []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.ManifestUnansweredSaid))}
 	if len(v.screen.Unanswered) == 0 {
-		return append(blocks, v.paragraph(v.text.T(i18n.ManifestUnansweredUncounted)))
+		return append(blocks, paint.Paragraph(v.text.T(i18n.ManifestUnansweredUncounted)))
 	}
 	for _, line := range v.screen.Unanswered {
-		blocks = append(blocks, v.told(line))
+		blocks = append(blocks, told(line))
 	}
 	return blocks
 }
@@ -194,11 +116,11 @@ func (v *View) formatBlocks() []fyne.CanvasObject {
 		entity = tables[0].Name
 	}
 	return []fyne.CanvasObject{
-		v.paragraph(v.text.T(i18n.ManifestFormatIntro)),
+		paint.Paragraph(v.text.T(i18n.ManifestFormatIntro)),
 		code(responsejson.Example(entity)),
-		v.paragraph(v.text.T(i18n.ManifestFormatAfter)),
-		v.paragraph(v.text.T(i18n.ManifestFormatTables)),
-		v.paragraph(v.text.T(i18n.ManifestFormatSpec)),
+		paint.Paragraph(v.text.T(i18n.ManifestFormatAfter)),
+		paint.Paragraph(v.text.T(i18n.ManifestFormatTables)),
+		paint.Paragraph(v.text.T(i18n.ManifestFormatSpec)),
 	}
 }
 
@@ -233,50 +155,51 @@ func (v *View) entry(at int, row Row) []fyne.CanvasObject {
 		paint.Strong(row.Mutator, palette.TypeBody, palette.TextPrimary),
 		paint.Text(place, palette.TypeBody, palette.TextSecondary))}
 	for _, line := range row.Detail() {
-		blocks = append(blocks, v.told(line))
+		blocks = append(blocks, told(line))
 	}
 	return blocks
 }
 
-// cut is a sentence on one line, cut with an ellipsis where the slot ends,
-// for the band: a piece of canvas text would ask for its whole width and take
-// it from what stands beside it.
-func (v *View) cut(words string) fyne.CanvasObject {
-	label := widget.NewLabel(words)
-	label.Wrapping = fyne.TextWrapOff
-	label.Truncation = fyne.TextTruncateEllipsis
-	label.Importance = widget.LowImportance
-	label.SizeName = fyne.ThemeSizeName(palette.TypeBody)
-	return label
-}
-
-// paragraph is a sentence that wraps to the width it is given, in the type of
-// the body and the ink of an explanation.
+// told is a sentence with the shape its ink asks for beside it: a warning
+// sign for what needs attention, a check for what agreed, and nothing for a
+// plain fact.
 //
-// A label of the toolkit's rather than paint.Text, because paint.Text is a
-// piece of canvas and never wraps, and the sentences here are among the
-// longest on any screen of this window.
-func (v *View) paragraph(words string) fyne.CanvasObject {
-	return v.paragraphInk(words, palette.TextSecondary)
+// The shape rather than the colour on its own, for the reason measured for
+// this palette: the colours that carry meaning differ in hue while barely
+// differing in lightness, so somebody who does not separate hues sees one
+// shade of grey.
+func told(line Line) fyne.CanvasObject {
+	var words fyne.CanvasObject
+	if len(line.Marked) > 0 {
+		words = markedParagraph(line)
+	} else {
+		words = inked(line.Text, line.Color)
+	}
+	switch line.Color {
+	case palette.StateDanger:
+		return paint.Marked(paint.IconAlert, palette.StateDanger, words)
+	case palette.StateWarning:
+		return paint.Marked(paint.IconWarn, palette.StateWarning, words)
+	case palette.StateSuccess:
+		return paint.Marked(paint.IconCheck, palette.StateSuccess, words)
+	}
+	return words
 }
 
-// paragraphInk is a wrapping sentence in the ink the model asked for.
+// inked is a sentence that wraps to the width it is given, in the ink the model
+// asked for.
 //
 // 🔴 The ink is a colour name the theme answers for, given to the label by
 // way of a rich text segment rather than a label's importance, because a label
 // knows five importances and this screen needs the warning and danger tokens
 // on a wrapping sentence. A rich text wraps like a label does.
-func (v *View) paragraphInk(words, ink string) fyne.CanvasObject {
-	if ink == "" || ink == palette.TextPrimary {
+func inked(words, ink string) fyne.CanvasObject {
+	switch ink {
+	case palette.TextSecondary:
+		return paint.Paragraph(words)
+	case "", palette.TextPrimary:
 		label := widget.NewLabel(words)
 		label.Wrapping = fyne.TextWrapWord
-		label.SizeName = fyne.ThemeSizeName(palette.TypeBody)
-		return container.NewStack(label)
-	}
-	if ink == palette.TextSecondary {
-		label := widget.NewLabel(words)
-		label.Wrapping = fyne.TextWrapWord
-		label.Importance = widget.LowImportance
 		label.SizeName = fyne.ThemeSizeName(palette.TypeBody)
 		return container.NewStack(label)
 	}

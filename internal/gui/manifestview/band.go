@@ -12,7 +12,6 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
-	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -84,7 +83,7 @@ func (v *View) fileBand() fyne.CanvasObject {
 	// piece of canvas text would otherwise decide how narrow the window may be.
 	return paint.Band(paint.BandBelow, palette.NameStepGroup, palette.NameStepMajor,
 		paint.Column(palette.NameStepGroup,
-			v.paragraph(v.text.T(i18n.PurposeManifest)),
+			paint.Paragraph(v.text.T(i18n.PurposeManifest)),
 			paint.Column(palette.NameStepTight, rows...)))
 }
 
@@ -105,12 +104,12 @@ func (v *View) drawBand() {
 
 func (v *View) manifestFactsNow() fyne.CanvasObject {
 	switch {
-	case v.reading != "" && v.readingWhat == theManifest:
-		return v.named(v.reading, v.text.T(i18n.ManifestFactsReading), palette.TextSecondary)
-	case v.unread != nil && v.triedWhat == theManifest:
+	case v.reads.going(theManifest):
+		return v.named(v.reads.path, v.text.T(i18n.ManifestFactsReading), palette.TextSecondary)
+	case v.reads.lost(theManifest):
 		return v.failed()
 	case !v.hasPromise:
-		return v.cut(v.text.T(i18n.ManifestEmpty))
+		return paint.Cut(v.text.T(i18n.ManifestEmpty))
 	}
 	run := v.promised.Run()
 	words := v.text.Counted(len(v.screen.Rows), i18n.ManifestFactsEntry, i18n.ManifestFactsEntries) +
@@ -121,16 +120,16 @@ func (v *View) manifestFactsNow() fyne.CanvasObject {
 
 func (v *View) responseFactsNow() fyne.CanvasObject {
 	switch {
-	case v.reading != "" && v.readingWhat == theResponse:
-		return v.named(v.reading, v.text.T(i18n.ManifestFactsReading), palette.TextSecondary)
-	case v.unread != nil && v.triedWhat == theResponse:
+	case v.reads.going(theResponse):
+		return v.named(v.reads.path, v.text.T(i18n.ManifestFactsReading), palette.TextSecondary)
+	case v.reads.lost(theResponse):
 		return v.withFormat(v.failed())
 	case !v.hasPromise:
-		return v.cut(v.text.T(i18n.ManifestResponseWait))
+		return paint.Cut(v.text.T(i18n.ManifestResponseWait))
 	case !v.hasResponse:
 		// What the file is, rather than that it is not open yet, which the
 		// button beside it says by being there (UX-GUI-009).
-		return v.withFormat(v.cut(v.text.T(i18n.ManifestFormatAbout)))
+		return v.withFormat(paint.Cut(v.text.T(i18n.ManifestFormatAbout)))
 	}
 	words := strconv.Itoa(v.answered) + " " + v.text.T(i18n.ManifestFactsOf) + " " +
 		strconv.Itoa(v.promised.Run().RowsTotal) + " " + v.text.T(i18n.ManifestFactsAnswered)
@@ -178,12 +177,12 @@ func (v *View) fileVerdict() fyne.CanvasObject {
 // card, under a heading saying what it is.
 func (v *View) failed() fyne.CanvasObject {
 	why := painted(Line{Text: v.text.T(i18n.ManifestFactsUnreadable) + ": " +
-		strings.Join(strings.Fields(fault.Says(v.unread)), " "), Color: palette.StateDanger})
-	if v.tried == "" {
+		strings.Join(strings.Fields(fault.Says(v.reads.failed)), " "), Color: palette.StateDanger})
+	if v.reads.tried == "" {
 		return why
 	}
 	return container.NewBorder(nil, nil, paint.Row(palette.NameStepTight,
-		paint.Strong(filepath.Base(v.tried), palette.TypeBody, palette.TextPrimary),
+		paint.Strong(filepath.Base(v.reads.tried), palette.TypeBody, palette.TextPrimary),
 		paint.Text(dot, palette.TypeBody, palette.TextSecondary)), nil, why)
 }
 
@@ -224,172 +223,3 @@ const (
 	dot     = paint.Dot
 	between = " " + dot + " "
 )
-
-func (v *View) chooseManifest() {
-	v.picker.Pick(pick.Ask{Kind: pick.File, Title: v.text.T(i18n.PickManifestTitle),
-		Sorts: []pick.Sort{pick.JSON(v.text)}}, func(path string, err error) {
-		if v.picked(path, err, theManifest) {
-			v.readManifest(path)
-		}
-	})
-}
-
-func (v *View) chooseResponse() {
-	v.picker.Pick(pick.Ask{Kind: pick.File, Title: v.text.T(i18n.PickResponseTitle),
-		Sorts: []pick.Sort{pick.JSON(v.text)}}, func(path string, err error) {
-		if v.picked(path, err, theResponse) && v.hasPromise {
-			v.readResponse(path)
-		}
-	})
-}
-
-// readManifest reads a manifest and builds its screen off the thread that
-// draws, and opens it there.
-//
-// Apart from the chooser so that a test can ask for it with no dialog, which
-// cannot be answered without a person.
-func (v *View) readManifest(path string) {
-	text := v.text
-	v.startReading(path, theManifest, func() func() {
-		promised, readErr := v.read.Manifest(path)
-		if readErr != nil {
-			return func() {
-				v.hasPromise = false
-				v.respond.Disable()
-				v.unreadable(readErr)
-			}
-		}
-		// Built here, where the file was read, for the reason comparedWith
-		// gives: on the thread that draws this is a window standing still for
-		// as long as a large manifest takes to put into sentences.
-		screen := Build(text, promised, nil)
-		return func() { v.showManifest(promised, screen, path) }
-	})
-}
-
-// readResponse reads a response record and compares it with the manifest open,
-// both off the thread that draws, and puts the comparison on the screen there.
-func (v *View) readResponse(path string) {
-	// Taken here, on the thread that draws, and handed to the read by value,
-	// so that the comparison never reads the screen while it is worked out
-	// somewhere else.
-	text, promised, opened := v.text, v.promised, v.opened
-	v.startReading(path, theResponse, func() func() {
-		actual, readErr := v.read.Response(path)
-		if readErr != nil {
-			return func() { v.unreadable(readErr) }
-		}
-		screen, err := comparedWith(text, promised, actual)
-		return func() {
-			if opened != v.opened {
-				// Another manifest was opened while this one was being
-				// compared with the manifest before it.
-				return
-			}
-			v.showCompared(actual, screen, err, path)
-		}
-	})
-}
-
-// startReading hands a read to the place of work, says on screen that it is
-// going on, and puts the controls out of reach until it answers.
-//
-// # Why the answer is checked against a counter before it is used
-//
-// The buttons are disabled for the length of a read, so two reads cannot be
-// asked for by anybody clicking. The counter is here anyway, because that
-// sentence is about the controls and this one is about the screen: the day
-// something else opens a document, an answer about the document before last
-// would otherwise arrive second and be drawn over a newer one.
-//
-// The read itself builds what to do about it, on the goroutine that read, out
-// of values it made there. Nothing is shared between the two threads.
-func (v *View) startReading(path string, what document, read func() func()) {
-	v.asked++
-	wanted := v.asked
-	v.reading, v.readingWhat = path, what
-	v.tried, v.triedWhat, v.unread = path, what, nil
-	if v.showing == cardUnread {
-		v.showing = cardEntry
-	}
-	v.freeze()
-	v.drawBand()
-	v.drawDetail()
-	v.load(func() func() {
-		act := read()
-		return func() {
-			if wanted != v.asked {
-				return
-			}
-			v.reading = ""
-			v.thaw()
-			act()
-		}
-	}, func(err error) func() {
-		// A read that came apart goes where a read that failed goes. The
-		// band names the file, and the failure names itself as a defect of
-		// this build, so the two together say whose fault it is without this
-		// screen having to decide.
-		return func() {
-			if wanted != v.asked {
-				return
-			}
-			v.reading = ""
-			v.thaw()
-			v.unreadable(err)
-		}
-	})
-}
-
-// Reading reports whether a document is being read, for a caller with nobody
-// looking at the screen.
-func (v *View) Reading() bool { return v.reading != "" }
-
-// unreadable puts a failed read in the band and in the card under the table.
-func (v *View) unreadable(err error) {
-	v.unread = err
-	v.showing = cardUnread
-	v.detail.ScrollToTop()
-	v.drawBand()
-	v.drawDetail()
-	// The card is where the failure is said in full, so it is shown even with
-	// no manifest open, when it is otherwise put away.
-	v.foot.Show()
-}
-
-// freeze puts the two buttons out of reach for the length of a read.
-//
-// A control that cannot do anything yet says so by being unavailable rather
-// than by being pressable and ignored. The button for a response record goes
-// back to whatever it was, because whether it may be used at all is decided by
-// there being a manifest open and not by this.
-func (v *View) freeze() {
-	v.open.Disable()
-	v.respond.Disable()
-}
-
-func (v *View) thaw() {
-	v.open.Enable()
-	if v.hasPromise {
-		v.respond.Enable()
-	}
-}
-
-// picked reads the answer of a chooser for one of the two documents, and
-// reports whether there is a file to read.
-//
-// A cancelled chooser hands back nothing and no error, and it leaves the screen
-// exactly as it was. Turning a cancellation into an error message would tell a
-// person something went wrong when they were the one who decided nothing
-// should. A chooser that failed is said at the step it was opened from.
-func (v *View) picked(path string, err error, what document) bool {
-	if err != nil {
-		v.tried, v.triedWhat = "", what
-		v.unreadable(err)
-		return false
-	}
-	return path != ""
-}
-
-// Unread is what the last attempt to read a document ended with, or nothing.
-func (v *View) Unread() error { return v.unread }

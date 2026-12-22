@@ -46,13 +46,42 @@ var (
 	}
 )
 
-// buildFilter makes the chooser and the word before it, which stand at the end
-// of the table's heading after the tally.
-func (v *View) buildFilter() {
-	v.filter = parts.NewSelect(nil, v.filterPicked)
-	v.filterRow = paint.Row(palette.NameStepTight,
-		paint.Middle(paint.Text(v.text.T(i18n.ManifestFilterLabel), palette.TypeBody, palette.TextSecondary)),
-		v.filter.OnScreen())
+// filter is the chooser at the end of the table's heading, the word before it and
+// the choice made.
+type filter struct {
+	list   *parts.Select
+	row    fyne.CanvasObject
+	chosen Show
+	// writing is true while the screen writes the chooser itself, which the
+	// toolkit reports as a choice made by a person.
+	writing bool
+}
+
+// newFilter makes the chooser and the word before it, which stand at the end
+// of the table's heading after the tally. picked is told the words of a choice a
+// person made.
+func newFilter(text i18n.Catalogue, picked func(words string)) *filter {
+	made := &filter{}
+	made.list = parts.NewSelect(nil, func(words string) {
+		if !made.writing {
+			picked(words)
+		}
+	})
+	made.row = paint.Row(palette.NameStepTight,
+		paint.Middle(paint.Text(text.T(i18n.ManifestFilterLabel), palette.TypeBody, palette.TextSecondary)),
+		made.list.OnScreen())
+	return made
+}
+
+// write puts the choices and the one made in the chooser.
+func (f *filter) write(choices []string, chosen string) {
+	f.writing = true
+	if !slices.Equal(f.list.Options, choices) {
+		f.list.Options = choices
+	}
+	f.list.SetSelected(chosen)
+	f.writing = false
+	f.list.Refresh()
 }
 
 // offered is the choices the chooser holds in the state the screen is in.
@@ -86,10 +115,10 @@ func withCount(words string, count int) string {
 // it. One that is still offered stays, so a person who asked for problems first
 // keeps that across files.
 func (v *View) relist() {
-	if !slices.Contains(v.offered(), v.chosen) {
-		v.chosen = ShowAll
+	if !slices.Contains(v.offered(), v.filter.chosen) {
+		v.filter.chosen = ShowAll
 	}
-	v.listing = listed(v.screen, v.chosen)
+	v.listing = listed(v.screen, v.filter.chosen)
 }
 
 // isListed reports whether one entry stands in the table under the choice
@@ -103,11 +132,11 @@ func (v *View) isListed(entry int) bool {
 // picking it in the chooser does, and it is exported for a picture of that
 // state. It does nothing for a choice the screen does not offer.
 func (v *View) ShowOnly(show Show) {
-	if !v.hasPromise || show == v.chosen || !slices.Contains(v.offered(), show) {
+	if !v.hasPromise || show == v.filter.chosen || !slices.Contains(v.offered(), show) {
 		return
 	}
 	before := v.listing
-	v.chosen = show
+	v.filter.chosen = show
 	v.listing = listed(v.screen, show)
 	v.refit(before)
 	v.drawFilter()
@@ -120,9 +149,6 @@ func (v *View) ShowOnly(show Show) {
 // The chooser hands back the words, which carry a count, so the choice is found
 // by writing each one as the chooser did rather than by reading the words.
 func (v *View) filterPicked(picked string) {
-	if v.settingFilter {
-		return
-	}
 	for _, show := range v.offered() {
 		if v.showLabel(show) == picked {
 			v.ShowOnly(show)
@@ -179,7 +205,7 @@ func (v *View) refit(before listing) {
 // again on every draw and the choice made is found again among them.
 func (v *View) drawFilter() {
 	if !v.hasPromise {
-		v.filterRow.Hide()
+		v.filter.row.Hide()
 		return
 	}
 	offered := v.offered()
@@ -187,16 +213,8 @@ func (v *View) drawFilter() {
 	for _, show := range offered {
 		labels = append(labels, v.showLabel(show))
 	}
-	// The toolkit reports a choice set from here as one made by a person,
-	// and it is not one.
-	v.settingFilter = true
-	if !slices.Equal(v.filter.Options, labels) {
-		v.filter.Options = labels
-	}
-	v.filter.SetSelected(v.showLabel(v.chosen))
-	v.settingFilter = false
-	v.filter.Refresh()
-	v.filterRow.Show()
+	v.filter.write(labels, v.showLabel(v.filter.chosen))
+	v.filter.row.Show()
 }
 
 // listedNone is what stands in place of the table when a choice lists no
@@ -207,6 +225,6 @@ func (v *View) drawFilter() {
 func (v *View) listedNone() fyne.CanvasObject {
 	return paint.AtLeast(0, v.rowsAtLeast(), container.NewVBox(paint.Card(palette.NameStepGroup,
 		paint.Column(palette.NameStepRelated,
-			v.paragraph(v.text.T(noneWords[v.chosen])),
-			v.paragraph(v.text.T(i18n.ManifestFilterNoneAfter))))))
+			paint.Paragraph(v.text.T(noneWords[v.filter.chosen])),
+			paint.Paragraph(v.text.T(i18n.ManifestFilterNoneAfter))))))
 }

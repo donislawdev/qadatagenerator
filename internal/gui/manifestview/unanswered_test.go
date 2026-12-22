@@ -29,21 +29,21 @@ func TestTheRowsNobodyAnsweredForAreNamedInTheCard(t *testing.T) {
 	view.Compare(partlyAnswered(), "")
 
 	want := i18n.English.T(i18n.ManifestHeadingUnanswered) + " (" + strconv.Itoa(view.screen.NeverAnswered) + ")"
-	if !standsIn(view.cardHeading, view.seeUnanswered) || view.seeUnanswered.Text != want {
-		t.Fatalf("the heading of the card offers %q (in it: %v), want %q", view.seeUnanswered.Text,
-			standsIn(view.cardHeading, view.seeUnanswered), want)
+	if !standsIn(view.head.box, view.head.unanswered) || view.head.unanswered.Text != want {
+		t.Fatalf("the heading of the card offers %q (in it: %v), want %q", view.head.unanswered.Text,
+			standsIn(view.head.box, view.head.unanswered), want)
 	}
-	view.seeUnanswered.Tapped(&fyne.PointEvent{})
+	view.head.unanswered.Tapped(&fyne.PointEvent{})
 	if view.showing != cardUnanswered || !saying(view.detailBox, "Rows 2-3") {
 		t.Fatalf("the button left the card showing %d and saying %q", view.showing, texts(view.detailBox))
 	}
-	if view.cardTitle != i18n.ManifestHeadingUnanswered {
-		t.Errorf("the card names the rows nobody answered for under %q", view.cardTitle)
+	if view.head.title != i18n.ManifestHeadingUnanswered {
+		t.Errorf("the card names the rows nobody answered for under %q", view.head.title)
 	}
-	if view.seeUnanswered.Text != i18n.English.T(i18n.ManifestShowEntry) {
-		t.Errorf("while the card holds the rows its button says %q", view.seeUnanswered.Text)
+	if view.head.unanswered.Text != i18n.English.T(i18n.ManifestShowEntry) {
+		t.Errorf("while the card holds the rows its button says %q", view.head.unanswered.Text)
 	}
-	view.seeUnanswered.Tapped(&fyne.PointEvent{})
+	view.head.unanswered.Tapped(&fyne.PointEvent{})
 	if view.showing != cardEntry || !saying(view.detailBox, "entry 1 of 3") {
 		t.Errorf("the second press left the card showing %d and saying %q", view.showing, texts(view.detailBox))
 	}
@@ -54,9 +54,9 @@ func TestTheRowsNobodyAnsweredForAreNamedInTheCard(t *testing.T) {
 		all.Rows = append(all.Rows, response.Row{Number: number, Verdict: response.Rejected})
 	}
 	view.Compare(all, "")
-	if view.showing == cardUnanswered || standsIn(view.cardHeading, view.seeUnanswered) {
+	if view.showing == cardUnanswered || standsIn(view.head.box, view.head.unanswered) {
 		t.Errorf("a response answering every row leaves the card showing %d, button in the heading %v",
-			view.showing, standsIn(view.cardHeading, view.seeUnanswered))
+			view.showing, standsIn(view.head.box, view.head.unanswered))
 	}
 }
 
@@ -113,11 +113,14 @@ func TestAFailedReadHasItsOwnHeadingAndLetsGoOfTheCard(t *testing.T) {
 	view, window := threeEntries(t)
 	defer window.Close()
 	view.startReading("/runs/answers.json", theResponse, func() func() {
-		return func() { view.unreadable(errors.New("row 9 is past the end of the dataset")) }
+		return func() {
+			view.unreadable("/runs/answers.json", theResponse,
+				errors.New("row 9 is past the end of the dataset"))
+		}
 	})
 
-	if view.cardTitle != i18n.ManifestHeadingUnread {
-		t.Errorf("the failure is read out under %q", view.cardTitle)
+	if view.head.title != i18n.ManifestHeadingUnread {
+		t.Errorf("the failure is read out under %q", view.head.title)
 	}
 	if !saying(view.detailBox, i18n.English.T(i18n.ManifestUnreadableResponse)) ||
 		saying(view.detailBox, i18n.English.T(i18n.ManifestUnreadable)) {
@@ -137,7 +140,7 @@ func TestAFailedReadHasItsOwnHeadingAndLetsGoOfTheCard(t *testing.T) {
 
 	// A manifest that could not be read is said to be one.
 	view.startReading("/runs/broken.json", theManifest, func() func() {
-		return func() { view.unreadable(errors.New("not JSON")) }
+		return func() { view.unreadable("/runs/broken.json", theManifest, errors.New("not JSON")) }
 	})
 	if !saying(view.detailBox, i18n.English.T(i18n.ManifestUnreadable)) {
 		t.Errorf("a manifest that could not be read is explained as %q", texts(view.detailBox))
@@ -157,10 +160,10 @@ func TestTheFormatOfAResponseIsOfferedWhileNoneIsOpen(t *testing.T) {
 			texts(view.responseFacts), standsIn(view.responseFacts, view.format))
 	}
 	view.format.Tapped(&fyne.PointEvent{})
-	if view.showing != cardFormat || view.cardTitle != i18n.ManifestHeadingFormat ||
+	if view.showing != cardFormat || view.head.title != i18n.ManifestHeadingFormat ||
 		!saying(view.detailBox, `"verdict": "rejected"`) {
 		t.Fatalf("the format left the card showing %d under %q and saying %q", view.showing,
-			view.cardTitle, texts(view.detailBox))
+			view.head.title, texts(view.detailBox))
 	}
 	view.format.Tapped(&fyne.PointEvent{})
 	if view.showing != cardEntry {

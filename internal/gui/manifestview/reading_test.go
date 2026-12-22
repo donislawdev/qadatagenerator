@@ -113,7 +113,7 @@ func TestADocumentThatCouldNotBeReadIsNamedInTheBandAndExplainedInTheCard(t *tes
 	}, nil)
 	view.Content()
 	view.startReading("/runs/broken.json", theManifest, func() func() {
-		return func() { view.unreadable(errors.New("this is not a manifest")) }
+		return func() { view.unreadable("/runs/broken.json", theManifest, errors.New("this is not a manifest")) }
 	})
 
 	if !saying(view.manifestFacts, i18n.English.T(i18n.ManifestFactsUnreadable)) {
