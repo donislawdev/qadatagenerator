@@ -77,12 +77,9 @@ func (v *View) buildRun(folders outward.Folders) {
 		Text: v.text, Work: v.work, Folders: folders,
 		Start: v.damage, Stop: v.stop,
 		// The button that chooses a file is the one control always in the tree.
-		Anchor: v.chooseFile,
-		Settings: []fyne.Disableable{
-			v.layers, v.share, v.perRow, v.exclude, v.delimiter, v.locale, v.seed,
-			v.out, v.chooseOut, v.manifest, v.overwrite, v.chooseFile,
-		},
-		Going: i18n.TakeRunning, Stopping: i18n.TakeRunStopping,
+		Anchor:   v.chooseFile,
+		Settings: append(v.set.controls(), v.chooseFile),
+		Going:    i18n.TakeRunning, Stopping: i18n.TakeRunStopping,
 		Draw: v.drawRun,
 	})
 }

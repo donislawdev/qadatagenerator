@@ -123,7 +123,7 @@ func sourceFile(t *testing.T, dir string) string {
 func opened(t *testing.T, window fyne.Window, source, out string) (*View, *held) {
 	t.Helper()
 	view, runs := ready(t, window, source)
-	view.out.SetText(out)
+	view.set.out.SetText(out)
 	return view, runs
 }
 
@@ -136,7 +136,7 @@ func ready(t *testing.T, window fyne.Window, source string) (*View, *held) {
 	if err := view.Unread(); err != nil {
 		t.Fatalf("the screen could not read the file: %v", err)
 	}
-	view.delimiter.SetText(separator)
+	view.set.delimiter.SetText(separator)
 	view.ChooseLayers([]string{orderedLayers, otherLayer})
 	return view, runs
 }
@@ -241,9 +241,9 @@ func TestTheCopyIsWrittenBesideTheFileWhenNoDirectoryIsNamed(t *testing.T) {
 	source := sourceFile(t, dir)
 	view, runs := ready(t, nil, source)
 
-	if view.out.Text != "" {
+	if view.set.out.Text != "" {
 		t.Errorf("the field for the directory holds %q before anybody typed into it, "+
-			"so its hint about the folder of the file is never seen", view.out.Text)
+			"so its hint about the folder of the file is never seen", view.set.out.Text)
 	}
 	if !saying(texts(view.planBox), dir) {
 		t.Errorf("the plan does not name %s, the folder of the file. It said %q", dir, texts(view.planBox))
@@ -322,7 +322,7 @@ func TestTheScreenSaysWhatARunWouldDoBeforeItRunsAnything(t *testing.T) {
 	if _, err := os.Stat(out); err == nil {
 		t.Error("the screen made the output directory before anybody asked for a run")
 	}
-	planned, err := view.opened.Plan(view.chosen, view.described)
+	planned, err := view.opened.Plan(view.set.chosen, view.described)
 	if err != nil {
 		t.Fatalf("a usable plan was refused: %v", err)
 	}
@@ -362,12 +362,12 @@ func TestEverySettingOnTheScreenReachesTheRun(t *testing.T) {
 	out := filepath.Join(dir, "written")
 	view, runs := opened(t, nil, source, out)
 
-	view.seed.SetText("chosen-by-hand")
-	view.locale.SetSelected("pl-PL")
-	view.exclude.SetText(leftAlone)
-	view.share.SetText("100%")
-	view.perRow.SetSelected(perRowDefault)
-	view.manifest.SetSelected(take.ManifestForms()[0])
+	view.set.seed.SetText("chosen-by-hand")
+	view.set.locale.SetSelected("pl-PL")
+	view.set.exclude.SetText(leftAlone)
+	view.set.share.SetText("100%")
+	view.set.perRow.SetSelected(perRowDefault)
+	view.set.manifest.SetSelected(take.ManifestForms()[0])
 
 	view.Start()
 	runs.carryOut(t)
@@ -435,7 +435,7 @@ func TestTheShareOfRecordsDecidesHowMuchIsDamaged(t *testing.T) {
 
 	none := filepath.Join(dir, "none")
 	view, runs := opened(t, nil, source, none)
-	view.share.SetText("0%")
+	view.set.share.SetText("0%")
 	view.Start()
 	runs.carryOut(t)
 	if view.run.Stage() != running.Wrote {
@@ -447,7 +447,7 @@ func TestTheShareOfRecordsDecidesHowMuchIsDamaged(t *testing.T) {
 
 	every := filepath.Join(dir, "every")
 	view, runs = opened(t, nil, source, every)
-	view.share.SetText("100%")
+	view.set.share.SetText("100%")
 	view.Start()
 	runs.carryOut(t)
 	if view.run.Stage() != running.Wrote {
@@ -482,7 +482,7 @@ func TestFilesAlreadyThereAreOnlyReplacedWhenTheSettingSaysSo(t *testing.T) {
 		t.Error("the screen does not say what stopped the run")
 	}
 
-	view.overwrite.SetChecked(true)
+	view.set.overwrite.SetChecked(true)
 	view.Start()
 	runs.carryOut(t)
 	if view.run.Stage() != running.Wrote {
@@ -524,10 +524,10 @@ func TestTheSettingsAreOutOfReachWhileARunIsGoingOn(t *testing.T) {
 
 	view.Start()
 	frozen := map[string]fyne.Disableable{
-		"kinds of damage": view.layers, "share": view.share, "defects per record": view.perRow,
-		"columns to leave alone": view.exclude, "field separator": view.delimiter,
-		"data locale": view.locale, "seed": view.seed, "output directory": view.out,
-		"extra manifest form": view.manifest, "replacing files": view.overwrite,
+		"kinds of damage": view.set.kinds, "share": view.set.share, "defects per record": view.set.perRow,
+		"columns to leave alone": view.set.exclude, "field separator": view.set.delimiter,
+		"data locale": view.set.locale, "seed": view.set.seed, "output directory": view.set.out,
+		"extra manifest form": view.set.manifest, "replacing files": view.set.overwrite,
 		"the button that chooses a file": view.chooseFile,
 	}
 	for named, control := range frozen {

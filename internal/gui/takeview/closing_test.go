@@ -81,9 +81,9 @@ func TestTheSystemAskingThisProgramToStopEndsTheRunFirst(t *testing.T) {
 	defer window.Window.Close()
 	view, runs, watch := screenThatCanBeAskedToStop(t, window)
 	view.Open(sourceFile(t, dir))
-	view.delimiter.SetText(separator)
+	view.set.delimiter.SetText(separator)
 	view.ChooseLayers([]string{orderedLayers})
-	view.out.SetText(dir)
+	view.set.out.SetText(dir)
 
 	if watch.watching != 0 {
 		t.Fatal("the screen is watching for a signal before any run has begun, so it would " +
@@ -127,9 +127,9 @@ func TestARunThatEndsOnItsOwnGivesTheSignalsBack(t *testing.T) {
 	defer window.Close()
 	view, runs, watch := screenThatCanBeAskedToStop(t, window)
 	view.Open(sourceFile(t, dir))
-	view.delimiter.SetText(separator)
+	view.set.delimiter.SetText(separator)
 	view.ChooseLayers([]string{orderedLayers})
-	view.out.SetText(dir)
+	view.set.out.SetText(dir)
 
 	view.Start()
 	runs.carryOut(t)
@@ -155,9 +155,9 @@ func TestASignalThatArrivesAfterTheRunGivesTheWindowUpAtOnce(t *testing.T) {
 	defer window.Window.Close()
 	view, runs, watch := screenThatCanBeAskedToStop(t, window)
 	view.Open(sourceFile(t, dir))
-	view.delimiter.SetText(separator)
+	view.set.delimiter.SetText(separator)
 	view.ChooseLayers([]string{orderedLayers})
-	view.out.SetText(dir)
+	view.set.out.SetText(dir)
 
 	view.Start()
 	asked := watch.asked
@@ -173,7 +173,7 @@ func TestASignalThatArrivesAfterTheRunGivesTheWindowUpAtOnce(t *testing.T) {
 	}
 	// A directory of its own, because the first run's files would otherwise
 	// refuse the second run for a reason this guard is not about.
-	view.out.SetText(t.TempDir())
+	view.set.out.SetText(t.TempDir())
 	view.Start()
 	if view.run.Stage() != running.Going {
 		t.Errorf("the next run is in stage %d rather than going on, so the late signal was "+

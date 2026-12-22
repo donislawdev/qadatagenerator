@@ -97,7 +97,7 @@ func TestTheKeyboardMeetsTheFileBeforeEverythingItIsUsedFor(t *testing.T) {
 			reached[canvas.Focused()] = pressed
 		}
 	}
-	kind, out, damage := reached[view.layers[0].box], reached[view.out], reached[view.damage]
+	kind, out, damage := reached[view.set.kinds[0].box], reached[view.set.out], reached[view.damage]
 	if kind == 0 || out == 0 || damage == 0 {
 		t.Fatalf("one press of Tab per control did not reach a kind of damage, the directory "+
 			"and the run: at %d, %d and %d", kind, out, damage)
@@ -152,8 +152,8 @@ func TestARunDoesNotLeaveTheKeyboardOnSomethingItPutOutOfReach(t *testing.T) {
 		what  string
 		reach func(*View) fyne.Focusable
 	}{
-		{"a text setting", func(v *View) fyne.Focusable { return v.seed }},
-		{"a list setting", func(v *View) fyne.Focusable { return v.perRow }},
+		{"a text setting", func(v *View) fyne.Focusable { return v.set.seed }},
+		{"a list setting", func(v *View) fyne.Focusable { return v.set.perRow }},
 		{"a tick box for a kind of damage", nil},
 	} {
 		t.Run(where.what, func(t *testing.T) {
@@ -312,7 +312,7 @@ func TestTheKeyboardHasSomewhereToGoWhenTheButtonCannotTakeIt(t *testing.T) {
 
 	// Nothing ordered means the settings would be refused, so the button that
 	// damages the file is disabled when the run ends and cannot be stood on.
-	view.chosen.Layers = nil
+	view.set.chosen.Layers = nil
 
 	runs.carryOut(t)
 	if !view.damage.Disabled() {

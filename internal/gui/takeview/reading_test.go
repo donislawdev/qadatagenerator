@@ -165,7 +165,7 @@ func TestASeparatorTypedWhileAChosenFileIsReadGoesToThatFile(t *testing.T) {
 
 			chosen := sourceFile(t, t.TempDir())
 			view.Open(chosen)
-			view.delimiter.SetText(separator)
+			view.set.delimiter.SetText(separator)
 			// Each answer lets the queue ask the question waiting behind it, so
 			// the list grows while it is answered.
 			for ; answered < len(reads.waiting); answered++ {
@@ -198,8 +198,8 @@ func TestNoRunBeginsWhileTheFileIsBeingReadAgain(t *testing.T) {
 	view.Open(sourceFile(t, dir))
 	reads.answer(t, 0)
 	view.ChooseLayers([]string{orderedLayers})
-	view.out.SetText(dir)
-	view.delimiter.SetText(separator)
+	view.set.out.SetText(dir)
+	view.set.delimiter.SetText(separator)
 	reads.answer(t, 1)
 	if view.damage.Disabled() {
 		t.Fatal("the button that damages the file is disabled before the read that this " +
@@ -213,7 +213,7 @@ func TestNoRunBeginsWhileTheFileIsBeingReadAgain(t *testing.T) {
 	// refused by the mode on their own one line further down in Start. So the
 	// run was stopped by something other than the read and the mutation aimed
 	// at this guard went uncaught. A guard has to be red for its own reason.
-	view.delimiter.SetText(",") // punctuation: test data
+	view.set.delimiter.SetText(",") // punctuation: test data
 	if !view.damage.Disabled() {
 		t.Error("the button that damages the file can be pressed while the file is being " +
 			"read again, so a run would use a description the screen is replacing")
@@ -240,13 +240,13 @@ func TestAnAnswerAboutAFileNobodyIsWaitingForIsNotDrawn(t *testing.T) {
 	view, reads, _ := screenWaitingOnAFile(t, window)
 	view.Open(source)
 	reads.answer(t, 0)
-	view.delimiter.SetText(separator)
+	view.set.delimiter.SetText(separator)
 	reads.answer(t, 1)
 	columns := len(view.opened.Table().Columns)
 	// The separator that reads the file as one column, and while that read
 	// goes on, the one that reads it as three again.
-	view.delimiter.SetText(",") // punctuation: test data
-	view.delimiter.SetText(separator)
+	view.set.delimiter.SetText(",") // punctuation: test data
+	view.set.delimiter.SetText(separator)
 	if len(reads.waiting) != 3 {
 		t.Fatalf("the screen asked for %d reads rather than the three this guard walks",
 			len(reads.waiting))
@@ -289,7 +289,7 @@ func TestASeparatorTypedWhileTheFileIsReadWaitsForTheRead(t *testing.T) {
 	view.Open(source)
 	reads.answer(t, 0)
 	for _, typed := range []string{"|", ",", ":", separator} { // punctuation: test data
-		view.delimiter.SetText(typed)
+		view.set.delimiter.SetText(typed)
 	}
 	if len(reads.waiting) != 2 {
 		t.Fatalf("four separators typed during one read asked for %d reads at the place of "+

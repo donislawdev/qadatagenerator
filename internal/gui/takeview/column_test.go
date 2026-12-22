@@ -83,12 +83,12 @@ func TestEveryDrawingOfTheCardLeavesTheColumnLaidOut(t *testing.T) {
 	}
 
 	step("the plan", func() {})
-	step("a share that chooses no record", func() { view.share.SetText("0%") })
-	step("a share that chooses every record", func() { view.share.SetText("100%") })
+	step("a share that chooses no record", func() { view.set.share.SetText("0%") })
+	step("a share that chooses every record", func() { view.set.share.SetText("100%") })
 	step("a run that wrote", func() { view.Start(); runs.carryOut(t) })
-	step("a setting changed after it", func() { view.seed.SetText("7") })
+	step("a setting changed after it", func() { view.set.seed.SetText("7") })
 	step("a run that failed on the files already there", func() { view.Start(); runs.carryOut(t) })
-	step("the same file read again", func() { view.delimiter.SetText(",") })
+	step("the same file read again", func() { view.set.delimiter.SetText(",") })
 	unreadable := filepath.Join(dir, "broken.csv")
 	if err := os.WriteFile(unreadable, []byte("a\"b,c\n1,2\n"), 0o600); err != nil {
 		t.Fatalf("cannot write the file that cannot be read: %v", err)
@@ -129,11 +129,11 @@ func TestALongFolderScrollsTheCardRatherThanGrowingTheWindow(t *testing.T) {
 	}
 
 	view.ChooseLayers([]string{orderedLayers, otherLayer, "L4", "REV"})
-	view.share.SetText("0%")
+	view.set.share.SetText("0%")
 	shortCard := view.cardScroll.Content.MinSize().Height
 	shortAsked := view.Content().MinSize().Height
 
-	view.out.SetText(strings.Repeat("a-folder-name-as-long-as-the-ones-people-keep-their-exports-in-", 3))
+	view.set.out.SetText(strings.Repeat("a-folder-name-as-long-as-the-ones-people-keep-their-exports-in-", 3))
 	longCard := view.cardScroll.Content.MinSize().Height
 	if longCard <= shortCard {
 		t.Fatalf("canary: the card is %v tall with a long folder and %v with a short one, so the "+

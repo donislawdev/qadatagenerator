@@ -82,7 +82,6 @@ type View struct {
 	openFile  Opener
 	work      background.Work
 
-	chosen take.Settings
 	// commandBar is the band at the foot: the line that would do this in a
 	// terminal and the button that copies it (UX-GUI-028).
 	commandBar *parts.CommandLine
@@ -157,28 +156,15 @@ type View struct {
 	aside   *fyne.Container
 	content fyne.CanvasObject
 
-	layers    kindBoxes
-	share     *parts.FieldEntry
-	perRow    *parts.Select
-	exclude   *parts.FieldEntry
-	delimiter *parts.FieldEntry
-	locale    *parts.Select
-	seed      *parts.FieldEntry
-	out       *parts.FieldEntry
-	manifest  *parts.Select
-	overwrite *parts.Check
-	// options folds away the settings a first run does not need (DEC-261).
-	options *parts.Disclosure
+	// set is what a person sets for a run (controls.go).
+	set *settings
 	// notWorkedOut is the section on what the values alone cannot tell, made
 	// the first time a file is shown and kept (notTold).
 	notWorkedOut *parts.Disclosure
 
 	chooseFile *parts.Button
-	// chooseOut asks the system for the directory the copy goes to, beside the
-	// field a path can be typed or pasted into.
-	chooseOut *parts.Button
-	damage    *parts.Button
-	stop      *parts.Button
+	damage     *parts.Button
+	stop       *parts.Button
 }
 
 // New builds the screen.
@@ -197,7 +183,7 @@ func New(text i18n.Catalogue, window fyne.Window, described catalog.Catalog,
 	view := &View{
 		text: text, picker: pick.On(text, window), asking: parts.AskingOver(window),
 		described: described, openFile: openFile,
-		work: work, chosen: take.Defaults(),
+		work:  work,
 		facts: container.NewStack(), action: container.NewStack(),
 		cardHeading: container.NewStack(),
 		planBox:     container.NewStack(), runBox: container.NewStack(),
@@ -206,7 +192,9 @@ func New(text i18n.Catalogue, window fyne.Window, described catalog.Catalog,
 	}
 	view.inTheWay = folders.InTheWay()
 	view.buildCommand(clipboard)
-	view.buildControls()
+	view.set = newSettings(text, view.picker, described, view.settingChanged, view.reopen)
+	view.chooseFile = parts.NewButton(text.T(i18n.TakeChoose), view.choose)
+	view.chooseFile.ShowIcon(paint.IconFolder)
 	view.buildRun(folders)
 	view.lay()
 	view.redraw()
@@ -314,14 +302,10 @@ func (v *View) stepsColumn() fyne.CanvasObject {
 	// stays after, so that choosing a file moves nothing under it.
 	file := parts.WithNote(paint.Lead(v.chooseFile.OnScreen(), paint.PadLeft(palette.NameStepRelated, facts)),
 		v.text.T(i18n.TakeChooseNote))
-	damage := paint.Column(palette.NameStepRelated, v.kindsGrid(), v.options.OnScreen())
 	// The button stands at its own width at the start of the line, where the
 	// eye arrives after the last setting, rather than stretched across it.
 	write := paint.Column(palette.NameStepRelated,
-		paint.Trail(paint.FieldLabel(v.text.T(i18n.TakeSettingOut), parts.Standing(parts.Field(v.out))),
-			paint.PadLeft(palette.NameStepRelated, paint.Unlabelled(v.chooseOut.OnScreen()))),
-		paint.AtLeast(0, palette.ControlHeight, v.overwrite.OnScreen()),
-		paint.Lead(v.action, paint.Spacer()))
+		append(v.set.whereItGoes(), paint.Lead(v.action, paint.Spacer()))...)
 	// Room on the right for the bar of the scrolling area, and a hairline on
 	// the left for the edge of a field, which is drawn outside its bounds and
 	// was cut by the edge of the scrolling area on the first render.
@@ -329,8 +313,126 @@ func (v *View) stepsColumn() fyne.CanvasObject {
 		palette.NameStepHairline, palette.NameStepGroup,
 		paint.Steps(palette.NameStepMajor,
 			paint.Step{Words: v.text.T(i18n.TakeStepFile), Body: file},
-			paint.Step{Words: v.text.T(i18n.TakeHeadingSettings), Body: damage},
+			paint.Step{Words: v.text.T(i18n.TakeHeadingSettings), Body: v.set.whatToDamage()},
 			paint.Step{Words: v.text.T(i18n.TakeStepWrite), Body: write}))
+}
+
+// ChooseLayers ticks kinds of damage, the way a person clicking them would.
+//
+// # Why this is exported and why it goes through the control
+//
+// Something outside this package has to reach the state where a run is possible
+// without anybody clicking: the guard holding what every screen draws, and the
+// probe rendering them. Setting the settings directly would reach a state the
+// controls cannot produce, so this ticks the boxes and lets the same callback
+// run that a click runs.
+// The kinds arrive as the catalogue names them, because that is what a caller
+// outside a window has: a layer code, the same string --layers takes.
+func (v *View) ChooseLayers(kinds []string) {
+	v.set.kinds.tick(kinds)
+}
+
+// UseShare types a share of records into its field, the way a person would, so
+// that the guard holding what every screen draws reaches the plan of a share
+// that chooses no record without a setting the controls cannot produce.
+func (v *View) UseShare(share string) { v.set.share.SetText(share) }
+
+// UseOut types a directory into the field the copy is written to, the way a
+// person would, so that the guard holding what every screen draws reaches the
+// card a long folder makes taller than its column (DEC-346).
+func (v *View) UseOut(directory string) { v.set.out.SetText(directory) }
+
+// OpenOptions unfolds the settings a first run does not need, the way a person
+// pressing their heading would. Exported for the reason Open is: the guard
+// holding what every screen draws and the probe rendering them have to reach
+// the state with nobody pressing anything.
+func (v *View) OpenOptions() { v.set.options.Open() }
+
+// settingChanged redraws the answer to what a run would do, and the button
+// that would do it.
+//
+// Nothing is read and nothing is written. The whole cost of this is asking the
+// mode two questions about values already in memory.
+//
+// The button goes with the answer rather than being left alone, because the
+// two say one thing between them: a setting that would be refused takes the
+// answer away and has to take the way of acting on it away as well. The
+// command follows too, since it is these settings written as flags.
+func (v *View) settingChanged() {
+	v.drawCommand()
+	if v.opened == nil {
+		return
+	}
+	// 🔴 What the last run did is let go of the moment a setting changes,
+	// since 2026-09-15. The card says one thing: what pressing the button now
+	// would do, or what the last press did, whichever is newer. A result kept
+	// beside settings it was not made with would belong to neither, which is
+	// the same reason the settings are frozen for the length of a run. The
+	// files of that run are still on the disk and the manifest browser is
+	// where their detail lives.
+	v.run.Forget()
+	v.drawPlan()
+	v.drawRun()
+}
+
+// asked is the settings as a run takes them: what the controls hold, with the
+// folder of the file that was read where nobody named a folder to write to.
+//
+// 🔴 The plan, the button, the run and the command all ask through this and
+// never through chosen. They answer one question between them, and a folder
+// filled in for three of them and left empty for the fourth would have the
+// screen promise one folder and write into another.
+func (v *View) asked() take.Settings { return v.set.chosen.Beside(v.path) }
+
+// reopen reads the file again, because the separator decides how it is read.
+//
+// # Why this is not simply Open on the same path
+//
+// 🔴 Open answers about a file somebody chose, and a failure there means there
+// is no file, so it lets go of the path. Reading the same file again under a
+// new setting is a different question, and a failure means the setting is
+// wrong. The two shared one answer until 2026-08-26, and the separator is typed
+// one character at a time: deleting the comma before typing the semicolon
+// leaves an empty separator for one keystroke, which the reader refuses. The
+// screen then forgot the path, and the next keystroke found nothing to reopen,
+// so a person lost their open file to a backspace and could not get it back
+// without choosing it again.
+//
+// What the last run did is let go of, as it is for any other setting since
+// 2026-09-15: the separator is a setting of the run as much as of the read,
+// and a result kept beside a setting it was not made with belongs to neither.
+// Like Open it hands the read over rather than doing it here, and for the
+// sharper version of the same reason: this one is asked on every keystroke, so
+// reading the file where the key was pressed would mean a window that stops
+// answering the keyboard exactly while somebody is typing into it.
+func (v *View) reopen() {
+	v.drawCommand()
+	// 🔴 A file chosen and still being read is the one the newest question is
+	// about, so the separator goes to it, and by the road a chosen file takes.
+	// Until 2026-10-27 this read v.path alone, which is the file whose reading
+	// has ANSWERED. A separator typed while a newly chosen file was read sent
+	// the previous file to the reader, the answer about the chosen one was
+	// dropped as stale, and the screen ended on a file the person had moved
+	// away from. With no file before it the separator never reached the read at
+	// all, and the screen described the file under a setting it no longer
+	// showed.
+	if v.reading != "" && v.reading != v.path {
+		v.Open(v.reading)
+		return
+	}
+	if v.path == "" {
+		return
+	}
+	v.run.Forget()
+	v.startReading(v.path, func(opened *take.Opened, err error) {
+		if err != nil {
+			v.opened = nil
+			v.showUnreadable(err)
+			return
+		}
+		v.opened = opened
+		v.redraw()
+	})
 }
 
 // Open reads a file and puts the screen into the state that shows it.
@@ -405,7 +507,7 @@ func (v *View) startReading(path string, answer func(*take.Opened, error)) {
 	v.reading, v.tried = path, path
 	v.unread = nil
 	v.drawReading()
-	settings := v.chosen
+	settings := v.set.chosen
 	v.reads.Ask(func(stale *background.Stopper) func() {
 		opened, err := v.openFile(path, settings, stale)
 		return func() {

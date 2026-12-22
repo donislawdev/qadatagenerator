@@ -10,23 +10,23 @@ import (
 
 // labelOfPerRow is how many defects one record may carry, said in words, by
 // the names both screens ordering damage share (damageparts.PerRowLabel).
-func (v *View) labelOfPerRow(value string) string { return damageparts.PerRowLabel(v.text, value) }
+func (s *settings) labelOfPerRow(value string) string { return damageparts.PerRowLabel(s.text, value) }
 
 // perRowLabels is every such setting said the way a person reads it.
-func (v *View) perRowLabels() []string {
+func (s *settings) perRowLabels() []string {
 	values := take.PerRowChoices()
 	labels := make([]string, 0, len(values))
 	for _, value := range values {
-		labels = append(labels, v.labelOfPerRow(value))
+		labels = append(labels, s.labelOfPerRow(value))
 	}
 	return labels
 }
 
 // valueOfPerRowLabel turns what is picked back into what the engine is asked
 // for.
-func (v *View) valueOfPerRowLabel(label string) string {
+func (s *settings) valueOfPerRowLabel(label string) string {
 	for _, value := range take.PerRowChoices() {
-		if v.labelOfPerRow(value) == label {
+		if s.labelOfPerRow(value) == label {
 			return value
 		}
 	}
@@ -35,13 +35,13 @@ func (v *View) valueOfPerRowLabel(label string) string {
 
 // layerCodes is every kind of damage this build can apply to a file, in the
 // order the catalogue gives them.
-func (v *View) layerCodes() []string { return take.LayersIn(v.described) }
+func (s *settings) layerCodes() []string { return take.LayersIn(s.described) }
 
 // labelOfLayer is one kind of damage named, with its code beside it. The names
 // are shared with every screen that orders damage, so they live where all of
 // them look (DEC-252).
-func (v *View) labelOfLayer(code string) string {
-	return damageparts.LayerLabel(v.text, code)
+func (s *settings) labelOfLayer(code string) string {
+	return damageparts.LayerLabel(s.text, code)
 }
 
 // kindBox is one kind of damage a person can tick, with the code the engine
@@ -63,7 +63,7 @@ type kindBox struct {
 // two languages of states.
 type kindBoxes []kindBox
 
-// Asserted, because settingControls hands this to the code that freezes and
+// Asserted, because controls hands this to the code that freezes and
 // thaws a run's settings, and a list that quietly stopped answering would leave
 // eight boxes usable while a run walks the file.
 var _ fyne.Disableable = kindBoxes(nil)

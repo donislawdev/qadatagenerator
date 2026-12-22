@@ -58,9 +58,9 @@ func TestTheFolderOfARunOpensFromTheCardAfterItWroteAndAfterItFailed(t *testing.
 	if err := view.Unread(); err != nil {
 		t.Fatalf("the screen could not read the file: %v", err)
 	}
-	view.delimiter.SetText(separator)
+	view.set.delimiter.SetText(separator)
 	view.ChooseLayers([]string{orderedLayers, otherLayer})
-	view.out.SetText("written")
+	view.set.out.SetText("written")
 	want := view.asked().Out
 	if !strings.HasPrefix(want, dir) {
 		t.Fatalf("the folder of the run is %q, not beside the file in %q", want, dir)
@@ -101,7 +101,7 @@ func TestTheFolderOfARunOpensFromTheCardAfterItWroteAndAfterItFailed(t *testing.
 
 	// Into a folder of its own, because a run into the first one is refused
 	// for the files there before it reaches a record to stop between.
-	view.out.SetText("stopped")
+	view.set.out.SetText("stopped")
 	view.Start()
 	view.Stop()
 	runs.carryOut(t)

@@ -29,17 +29,17 @@ func TestASeparatorThatIsBrieflyUnusableDoesNotTakeTheFileAway(t *testing.T) {
 	if err := view.Unread(); err != nil {
 		t.Fatalf("the screen could not read the file: %v", err)
 	}
-	view.delimiter.SetText(separator)
+	view.set.delimiter.SetText(separator)
 	if view.opened == nil {
 		t.Fatal("the file is not open before the separator is touched")
 	}
 
-	view.delimiter.SetText("")
+	view.set.delimiter.SetText("")
 	if view.path != source {
 		t.Fatalf("an unusable separator took the path away, leaving %q", view.path)
 	}
 
-	view.delimiter.SetText(separator)
+	view.set.delimiter.SetText(separator)
 	if view.opened == nil {
 		t.Fatal("a usable separator did not bring the file back")
 	}
