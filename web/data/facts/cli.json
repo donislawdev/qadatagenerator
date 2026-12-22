@@ -50,7 +50,7 @@
       "name": "corrupt",
       "arguments": "<file>",
       "summary": "Damage a file this tool did not make.",
-      "what": "Reads a comma separated file, works out what its columns hold by looking at the values, and writes them back with damage in them beside a manifest saying what should happen to each one. What could not be worked out is listed rather than guessed.",
+      "what": "Reads a comma separated file, works out what its columns hold by looking at the values, and writes them back with damage in them beside a manifest saying what should happen to each one. What could not be worked out is listed rather than guessed. The file has to be UTF-8. In Excel, save it as CSV UTF-8 (Comma delimited).",
       "example": "qadg corrupt --layers L2,L3 --rows 5% contacts.csv",
       "flags": [
         {

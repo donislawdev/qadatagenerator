@@ -46,6 +46,12 @@ func Load(path string) (manifest.Manifest, error) {
 		return manifest.Manifest{}, fault.New(fault.Config, textmark.SavedAs(path, encoding)).
 			DoInstead(textmark.Fix)
 	}
+	// The decoder would put a replacement character in place of every letter it
+	// cannot read and say nothing.
+	if line, broken := textmark.Broken(raw); broken {
+		return manifest.Manifest{}, fault.New(fault.Config, textmark.NotUTF8(path, line)).
+			DoInstead(textmark.FixUnnamed)
+	}
 	raw = textmark.Strip(raw)
 
 	var read manifestDocument

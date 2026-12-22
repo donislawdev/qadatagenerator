@@ -260,4 +260,10 @@ func TestARecordSavedOnWindowsIsReadOrRefusedByItsEncoding(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "UTF-16 little endian") {
 		t.Errorf("a record in UTF-16 was answered with %v, which does not name the encoding", err)
 	}
+	// Read before this with a replacement character in place of each letter, so
+	// a value the application kept was reported as changed.
+	_, err = responsejson.Load(written(t, sound+"\n\"\xb3\""))
+	if err == nil || !strings.Contains(err.Error(), "not valid UTF-8") {
+		t.Errorf("a record in Windows-1250 was answered with %v, which does not say it is not UTF-8", err)
+	}
 }

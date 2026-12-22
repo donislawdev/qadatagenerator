@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/goccy/go-yaml"
 	"github.com/goccy/go-yaml/token"
@@ -516,11 +515,11 @@ func unreadable(data []byte) (recipe.Problem, bool) {
 	//
 	// YAML itself requires UTF-8, UTF-16 or UTF-32, so refusing anything else
 	// follows the format rather than adding a rule of ours.
-	if !utf8.Valid(data) {
+	if line, broken := textmark.Broken(data); broken {
 		return recipe.Problem{
-			What:    "the recipe is not valid UTF-8, so it was saved in some other encoding",
+			What:    textmark.NotUTF8("the recipe", line),
 			Allowed: textmark.Allowed,
-			Hint:    "save the file again as UTF-8. A Polish Windows writes Windows-1250 when the save dialog says ANSI",
+			Hint:    textmark.FixUnnamed,
 		}, true
 	}
 	return recipe.Problem{}, false

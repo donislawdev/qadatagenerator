@@ -264,6 +264,7 @@ func TestAManifestSavedOnWindowsIsReadOrRefusedByItsEncoding(t *testing.T) {
 	for _, tc := range []struct{ name, content, says string }{
 		{"a byte order mark", "\xef\xbb\xbf" + sound, ""},
 		{"utf-16", "\xff\xfe{\x00}\x00", "UTF-16 little endian"},
+		{"windows-1250", strings.Replace(sound, `"s"`, "\"\xb3\"", 1), "Line 1 "},
 	} {
 		if err := os.WriteFile(path, []byte(tc.content), 0o600); err != nil {
 			t.Fatal(err)

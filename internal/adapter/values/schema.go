@@ -117,6 +117,7 @@ func (s Schema) describe(column *recipe.FieldInfo, generator string) {
 	if part, holds := s.source.CardPartOf(generator); holds {
 		column.CardPart = part
 	}
+	column.Choice = s.source.ChoiceOf(generator)
 }
 
 // cardFollowedBy names the column of card numbers a column follows, or nothing

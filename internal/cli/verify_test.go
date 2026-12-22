@@ -165,6 +165,30 @@ func TestTheDetailOfAFindingBeginsItsOwnSentence(t *testing.T) {
 	}
 }
 
+// A disagreement that fails the run is called an error, and one that rests on
+// the rules of the application a warning. Both are written under --quiet, which
+// asked for failures only and would otherwise fail without saying why.
+func TestADisagreementIsNamedByWhatItDoesToTheRun(t *testing.T) {
+	const taken = `{"spec_version":"0.1","dataset":{"rows_total":1},"rows":[{"row":1,"verdict":"accepted"}]}`
+	for confidence, want := range map[catalog.Confidence]struct {
+		starts, never string
+		code          int
+	}{
+		catalog.Hard: {prefixError, prefixWarning, 4},
+		catalog.Soft: {prefixWarning, prefixError, 0},
+	} {
+		for _, given := range [][]string{{commandVerify}, {commandVerify, "--quiet"}} {
+			into := t.TempDir()
+			got := run(append(given, manifestFor(t, into, catalog.Rejection, confidence), responseFor(t, into, taken))...)
+			if got.code != want.code || !strings.Contains(got.log, want.starts+"row 1, ") ||
+				strings.Contains(got.log, want.never) {
+				t.Errorf("%v of a %s expectation ended with %d and said %q, want %d and a line starting %q",
+					given, confidence, got.code, got.log, want.code, want.starts)
+			}
+		}
+	}
+}
+
 // manifestAtVersion writes a sound manifest that names some other version of
 // the format, so that the version is the only thing under test.
 func manifestAtVersion(t *testing.T, into, spec string) string {

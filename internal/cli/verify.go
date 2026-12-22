@@ -76,7 +76,14 @@ func say(out *streams, report verify.Report) {
 	out.note(noteVerifyCompared + strconv.Itoa(report.Compared) + word)
 	several := len(report.Entities) > 1
 	for _, finding := range report.Findings {
-		out.warn(placeOf(several, finding.Entity, finding.Row, finding.Field) +
+		// Only a finding that fails the run is called an error. All of them read
+		// as warnings until 2026-12-22, and a pipeline then ended with a failure
+		// whose log named none.
+		write := out.warn
+		if finding.Hard() {
+			write = out.fault
+		}
+		write(placeOf(several, finding.Entity, finding.Row, finding.Field) +
 			followedBy(string(finding.Kind), finding.Detail))
 	}
 	for _, open := range report.Unsettled {

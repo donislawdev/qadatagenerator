@@ -266,14 +266,16 @@ qadg verify expectation-manifest.json response.json
 <!-- readme-check: output -->
 ```
 compared 19 entries against what the application did
-warning: row 49, card: accepted although it should have been rejected. The value was taken. ...
+error: row 49, card: accepted although it should have been rejected. The value was taken. ...
 ...
-warning: row 293, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
+error: row 293, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
 ...
 ```
 
 It ends with exit code 4. Row 49 is a card number with two digits swapped that got in, and row 293
-is O'Connor, who was turned away. The whole format of that record is in
+is O'Connor, who was turned away. A line starting with `error:` is what fails the run. One starting
+with `warning:` does not: it is a disagreement on an answer that depends on your own rules, or
+something the record was not enough to settle. The whole format of that record is in
 [spec/application-response.md](spec/application-response.md).
 
 ### In the window

@@ -151,6 +151,24 @@ func TestAFieldDrawnFromNamesSaysWhichPartOfAName(t *testing.T) {
 	}
 }
 
+// A gender and a region are chosen from a list, and the names and the towns
+// beside them are typed.
+func TestAFieldDrawnFromAShortListSaysItIsAChoice(t *testing.T) {
+	view := values.SchemaOf(shaped(
+		recipe.Field{Name: "sex", Generator: "gender"},
+		recipe.Field{Name: "province", Generator: "region"},
+		recipe.Field{Name: "town", Generator: "city"},
+		recipe.Field{Name: "given", Generator: "first_name"},
+		recipe.Field{Name: "gender", Type: values.TypeString},
+	), values.New("pl-PL", "schema"))
+	want := map[string]bool{"sex": true, "province": true}
+	for _, info := range view.FieldsOf("customer") {
+		if info.Choice != want[info.Name] {
+			t.Errorf("%s came out as a choice: %v, want %v", info.Name, info.Choice, want[info.Name])
+		}
+	}
+}
+
 // 🔴 A field of security codes or of expiry dates says so, and a code names the
 // column of the card it was drawn for.
 //

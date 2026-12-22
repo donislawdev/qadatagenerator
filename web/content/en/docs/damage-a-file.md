@@ -11,6 +11,8 @@ lead: "You do not need a recipe to test with bad data. `qadg corrupt` takes a CS
 
 Your file stays as it was. The damaged copy is `customers.corrupted.csv`, written beside the manifest.
 
+The file has to be saved as UTF-8. In Excel that is "CSV UTF-8 (Comma delimited)" in the list of file types. Its plain CSV uses the encoding of the country, such as Windows-1250 in Poland, and as soon as such a file holds a letter like ł or é, `qadg corrupt` refuses it and names the first line that shows it.
+
 ## What it works out about your columns
 
 Nothing in a plain CSV file says what a column holds, so `qadg corrupt` looks at the values, and at the header. A column whose every value passes the card validator, and no other scheme with a check digit, is taken for card numbers. For every column it says what it decided and why, as in the lines above, and it lists what it could not work out rather than guessing.

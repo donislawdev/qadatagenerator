@@ -192,6 +192,8 @@ Such an entry carries `applied: false`, the intended location, and a `failure_re
 
 Almost all of `L0` to `L2` is hard. Most of `L3` is hard, except the parts that depend on reference data rather than an algorithm, such as whether a postal code exists at all. Most of `L4` is soft, because business rules belong to the application. `REV` sits on both sides: a plus addressed email is hard because it conforms to the addressing specification, while a very long surname is soft because the upper limit is a product decision.
 
+The level comes from the catalog entry, with one exception. An entry that expects acceptance is written as `soft` when its column holds a choice from a short list, such as a gender or a region, even where the catalog says `hard`. A form offers such a value rather than letting somebody type it, so an application that takes only what is on its list may refuse anything else. The rationale of the entry says when this happened. The exception never works the other way: a tool must not write `hard` where the catalog says `soft`.
+
 In practice a team runs hard expectations first and enables soft ones once it has filled in an application profile.
 
 ---

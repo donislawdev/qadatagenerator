@@ -8,7 +8,9 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
@@ -82,6 +84,9 @@ const valueCost = 24
 // allowance below existed, so the reading itself is unchanged.
 const readAhead = 4096
 
+// errNotUTF8 is what a record answers when one of its fields is not UTF-8.
+var errNotUTF8 = errors.New("the record is not in UTF-8")
+
 // errTooLong is what the allowance answers once a record has used all of its.
 var errTooLong = errors.New("the record is longer than the limit")
 
@@ -122,8 +127,9 @@ type pass struct {
 	parser  *csv.Reader
 	allowed *allowance
 	// line is the line the next record starts on, counting the first as one.
-	// Only the refusal of a record too long reads it, because the parser names
-	// the line itself in every other refusal.
+	// Only the refusals of a record too long and of one that is not UTF-8 read
+	// it, because the parser names the line itself in every other refusal. For
+	// the second it is the line of the field that is not.
 	line int
 }
 
@@ -144,7 +150,8 @@ func newPass(handle *os.File, delimiter rune) *pass {
 	return &pass{handle: handle, parser: parser, allowed: allowed, line: 1}
 }
 
-// next is the next record, or errTooLong once it runs past MaxRecordBytes.
+// next is the next record, or errTooLong once it runs past MaxRecordBytes, or
+// errNotUTF8 when a field holds bytes text in UTF-8 cannot.
 //
 // The allowance bounds the memory and the comparison after the record makes
 // the limit exact: a record of MaxRecordBytes is read and one a byte longer is
@@ -158,6 +165,12 @@ func (p *pass) next() ([]string, error) {
 	}
 	if err != nil {
 		return fields, err
+	}
+	for i, field := range fields {
+		if !utf8.ValidString(field) {
+			p.line, _ = p.parser.FieldPos(i)
+			return nil, errNotUTF8
+		}
 	}
 	// The last field may carry line ends of its own when it is quoted, and the
 	// record ends on the line its last one is on.
@@ -197,6 +210,20 @@ func (f *File) tooWide(columns int) error {
 	return fault.New(fault.Data, f.path+" has "+strconv.Itoa(columns)+" columns, and this mode "+
 		"reads at most "+strconv.Itoa(MaxColumns)+", the widest sheet a spreadsheet holds").
 		DoInstead("split the file into narrower ones, or leave out the columns nobody needs")
+}
+
+// notUTF8 refuses a file in an encoding it does not announce, naming the line
+// where it shows.
+//
+// Refused rather than passed through. The bytes used to go out as they came in,
+// under a note saying the output is UTF-8, so the copy was in an encoding
+// nobody was told about. Measured on 2026-12-22 with the file a Polish Excel
+// writes as plain CSV, which is why Excel is what the way out names.
+func (f *File) notUTF8(line int) error {
+	return fault.New(fault.Data, textmark.NotUTF8(f.path, line)).
+		DoInstead("save the file again as UTF-8. In Excel that is CSV UTF-8 (Comma delimited) in the list " +
+			"of file types, because its plain CSV is written in the encoding of the country, such as " +
+			"Windows-1250 in Poland")
 }
 
 // tooLong refuses a record longer than MaxRecordBytes, naming the line it

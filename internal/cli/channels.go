@@ -209,6 +209,12 @@ func (s *streams) report(p problem) {
 	}
 }
 
+// fault writes one finding that ends the run with a failure, in one line. A
+// failure of the run itself is written by report, which says what to do next.
+func (s *streams) fault(text string) {
+	s.line(s.paint(ansiRed, prefixError) + plain(text))
+}
+
 // line writes one line to the log channel and drops the result.
 //
 // The decision to drop it is the one explained above report, and it is made

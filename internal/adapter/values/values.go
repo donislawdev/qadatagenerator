@@ -75,6 +75,13 @@ var cardParts = map[string]recipe.CardPart{
 	CardExpiry: recipe.CardExpiryDate,
 }
 
+// choices are the generators of one answer out of a short list, which a form
+// offers as a choice (recipe.FieldInfo.Choice).
+//
+// A currency code is one as well and is absent on purpose: its letters are
+// plain ones, so none of the damage this decides about can reach it.
+var choices = map[string]bool{Gender: true, Region: true}
+
 // The field types the catalog uses in applies_to. They are constants here
 // because the corruption engine matches on them, so a typo would silently make
 // every mutator inapplicable to a column rather than fail to build.
@@ -220,6 +227,9 @@ func (s Source) CardPartOf(generator string) (recipe.CardPart, bool) {
 	part, holds := cardParts[generator]
 	return part, holds
 }
+
+// ChoiceOf says whether a generator produces one answer out of a short list.
+func (s Source) ChoiceOf(generator string) bool { return choices[generator] }
 
 // TypeOf says what kind of value a generator produces, and whether this build
 // knows the generator at all.

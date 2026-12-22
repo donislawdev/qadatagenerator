@@ -107,6 +107,8 @@ var RefusalKinds = map[string]string{
 	"internal/adapter/sourcecsv.File.regular Data":           "the source is a directory, a device or a pipe rather than a file. It is still the payload this mode was pointed at, and the refusal says what it would have to be instead",
 	"internal/adapter/sourcecsv.File.tooLong Data":           "a record of the source file runs past the longest this mode reads. The file is the payload, and the usual cause is a quote broken in it rather than an instruction somebody wrote",
 	"internal/adapter/sourcecsv.File.tooWide Data":           "the source file has more columns than this mode reads. A property of the payload rather than of any setting, the same side as an empty file",
+	"internal/adapter/sourcecsv.File.notText Data":           "the source file holds a zero byte, so it is a picture, an archive or a program chosen by mistake. A property of the payload, the same side as a file that cannot be read as comma separated data",
+	"internal/adapter/sourcecsv.File.notUTF8 Data":           "a field of the source file holds bytes UTF-8 text cannot, so the file is in an encoding this build does not read. A property of the payload, the same side as the one that announces its encoding",
 	"internal/adapter/sourcecsv.File.saved Data":             "the source file says it is written in UTF-16 or UTF-32, which this build does not read. A property of the payload, the same side as a file that is not comma separated text",
 	"internal/adapter/sourcecsv.File.survey Data":            "the source file has a header and no records, so there is nothing to damage",
 	"internal/adapter/sourcecsv.usableHeader Data":           "a column of the source file has no name or repeats one, which the manifest could not then point at",

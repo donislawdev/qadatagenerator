@@ -1,5 +1,5 @@
-// Package textmark reads the byte order mark a text file may start with, and
-// names the encoding of a file this build cannot read.
+// Package textmark answers whether a text file is in the encoding this build
+// reads, and names the encoding of one that is not where the file says it.
 //
 // # Why one package for every file somebody hands over
 //
@@ -18,7 +18,11 @@
 // reader's loss, because the fix is one entry of the dialog they already used.
 package textmark
 
-import "bytes"
+import (
+	"bytes"
+	"strconv"
+	"unicode/utf8"
+)
 
 // mark is the byte order mark of UTF-8, which Notepad and Windows PowerShell
 // write at the start of a file saved as UTF-8.
@@ -68,6 +72,38 @@ func Foreign(start []byte) (string, bool) {
 // every reader. The subject is the file, by its path or by what it is.
 func SavedAs(subject, encoding string) string {
 	return subject + " is saved as " + encoding + " and this build reads UTF-8"
+}
+
+// FixUnnamed is what to do about a file in an encoding it does not announce.
+const FixUnnamed = "save the file again as UTF-8, or have the program that writes it use UTF-8. A Polish " +
+	"Windows writes Windows-1250 when the save dialog says ANSI"
+
+// Broken finds the first line holding a byte UTF-8 text cannot hold.
+//
+// An encoding of one byte a letter announces nothing, so it is caught by the
+// bytes rather than by a mark. It is the encoding the people this tool is for
+// are most likely to meet: ANSI in a save dialog and plain CSV in a spreadsheet
+// both mean the encoding of the country.
+func Broken(data []byte) (line int, broken bool) {
+	if utf8.Valid(data) {
+		return 0, false
+	}
+	at := 0
+	for at < len(data) {
+		letter, size := utf8.DecodeRune(data[at:])
+		if letter == utf8.RuneError && size == 1 {
+			break
+		}
+		at += size
+	}
+	return bytes.Count(data[:at], []byte{'\n'}) + 1, true
+}
+
+// NotUTF8 is the refusal of a file Broken found a line in, in one wording for
+// every reader.
+func NotUTF8(subject string, line int) string {
+	return subject + " is not valid UTF-8, so it was saved in some other encoding. Line " +
+		strconv.Itoa(line) + " is the first that shows it"
 }
 
 // Strip removes a leading byte order mark of UTF-8.

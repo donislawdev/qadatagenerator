@@ -1,5 +1,5 @@
 ---
-translatedFrom: 68fc381ee05d3ae4f951c2e83069f91cd608670c
+translatedFrom: 7e59d38bb3582b65cfa90a21548d888880b86cdf
 title: Popsuj plik, który już masz
 seoTitle: "Popsuj plik CSV, który już masz"
 description: "Uruchom qadg corrupt na pliku CSV. Program ustala, co zawiera każda kolumna, mówi dlaczego, psuje kopię i zapisuje, co aplikacja ma zrobić z każdą wartością."
@@ -11,6 +11,8 @@ lead: "Do testów na złych danych nie potrzebujesz przepisu. `qadg corrupt` bie
 {{< readme marker="run" nth="4" kind="run" output="output" outputNth="2" >}}
 
 Twój plik zostaje taki, jaki był. Popsuta kopia to `customers.corrupted.csv`, zapisana obok manifestu.
+
+Plik musi być zapisany w UTF-8. W Excelu to pozycja „CSV UTF-8” na liście typów pliku. Zwykły CSV z Excela używa kodowania danego kraju, w Polsce Windows-1250, i gdy w takim pliku jest litera typu ł albo é, `qadg corrupt` go odrzuca i podaje pierwszą linię, w której to widać.
 
 ## Co program ustala o twoich kolumnach
 

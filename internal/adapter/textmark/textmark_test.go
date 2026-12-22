@@ -53,6 +53,33 @@ func TestTheMarkOfUTF8ComesOffOnceAndGoesBackOn(t *testing.T) {
 	}
 }
 
+// A letter in an encoding of one byte is found on its own line, and letters
+// that are UTF-8 are not taken for one, the replacement character among them.
+func TestALetterThatIsNotUTF8IsFoundOnItsLine(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		text string
+		line int
+	}{
+		{"windows-1250 on the first line", "za\xbf\xf3\xb3\xe6\n", 1},
+		{"windows-1250 further down", "id,name\n1,Ola\n2,\xaf\xf3\xb3w\n3,\xb3\n", 3},
+		{"half a letter at the end", "id\n\xc5", 2},
+		{"polish letters in utf-8", "żółw\nłódź\n", 0},
+		{"the replacement character itself", "a\n\uFFFD\n", 0},
+		{"nothing", "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			line, broken := textmark.Broken([]byte(tc.text))
+			if line != tc.line || broken != (tc.line != 0) {
+				t.Errorf("Broken answered line %d, %v, want line %d", line, broken, tc.line)
+			}
+		})
+	}
+	if said := textmark.NotUTF8("people.csv", 3); !strings.Contains(said, "people.csv") || !strings.Contains(said, "Line 3") {
+		t.Errorf("the refusal %q does not name the file and the line", said)
+	}
+}
+
 // The refusal carries the file and the encoding, and the fix names the way out
 // for both programs that produce such files on Windows.
 func TestTheRefusalNamesTheFileTheEncodingAndTheWayOut(t *testing.T) {

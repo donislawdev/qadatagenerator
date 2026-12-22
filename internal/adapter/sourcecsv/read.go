@@ -436,14 +436,14 @@ func (f *File) readFailure(err error, line int) error {
 		return f.tooLong(line)
 	}
 	var badField *csv.ParseError
-	if errors.As(err, &badField) {
-		if f.holdsAZeroByte() {
-			return fault.New(fault.Data, f.path+" is not comma separated text. It holds a zero "+
-				"byte near its start, which text does not, so it is probably a picture, an "+
-				"archive, a program or a spreadsheet saved in its own format").
-				DoInstead("choose a CSV file with a header row, or save the data as CSV from the " +
-					"program that made it")
-		}
+	notUTF8 := errors.Is(err, errNotUTF8)
+	if (notUTF8 || errors.As(err, &badField)) && f.holdsAZeroByte() {
+		return f.notText()
+	}
+	if notUTF8 {
+		return f.notUTF8(line)
+	}
+	if badField != nil {
 		// 🔴 The move says what to do and never which control does it, because
 		// it travels to both surfaces and the window has no flags. It named one
 		// until 2026-09-03.
@@ -452,6 +452,15 @@ func (f *File) readFailure(err error, line int) error {
 			DoInstead("check the quoting on that line, or say which delimiter this file uses")
 	}
 	return fault.Wrap(fault.IO, err, "cannot read "+f.path)
+}
+
+// notText refuses a picture, an archive or a program chosen by mistake.
+func (f *File) notText() error {
+	return fault.New(fault.Data, f.path+" is not comma separated text. It holds a zero "+
+		"byte near its start, which text does not, so it is probably a picture, an "+
+		"archive, a program or a spreadsheet saved in its own format").
+		DoInstead("choose a CSV file with a header row, or save the data as CSV from the " +
+			"program that made it")
 }
 
 // zeroByteWindow is how far into a file holdsAZeroByte looks. A picture, an

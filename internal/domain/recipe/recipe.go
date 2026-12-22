@@ -416,6 +416,11 @@ type FieldInfo struct {
 	// is. A code is of the right length only for a card, so damage to one has
 	// to see the other.
 	CardIn string
+	// Choice says the column holds one answer out of a short list, such as a
+	// gender, which a form offers rather than lets somebody type. What else an
+	// application takes there is its own decision. It is set the same two ways
+	// as NamePart.
+	Choice bool
 }
 
 // CardPart is something a record holds about a payment card besides its number.

@@ -10,6 +10,11 @@
 # consistency of the documents with the code stays a local step. The race
 # detector is not here either. It moved to a file of its own on 2026-09-05 and
 # the reason is written there.
+#
+# A pull request merges into main only once every job here except the tests on
+# macOS has passed, together with semgrep, dependency review and the build of
+# the website. The rule on main knows them by name, so renaming a job means
+# changing that rule as well, or every pull request waits for the old name.
 name: ci
 
 on:

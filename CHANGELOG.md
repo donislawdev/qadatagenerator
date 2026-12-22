@@ -37,6 +37,16 @@ repository once they are released.
   now applies to text columns as well as dates, and requires
   `schema.calendar-date`. A program has to check that the column holds dates
   before it damages one, because a column of text can hold anything.
+- `qadg corrupt` and the Damage a file screen refuse a CSV file that is not in
+  UTF-8 and name the first line that shows it. In Excel, save such a file as
+  "CSV UTF-8 (Comma delimited)". Before, a file in another encoding, such as
+  Windows-1250 with Polish letters in it, was accepted and those letters came
+  back broken in the damaged copy. A manifest and a response record that are not
+  in UTF-8 are refused as well. A file without such letters works as before.
+- `qadg verify` starts a disagreement that fails the run with `error:`. One that
+  depends on the rules of your application still starts with `warning:`. If a
+  script of yours looks for `warning:` in that output, change it. The exit codes
+  are the same.
 
 ### Added
 
@@ -64,7 +74,6 @@ repository once they are released.
   `valid_thru`, in a file with exactly one column of card numbers. The reason
   shown for the column says so. Under another header, or without a column of
   card numbers, they are treated as text.
-
 - A new screen in the window, Check values, under Verify. Paste values into
   the field, one to a line, and a table beside it answers each one as you
   type: the kind it was read as, whether it is valid, and why not. Lines whose
@@ -177,6 +186,11 @@ repository once they are released.
   they take longer than a quarter of a second, it says how many are ready so
   far and Generate turns into Stop. Stop keeps the values that were on screen
   before. The values stay on screen until the new ones are ready.
+- The manifest no longer counts on your application taking an unusual value in a
+  column of genders or regions, such as the word for a gender written in another
+  Unicode form. An application compares those with a list of its own, so refusing
+  one is not reported as a fault any more. Such an entry has the confidence
+  `soft`, and its rationale says why.
 
 ### Fixed
 

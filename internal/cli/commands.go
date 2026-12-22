@@ -134,7 +134,8 @@ var commandDocs = []commandDoc{
 		arguments: "<file>",
 		what: "Reads a comma separated file, works out what its columns hold by looking at the values,\n" +
 			"and writes them back with damage in them beside a manifest saying what should happen to\n" +
-			"each one. What could not be worked out is listed rather than guessed.",
+			"each one. What could not be worked out is listed rather than guessed.\n\n" +
+			"The file has to be UTF-8. In Excel, save it as CSV UTF-8 (Comma delimited).",
 		example: "qadg corrupt --layers L2,L3 --rows 5% contacts.csv",
 		flags: []flagDoc{
 			{"--layers <list>", []string{"--layers"}, "Which lines of defence to attack, such as L2,L3. Required, because there is no safe default."},
