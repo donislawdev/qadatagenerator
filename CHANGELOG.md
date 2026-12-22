@@ -180,6 +180,19 @@ repository once they are released.
 
 ### Fixed
 
+- `qadg corrupt` and the Damage a file screen now refuse a CSV file saved as
+  UTF-16 and say so. Windows PowerShell saves output as UTF-16 when you send it
+  to a file with `>`. Before, such a file was called a picture or an archive,
+  and one with a single column was accepted and came back as garbage.
+- `qadg verify` and the Check results screen now read a manifest or a response
+  file that starts with a byte order mark, which Windows PowerShell adds when it
+  saves UTF-8. A file in UTF-16 is refused with the name of its encoding and how
+  to save it again. Before, both were refused over an invalid character that no
+  editor shows. `qadg inspect -` names the encoding too.
+- On Linux, the Open button of the window that picks a file can be read again.
+  Its label was white on an almost white button.
+- Opening the About screen no longer makes the window wider when the folder it
+  names is long.
 - Damage to birth dates in data made from a recipe now includes dates that do
   not exist, such as 31 November. Until now the manifest listed
   `L2.date.impossible` as damage this version could not carry out. In a file of

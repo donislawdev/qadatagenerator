@@ -1,7 +1,6 @@
 package recipeyaml
 
 import (
-	"bytes"
 	"fmt"
 	"math"
 	"regexp"
@@ -12,6 +11,7 @@ import (
 	"github.com/goccy/go-yaml"
 	"github.com/goccy/go-yaml/token"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
@@ -465,7 +465,7 @@ func refusedBeforeParsing(r *reader, data []byte) bool {
 //
 // A leading byte order mark is skipped first, as Decode skips it.
 func Unreadable(data []byte) (recipe.Problem, bool) {
-	return unreadable(stripBOM(data))
+	return unreadable(textmark.Strip(data))
 }
 
 // unreadable is Unreadable for bytes whose mark is already gone, which is how
@@ -485,11 +485,15 @@ func unreadable(data []byte) (recipe.Problem, bool) {
 
 	// The encoding is answered before the shape, because a file in the wrong
 	// one produces a complaint about its shape that names the wrong culprit.
-	if encoding, wrong := notUTF8(data); wrong {
+	//
+	// Measured on 2026-08-03, before this: a UTF-16 file beginning with a
+	// version line was refused for not being a mapping of keys, with advice to
+	// add the version line that was already the first one in it.
+	if encoding, wrong := textmark.Foreign(data); wrong {
 		return recipe.Problem{
-			What:    "the recipe is saved as " + encoding + " and this build reads UTF-8",
-			Allowed: "UTF-8, with or without a byte order mark",
-			Hint:    "save the file again as UTF-8. In the Notepad save dialog that is the entry named UTF-8, not the ones named Unicode",
+			What:    textmark.SavedAs("the recipe", encoding),
+			Allowed: textmark.Allowed,
+			Hint:    textmark.Fix,
 		}, true
 	}
 
@@ -515,7 +519,7 @@ func unreadable(data []byte) (recipe.Problem, bool) {
 	if !utf8.Valid(data) {
 		return recipe.Problem{
 			What:    "the recipe is not valid UTF-8, so it was saved in some other encoding",
-			Allowed: "UTF-8, with or without a byte order mark",
+			Allowed: textmark.Allowed,
 			Hint:    "save the file again as UTF-8. A Polish Windows writes Windows-1250 when the save dialog says ANSI",
 		}, true
 	}
@@ -605,73 +609,6 @@ func deepestFlow(tokens token.Tokens) int {
 		}
 	}
 	return deepest
-}
-
-// mark is the byte order mark Notepad writes at the head of a file by default.
-var mark = []byte{0xEF, 0xBB, 0xBF}
-
-// The byte order marks of the encodings this build does not read.
-//
-// # Why these are named rather than left to the parser
-//
-// The same reason stripBOM exists, met on the other half of the same dialog.
-// Notepad offers UTF-8, UTF-16 LE under the name Unicode, and UTF-16 BE. A
-// recipe saved as either of the last two reaches the parser as text with a nul
-// byte between every letter, and the complaint that comes back is that the
-// recipe has to be a mapping of keys, followed by advice to add a version line
-// which is already the first line of the file.
-//
-// Measured on 2026-08-03, before this: a UTF-16 file beginning with version:
-// was refused with exactly that message. The reader is told to fix something
-// that is not wrong, and nothing anywhere names the encoding.
-//
-// Refused rather than transcoded, on purpose. A recipe is untrusted input and
-// converting encodings is a new surface for no gain: naming the cause removes
-// the whole of the reader's loss, and the fix is one entry of the dialog they
-// already used.
-var (
-	mark16LE = []byte{0xFF, 0xFE}
-	mark16BE = []byte{0xFE, 0xFF}
-	mark32LE = []byte{0xFF, 0xFE, 0x00, 0x00}
-	mark32BE = []byte{0x00, 0x00, 0xFE, 0xFF}
-)
-
-// notUTF8 names the encoding when a file announces one this build cannot read.
-//
-// The four byte marks are tested first, because UTF-32 LE begins with the two
-// bytes of UTF-16 LE and would otherwise be named as the wrong one.
-func notUTF8(data []byte) (string, bool) {
-	switch {
-	case bytes.HasPrefix(data, mark32LE):
-		return "UTF-32 little endian", true
-	case bytes.HasPrefix(data, mark32BE):
-		return "UTF-32 big endian", true
-	case bytes.HasPrefix(data, mark16LE):
-		return "UTF-16 little endian", true
-	case bytes.HasPrefix(data, mark16BE):
-		return "UTF-16 big endian", true
-	}
-	return "", false
-}
-
-// stripBOM removes a leading byte order mark.
-//
-// # Why this is ordinary rather than exotic
-//
-// Notepad on Windows writes one by default, and the people this tool is for
-// are testers on Windows. A recipe arriving with one is a recipe somebody
-// wrote normally.
-//
-// Measured before this existed: the mark became part of the first key, so the
-// version was read as an unknown field and the recipe was refused for not
-// declaring a schema version. The hint told the reader to add a line that was
-// already the first line of their file, and the second message, which named
-// the real culprit, was unreadable because the mark does not render.
-//
-// Only a leading mark and only one. Further into the file it is ordinary text
-// that a comment or a value has every right to carry.
-func stripBOM(data []byte) []byte {
-	return bytes.TrimPrefix(data, mark)
 }
 
 // deepestNesting returns the deepest run of unclosed flow brackets, counting

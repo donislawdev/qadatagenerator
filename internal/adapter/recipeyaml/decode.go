@@ -26,6 +26,7 @@ import (
 	"github.com/goccy/go-yaml/lexer"
 	"github.com/goccy/go-yaml/parser"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
@@ -255,7 +256,11 @@ func Decode(data []byte) Result {
 
 	// The mark Notepad writes is removed before anything else looks at the
 	// bytes, so every check below sees the file the way its author wrote it.
-	data = stripBOM(data)
+	//
+	// Measured before this existed: the mark became part of the first key, so
+	// the version was read as an unknown field and the recipe was refused for
+	// not declaring one, over a character nobody can see.
+	data = textmark.Strip(data)
 
 	if refusedBeforeParsing(reader, data) {
 		return reader.result(recipe.Recipe{})

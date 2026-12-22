@@ -40,6 +40,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
@@ -324,6 +325,10 @@ func (f *File) openAndReadHeader() (*pass, []string, error) {
 		_ = handle.Close()
 		return nil, nil, err
 	}
+	if err := f.saved(handle); err != nil {
+		_ = handle.Close()
+		return nil, nil, err
+	}
 	reading := newPass(handle, f.delimiter)
 
 	header, err := reading.next()
@@ -351,6 +356,27 @@ func (f *File) openAndReadHeader() (*pass, []string, error) {
 		header[0] = strings.TrimPrefix(header[0], byteOrderMark)
 	}
 	return reading, header, nil
+}
+
+// saved refuses a file that says it is written in an encoding this build does
+// not read.
+//
+// # Why this is asked before the parser rather than after it refused
+//
+// The parser does not always refuse. A file of one column has no delimiter to
+// miss, and in UTF-16 big endian every delimiter and every end of line is still
+// where the parser looks for it, so both were read, damaged and written back as
+// garbage with an exit code of zero. Measured on 2026-12-22.
+//
+// Read with ReadAt, which leaves the parser at the start of the file. A file
+// that cannot be read here is left to the parser, which says so in its words.
+func (f *File) saved(handle *os.File) error {
+	start := make([]byte, textmark.Longest)
+	read, _ := handle.ReadAt(start, 0)
+	if encoding, wrong := textmark.Foreign(start[:read]); wrong {
+		return fault.New(fault.Data, textmark.SavedAs(f.path, encoding)).DoInstead(textmark.Fix)
+	}
+	return nil
 }
 
 // usableHeader refuses a header this mode cannot name columns from.

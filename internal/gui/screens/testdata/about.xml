@@ -333,8 +333,8 @@
 						</container>
 						<container pos="0,106" size="1122x737">
 							<widget size="1122x737" type="*parts.KeyScroll">
-								<container size="1122x2293">
-									<container pos="32,24" size="1058x2245">
+								<container size="1122x2312">
+									<container pos="32,24" size="1058x2264">
 										<container size="1058x161">
 											<rectangle fillColor="menuBackground" radius="10" size="1058x161"/>
 											<container size="1058x161">
@@ -451,7 +451,7 @@
 												</container>
 											</container>
 										</container>
-										<container pos="0,318" size="1058x208">
+										<container pos="0,318" size="1058x227">
 											<container size="1058x18">
 												<spacer pos="143,0" size="914x18"/>
 												<container size="143x18">
@@ -461,24 +461,24 @@
 												</container>
 												<spacer pos="1058,0" size="0x18"/>
 											</container>
-											<container pos="0,30" size="1058x178">
+											<container pos="0,30" size="1058x196">
 												<widget size="1058x41" type="*widget.Label">
 													<widget size="1058x41" type="*widget.RichText">
 														<text pos="4,4" size="1027x16">This window remembers its size when you close it and the folder a file was last chosen in, so it opens the same way next time. It keeps nothing else and sends nothing anywhere,</text>
 														<text pos="4,20" size="592x16">while the file chooser of your system may keep its own list of recent files, as it does for every program.</text>
 													</widget>
 												</widget>
-												<container pos="0,53" size="1058x24">
-													<container size="60x24">
-														<text color="disabled" pos="4,4" size="40x16">Kept in</text>
-													</container>
-													<container pos="60,0" size="997x24">
-														<spacer size="997x4"/>
-														<text bold pos="0,4" size="997x16">C:\Users\you\AppData\Roaming\fyne\dev.donislaw.qadg</text>
-														<spacer pos="0,20" size="997x4"/>
+												<container pos="0,53" size="1058x43">
+													<text bold color="focus" size="1058x14" textSize="11">KEPT IN</text>
+													<container pos="0,18" size="1058x24">
+														<widget size="1058x24" type="*widget.Label">
+															<widget size="1058x24" type="*widget.RichText">
+																<text color="disabled" pos="4,4" size="331x16">C:\Users\you\AppData\Roaming\fyne\dev.donislaw.qadg</text>
+															</widget>
+														</widget>
 													</container>
 												</container>
-												<container pos="0,90" size="1058x34">
+												<container pos="0,109" size="1058x34">
 													<widget size="92x34" type="*parts.Button">
 														<container size="92x34">
 															<container size="92x34">
@@ -508,7 +508,7 @@
 														</container>
 													</widget>
 												</container>
-												<widget pos="0,136" size="1058x41" type="*widget.Label">
+												<widget pos="0,155" size="1058x41" type="*widget.Label">
 													<widget size="1058x41" type="*widget.RichText">
 														<text color="disabled" pos="4,4" size="1048x16">Forget clears both, and the window then opens at its first size. The file chooser of your system keeps its own list of recent files and may still open in the last folder, which Forget does</text>
 														<text color="disabled" pos="4,20" size="67x16">not change.</text>
@@ -516,7 +516,7 @@
 												</widget>
 											</container>
 										</container>
-										<container pos="0,551" size="1058x236">
+										<container pos="0,569" size="1058x236">
 											<container size="1058x18">
 												<spacer pos="98,0" size="861x18"/>
 												<container size="98x18">
@@ -617,7 +617,7 @@
 												</container>
 											</container>
 										</container>
-										<container pos="0,812" size="1058x170">
+										<container pos="0,830" size="1058x170">
 											<container size="1058x18">
 												<spacer pos="101,0" size="915x18"/>
 												<container size="101x18">
@@ -707,7 +707,7 @@
 												</container>
 											</container>
 										</container>
-										<container pos="0,1006" size="1058x1239">
+										<container pos="0,1024" size="1058x1239">
 											<container size="1058x18">
 												<spacer pos="155,0" size="844x18"/>
 												<container size="155x18">
@@ -1519,8 +1519,8 @@
 									<linearGradient pos="0,-8" size="1122x8"/>
 								</widget>
 								<widget pos="1116,0" size="6x737" type="*widget.scrollBarArea">
-									<widget pos="3,0" size="3x237" type="*widget.scrollBar">
-										<rectangle fillColor="scrollbar" radius="3" size="3x237"/>
+									<widget pos="3,0" size="3x235" type="*widget.scrollBar">
+										<rectangle fillColor="scrollbar" radius="3" size="3x235"/>
 									</widget>
 								</widget>
 							</widget>

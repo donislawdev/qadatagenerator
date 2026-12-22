@@ -21,7 +21,6 @@
 package recipefile
 
 import (
-	"bytes"
 	"io"
 	"os"
 	"path/filepath"
@@ -30,6 +29,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipeyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
@@ -62,9 +62,6 @@ type Opened struct {
 	Stamp Stamp
 }
 
-// mark is the byte order mark of UTF-8.
-var mark = []byte{0xEF, 0xBB, 0xBF}
-
 // Read reads a recipe file for the field.
 //
 // It refuses a folder, a file larger than this build reads as a recipe, and a
@@ -92,7 +89,7 @@ func Read(path string) (Opened, error) {
 		return Opened{}, fault.New(fault.IO, absolute+" is a folder rather than a recipe file").
 			DoInstead("choose the recipe file inside it")
 	}
-	data, err := io.ReadAll(io.LimitReader(file, int64(recipeyaml.MaxSize+len(mark)+1)))
+	data, err := io.ReadAll(io.LimitReader(file, int64(recipeyaml.MaxSize+textmark.Size+1)))
 	if err != nil {
 		return Opened{}, fault.Wrap(fault.IO, err, "cannot read "+absolute)
 	}
@@ -108,11 +105,8 @@ func Read(path string) (Opened, error) {
 // the lines, and says what it took.
 func plain(data []byte) (string, Form) {
 	var form Form
-	if bytes.HasPrefix(data, mark) {
-		form.Marked = true
-		data = data[len(mark):]
-	}
-	text := string(data)
+	form.Marked = textmark.Marked(data)
+	text := string(textmark.Strip(data))
 	both := strings.Count(text, "\r\n")
 	// The ends of lines most of the file has, a tie going to the plain line
 	// feed the field holds.
@@ -133,7 +127,7 @@ func Write(path, text string, form Form) (Stamp, error) {
 	}
 	written := []byte(data)
 	if form.Marked {
-		written = append(append([]byte{}, mark...), written...)
+		written = textmark.With(written)
 	}
 	if err := store.Replace(path, written); err != nil {
 		return Stamp{}, err

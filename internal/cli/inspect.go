@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/inspect"
 	"github.com/donislawdev/qadatagenerator/internal/inspect/words"
@@ -109,6 +110,12 @@ func valuesFromInput(out *streams) ([]string, int, bool) {
 	text, err := io.ReadAll(io.LimitReader(out.in, inspect.MaxBytes+1))
 	if err != nil {
 		return nil, fail(out, fault.Wrap(fault.IO, err, problemInspectInput).DoInstead(problemInspectInputDo)), true
+	}
+	// A file saved by Windows PowerShell and sent here is UTF-16, and its values
+	// would each come back as one no scheme knows.
+	if encoding, wrong := textmark.Foreign(text); wrong {
+		return nil, fail(out, fault.New(fault.Data, textmark.SavedAs(problemInspectInputNamed, encoding)).
+			DoInstead(textmark.Fix)), true
 	}
 	values, refusal := inspect.Lines(string(text))
 	if refusal.Refused() {
@@ -341,6 +348,8 @@ const (
 
 	problemInspectInput   = "cannot read standard input"
 	problemInspectInputDo = "check what is piped in, or give the values as arguments"
+	// The subject of the sentence saying which encoding standard input is in.
+	problemInspectInputNamed = "the text on standard input"
 
 	problemInspectTooMuch    = "more than inspect reads in one go, which is "
 	problemInspectTooMuchWhy = "the whole list is held and answered at once"

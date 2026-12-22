@@ -640,8 +640,12 @@ var Tokens = []Token{
 	// and kept white, which the grounds of text.on-fill say, and this comment
 	// went on naming them for two weeks. Today the one ground is mark.current,
 	// where this ink measures 7.15 on the blue (7.55 on the violet).
-	{TextOnMark, "neutral.1", ThresholdText, []string{MarkCurrent},
-		"the label and the icon on a light accent ground: the flood the toolkit paints on a focused control"},
+	//
+	// mark.active joined on 2026-12-22. The toolkit fills the confirming button
+	// of its own dialogs with it, and the one that opens a file on Linux was
+	// writing "Open" in white on that near white.
+	{TextOnMark, "neutral.1", ThresholdText, []string{MarkCurrent, MarkActive},
+		"the label and the icon on a light mark: a control the toolkit floods to show focus, and the confirming button of its dialogs"},
 
 	{StateSuccess, "semantic.success", ThresholdText, []string{BgWindow, BgSurface},
 		"a safe harbour, and a value inside the range it belongs to"},

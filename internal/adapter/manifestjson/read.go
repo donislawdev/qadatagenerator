@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/boundedfile"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
@@ -39,6 +40,13 @@ func Load(path string) (manifest.Manifest, error) {
 	if err != nil {
 		return manifest.Manifest{}, err
 	}
+	// Asked before the document is read, because the parser would name the
+	// first byte of the mark and nothing about the file.
+	if encoding, wrong := textmark.Foreign(raw); wrong {
+		return manifest.Manifest{}, fault.New(fault.Config, textmark.SavedAs(path, encoding)).
+			DoInstead(textmark.Fix)
+	}
+	raw = textmark.Strip(raw)
 
 	var read manifestDocument
 	if err := json.Unmarshal(raw, &read); err != nil {
