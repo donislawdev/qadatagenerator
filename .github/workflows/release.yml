@@ -104,28 +104,36 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "the code says ${version}"
 
-      # Nothing here runs the tests. ci.yml does, on three systems, with the
-      # coverage floor, the linter and govulncheck, and a release is built from
-      # a commit it passed. Asked BY NAME rather than as "were all the checks
-      # green", because a query for every check answers about whatever happened
-      # to report, so a workflow that never ran reads exactly like one that
-      # passed.
-      - name: ci was green on this exact commit
+      # Nothing here runs the tests. ci.yml does, on Linux and Windows, with the
+      # coverage floor, the linter and govulncheck, and macos.yml runs them on
+      # macOS. A release is built from a commit both have passed. Asked BY NAME
+      # rather than as "were all the checks green", because a query for every
+      # check answers about whatever happened to report, so a workflow that
+      # never ran reads exactly like one that passed.
+      - name: the tests were green on this exact commit
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          verdict="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow=ci.yml --commit="${GITHUB_SHA}" \
-            --limit 1 --json status,conclusion \
-            --jq 'if length == 0 then "never ran" else .[0] | "\(.status) \(.conclusion)" end')"
-          echo "ci on ${GITHUB_SHA}: ${verdict}"
-          if [ "$verdict" != "completed success" ]
+          refused=no
+          for workflow in ci.yml macos.yml
+          do
+            verdict="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow="$workflow" --commit="${GITHUB_SHA}" \
+              --limit 1 --json status,conclusion \
+              --jq 'if length == 0 then "never ran" else .[0] | "\(.status) \(.conclusion)" end')"
+            echo "${workflow} on ${GITHUB_SHA}: ${verdict}"
+            if [ "$verdict" != "completed success" ]
+            then
+              refused=yes
+            fi
+          done
+          if [ "$refused" = "yes" ]
           then
-            echo "The ci workflow on this commit says: ${verdict}."
-            echo "A release is built from a commit ci has passed, so push the commit,"
-            echo "wait for ci, and tag it only then."
+            echo "A release is built from a commit both workflows have passed, so push"
+            echo "the commit, wait for them, and tag it only then. When GitHub had no"
+            echo "Mac to give, run macos.yml again with gh run rerun <id> --failed."
             exit 1
           fi
 

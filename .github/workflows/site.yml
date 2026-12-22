@@ -15,7 +15,8 @@ name: site
 # program writes (web/data/facts, by tests in internal/cli and
 # internal/gui/damageparts), and CI is where those tests compare them with what
 # the program says now. Publishing beside CI would race that comparison. A red
-# CI means the site does not move.
+# CI means the site does not move. The tests on macOS are not part of CI and the
+# site does not wait for them, see macos.yml.
 #
 # A person can publish main by starting this by hand from main. Started from
 # any other branch it builds and checks only, and the github-pages environment

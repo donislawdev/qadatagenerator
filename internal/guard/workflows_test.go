@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -31,9 +32,10 @@ import (
 // Adapted on 2026-12-22 from the workflow guards of Testing Files Generator, a
 // project of the same owner under the same licence.
 func TestEveryWorkflowKeepsItsHabits(t *testing.T) {
-	workflows := workflowFiles(t, rootOrFail(t))
+	root := rootOrFail(t)
+	workflows, actions := workflowFiles(t, root), ownActions(t, root)
 
-	ci := workflows[windowBuilder]
+	ci := workflows[ciWorkflow]
 	for _, fault := range []struct{ old, replacement, want string }{
 		{"          persist-credentials: false\n", "          fetch-depth: 1\n", "job test checks out and keeps the token"},
 		{"          persist-credentials: false\n", "          persist-credentials: true\n", "job test checks out and keeps the token"},
@@ -41,20 +43,137 @@ func TestEveryWorkflowKeepsItsHabits(t *testing.T) {
 		{"\npermissions:\n  contents: read\n", "\n", "does not say what its token may do"},
 		{"\npermissions:\n  contents: read\n", "\npermissions:\n  contents: write\n", "gives every job contents: write"},
 		{"\npermissions:\n  contents: read\n", "\npermissions: write-all\n", "gives every job write-all"},
-		{"go test -count=1 -timeout 20m ./...", "go test -count=1 ./...", "job test tests the whole tree without -timeout"},
+		{"go test -count=1 -timeout 20m ", "go test -count=1 ", "job coverage tests the whole tree without -timeout"},
 		{"      - uses: actions/checkout@", "      - {}\n      # moved\n      - 'uses': actions/checkout@", "the two readings of its checkouts disagree"},
 	} {
-		requireFinding(t, checkHabits(windowBuilder, planted(t, windowBuilder, ci, fault.old, fault.replacement)), fault.want)
+		requireFinding(t, checkHabits(ciWorkflow, planted(t, ciWorkflow, ci, fault.old, fault.replacement)), fault.want)
 	}
-	requireFinding(t, checkHabits(windowBuilder, "jobs: ["), "cannot be read")
-	requireFinding(t, checkHabits(windowBuilder, "permissions: {}\n"), "has no job")
+	requireFinding(t, checkHabits(ciWorkflow, "jobs: ["), "cannot be read")
+	requireFinding(t, checkHabits(ciWorkflow, "permissions: {}\n"), "has no job")
+	hurried := planted(t, testAction, actions[testAction], "go test -count=1 -timeout 20m ./...", "go test -count=1 ./...")
+	requireFinding(t, checkActionHabits(testAction, hurried), "tests the whole tree without -timeout")
+	requireFinding(t, checkActionHabits(testAction, "runs: ["), "cannot be read")
+	requireFinding(t, checkActionHabits(testAction, "runs: {}\n"), "has no step")
 
 	var problems []string
 	for _, rel := range slices.Sorted(maps.Keys(workflows)) {
 		problems = append(problems, checkHabits(rel, workflows[rel])...)
 	}
+	for _, rel := range slices.Sorted(maps.Keys(actions)) {
+		problems = append(problems, checkActionHabits(rel, actions[rel])...)
+	}
 	requireNone(t, problems, "the habits of a workflow")
 }
+
+// ownActions reads every action of this repository, by path from the root. A
+// job runs their steps as its own, so what is asked of a workflow is asked of
+// them too.
+func ownActions(t *testing.T, root string) map[string]string {
+	t.Helper()
+	folders, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(actionsDir)))
+	if err != nil {
+		t.Fatalf("cannot list our own actions: %v", err)
+	}
+	out := map[string]string{}
+	for _, folder := range folders {
+		rel := actionsDir + "/" + folder.Name() + "/action.yml"
+		out[rel] = readRepoFile(t, root, rel)
+	}
+	if _, ok := out[testAction]; !ok {
+		t.Fatalf("the actions read do not include %s, so this proves nothing about it", testAction)
+	}
+	return out
+}
+
+// checkActionHabits asks an action of ours the one habit of a workflow it can
+// break. The token, the limit and the permissions belong to the job that uses
+// it.
+func checkActionHabits(rel, body string) []string {
+	var action struct {
+		Runs struct {
+			Steps []struct {
+				Run string `yaml:"run"`
+			} `yaml:"steps"`
+		} `yaml:"runs"`
+	}
+	if err := yaml.Unmarshal([]byte(body), &action); err != nil {
+		return []string{fmt.Sprintf("%s cannot be read: %v", rel, err)}
+	}
+	if len(action.Runs.Steps) == 0 {
+		return []string{rel + ": has no step, so nothing was asked of it"}
+	}
+	var problems []string
+	for _, step := range action.Runs.Steps {
+		if untimedTest(step.Run) {
+			problems = append(problems, rel+": tests the whole tree without -timeout")
+		}
+	}
+	return problems
+}
+
+// untimedTest says whether a step tests the whole tree and leaves the limit to
+// Go.
+func untimedTest(run string) bool {
+	for _, line := range strings.Split(continuedLine.ReplaceAllString(run, " "), "\n") {
+		if strings.Contains(line, "go test ") && strings.Contains(line, "./...") && !strings.Contains(line, "-timeout ") {
+			return true
+		}
+	}
+	return false
+}
+
+// TestTheTestsRunOnEverySystemAndTheWebsiteWaitsForNoMac holds the split of the
+// tests over two workflows (DEC-394). GitHub does not always have a Mac to give,
+// and a run that waits for one never finishes. So the workflow the website waits
+// for asks for no Mac, every system still runs the same steps, and the release
+// asks both workflows by name, which the check of its fences holds.
+func TestTheTestsRunOnEverySystemAndTheWebsiteWaitsForNoMac(t *testing.T) {
+	workflows := workflowFiles(t, rootOrFail(t))
+	for _, fault := range []struct{ rel, old, replacement, want string }{
+		{ciWorkflow, "[ubuntu-latest, windows-latest]", "[ubuntu-latest, windows-latest, macos-latest]", "asks for a Mac, and the website waits for this workflow"},
+		{ciWorkflow, "[ubuntu-latest, windows-latest]", "[ubuntu-latest]", "no workflow runs the tests on windows-latest"},
+		{macWorkflow, "uses: ./.github/actions/test-the-tree", "run: go build ./...", "no workflow runs the tests on macos-latest"},
+		{macWorkflow, "\n  pull_request:\n    branches: [main]\n", "\n", "does not run on both a push and a pull request"},
+		{siteWorkflow, `workflows: ["ci"]`, `workflows: ["ci", "macos"]`, "does not wait for ci and nothing else"},
+	} {
+		broken := maps.Clone(workflows)
+		broken[fault.rel] = planted(t, fault.rel, workflows[fault.rel], fault.old, fault.replacement)
+		requireFinding(t, checkTestedSystems(broken), fault.want)
+	}
+	requireNone(t, checkTestedSystems(workflows), "the systems the tests run on")
+}
+
+func checkTestedSystems(workflows map[string]string) []string {
+	var problems []string
+	testers := map[string]string{ciWorkflow: "", macWorkflow: ""}
+	for rel := range testers {
+		// Without its comments, which name the other systems freely.
+		body := commentLine.ReplaceAllString(workflows[rel], "")
+		testers[rel] = jobBlocks(body)["test"]
+		if !strings.Contains(body, "\n  push:\n") || !strings.Contains(body, "\n  pull_request:\n") {
+			problems = append(problems, rel+": does not run on both a push and a pull request")
+		}
+		if rel == ciWorkflow && strings.Contains(body, "macos-") {
+			problems = append(problems, rel+": asks for a Mac, and the website waits for this workflow")
+		}
+	}
+	for _, system := range []string{"ubuntu-latest", "windows-latest", "macos-latest"} {
+		tested := false
+		for _, job := range testers {
+			tested = tested || (strings.Contains(job, system) && strings.Contains(job, "uses: ./.github/actions/test-the-tree\n"))
+		}
+		if !tested {
+			problems = append(problems, "no workflow runs the tests on "+system)
+		}
+	}
+	if !strings.Contains(workflows[siteWorkflow], "    workflows: [\"ci\"]\n") {
+		problems = append(problems, siteWorkflow+": does not wait for ci and nothing else")
+	}
+	sort.Strings(problems)
+	return problems
+}
+
+var commentLine = regexp.MustCompile(`(?m)^\s*#.*$`)
 
 // aWorkflow is what the habits are asked of.
 type aWorkflow struct {
@@ -109,10 +228,8 @@ func checkHabits(rel, body string) []string {
 					at("job %s checks out and keeps the token. Write persist-credentials: false", name)
 				}
 			}
-			for _, line := range strings.Split(continuedLine.ReplaceAllString(step.Run, " "), "\n") {
-				if strings.Contains(line, "go test ") && strings.Contains(line, "./...") && !strings.Contains(line, "-timeout ") {
-					at("job %s tests the whole tree without -timeout", name)
-				}
+			if untimedTest(step.Run) {
+				at("job %s tests the whole tree without -timeout", name)
 			}
 		}
 	}
@@ -136,21 +253,11 @@ func checkHabits(rel, body string) []string {
 // TestEveryWorkflowPinsItsActionsToACommit asks the workflows. A workflow names
 // ours by a path, so an action one of them uses is code nobody pinned.
 func TestOurOwnActionsPinWhatTheyUse(t *testing.T) {
-	const actionsDir = ".github/actions"
-	root := rootOrFail(t)
 	requireFinding(t, checkPinnedActions("action.yml", "runs:\n  steps:\n    - uses: actions/cache@v5\n"), "actions/cache@v5 is not pinned to a commit")
 
-	folders, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(actionsDir)))
-	if err != nil {
-		t.Fatalf("cannot list our own actions: %v", err)
-	}
 	var problems []string
-	for _, folder := range folders {
-		rel := actionsDir + "/" + folder.Name() + "/action.yml"
-		problems = append(problems, checkPinnedActions(rel, readRepoFile(t, root, rel))...)
+	for rel, body := range ownActions(t, rootOrFail(t)) {
+		problems = append(problems, checkPinnedActions(rel, body)...)
 	}
 	requireNone(t, problems, "what our own actions use")
-	if len(folders) == 0 {
-		t.Error("no action of our own was read, so this asked nothing")
-	}
 }

@@ -1,0 +1,45 @@
+name: macos
+
+# The tests on macOS, with the same steps ci.yml runs on Linux and Windows.
+#
+# They are a workflow of their own because GitHub does not always have a Mac to
+# give. On 2026-12-22 a run waited twenty minutes for one and was then called
+# off without running a line. In ci.yml that held up everything that waits for
+# ci to finish, the website among it, over a machine rather than over the code.
+#
+# The website does not wait for this and a pull request can merge without it. A
+# release does wait: release.yml asks for this workflow by name and takes only a
+# pass on the exact commit. When no Mac came, run it again with
+# gh run rerun <id> --failed.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The toolchain ci.yml pins, for the reason it gives there.
+  GOTOOLCHAIN: go1.27.5
+  # The window needs a C compiler and is part of the tree, see ci.yml.
+  CGO_ENABLED: "1"
+
+jobs:
+  test:
+    name: test on macos-latest
+    runs-on: macos-latest
+    # The limit the same steps have in ci.yml.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/test-the-tree

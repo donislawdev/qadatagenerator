@@ -6,7 +6,8 @@
 #
 # Run it from the root of the repository, after a build of the window that
 # asked the C linker for its map, with that map and the compiler cgo used. The
-# test job of ci.yml does that on all three systems the window is released for.
+# tests do that on all three systems the window is released for, in
+# .github/actions/test-the-tree.
 # It reads two things and refuses when either differs from .github/window-toolchain:
 #
 #   the files of the compiler's own the link took code from. That is every

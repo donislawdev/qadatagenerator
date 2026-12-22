@@ -25,7 +25,7 @@
 # how it was built, and, from the linker's map, what the C compiler linked into
 # it of its own, which window_toolchain.sh holds to .github/window-toolchain.
 # That is the build that ships, so the reader runs on it and not only on the
-# test build of ci.yml.
+# build the tests make.
 #
 # NOTHING IS WRITTEN INSIDE THE CHECKOUT, for the reason build_release.sh gives:
 # the binary records whether the tree had changes, an untracked file counts,

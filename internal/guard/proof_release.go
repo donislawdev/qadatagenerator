@@ -24,12 +24,12 @@ var releaseGuards = []Guard{
 	// The code the C compiler links into the window of its own, which no walk
 	// of go list reaches. The pin is loud when it is empty, because it then
 	// says nothing about each of the three targets, and the walk of .github
-	// stops when it never arrives at ci.yml. On 2026-11-18 a version of
-	// MinGW-w64 changed in the pin, the reader's call taken out of ci.yml and
-	// the compiler's sections taken out of the window's row were each caught
-	// once by hand. The reader itself is a shell script on the runner, and
-	// tools/noty/atrapa-mapy.ps1 runs it on three real maps and their spoiled
-	// copies.
+	// stops when it never arrives at the steps the tests run. On 2026-11-18 a
+	// version of MinGW-w64 changed in the pin, the reader's call taken out of
+	// those steps and the compiler's sections taken out of the window's row
+	// were each caught once by hand. The reader itself is a shell script on
+	// the runner, and tools/noty/atrapa-mapy.ps1 runs it on three real maps
+	// and their spoiled copies.
 	{"the compiler's own code in the window is the code its notices answer for, and a build reads the linker's map", "TestTheCompilersOwnCodeInTheWindowIsTheCodeItsNoticesAnswerFor", "internal/guard", ByProbe},
 	{"the toolchain check sees a library nobody read, a gap in the pin, a section at another version and a build that skips the reader", "TestTheToolchainGuardCanFail", "internal/guard", ByProbe},
 
@@ -77,6 +77,7 @@ var releaseGuards = []Guard{
 	{"every workflow names each action by a commit with its release beside it", "TestEveryWorkflowPinsItsActionsToACommit", "internal/guard", ByProbe},
 	{"every workflow keeps no token after a checkout, limits every job, says what its token may do and gives a test of the whole tree a timeout", "TestEveryWorkflowKeepsItsHabits", "internal/guard", ByProbe},
 	{"an action of our own names the actions it uses by a commit", "TestOurOwnActionsPinWhatTheyUse", "internal/guard", ByProbe},
+	{"the tests run the same steps on three systems, and the workflow the website waits for asks for no Mac", "TestTheTestsRunOnEverySystemAndTheWebsiteWaitsForNoMac", "internal/guard", ByProbe},
 	{"a script a workflow or a release script runs is handed to its interpreter and is in the tree", "TestAScriptAWorkflowRunsIsHandedToItsInterpreter", "internal/guard", ByProbe},
 	{"the release opens an empty draft behind the tag and its three checks, with a note that says how to check a download", "TestTheReleaseWorkflowOpensADraftAndPublishesNothing", "internal/guard", ByProbe},
 	{"the bill of materials is read by SPDX's own validator, installed from files pinned by their bytes", "TestTheBillOfMaterialsIsReadBySPDXsOwnValidator", "internal/guard", ByProbe},
