@@ -10,6 +10,8 @@ repository once they are released.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
 ### BREAKING
 
 - For programs that read the published damage catalog: `L3.checksum.off_by_one`
