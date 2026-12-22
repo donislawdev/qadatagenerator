@@ -115,47 +115,57 @@ func screensIn(path, where string) ([]string, int, error) {
 
 	var findings []string
 	built := 0
-	read := func(literal *ast.CompositeLit) {
-		built++
-		for _, element := range literal.Elts {
-			field, named := element.(*ast.KeyValueExpr)
-			if !named {
+	ast.Inspect(parsed, func(node ast.Node) bool {
+		for _, entry := range screensBuiltBy(node) {
+			built++
+			if setsField(entry, screenIconField) {
 				continue
 			}
-			if key, is := field.Key.(*ast.Ident); is && key.Name == screenIconField {
-				return
-			}
-		}
-		findings = append(findings, fmt.Sprintf(
-			"%s:%d builds the sidebar entry %s without an %s, so the program draws a name with a gap "+
-				"beside it where every render shows a picture. The other copy of this list is the one "+
-				"the probe reads, and it is not the one anybody runs",
-			where, fileSet.Position(literal.Pos()).Line, screenNamedBy(literal), screenIconField))
-	}
-
-	ast.Inspect(parsed, func(node ast.Node) bool {
-		literal, ok := node.(*ast.CompositeLit)
-		if !ok {
-			return true
-		}
-		switch {
-		case buildsAScreen(literal.Type):
-			read(literal)
-		case buildsAListOfScreens(literal.Type):
-			// 🔴 The entries of a slice literal carry NO type of their own,
-			// which is how the program's copy is written and is why the first
-			// version of this guard found nothing there. An entry inside
-			// []shell.Screen{...} is a screen as much as one written out in
-			// full, and it was the only place the fault actually was.
-			for _, element := range literal.Elts {
-				if entry, is := element.(*ast.CompositeLit); is {
-					read(entry)
-				}
-			}
+			findings = append(findings, fmt.Sprintf(
+				"%s:%d builds the sidebar entry %s without an %s, so the program draws a name with a gap "+
+					"beside it where every render shows a picture. The other copy of this list is the one "+
+					"the probe reads, and it is not the one anybody runs",
+				where, fileSet.Position(entry.Pos()).Line, screenNamedBy(entry), screenIconField))
 		}
 		return true
 	})
 	return findings, built, nil
+}
+
+// screensBuiltBy are the sidebar entries one piece of a file builds: itself, or
+// the ones of a list.
+//
+// 🔴 The entries of a slice literal carry NO type of their own, which is how the
+// program's copy is written and is why the first version of this guard found
+// nothing there. An entry inside []shell.Screen{...} is a screen as much as one
+// written out in full, and it was the only place the fault actually was.
+func screensBuiltBy(node ast.Node) []*ast.CompositeLit {
+	literal, ok := node.(*ast.CompositeLit)
+	switch {
+	case !ok:
+		return nil
+	case buildsAScreen(literal.Type):
+		return []*ast.CompositeLit{literal}
+	case !buildsAListOfScreens(literal.Type):
+		return nil
+	}
+	var entries []*ast.CompositeLit
+	for _, element := range literal.Elts {
+		if entry, is := element.(*ast.CompositeLit); is {
+			entries = append(entries, entry)
+		}
+	}
+	return entries
+}
+
+// setsField reports whether a literal names this field.
+func setsField(literal *ast.CompositeLit, name string) bool {
+	for _, element := range literal.Elts {
+		if field, named := element.(*ast.KeyValueExpr); named && isIdent(field.Key, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // buildsAScreen says whether this literal composes the sidebar entry type.

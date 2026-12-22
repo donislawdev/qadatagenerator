@@ -177,44 +177,62 @@ func startsIn(parsed *ast.File, name, execName string, allowance Spawn) ([]strin
 func programFrom(parsed *ast.File, function *ast.FuncDecl, program ast.Expr, from string) bool {
 	named, isName := program.(*ast.Ident)
 	pkg, call, found := strings.Cut(from, ".")
-	if !isName || !found || function.Body == nil {
+	if !isName || !found || function.Body == nil || takes(function, named.Name) {
 		return false
 	}
 	pkgName, err := importedAs(parsed, pkg)
 	if err != nil || pkgName == "" {
 		return false
 	}
+	bindings, value := bindingsOf(function.Body, named.Name)
+	return bindings == 1 && isCallOf(value, pkgName, call)
+}
+
+// takes reports whether a function has a parameter of this name.
+func takes(function *ast.FuncDecl, name string) bool {
 	for _, field := range function.Type.Params.List {
 		for _, param := range field.Names {
-			if param.Name == named.Name {
-				return false
+			if param.Name == name {
+				return true
 			}
 		}
 	}
-	bindings, fromCall := 0, false
-	ast.Inspect(function.Body, func(node ast.Node) bool {
-		switch bound := node.(type) {
-		case *ast.AssignStmt:
-			for _, left := range bound.Lhs {
-				if isIdent(left, named.Name) {
-					bindings++
-					fromCall = len(bound.Rhs) == 1 && isCallOf(bound.Rhs[0], pkgName, call)
-				}
-			}
-		case *ast.ValueSpec:
-			for _, left := range bound.Names {
-				if left.Name == named.Name {
-					bindings++
-				}
-			}
-		case *ast.RangeStmt:
-			if isIdent(bound.Key, named.Name) || isIdent(bound.Value, named.Name) {
+	return false
+}
+
+// bindingsOf is how many times a name is bound in a function, and the value the
+// last binding gave it.
+func bindingsOf(body *ast.BlockStmt, name string) (bindings int, value ast.Expr) {
+	ast.Inspect(body, func(node ast.Node) bool {
+		names, given := boundBy(node)
+		for _, bound := range names {
+			if isIdent(bound, name) {
 				bindings++
+				value = given
 			}
 		}
 		return true
 	})
-	return bindings == 1 && fromCall
+	return bindings, value
+}
+
+// boundBy are the names one piece of a function binds, and the value when it
+// gives them just one.
+func boundBy(node ast.Node) (names []ast.Expr, given ast.Expr) {
+	switch bound := node.(type) {
+	case *ast.AssignStmt:
+		if len(bound.Rhs) == 1 {
+			given = bound.Rhs[0]
+		}
+		return bound.Lhs, given
+	case *ast.ValueSpec:
+		for _, name := range bound.Names {
+			names = append(names, name)
+		}
+	case *ast.RangeStmt:
+		names = []ast.Expr{bound.Key, bound.Value}
+	}
+	return names, nil
 }
 
 // selectorOf reports whether node is pkg.name written with that package name.

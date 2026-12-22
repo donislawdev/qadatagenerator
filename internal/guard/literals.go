@@ -128,11 +128,6 @@ func literalsIn(path, name string) ([]string, error) {
 		return nil, err
 	}
 
-	var findings []string
-	at := func(node ast.Node, what string) {
-		findings = append(findings, fmt.Sprintf("%s:%d %s", name, fileSet.Position(node.Pos()).Line, what))
-	}
-
 	// An import path is a string and never a colour, and walking it would
 	// only invite a rule about which strings are exempt.
 	imports := map[ast.Node]bool{}
@@ -140,30 +135,38 @@ func literalsIn(path, name string) ([]string, error) {
 		imports[spec.Path] = true
 	}
 
+	var findings []string
 	ast.Inspect(parsed, func(node ast.Node) bool {
-		switch typed := node.(type) {
-		case *ast.CompositeLit:
-			if selector, ok := typed.Type.(*ast.SelectorExpr); ok {
-				if pkg, ok := selector.X.(*ast.Ident); ok && colourPackages[pkg.Name] {
-					at(node, fmt.Sprintf("builds a colour of its own (%s.%s), and the theme is where a colour lives", pkg.Name, selector.Sel.Name))
-				}
-			}
-		case *ast.BasicLit:
-			if imports[typed] {
-				return true
-			}
-			switch typed.Kind {
-			case token.STRING:
-				if hexColour.MatchString(typed.Value) {
-					at(node, "carries a colour written as text, and the theme is where a colour lives")
-				}
-			case token.INT, token.FLOAT:
-				if typed.Value != "0" && typed.Value != "1" {
-					at(node, fmt.Sprintf("uses the bare number %s, and a distance or a size comes from the scale in the theme", typed.Value))
-				}
-			}
+		if fault := literalFault(node); fault != "" && !imports[node] {
+			findings = append(findings, fmt.Sprintf("%s:%d %s", name, fileSet.Position(node.Pos()).Line, fault))
 		}
 		return true
 	})
 	return findings, nil
+}
+
+// literalFault is what is wrong with one piece of a view, or nothing: a colour or
+// a number written where the one of the theme should be read.
+func literalFault(node ast.Node) string {
+	switch typed := node.(type) {
+	case *ast.CompositeLit:
+		selector, qualified := typed.Type.(*ast.SelectorExpr)
+		if !qualified {
+			return ""
+		}
+		if pkg, named := selector.X.(*ast.Ident); named && colourPackages[pkg.Name] {
+			return fmt.Sprintf("builds a colour of its own (%s.%s), and the theme is where a colour lives",
+				pkg.Name, selector.Sel.Name)
+		}
+	case *ast.BasicLit:
+		number := typed.Kind == token.INT || typed.Kind == token.FLOAT
+		switch {
+		case typed.Kind == token.STRING && hexColour.MatchString(typed.Value):
+			return "carries a colour written as text, and the theme is where a colour lives"
+		case number && typed.Value != "0" && typed.Value != "1":
+			return fmt.Sprintf("uses the bare number %s, and a distance or a size comes from the scale in the theme",
+				typed.Value)
+		}
+	}
+	return ""
 }

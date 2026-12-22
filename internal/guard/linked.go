@@ -81,19 +81,7 @@ func opensConnections(importPath string) bool {
 // builds with the register, both ways. ours is this module, whose own files
 // are held by Network.
 func UnlistedWaysOut(builds [][]Linked, ours string, register map[string]string) []string {
-	carried := map[string]string{}
-	for _, program := range builds {
-		for _, pkg := range program {
-			if pkg.Module == "" || pkg.Module == ours {
-				continue
-			}
-			for _, importPath := range pkg.Imports {
-				if opensConnections(importPath) {
-					carried[pkg.Module] = pkg.Path + " imports " + importPath
-				}
-			}
-		}
-	}
+	carried := waysOutCarried(builds, ours)
 	var findings []string
 	for module, how := range carried {
 		if register[module] == "" {
@@ -108,4 +96,23 @@ func UnlistedWaysOut(builds [][]Linked, ours string, register map[string]string)
 	}
 	sort.Strings(findings)
 	return findings
+}
+
+// waysOutCarried is every module in the builds, ours left out, that carries a way
+// out, with one import that shows it.
+func waysOutCarried(builds [][]Linked, ours string) map[string]string {
+	carried := map[string]string{}
+	for _, program := range builds {
+		for _, pkg := range program {
+			if pkg.Module == "" || pkg.Module == ours {
+				continue
+			}
+			for _, importPath := range pkg.Imports {
+				if opensConnections(importPath) {
+					carried[pkg.Module] = pkg.Path + " imports " + importPath
+				}
+			}
+		}
+	}
+	return carried
 }

@@ -364,16 +364,7 @@ func Parity(capabilities []string) []string {
 	known := map[string]bool{}
 	for _, capability := range capabilities {
 		known[capability] = true
-		where := 0
-		if _, listed := WindowReach[capability]; listed {
-			where++
-		}
-		for _, register := range []map[string]string{NotYetInWindow, MediumOnly} {
-			if _, listed := register[capability]; listed {
-				where++
-			}
-		}
-		switch where {
+		switch where := registersHolding(capability); where {
 		case 0:
 			findings = append(findings, fmt.Sprintf(
 				"%q can be asked for on the command line and no register says whether the window "+
@@ -384,26 +375,10 @@ func Parity(capabilities []string) []string {
 				"%q is in %d registers at once, so nothing says which answer holds", capability, where))
 		}
 	}
-
-	for name, register := range map[string]map[string]string{
-		"NotYetInWindow": NotYetInWindow, "MediumOnly": MediumOnly,
-	} {
-		for capability := range register {
-			if !known[capability] {
-				findings = append(findings, fmt.Sprintf(
-					"%s names %q, which the command line no longer offers. Remove it rather than "+
-						"leaving a register that answers about something nobody can ask for",
-					name, capability))
-			}
-		}
-	}
+	findings = append(findings, noLongerOffered("NotYetInWindow", NotYetInWindow, known)...)
+	findings = append(findings, noLongerOffered("MediumOnly", MediumOnly, known)...)
+	findings = append(findings, noLongerOffered("WindowReach", WindowReach, known)...)
 	for capability, reach := range WindowReach {
-		if !known[capability] {
-			findings = append(findings, fmt.Sprintf(
-				"WindowReach names %q, which the command line no longer offers. Remove it rather "+
-					"than leaving a register that answers about something nobody can ask for",
-				capability))
-		}
 		if reach.Test == "" {
 			findings = append(findings, fmt.Sprintf(
 				"WindowReach says the window does %q and names no test, so the claim rests on "+
@@ -412,6 +387,35 @@ func Parity(capabilities []string) []string {
 	}
 
 	sort.Strings(findings)
+	return findings
+}
+
+// registersHolding is how many of the three registers answer about a capability.
+func registersHolding(capability string) int {
+	where := 0
+	if _, listed := WindowReach[capability]; listed {
+		where++
+	}
+	for _, register := range []map[string]string{NotYetInWindow, MediumOnly} {
+		if _, listed := register[capability]; listed {
+			where++
+		}
+	}
+	return where
+}
+
+// noLongerOffered reports the entries of one register about a capability the
+// command line does not have.
+func noLongerOffered[Answer any](name string, register map[string]Answer, known map[string]bool) []string {
+	var findings []string
+	for capability := range register {
+		if !known[capability] {
+			findings = append(findings, fmt.Sprintf(
+				"%s names %q, which the command line no longer offers. Remove it rather than "+
+					"leaving a register that answers about something nobody can ask for",
+				name, capability))
+		}
+	}
 	return findings
 }
 

@@ -288,6 +288,42 @@ func CgoUse(root string, allowed, own map[string][]string) ([]string, error) {
 func cWrittenHere(parsed *ast.File, name string, words []string, mayWrite bool) []string {
 	var findings []string
 	var written strings.Builder
+	for _, line := range linesAboveC(parsed) {
+		switch {
+		case cgoLine(line):
+			findings = append(findings, flagsBeyond(line, name)...)
+		case mayWrite && !directive(line):
+			written.WriteString(line + "\n")
+		default:
+			findings = append(findings, fmt.Sprintf("%s writes %q above import \"C\", and only #cgo lines "+
+				"and system headers may stand there", name, line))
+		}
+	}
+	if mayWrite {
+		findings = append(findings, ownCBeyond(written.String(), name, words)...)
+	}
+	return findings
+}
+
+// linesAboveC are the lines of the comments above import "C", without the empty
+// ones and the system headers.
+func linesAboveC(parsed *ast.File) []string {
+	var lines []string
+	for _, doc := range commentsAboveC(parsed) {
+		for _, line := range strings.Split(asCgoReadsIt(doc), "\n") {
+			if line = strings.TrimSpace(line); line != "" && !systemHeader(line) {
+				lines = append(lines, line)
+			}
+		}
+	}
+	return lines
+}
+
+// commentsAboveC are the comments cgo takes, by the rule in cmd/cgo/ast.go: the
+// one above the spec of import "C", or above the whole import when it holds only
+// this spec.
+func commentsAboveC(parsed *ast.File) []*ast.CommentGroup {
+	var taken []*ast.CommentGroup
 	for _, declaration := range parsed.Decls {
 		imports, isImport := declaration.(*ast.GenDecl)
 		if !isImport || imports.Tok != token.IMPORT {
@@ -301,34 +337,14 @@ func cWrittenHere(parsed *ast.File, name string, words []string, mayWrite bool) 
 			if imported, err := strconv.Unquote(one.Path.Value); err != nil || imported != cgoPackage {
 				continue
 			}
-			// The comment cgo takes, by the rule in cmd/cgo/ast.go: the one above
-			// the spec, or above the whole import when it holds only this spec.
 			doc := one.Doc
 			if doc == nil && len(imports.Specs) == 1 {
 				doc = imports.Doc
 			}
-			for _, line := range strings.Split(asCgoReadsIt(doc), "\n") {
-				line = strings.TrimSpace(line)
-				if line == "" || systemHeader(line) {
-					continue
-				}
-				if cgoLine(line) {
-					findings = append(findings, flagsBeyond(line, name)...)
-					continue
-				}
-				if mayWrite && !directive(line) {
-					written.WriteString(line + "\n")
-					continue
-				}
-				findings = append(findings, fmt.Sprintf("%s writes %q above import \"C\", and only #cgo lines "+
-					"and system headers may stand there", name, line))
-			}
+			taken = append(taken, doc)
 		}
 	}
-	if mayWrite {
-		findings = append(findings, ownCBeyond(written.String(), name, words)...)
-	}
-	return findings
+	return taken
 }
 
 // directive reports whether a line is one the C preprocessor obeys, written

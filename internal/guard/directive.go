@@ -48,16 +48,7 @@ func DirectiveUse(root string, allowed map[string]bool) ([]string, error) {
 		}
 		for _, group := range parsed.Comments {
 			for _, comment := range group.List {
-				text, isDirective := strings.CutPrefix(comment.Text, "//go:")
-				if !isDirective {
-					continue
-				}
-				end := strings.IndexFunc(text, unicode.IsSpace)
-				if end < 0 {
-					end = len(text)
-				}
-				verb := "go:" + text[:end]
-				if !allowed[verb] {
+				if verb := directiveIn(comment.Text); verb != "" && !allowed[verb] {
 					findings = append(findings, fmt.Sprintf("%s:%d writes //%s, and only the directives in "+
 						"guard.CompilerDirectives may stand in our files", name, files.Position(comment.Pos()).Line, verb))
 				}
@@ -70,4 +61,17 @@ func DirectiveUse(root string, allowed map[string]bool) ([]string, error) {
 	}
 	sort.Strings(findings)
 	return findings, nil
+}
+
+// directiveIn is the directive a comment is, without what follows it, or nothing
+// for a comment that is none.
+func directiveIn(comment string) string {
+	text, isDirective := strings.CutPrefix(comment, "//go:")
+	if !isDirective {
+		return ""
+	}
+	if end := strings.IndexFunc(text, unicode.IsSpace); end >= 0 {
+		text = text[:end]
+	}
+	return "go:" + text
 }

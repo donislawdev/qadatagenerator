@@ -308,9 +308,33 @@ var partsOfAnAddress = map[string]bool{
 // and refuses a dot import, under which the parser would carry no name to
 // follow.
 func schemeFindings(parsed *ast.File, fileSet *token.FileSet, name, scheme string) []string {
-	var findings []string
 	at := func(node ast.Node) string { return fmt.Sprintf("%s:%d", name, fileSet.Position(node.Pos()).Line) }
-	local := ""
+	local, findings := addressParserIn(parsed, at)
+	ast.Inspect(parsed, func(node ast.Node) bool {
+		switch typed := node.(type) {
+		case *ast.CallExpr:
+			if selectorOf(typed.Fun, local, "Parse") || selectorOf(typed.Fun, local, "ParseRequestURI") {
+				findings = append(findings, fmt.Sprintf("%s parses an address from text, which could carry "+
+					"any scheme, where this file may build only %s addresses", at(typed), scheme))
+			}
+		case *ast.CompositeLit:
+			if selectorOf(typed.Type, local, "URL") {
+				findings = append(findings, builtAddressFindings(typed, at, scheme)...)
+			}
+		case *ast.SelectorExpr:
+			if partsOfAnAddress[typed.Sel.Name] {
+				findings = append(findings, fmt.Sprintf("%s reaches the %s of an address after it is built, "+
+					"where this file may build only %s addresses", at(typed), typed.Sel.Name, scheme))
+			}
+		}
+		return true
+	})
+	return findings
+}
+
+// addressParserIn is the name a file imports net/url under, empty when it does
+// not, and a finding for an import that leaves it without a name.
+func addressParserIn(parsed *ast.File, at func(ast.Node) string) (local string, findings []string) {
 	for _, imported := range parsed.Imports {
 		if path, err := strconv.Unquote(imported.Path.Value); err != nil || path != urlPackage {
 			continue
@@ -324,34 +348,7 @@ func schemeFindings(parsed *ast.File, fileSet *token.FileSet, name, scheme strin
 				"name this guard can follow", at(imported), urlPackage))
 		}
 	}
-	ofURL := func(expression ast.Expr, member string) bool {
-		selector, isSelector := expression.(*ast.SelectorExpr)
-		if !isSelector || selector.Sel.Name != member {
-			return false
-		}
-		owner, isIdent := selector.X.(*ast.Ident)
-		return isIdent && local != "" && owner.Name == local
-	}
-	ast.Inspect(parsed, func(node ast.Node) bool {
-		switch typed := node.(type) {
-		case *ast.CallExpr:
-			if ofURL(typed.Fun, "Parse") || ofURL(typed.Fun, "ParseRequestURI") {
-				findings = append(findings, fmt.Sprintf("%s parses an address from text, which could carry "+
-					"any scheme, where this file may build only %s addresses", at(typed), scheme))
-			}
-		case *ast.CompositeLit:
-			if ofURL(typed.Type, "URL") {
-				findings = append(findings, builtAddressFindings(typed, at, scheme)...)
-			}
-		case *ast.SelectorExpr:
-			if partsOfAnAddress[typed.Sel.Name] {
-				findings = append(findings, fmt.Sprintf("%s reaches the %s of an address after it is built, "+
-					"where this file may build only %s addresses", at(typed), typed.Sel.Name, scheme))
-			}
-		}
-		return true
-	})
-	return findings
+	return local, findings
 }
 
 // builtAddressFindings is what is wrong with one url.URL literal in a file

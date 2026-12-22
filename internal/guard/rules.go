@@ -100,24 +100,13 @@ func OpensTheWorld(importPath string) bool {
 // identifiers, so this half is deliberately not the whole check: SyscallUse
 // answers whether the file took only what it may. Neither is enough alone, and
 // splitting them this way is what keeps this function answering one question.
-// C has the same pair, CgoAllowed and CgoUse, and so has unsafe, UnsafeAllowed
-// and UnsafeUse.
+// Starting a process has the same pair, SpawnAllowed and SpawnUse, and so have C,
+// CgoAllowed and CgoUse, and unsafe, UnsafeAllowed and UnsafeUse.
 func Network(pkgs []Package) []string {
 	var findings []string
 	for _, pkg := range pkgs {
 		for _, importPath := range pkg.Imports {
-			if importPath == syscallPackage && packageMayNameSyscall(pkg.Path) {
-				continue
-			}
-			// The same split for starting a process: SpawnUse answers what the
-			// allowed file starts, and this answers that no other package may.
-			if importPath == execPackage && packageMaySpawn(pkg.Path) {
-				continue
-			}
-			if importPath == cgoPackage && packageMayCallC(pkg.Path) {
-				continue
-			}
-			if importPath == unsafePackage && packageMayUseUnsafe(pkg.Path) {
+			if may, named := heldByName[importPath]; named && may(pkg.Path) {
 				continue
 			}
 			if OpensTheWorld(importPath) {
@@ -127,6 +116,15 @@ func Network(pkgs []Package) []string {
 	}
 	sort.Strings(findings)
 	return findings
+}
+
+// heldByName are the imports that reach outside this machine and that some
+// packages may have all the same, each with what says whether this one may.
+var heldByName = map[string]func(pkg string) bool{
+	syscallPackage: packageMayNameSyscall,
+	execPackage:    packageMaySpawn,
+	cgoPackage:     packageMayCallC,
+	unsafePackage:  packageMayUseUnsafe,
 }
 
 // Has reports whether the graph contains a package at path.

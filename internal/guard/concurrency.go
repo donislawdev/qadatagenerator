@@ -256,30 +256,39 @@ func concurrencyIn(path, name string) ([]string, error) {
 	}
 
 	ast.Inspect(parsed, func(node ast.Node) bool {
-		switch n := node.(type) {
-		case *ast.GoStmt:
-			at(node, "starts a goroutine")
-		case *ast.ChanType:
-			at(node, "declares a channel")
-		case *ast.SelectStmt:
-			at(node, "waits on several channels")
-		case *ast.UnaryExpr:
-			if n.Op == token.ARROW {
-				at(node, "waits on a channel")
-			}
-		case *ast.SendStmt:
-			at(node, "sends on a channel")
-		case *ast.SelectorExpr:
-			if ident, ok := n.X.(*ast.Ident); ok && timeName != "" && ident.Name == timeName &&
-				n.Sel.Name == "AfterFunc" {
-				at(node, "runs a function on a goroutine of its own")
-			}
-		case *ast.Ident:
-			if timeName == "." && n.Name == "AfterFunc" {
-				at(node, "runs a function on a goroutine of its own")
-			}
+		if what := startsWork(node, timeName); what != "" {
+			at(node, what)
 		}
 		return true
 	})
 	return findings, nil
+}
+
+// startsWork is what one piece of a file does with work running side by side, or
+// nothing. timeName is the name the file imports time under.
+func startsWork(node ast.Node, timeName string) string {
+	const later = "runs a function on a goroutine of its own"
+	switch n := node.(type) {
+	case *ast.GoStmt:
+		return "starts a goroutine"
+	case *ast.ChanType:
+		return "declares a channel"
+	case *ast.SelectStmt:
+		return "waits on several channels"
+	case *ast.SendStmt:
+		return "sends on a channel"
+	case *ast.UnaryExpr:
+		if n.Op == token.ARROW {
+			return "waits on a channel"
+		}
+	case *ast.SelectorExpr:
+		if selectorOf(n, timeName, "AfterFunc") {
+			return later
+		}
+	case *ast.Ident:
+		if timeName == "." && n.Name == "AfterFunc" {
+			return later
+		}
+	}
+	return ""
 }

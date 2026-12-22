@@ -277,6 +277,12 @@ func place(pkgs []Package, table []part) (placement, []string) {
 				"Give it a place in guard.programParts")
 		}
 	}
+	return placed, append(findings, namingNothing(table, found)...)
+}
+
+// namingNothing reports the entries of the table no package was found for.
+func namingNothing(table []part, found map[string]bool) []string {
+	var findings []string
 	for _, piece := range table {
 		for _, entry := range piece.packages {
 			if !found[entry] {
@@ -284,7 +290,7 @@ func place(pkgs []Package, table []part) (placement, []string) {
 			}
 		}
 	}
-	return placed, findings
+	return findings
 }
 
 // covers reports whether an entry of the table stands for a package.
