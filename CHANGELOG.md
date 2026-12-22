@@ -249,6 +249,10 @@ repository once they are released.
   as `client` and `Client`, is now refused when each entity gets a file of its
   own. Windows and macOS keep two such names as one file, so with `--overwrite`
   the second table replaced the first and the tool still reported both.
+- `qadg quick bic` with a locale that names no country, such as `--locale pl`
+  instead of `pl-PL`, is now refused with exit code 2 and the locales to choose
+  from. Before, it ended with exit code 1 and a message about an internal
+  defect.
 - `CONIN$`, `CONOUT$` and `COM` or `LPT` followed by a superscript digit are now
   refused as names of entities, as `CON` already was. On Windows they are
   devices, not files.

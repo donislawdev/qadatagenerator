@@ -83,6 +83,15 @@ func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 			f.Add(at(flag), setting.Default, at("--count"), "3", uint8(slices.Index(generators, taker)))
 		}
 	}
+	// Every kind in a locale that names no language and in one that names no
+	// country. The fuzzing found a bank code that ended as an internal defect
+	// in both, because the kind alone takes its country from the locale.
+	quickLocale := uint8(slices.Index(flags, typed{commandQuick, "--locale"}))
+	for which := range generators {
+		for _, locale := range []string{"0", "pl"} {
+			f.Add(quickLocale, locale, at("--count"), "3", uint8(which))
+		}
+	}
 	recipe, dir := policyRecipe(f), f.TempDir()
 	source := documentIn(f, dir, "source.csv", []byte("id,name,card\n1,Anna,4111111111111111\n2,Ewa,378282246310005\n"))
 	before := map[string][]string{

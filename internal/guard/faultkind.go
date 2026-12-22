@@ -72,6 +72,7 @@ var RefusalKinds = map[string]string{
 	"internal/adapter/values.span.within Config":             "the bounds the recipe gives make a number longer than the field accepts, so max_length or the bounds in the declaration is what has to change",
 	"internal/adapter/values.span.units Config":              "a bound the recipe gives has more places than its type, more digits than a draw holds, or is no number at all, so the bound as written is what has to change",
 	"internal/adapter/values.Source.postalCode Config":       "the recipe asks for postal codes in a locale this build has no register for, which is a setting of the recipe",
+	"internal/adapter/values.Source.bic Config":              "the command asks for a bank code in a locale that names no country, so the locale as written is what has to change",
 	"internal/adapter/values.Source.CheckSetting Config":     "the recipe or the command gives a generator a setting it does not declare, so the name of the setting as written is what has to change",
 	"internal/adapter/values.checkPattern Config":            "the pattern the recipe or the command gives has nothing to draw, a character a pattern does not take, or a beginning a spreadsheet reads as a formula, so the pattern as written is what has to change",
 	"internal/adapter/values.patternFits Config":             "the recipe limits a field to fewer characters than every value of its pattern has, so max_length or the pattern in the declaration is what has to change",

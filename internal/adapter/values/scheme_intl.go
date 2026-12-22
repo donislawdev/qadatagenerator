@@ -22,7 +22,8 @@ var internationalSchemes = map[string]generator{
 	IBAN: {produce: fromProvider(intl.IBAN{}), behind: intl.IBAN{}, fieldType: TypeIdentifier},
 	// The bank is placed in the country of the locale (Source.bic), so the
 	// scheme behind it carries no country and answers for every one.
-	BIC:  {produce: Source.bic, behind: intl.BIC{}, byLocale: true, fieldType: TypeIdentifier},
+	BIC: {produce: Source.bic, behind: intl.BIC{}, needs: bankCountry, byLocale: true,
+		fieldType: TypeIdentifier},
 	VIN:  {produce: fromProvider(intl.VIN{}), behind: intl.VIN{}, fieldType: TypeIdentifier},
 	EAN:  {produce: fromProvider(intl.EAN{}), behind: intl.EAN{}, fieldType: TypeIdentifier},
 	IMEI: {produce: fromProvider(intl.IMEI{}), behind: intl.IMEI{}, fieldType: TypeIdentifier},

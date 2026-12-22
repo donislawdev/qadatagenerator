@@ -126,6 +126,11 @@ func (b BIC) InTestForm(value string) bool {
 	return b.Validate(value).Valid && value[bicTestMarkAt] == bicTestMark
 }
 
+// HasCountry says whether there is a country to place the bank in, two capital
+// letters. Generate refuses without one, and a caller that has to know before
+// anything is drawn asks here rather than keep the rule a second time.
+func (b BIC) HasCountry() bool { return bicCountryShape(b.Country) }
+
 // Generate produces one BIC for the place described by the request.
 //
 // The agreement is not read. A BIC names a bank, not the person in the row, so
@@ -138,7 +143,7 @@ func (b BIC) InTestForm(value string) bool {
 // values carry the branch of the head office, so a column holds both lengths
 // an application has to accept.
 func (b BIC) Generate(req provider.Request) (string, error) {
-	if !bicCountryShape(b.Country) {
+	if !b.HasCountry() {
 		return "", fmt.Errorf("bic: %s is not a country code of two capital letters, "+
 			"so there is no country to place the bank in", provider.Show(b.Country))
 	}
