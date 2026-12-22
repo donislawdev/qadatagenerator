@@ -115,7 +115,8 @@ ATTEST_WORKFLOW = "attest-release.yml"
 
 # Certum's timestamp service. Every signature the card made for Cert Doctor's
 # releases 0.2.0 and 0.3.0 carries a timestamp from it, read back from the
-# signed files by certificate_of below.
+# signed files by certificate_of below. Plain HTTP because nothing answers there
+# over HTTPS (asked on 2026-12-22), and the timestamp is signed itself.
 TIMESTAMP_URL = "http://time.certum.pl/"
 
 # Every archive of a release, by program and target: the five builds of the

@@ -116,7 +116,7 @@ trap 'rm -rf "$fetched"' EXIT
 
 url="https://github.com/${project}/releases/download/${version}/${archive}"
 echo "fetching ${url}"
-curl --silent --show-error --fail --location --retry 3 --output "$fetched/$archive" "$url" ||
+curl --proto '=https' --silent --show-error --fail --location --retry 3 --output "$fetched/$archive" "$url" ||
   die "could not download $url"
 (cd "$fetched" && echo "${sha256}  ${archive}" | sha256sum -c - >/dev/null) ||
   die "$archive does not have the SHA-256 $pin names, so it was not unpacked"
