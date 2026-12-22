@@ -166,7 +166,8 @@ func (v *View) bindRow(row *parts.TapRow, at, digits int, value string) {
 			// be a second thing to learn.
 			return RowFace(at, digits, value, hovered, v.rowHint(row, hovered))
 		},
-		func() { v.copyOne(row, value) })
+		// The row says so where the pointer is, in the word the Copy all button uses.
+		func() { v.copied.put(value, row) })
 }
 
 // rowHint is what a row says beside its value: that a click copies it while

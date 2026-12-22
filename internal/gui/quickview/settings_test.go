@@ -152,7 +152,7 @@ func TestABrandAndAGroupingAreChosenOnlyBesideACard(t *testing.T) {
 	if !view.Shows(quick.SettingBrand) || !view.Shows(quick.SettingGrouping) {
 		t.Fatal("a card takes a brand and a grouping and a list is not on screen")
 	}
-	if got := view.settingLists[quick.SettingBrand].Selected; got != view.text.T(i18n.QuickBrandAny) {
+	if got := view.own.lists[quick.SettingBrand].Selected; got != view.text.T(i18n.QuickBrandAny) {
 		t.Errorf("the brand list opens on %q rather than on the default", got)
 	}
 	if strings.Contains(view.commandBar.Line.Text, "--brand") || strings.Contains(view.commandBar.Line.Text, "--grouping") {
@@ -166,7 +166,7 @@ func TestABrandAndAGroupingAreChosenOnlyBesideACard(t *testing.T) {
 	if !strings.Contains(view.commandBar.Line.Text, "--brand amex") || !strings.Contains(view.commandBar.Line.Text, "--grouping spaces") {
 		t.Errorf("the line at the foot does not carry the choices: %q", view.commandBar.Line.Text)
 	}
-	if got := view.settingLists[quick.SettingBrand].Selected; got != "American Express" {
+	if got := view.own.lists[quick.SettingBrand].Selected; got != "American Express" {
 		t.Errorf("the brand list shows %q for amex", got)
 	}
 
@@ -208,8 +208,8 @@ func TestTheYearsAndTheirDigitsReachAnExpiryDate(t *testing.T) {
 			t.Fatalf("an expiry date takes %s and its field is not on screen", name)
 		}
 	}
-	if first, last := view.settingBoxes[quick.SettingFirstYear].PlaceHolder,
-		view.settingBoxes[quick.SettingLastYear].PlaceHolder; first != "2030" || last != "2039" {
+	if first, last := view.own.boxes[quick.SettingFirstYear].PlaceHolder,
+		view.own.boxes[quick.SettingLastYear].PlaceHolder; first != "2030" || last != "2039" {
 		t.Errorf("the empty fields show %q and %q rather than the years the dates are drawn from", first, last)
 	}
 	shapedLike(t, view, `^(0[1-9]|1[0-2])/3[0-9]$`)
@@ -237,7 +237,7 @@ func TestYearsInTheWrongOrderAreSaidAsAPairAndEitherOneMends(t *testing.T) {
 	before := view.Value()
 	view.SetSetting(quick.SettingFirstYear, "2035")
 
-	first, last := view.settingBoxes[quick.SettingFirstYear], view.settingBoxes[quick.SettingLastYear]
+	first, last := view.own.boxes[quick.SettingFirstYear], view.own.boxes[quick.SettingLastYear]
 	if !strings.Contains(view.Told(), view.text.T(i18n.QuickRefusedYears)) || view.Value() != before {
 		t.Errorf("2035 to 2032 was answered with %q, and the values moved from %q to %q", view.Told(), before, view.Value())
 	}
@@ -270,7 +270,7 @@ func TestAPatternIsTypedOnlyBesideAKindThatTakesOne(t *testing.T) {
 	if !view.Shows(quick.SettingPattern) {
 		t.Fatal("a SKU takes a pattern and the field is not on screen")
 	}
-	box := view.settingBoxes[quick.SettingPattern]
+	box := view.own.boxes[quick.SettingPattern]
 	if box.PlaceHolder != quick.SettingDefault("sku", quick.SettingPattern) {
 		t.Errorf("the empty field shows %q rather than the pattern it is drawn in", box.PlaceHolder)
 	}
@@ -331,7 +331,7 @@ func TestACostReachesTheHashAndOneOutsideItsBoundsIsRefused(t *testing.T) {
 	if !strings.Contains(said, "from 4 to 31") || !strings.Contains(said, "empty for 4") {
 		t.Errorf("a cost of 32 was answered with %q, without the bounds 4 to 31 and the default 4", said)
 	}
-	if !view.settingBoxes[quick.SettingCost].Invalid() {
+	if !view.own.boxes[quick.SettingCost].Invalid() {
 		t.Error("the cost field is not marked after its value was refused")
 	}
 }
@@ -345,15 +345,15 @@ func TestARefusedPatternMarksItsFieldAndSaysWhy(t *testing.T) {
 	view.UseSeed("for-the-test")
 	view.Choose("sku")
 	before := view.Value()
-	box := view.settingBoxes[quick.SettingPattern]
+	box := view.own.boxes[quick.SettingPattern]
 
 	view.SetSetting(quick.SettingPattern, "SKU")
-	if !strings.Contains(view.Told(), view.settingRefusedSays(quick.SettingPattern)) {
+	if !strings.Contains(view.Told(), view.own.refusedSays(quick.SettingPattern)) {
 		t.Errorf("a pattern with nothing to draw was answered with %q", view.Told())
 	}
-	if !strings.Contains(view.settingRefusedSays(quick.SettingPattern), "64") {
+	if !strings.Contains(view.own.refusedSays(quick.SettingPattern), "64") {
 		t.Errorf("the refusal does not say how long a pattern may be: %q",
-			view.settingRefusedSays(quick.SettingPattern))
+			view.own.refusedSays(quick.SettingPattern))
 	}
 	if !box.Invalid() || view.Value() != before {
 		t.Errorf("the field is marked %v and the values moved from %q to %q", box.Invalid(), before, view.Value())
