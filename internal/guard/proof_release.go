@@ -75,6 +75,8 @@ var releaseGuards = []Guard{
 	{"the release builds and packs the targets the notices are checked for, and the window job builds the window's", "TestTheReleaseBuildsTheTargetsTheNoticesAreCheckedFor", "internal/guard", ByProbe},
 	{"the windows the window job builds reach the archives, and the renderer's notices in them are the ones the bill of materials reads", "TestTheWindowsAndTheirRendererReachTheArchives", "internal/guard", ByProbe},
 	{"every workflow names each action by a commit with its release beside it", "TestEveryWorkflowPinsItsActionsToACommit", "internal/guard", ByProbe},
+	{"every workflow keeps no token after a checkout, limits every job, says what its token may do and gives a test of the whole tree a timeout", "TestEveryWorkflowKeepsItsHabits", "internal/guard", ByProbe},
+	{"an action of our own names the actions it uses by a commit", "TestOurOwnActionsPinWhatTheyUse", "internal/guard", ByProbe},
 	{"a script a workflow or a release script runs is handed to its interpreter and is in the tree", "TestAScriptAWorkflowRunsIsHandedToItsInterpreter", "internal/guard", ByProbe},
 	{"the release opens an empty draft behind the tag and its three checks, with a note that says how to check a download", "TestTheReleaseWorkflowOpensADraftAndPublishesNothing", "internal/guard", ByProbe},
 	{"the bill of materials is read by SPDX's own validator, installed from files pinned by their bytes", "TestTheBillOfMaterialsIsReadBySPDXsOwnValidator", "internal/guard", ByProbe},

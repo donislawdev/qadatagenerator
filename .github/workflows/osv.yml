@@ -1,0 +1,109 @@
+# Known vulnerabilities in what this repository depends on, from the OSV
+# database, into the Security tab.
+#
+# ci.yml asks a narrower question with govulncheck: can our code reach a known
+# vulnerability in a Go module. This asks about everything that is written down
+# as a dependency, reached or not, and about what is not Go: the Python packages
+# that read the bill of materials in the job a release is made in.
+#
+# Once a week, because an advisory is published when somebody finds a fault and
+# not when we change something. Also on a push that changes a list of
+# dependencies, so a fix closes its alert the same day. A pull request is asked
+# by dependency-review.yml instead, about what it adds and nothing older.
+name: osv
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - go.mod
+      - go.sum
+      - third_party/**/go.mod
+      - .github/requirements*.txt
+      - .github/workflows/osv.yml
+  schedule:
+    # Monday 05:17 UTC.
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A second run waits rather than uploading beside the first.
+concurrency:
+  group: osv
+  cancel-in-progress: false
+
+env:
+  # The toolchain ci.yml pins, for the reason it gives there.
+  GOTOOLCHAIN: go1.27.5
+
+jobs:
+  scan:
+    name: known vulnerabilities in every dependency
+    # The Security tab is about main, so a run by hand from another branch would
+    # upload an answer about something else.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # The upload to the Security tab, and nothing a pull request runs has it.
+      security-events: write
+      # The upload names the run it came from.
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+
+      # Built from source through the Go checksum database rather than taken as
+      # an image. Installed and not run with go run, which answers 1 for every
+      # code but nought, and the code is what tells a finding from a scan that
+      # did not happen. Apache-2.0, read on 2026-12-22.
+      - name: the scanner
+        run: GOBIN="$RUNNER_TEMP/bin" go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
+
+      # The lists are taken from what git tracks, so a new one is scanned
+      # without anybody adding it here. testdata is left out: it holds bills of
+      # materials written for a test, full of old versions nothing uses.
+      #
+      # 0 is nothing found and 1 is something found. Anything else means there
+      # is no answer and nothing is uploaded, because an empty report would close
+      # every alert.
+      - name: scan
+        id: scan
+        run: |
+          mapfile -t modules < <(git ls-files '*go.mod' ':!:*testdata*')
+          mapfile -t python < <(git ls-files '*requirements*.txt' ':!:*testdata*')
+          if [ "${#modules[@]}" -eq 0 ] || [ "${#python[@]}" -eq 0 ]
+          then
+            echo "::error::git named ${#modules[@]} go.mod and ${#python[@]} lists of Python packages, and there is at least one of each"
+            exit 1
+          fi
+          code=0
+          "$RUNNER_TEMP/bin/osv-scanner" scan source "${modules[@]/#/--lockfile=}" "${python[@]/#/--lockfile=requirements.txt:}" --format sarif --output-file "$RUNNER_TEMP/osv.sarif" || code=$?
+          if [ "$code" -gt 1 ]
+          then
+            echo "::error::the scanner stopped with code $code before it had an answer, so nothing is uploaded"
+            exit "$code"
+          fi
+          echo "answered=yes" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 1 ]
+          then
+            echo "::error::something here has a known vulnerability. The Security tab names it, and the version that fixes it"
+          fi
+          exit "$code"
+
+      # After a finding as well as after a clean run. A clean upload is what
+      # closes the alerts of the week before.
+      - name: upload
+        if: ${{ !cancelled() && steps.scan.outputs.answered == 'yes' }}
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: ${{ runner.temp }}/osv.sarif
+          category: osv

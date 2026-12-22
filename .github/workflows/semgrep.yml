@@ -1,0 +1,67 @@
+# A second reader for security, beside CodeQL and gosec. It knows shapes they do
+# not look for, in the Go code and also in the workflows, the Python scripts of
+# the release and the templates of the website.
+#
+# Not a job of ci.yml, because the rules are fetched from semgrep.dev on every
+# run. A day when that address does not answer, or when somebody publishes a new
+# rule, must not stop the website or a release, and both wait for ci.yml.
+name: semgrep
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Tuesday 05:23 UTC. The rules change without a commit here.
+    - cron: "23 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: semgrep-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: semgrep
+    runs-on: ubuntu-latest
+    # Measured on 2026-12-22 on six cores: under five minutes.
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: the gate still tells a clean report from a broken one
+        run: python3 .github/scripts/semgrep_gate.py --self-test
+
+      # The scanner reads a copy of the tree with no history in it, which it
+      # cannot write to. It needs the network for the rules, so it is given
+      # nothing else worth reading.
+      #
+      # No account and no token. The rules are used here and never carried in
+      # this repository: the Semgrep Rules License, read on 2026-12-22 at
+      # https://semgrep.dev/legal/rules-license/, allows the first and not the
+      # second. Metrics are off, so nothing about this tree is sent anywhere.
+      #
+      # Left out, each after its findings were read on 2026-12-22:
+      #
+      # - third_party holds a copy of somebody else's generated code, which a
+      #   guard compares with what its author published. It is also where the
+      #   scanner ran out of time.
+      # - detected-bcrypt-hash. This program makes bcrypt hashes, so all 22
+      #   findings were its own examples and expected results.
+      - name: scan
+        run: |
+          image="$(sed -n 's/^FROM //p' .github/semgrep/Dockerfile)"
+          mkdir -p "$RUNNER_TEMP/tree" "$RUNNER_TEMP/report"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/tree"
+          docker run --rm --volume "$RUNNER_TEMP/tree:/src:ro" --volume "$RUNNER_TEMP/report:/report" --workdir /src "$image" semgrep scan --config p/default --metrics=off --oss-only --no-git-ignore --exclude third_party --exclude-rule generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash --json --output /report/semgrep.json --quiet
+
+      # Apart from the scan, because the scanner can fail and still say it
+      # succeeded. What decides and why is written in the script.
+      - name: decide
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/semgrep_gate.py "$RUNNER_TEMP/report/semgrep.json"

@@ -51,6 +51,9 @@ jobs:
   test:
     name: test on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    # The longest run before this line was 11 minutes, on Windows. Without a
+    # limit of its own a job that hangs is stopped after six hours.
+    timeout-minutes: 40
     strategy:
       # Every system reports. A difference between systems is the thing this
       # matrix exists to find, so cancelling the others at the first failure
@@ -60,6 +63,8 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -110,6 +115,13 @@ jobs:
       - name: vet
         run: go vet ./...
 
+      # On every system, because each builds files the others do not, and the
+      # lint job below reads only what Linux builds. What it asks is in
+      # staticcheck.conf. MIT, and it reads the tree without becoming part of
+      # it.
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
       - name: formatting
         shell: bash
         # The shell below is written without semicolons on purpose. Both forms
@@ -126,13 +138,16 @@ jobs:
       - name: test
         # Counted rather than cached. A cached pass says the code was fine
         # last time, which is not the question being asked here.
-        run: go test -count=1 ./...
+        run: go test -count=1 -timeout 20m ./...
 
   lint:
     name: lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -149,13 +164,16 @@ jobs:
       # Pinned rather than floating, for the same reason the toolchain is.
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: v2.15.0
+          version: v2.16.0
 
   vulnerabilities:
     name: known vulnerabilities
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -179,6 +197,7 @@ jobs:
   coverage:
     name: coverage
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       # The floor lives here and in no other file. A threshold repeated in a
       # document goes stale the first time the real one moves, and then the
@@ -191,6 +210,8 @@ jobs:
       COVERAGE_FLOOR: "90"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -212,7 +233,7 @@ jobs:
         # though it worked. Both shapes are green on a build page and neither
         # number is the one anybody meant.
         run: |
-          go test -count=1 -coverpkg=./internal/...,./cmd/... -coverprofile=coverage.out ./...
+          go test -count=1 -timeout 20m -coverpkg=./internal/...,./cmd/... -coverprofile=coverage.out ./...
           total=$(go tool cover -func=coverage.out | awk '/^total:/ {print $3}' | tr -d '%')
           echo "covered ${total}%, floor ${COVERAGE_FLOOR}%"
           below=$(awk -v have="$total" -v want="$COVERAGE_FLOOR" 'BEGIN { print (have < want) ? "yes" : "no" }')
@@ -243,6 +264,7 @@ jobs:
   cross:
     name: cross build from one machine
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       # Off here, against the default above, and this job is where the promise
       # is actually measured. Everything else in this file has cgo on because
@@ -251,6 +273,8 @@ jobs:
       CGO_ENABLED: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -289,6 +313,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: render the packages of the latest release and pack them
         id: render

@@ -1,0 +1,60 @@
+# New versions of what this repository depends on, proposed as pull requests.
+#
+# Nothing here merges anything. A pull request says that a version exists and
+# runs the checks on it, and a person reads what changed before it goes in.
+#
+# cooldown holds a new version back for a week. A release somebody poisoned is
+# usually found within hours or days, and nobody here needs a version on the
+# day it comes out. It does not hold back security updates, which Dependabot
+# proposes on their own.
+#
+# What is not here:
+#
+# - .github/requirements-spdx.txt. It installs a validator into the job a
+#   release is made in, so it is held at versions other people have used for
+#   weeks, with each licence read by hand. A vulnerability in it still arrives,
+#   as a security update and from osv.yml.
+# - The versions written inside a command or a file of ours: Go itself, the
+#   linters, Hugo, the software renderer and WiX. Dependabot does not read
+#   those, and tool-versions.yml asks about them once a week.
+version: 2
+
+updates:
+  # One pull request for all of them, because a new version of an action is one
+  # question about the build and not one per action.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # One pull request for each, because a module is a licence question of its
+  # own, and because a new version can change the bytes a seed makes. The
+  # golden files say whether it did.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    open-pull-requests-limit: 5
+
+  # The scanner semgrep.yml runs.
+  - package-ecosystem: docker
+    directory: /.github/semgrep
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci

@@ -1,0 +1,30 @@
+# Stops a pull request that brings in a dependency with a known vulnerability.
+#
+# On a pull request and nowhere else, because the action compares the
+# dependencies of two commits and a push gives it nothing to compare.
+#
+# It does not ask about licences. A guard in internal/guard refuses a module
+# whose licence nobody has written down, and that one also runs before a push.
+name: dependency review
+
+on:
+  pull_request:
+
+# Read only. The action can also write a comment on the pull request, which
+# would need more, and the failed check already names the dependency.
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: new dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate

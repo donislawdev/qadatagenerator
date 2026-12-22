@@ -1,0 +1,42 @@
+# Once a week: have the versions written inside our own commands and files
+# fallen behind?
+#
+# Dependabot does not read those, so nothing else would ever say so. On
+# 2026-09-01 the linter and the vulnerability check stopped understanding a new
+# Go, and it showed as a red run on code nobody had touched.
+#
+# It reports and changes nothing. The versions stand in workflows, and a
+# workflow may not push a change to a workflow. Never on a push, because a new
+# release of somebody else's tool is not a fault of the commit being pushed.
+name: tool versions
+
+on:
+  schedule:
+    # Monday 06:07 UTC.
+    - cron: "7 6 * * 1"
+  pull_request:
+    paths:
+      - .github/workflows/tool-versions.yml
+      - .github/scripts/tool_versions.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pinned:
+    name: the versions we write ourselves
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: the script still tells behind from current
+        run: python3 .github/scripts/tool_versions.py --self-test
+
+      - name: ask what is newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/tool_versions.py

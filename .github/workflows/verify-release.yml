@@ -161,7 +161,7 @@ jobs:
                 exit 1
               fi
             done
-            said="$("$work/qadg" --version | head -n 1)"
+            IFS= read -r said <<< "$("$work/qadg" --version)"
             if [ "$said" != "qadg ${version}" ]
             then
               echo "qadg in $archive says \"$said\", and this release is ${version}"
