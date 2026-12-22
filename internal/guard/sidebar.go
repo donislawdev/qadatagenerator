@@ -5,8 +5,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -71,11 +69,7 @@ func SidebarScreens(root string) ([]string, error) {
 	var findings []string
 	built := 0
 	for _, where := range roots {
-		dir := filepath.Join(root, filepath.FromSlash(where))
-		if _, err := os.Stat(dir); err != nil {
-			return nil, fmt.Errorf("%s is not there, so this guard would check half of what it names: %w", where, err)
-		}
-		found, walked, err := screensBuiltUnder(dir, root)
+		found, walked, err := screensBuiltUnder(root, where)
 		if err != nil {
 			return nil, err
 		}
@@ -95,34 +89,14 @@ func SidebarScreens(root string) ([]string, error) {
 
 // screensBuiltUnder collects the sidebar entries built in one tree, and says
 // how many it saw whether or not they were faulty.
-func screensBuiltUnder(dir, root string) ([]string, int, error) {
+func screensBuiltUnder(root, where string) ([]string, int, error) {
 	var findings []string
 	built := 0
-	walkErr := filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			name := entry.Name()
-			if path != dir && (skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-			return nil
-		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		found, seen, err := screensIn(path, filepath.ToSlash(relative))
-		if err != nil {
-			return err
-		}
+	walkErr := eachProductFile(root, where, func(path, name string) error {
+		found, seen, err := screensIn(path, name)
 		findings = append(findings, found...)
 		built += seen
-		return nil
+		return err
 	})
 	return findings, built, walkErr
 }

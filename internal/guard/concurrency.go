@@ -5,11 +5,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
-	"strings"
 )
 
 // ConcurrencyAllowed lists the files permitted to start or coordinate
@@ -213,38 +210,16 @@ var concurrencyPackages = map[string]bool{
 func Concurrency(root string, allowed map[string]bool) ([]string, error) {
 	var findings []string
 
-	walkErr := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			name := entry.Name()
-			if path != root && (skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
-				return filepath.SkipDir
-			}
+	// A test may start a goroutine, because proving that something is safe under
+	// concurrency needs concurrency to prove it with, and this walk leaves tests
+	// out.
+	walkErr := eachProductFile(root, ".", func(path, name string) error {
+		if allowed[name] {
 			return nil
 		}
-		if !strings.HasSuffix(entry.Name(), ".go") {
-			return nil
-		}
-
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		name := filepath.ToSlash(relative)
-		// A test may start a goroutine, because proving that something is
-		// safe under concurrency needs concurrency to prove it with.
-		if allowed[name] || strings.HasSuffix(name, "_test.go") {
-			return nil
-		}
-
 		found, err := concurrencyIn(path, name)
-		if err != nil {
-			return err
-		}
 		findings = append(findings, found...)
-		return nil
+		return err
 	})
 	if walkErr != nil {
 		return nil, walkErr

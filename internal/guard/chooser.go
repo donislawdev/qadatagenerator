@@ -5,8 +5,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -44,29 +42,7 @@ var toolkitChoosers = map[string]bool{
 // findings would mean nothing either.
 func ToolkitChoosers(root string) (findings []string, allowed int, err error) {
 	for _, where := range []string{ViewRoot, WindowProgram} {
-		dir := filepath.Join(root, filepath.FromSlash(where))
-		if _, err := os.Stat(dir); err != nil {
-			return nil, 0, fmt.Errorf("%s is not there, so this guard would check nothing there: %w", where, err)
-		}
-		err := filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if entry.IsDir() {
-				name := entry.Name()
-				if path != dir && (skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			if !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-				return nil
-			}
-			relative, err := filepath.Rel(root, path)
-			if err != nil {
-				return err
-			}
-			name := filepath.ToSlash(relative)
+		err := eachProductFile(root, where, func(path, name string) error {
 			found, err := choosersIn(path, name)
 			if strings.HasPrefix(name, ChooserPackage+"/") {
 				allowed += len(found)

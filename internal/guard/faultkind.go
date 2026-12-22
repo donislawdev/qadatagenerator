@@ -5,10 +5,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
+	slashed "path"
 	"sort"
-	"strings"
 )
 
 // The register of which refusals carry which kind of failure.
@@ -159,30 +157,10 @@ var BoundaryKinds = map[string]bool{"Config": true, "Data": true}
 // like is worse than one that says where it stops.
 func FaultSites(root string) ([]FaultSite, error) {
 	var sites []FaultSite
-	walkErr := filepath.WalkDir(filepath.Join(root, "internal"), func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			name := entry.Name()
-			if skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-			return nil
-		}
-		relative, err := filepath.Rel(root, filepath.Dir(path))
-		if err != nil {
-			return err
-		}
-		found, err := faultSitesIn(path, filepath.ToSlash(relative))
-		if err != nil {
-			return err
-		}
+	walkErr := eachProductFile(root, "internal", func(path, name string) error {
+		found, err := faultSitesIn(path, slashed.Dir(name))
 		sites = append(sites, found...)
-		return nil
+		return err
 	})
 	if walkErr != nil {
 		return nil, walkErr

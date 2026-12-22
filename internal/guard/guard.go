@@ -76,6 +76,11 @@ func importedAs(parsed *ast.File, path string) (string, error) {
 	return "", nil
 }
 
+// passedBy says whether a directory of this name is one no guard reads.
+func passedBy(name string) bool {
+	return skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")
+}
+
 // eachProductFile hands every Go source file under where, tests left out, to
 // visit with its path on disk and its name relative to root.
 func eachProductFile(root, where string, visit func(path, name string) error) error {
@@ -103,8 +108,7 @@ func eachProductEntry(root, where string, visit func(path, name string) error) e
 			return err
 		}
 		if entry.IsDir() {
-			name := entry.Name()
-			if path != dir && (skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
+			if path != dir && passedBy(entry.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -149,8 +153,7 @@ func Scan(root string) ([]Package, error) {
 		if !entry.IsDir() {
 			return nil
 		}
-		name := entry.Name()
-		if path != root && (skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
+		if path != root && passedBy(entry.Name()) {
 			return filepath.SkipDir
 		}
 		pkg, hasSource, readErr := readDir(root, path)

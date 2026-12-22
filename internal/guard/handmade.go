@@ -5,8 +5,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -358,31 +356,9 @@ const HandmadeCeiling = 20
 // of the question asked. An entry left behind after its type is gone reads as a
 // decision somebody made about code that does not exist.
 func Handmades(root string) ([]string, error) {
-	view := filepath.Join(root, filepath.FromSlash(ViewRoot))
-	if _, err := os.Stat(view); err != nil {
-		return nil, fmt.Errorf("the window is not at %s, so this guard would check nothing: %w", ViewRoot, err)
-	}
-
 	found := map[string]string{}
-	walkErr := filepath.WalkDir(view, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			name := entry.Name()
-			if path != view && (skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-			return nil
-		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		return handmadeIn(path, filepath.ToSlash(relative), found)
+	walkErr := eachProductFile(root, ViewRoot, func(path, name string) error {
+		return handmadeIn(path, name, found)
 	})
 	if walkErr != nil {
 		return nil, walkErr

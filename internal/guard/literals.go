@@ -5,11 +5,9 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
+	slashed "path"
 	"regexp"
 	"sort"
-	"strings"
 )
 
 // ViewRoot is the half of the tree this guard watches.
@@ -101,48 +99,19 @@ var colourPackages = map[string]bool{
 // holds no package but the theme, which is the state on the day it was
 // written, and the probe beside it is what shows it can fail meanwhile.
 func Literals(root string, allowed map[string]bool) ([]string, error) {
-	view := filepath.Join(root, filepath.FromSlash(ViewRoot))
-	if _, err := os.Stat(view); err != nil {
-		// Loud rather than a quiet nought findings. A missing view is
-		// either a rename this guard has not been told about or a
-		// deletion, and both are worse news than any finding it reports.
-		return nil, fmt.Errorf("the window is not at %s, so this guard would check nothing: %w", ViewRoot, err)
-	}
-
 	var findings []string
-	walkErr := filepath.WalkDir(view, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			name := entry.Name()
-			if path != view && (skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
-				return filepath.SkipDir
-			}
+	// A test may write a colour, because checking that a control shows the right
+	// one needs the value written down to compare against, and this walk leaves
+	// tests out. A view that is not there is an error from the walk: it is either
+	// a rename this guard has not been told about or a deletion, and both are
+	// worse news than any finding it reports.
+	walkErr := eachProductFile(root, ViewRoot, func(path, name string) error {
+		if allowed[slashed.Dir(name)] {
 			return nil
 		}
-		if !strings.HasSuffix(entry.Name(), ".go") {
-			return nil
-		}
-
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		name := filepath.ToSlash(relative)
-		pkg := filepath.ToSlash(filepath.Dir(filepath.ToSlash(relative)))
-		// A test may write a colour, because checking that a control shows
-		// the right one needs the value written down to compare against.
-		if allowed[pkg] || strings.HasSuffix(name, "_test.go") {
-			return nil
-		}
-
 		found, err := literalsIn(path, name)
-		if err != nil {
-			return err
-		}
 		findings = append(findings, found...)
-		return nil
+		return err
 	})
 	if walkErr != nil {
 		return nil, walkErr

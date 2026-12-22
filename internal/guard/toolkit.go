@@ -5,8 +5,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -173,39 +171,16 @@ func ToolkitNetwork(root string, allowed map[string]ToolkitAllowance) ([]string,
 // meets so that an allowance for a file nobody can find is reported.
 func toolkitNetworkUnder(root, where string, allowed map[string]ToolkitAllowance,
 	seen map[string]bool) ([]string, error) {
-	dir := filepath.Join(root, filepath.FromSlash(where))
-	if _, err := os.Stat(dir); err != nil {
-		return nil, fmt.Errorf("%s is not there, so this guard would check nothing there: %w", where, err)
-	}
-
 	var findings []string
-	walkErr := filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			name := entry.Name()
-			if path != dir && (skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
-				return filepath.SkipDir
-			}
+	walkErr := eachProductEntry(root, where, func(path, name string) error {
+		if !strings.HasSuffix(name, ".go") {
 			return nil
 		}
-		if !strings.HasSuffix(entry.Name(), ".go") {
-			return nil
-		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		name := filepath.ToSlash(relative)
 		allowance, isAllowed := allowed[name]
 		seen[name] = seen[name] || isAllowed
 		found, err := toolkitNetworkIn(path, name, allowance, isAllowed)
-		if err != nil {
-			return err
-		}
 		findings = append(findings, found...)
-		return nil
+		return err
 	})
 	if walkErr != nil {
 		return nil, walkErr

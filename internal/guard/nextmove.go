@@ -4,8 +4,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -63,30 +61,10 @@ var adviceVerbs = []string{
 func AdviceInsideMessages(root string) ([]string, error) {
 	var findings []string
 
-	walkErr := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			name := entry.Name()
-			if path != root && (skippedDirs[name] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-			return nil
-		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		found, err := adviceIn(path, filepath.ToSlash(relative))
-		if err != nil {
-			return err
-		}
+	walkErr := eachProductFile(root, ".", func(path, name string) error {
+		found, err := adviceIn(path, name)
 		findings = append(findings, found...)
-		return nil
+		return err
 	})
 	if walkErr != nil {
 		return nil, walkErr
