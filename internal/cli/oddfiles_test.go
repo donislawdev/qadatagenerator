@@ -94,26 +94,35 @@ func TestADamagedFileIsAnsweredByEveryCommandThatOpensOne(t *testing.T) {
 		}
 		refused := 0
 		for what, content := range oddFiles(command.sound) {
-			path, out := documentIn(t, dir, "odd", content), filepath.Join(t.TempDir(), "out")
-			got := run(command.args(path, out)...)
-			for _, found := range endingFaults(got, codeOK, codeConfig, codeData, codeIO, codeExpectation) {
-				t.Errorf("%s given a file that is %s: %s", command.name, what, found)
-			}
-			if held, err := os.ReadFile(path); err != nil || !bytes.Equal(held, content) {
-				t.Errorf("%s changed a file that is %s", command.name, what)
-			}
-			if got.code == int(codeOK) {
-				continue
-			}
-			refused++
-			if left, _ := os.ReadDir(out); len(left) != 0 {
-				t.Errorf("%s refused a file that is %s and left %v behind", command.name, what, left)
+			if refusedOddFile(t, command, dir, what, content) {
+				refused++
 			}
 		}
 		if refused < 5 {
 			t.Errorf("%s refused %d of these files, so either it takes a picture or nothing was asked", command.name, refused)
 		}
 	}
+}
+
+// refusedOddFile gives one command one odd file, checks what it did with it, and
+// reports whether it was refused.
+func refusedOddFile(t *testing.T, command reader, dir, what string, content []byte) bool {
+	t.Helper()
+	path, out := documentIn(t, dir, "odd", content), filepath.Join(t.TempDir(), "out")
+	got := run(command.args(path, out)...)
+	for _, found := range endingFaults(got, codeOK, codeConfig, codeData, codeIO, codeExpectation) {
+		t.Errorf("%s given a file that is %s: %s", command.name, what, found)
+	}
+	if held, err := os.ReadFile(path); err != nil || !bytes.Equal(held, content) {
+		t.Errorf("%s changed a file that is %s", command.name, what)
+	}
+	if got.code == int(codeOK) {
+		return false
+	}
+	if left, _ := os.ReadDir(out); len(left) != 0 {
+		t.Errorf("%s refused a file that is %s and left %v behind", command.name, what, left)
+	}
+	return true
 }
 
 // A directory where a file belongs and a file that is not there are answered by

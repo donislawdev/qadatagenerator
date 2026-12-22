@@ -26,7 +26,7 @@ import sys
 import tempfile
 
 TARGET = re.compile(r"^func (Fuzz\w+)\(\w+ \*testing\.F\)", re.MULTILINE)
-DURATION = re.compile(r"^([1-9][0-9]*)([smh])$")
+DURATION = re.compile(r"([1-9]\d*)([smh])", re.ASCII)
 SECONDS = {"s": 1, "m": 60, "h": 3600}
 
 # How long a target may take beside the fuzzing itself: building the package and
@@ -53,7 +53,7 @@ def share_of(everything, share):
 
 def seconds(text):
     """How many seconds a duration such as 20s or 10m is."""
-    match = DURATION.match(text)
+    match = DURATION.fullmatch(text)
     if not match:
         raise ValueError("write a duration as 20s or 10m, not as %s" % text)
     return int(match.group(1)) * SECONDS[match.group(2)]
@@ -68,19 +68,19 @@ def failure(code, output):
     return ""
 
 
-def fuzz(root, package, name, each):
-    """Fuzz one target and return why it failed, or nothing.
+def fuzz(root, package, name, length):
+    """Fuzz one target for so many seconds and return why it failed, or nothing.
 
     One second for making a failing or an interesting input smaller, and not the
     minute go takes by default. Measured on 2026-12-22 on one of the targets: 25
     seconds gave 18 thousand tries with the minute and 245 thousand with the
     second, because the minute was spent on inputs that found nothing.
     """
-    command = ["go", "test", "-run", "^$", "-fuzz", "^%s$" % name, "-fuzztime", each,
+    command = ["go", "test", "-run", "^$", "-fuzz", "^%s$" % name, "-fuzztime", "%ds" % length,
                "-fuzzminimizetime", "1s", package]
     try:
         done = subprocess.run(command, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              encoding="utf-8", errors="replace", timeout=seconds(each) + BESIDE,
+                              encoding="utf-8", errors="replace", timeout=length + BESIDE,
                               check=False)
     except subprocess.TimeoutExpired:
         return "it was stopped, because it did not end %d minutes after its time" % (BESIDE // 60)
@@ -93,18 +93,18 @@ def fuzz(root, package, name, each):
     return why
 
 
-def run(root, each, chosen):
-    """Fuzz the chosen targets and return the exit code."""
+def run(root, length, chosen):
+    """Fuzz the chosen targets for so many seconds each and return the exit code."""
     if not chosen:
         print("fuzz: no target was found, so nothing was fuzzed", file=sys.stderr)
         return 2
     failed = []
     for package, name in chosen:
         print("== %s %s" % (package, name), flush=True)
-        why = fuzz(root, package, name, each)
+        why = fuzz(root, package, name, length)
         if why:
             failed.append("%s %s: %s" % (package, name, why))
-    print("fuzz: %d target(s) for %s each, %d failed" % (len(chosen), each, len(failed)))
+    print("fuzz: %d target(s) for %d s each, %d failed" % (len(chosen), length, len(failed)))
     if failed:
         print("\n".join("  " + line for line in failed))
         print("The input that broke a target is in testdata/fuzz beside its package. Add it to the "
@@ -135,7 +135,8 @@ def self_test():
     due("the largest share less the smallest", max(map(len, shares)) - min(map(len, shares)), 1)
     due("ten minutes", seconds("10m"), 600)
     for what, call in (("a share past the last", lambda: share_of(everything, "6/5")),
-                       ("a duration without a unit", lambda: seconds("20"))):
+                       ("a duration without a unit", lambda: seconds("20")),
+                       ("a duration with more behind it", lambda: seconds("20s -exec=x"))):
         try:
             wrong.append("%s was taken as %r" % (what, call()))
         except ValueError:
@@ -163,7 +164,7 @@ def main():
         return 2 if wrong else 0
     root = pathlib.Path(__file__).resolve().parents[2]
     try:
-        seconds(given.each)
+        length = seconds(given.each)
         chosen = share_of(targets(root), given.share)
     except ValueError as exc:
         parser.error(str(exc))
@@ -171,7 +172,7 @@ def main():
         for package, name in chosen:
             print(package, name)
         return 0 if chosen else 2
-    return run(root, given.each, chosen)
+    return run(root, length, chosen)
 
 
 if __name__ == "__main__":

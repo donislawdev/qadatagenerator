@@ -37,12 +37,10 @@ func outcomeFaults(value string, first, again mutator.Outcome) []string {
 	return found
 }
 
-// 🔴 Whatever a cell holds, every damage of the register changes it and says
-// so, or leaves it and says why. The same request gets the same answer.
-//
-// The register is walked, so a damage added tomorrow is fuzzed from its first
-// day without a line here.
-func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
+// knobsOfEveryDamage are the settings the catalog gives each damage of the
+// register.
+func knobsOfEveryDamage(f *testing.F) map[catalog.ID]mutator.Parameters {
+	f.Helper()
 	described, err := catalogyaml.Load()
 	if err != nil {
 		f.Fatalf("the catalog inside this binary could not be read: %v", err)
@@ -55,8 +53,17 @@ func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
 		}
 		knobs[id] = defaultsOf(entry)
 	}
-	source := values.New("en-US", "fuzz")
-	schemes := append([]provider.Provider{nil}, source.Schemes()...)
+	return knobs
+}
+
+// 🔴 Whatever a cell holds, every damage of the register changes it and says
+// so, or leaves it and says why. The same request gets the same answer.
+//
+// The register is walked, so a damage added tomorrow is fuzzed from its first
+// day without a line here.
+func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
+	knobs := knobsOfEveryDamage(f)
+	schemes := append([]provider.Provider{nil}, values.New("en-US", "fuzz").Schemes()...)
 	for at, scheme := range schemes {
 		f.Add("Świętek", "", "one", uint8(at), 0)
 		f.Add("2024-02-29", "4111111111111111", "two", uint8(at), 10)

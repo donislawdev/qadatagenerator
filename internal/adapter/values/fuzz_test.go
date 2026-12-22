@@ -20,7 +20,7 @@ import (
 func schemeFaults(scheme provider.Provider, value string, date provider.Date) []string {
 	verdict := scheme.Validate(value)
 	var found []string
-	say := func(what string, with ...any) {
+	var say saying = func(what string, with ...any) {
 		found = append(found, scheme.ID()+" of "+fmt.Sprintf("%q: ", value)+fmt.Sprintf(what, with...))
 	}
 	if verdict.Valid == (verdict.Reason != "") || verdict.Valid && verdict.Unsupported {
@@ -30,42 +30,16 @@ func schemeFaults(scheme provider.Provider, value string, date provider.Date) []
 		checkDigitFaults(digited, value, verdict.Valid, say)
 	}
 	if movable, ok := scheme.(provider.UnassignedWritable); ok {
-		for _, target := range movable.UnassignedTargets() {
-			moved, err := movable.WithUnassigned(value, target)
-			if err != nil {
-				continue
-			}
-			if moved == value {
-				say("moved to %s it is what it was", target)
-			}
-			if _, again := movable.WithUnassigned(moved, target); again == nil {
-				say("%q already sits in %s and was moved there again", moved, target)
-			}
-		}
+		unassignedFaults(movable, value, say)
 	}
+	// What a correct value becomes has to be correct too, whatever was written
+	// into it.
+	spoiled := func(with string) bool { return verdict.Valid && !scheme.Validate(with).Valid }
 	if dated, ok := scheme.(provider.DateEncoder); ok {
-		if with, err := dated.WithDate(value, date); err == nil {
-			if read, known := dated.EncodedDate(with); !known || read != date {
-				say("given the date %v it became %q, which reads as %v, %t", date, with, read, known)
-			}
-			if verdict.Valid && !scheme.Validate(with).Valid {
-				say("a correct value given the date %v became %q, which is not", date, with)
-			}
-		}
+		dateFaults(dated, value, date, spoiled, say)
 	}
 	if gendered, ok := scheme.(provider.GenderEncoder); ok {
-		for _, gender := range []provider.Gender{provider.Female, provider.Male} {
-			with, err := gendered.WithGender(value, gender)
-			if err != nil {
-				continue
-			}
-			if read, known := gendered.EncodedGender(with); !known || read != gender {
-				say("given %s it became %q, which reads as %s", gender, with, read)
-			}
-			if verdict.Valid && !scheme.Validate(with).Valid {
-				say("a correct value given %s became %q, which is not", gender, with)
-			}
-		}
+		genderFaults(gendered, value, spoiled, say)
 	}
 	if printed, ok := scheme.(provider.PrintedInGroups); ok && verdict.Valid {
 		if grouped := printed.Grouped(value, "|"); strings.ReplaceAll(grouped, "|", "") != value {
@@ -75,8 +49,58 @@ func schemeFaults(scheme provider.Provider, value string, date provider.Date) []
 	return found
 }
 
+// saying records one contradiction, written the way fmt writes.
+type saying func(what string, with ...any)
+
+// unassignedFaults are the contradictions about moving a value to where no
+// number is ever given out.
+func unassignedFaults(movable provider.UnassignedWritable, value string, say saying) {
+	for _, target := range movable.UnassignedTargets() {
+		moved, err := movable.WithUnassigned(value, target)
+		if err != nil {
+			continue
+		}
+		if moved == value {
+			say("moved to %s it is what it was", target)
+		}
+		if _, again := movable.WithUnassigned(moved, target); again == nil {
+			say("%q already sits in %s and was moved there again", moved, target)
+		}
+	}
+}
+
+// dateFaults are the contradictions about a date written into a value.
+func dateFaults(dated provider.DateEncoder, value string, date provider.Date, spoiled func(string) bool, say saying) {
+	with, err := dated.WithDate(value, date)
+	if err != nil {
+		return
+	}
+	if read, known := dated.EncodedDate(with); !known || read != date {
+		say("given the date %v it became %q, which reads as %v, %t", date, with, read, known)
+	}
+	if spoiled(with) {
+		say("a correct value given the date %v became %q, which is not", date, with)
+	}
+}
+
+// genderFaults are the contradictions about a gender written into a value.
+func genderFaults(gendered provider.GenderEncoder, value string, spoiled func(string) bool, say saying) {
+	for _, gender := range []provider.Gender{provider.Female, provider.Male} {
+		with, err := gendered.WithGender(value, gender)
+		if err != nil {
+			continue
+		}
+		if read, known := gendered.EncodedGender(with); !known || read != gender {
+			say("given %s it became %q, which reads as %s", gender, with, read)
+		}
+		if spoiled(with) {
+			say("a correct value given %s became %q, which is not", gender, with)
+		}
+	}
+}
+
 // checkDigitFaults are the contradictions about the check digits of a value.
-func checkDigitFaults(digited provider.CheckDigited, value string, valid bool, say func(string, ...any)) {
+func checkDigitFaults(digited provider.CheckDigited, value string, valid bool, say saying) {
 	at, long := digited.CheckDigits(value)
 	if long && (len(at) == 0 || !slices.IsSorted(at) || at[0] < 0 || at[len(at)-1] >= len(value)) {
 		say("its check digits stand at %v", at)

@@ -55,6 +55,11 @@ func everyTyped(t testing.TB) []typed {
 // values as it is asked for.
 var manyValues = regexp.MustCompile(`[0-9]{4}`)
 
+// asksForMany reports whether a value typed after this flag is such a count.
+func (one typed) asksForMany(value string) bool {
+	return one.flag == "--count" && manyValues.MatchString(value)
+}
+
 // 🔴 Whatever somebody types after a flag, the command takes it or refuses it
 // in words. The two commands that write do write, into a directory of the test.
 //
@@ -80,25 +85,19 @@ func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 	}
 	recipe, dir := policyRecipe(f), f.TempDir()
 	source := documentIn(f, dir, "source.csv", []byte("id,name,card\n1,Anna,4111111111111111\n2,Ewa,378282246310005\n"))
+	before := map[string][]string{
+		commandGenerate: {"--out", filepath.Join(dir, "generated"), "--overwrite"},
+		commandCorrupt:  {"--layers", "L2", "--rows", "100%", "--out", filepath.Join(dir, "damaged"), "--overwrite"},
+	}
 	f.Fuzz(func(t *testing.T, first uint8, value string, second uint8, other string, generator uint8) {
 		one, two := flags[int(first)%len(flags)], flags[int(second)%len(flags)]
-		given := []string{one.verb}
-		switch one.verb {
-		case commandGenerate:
-			given = append(given, "--out", filepath.Join(dir, "generated"), "--overwrite")
-		case commandCorrupt:
-			given = append(given, "--layers", "L2", "--rows", "100%", "--out", filepath.Join(dir, "damaged"), "--overwrite")
+		if one.asksForMany(value) || two.asksForMany(other) {
+			t.Skip("this many values would only take time")
 		}
-		for _, each := range []struct {
-			typed
-			value string
-		}{{one, value}, {two, other}} {
-			if each.flag == "--count" && manyValues.MatchString(each.value) {
-				t.Skip("this many values would only take time")
-			}
-			if each.verb == one.verb {
-				given = append(given, each.flag, each.value)
-			}
+		given := append([]string{one.verb}, before[one.verb]...)
+		given = append(given, one.flag, value)
+		if two.verb == one.verb {
+			given = append(given, two.flag, other)
 		}
 		given = append(given, map[string]string{commandGenerate: recipe, commandCorrupt: source,
 			commandQuick: generators[int(generator)%len(generators)], commandInspect: "44051401359"}[one.verb])

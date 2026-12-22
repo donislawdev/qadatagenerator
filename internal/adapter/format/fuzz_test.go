@@ -95,38 +95,40 @@ func (r *literalReader) text() (string, error) {
 // term reads one literal, one character given by its number, or one of either
 // inside a call that only changes its type.
 func (r *literalReader) term() (string, error) {
-	for opening, closing := range map[string]string{"TO_CLOB(": ")", "CAST(": " AS nvarchar(max))"} {
-		if r.take(opening) {
-			inside, err := r.term()
-			if err == nil && !r.take(closing) {
-				err = fmt.Errorf("%s is not closed before %.40q", opening, r.rest)
-			}
-			return inside, err
-		}
-	}
-	for _, call := range []string{"NCHAR(", "char("} {
-		if r.take(call) {
-			number, rest, closed := strings.Cut(r.rest, ")")
-			code, err := strconv.Atoi(number)
-			if !closed || err != nil {
-				return "", fmt.Errorf("%s holds %.40q", call, number)
-			}
-			r.rest = rest
-			return string(rune(code)), nil
-		}
-	}
-	if r.take("UNISTR(") {
-		read, err := r.quoted(numbered)
-		if err == nil && !r.take(")") {
-			err = fmt.Errorf("UNISTR is not closed before %.40q", r.rest)
-		}
-		return read, err
-	}
-	if r.take("E") {
+	switch {
+	case r.take("TO_CLOB("):
+		return r.closedBy(")", r.term)
+	case r.take("CAST("):
+		return r.closedBy(" AS nvarchar(max))", r.term)
+	case r.take("UNISTR("):
+		return r.closedBy(")", func() (string, error) { return r.quoted(numbered) })
+	case r.take("NCHAR("), r.take("char("):
+		return r.character()
+	case r.take("E"):
 		return r.quoted(escaped)
 	}
 	r.take("N")
 	return r.quoted(nil)
+}
+
+// closedBy reads what stands inside a call, and the end of the call after it.
+func (r *literalReader) closedBy(closing string, inside func() (string, error)) (string, error) {
+	read, err := inside()
+	if err == nil && !r.take(closing) {
+		err = fmt.Errorf("a call that ends with %q goes on with %.40q", closing, r.rest)
+	}
+	return read, err
+}
+
+// character reads the number of one character and the end of the call around it.
+func (r *literalReader) character() (string, error) {
+	number, rest, closed := strings.Cut(r.rest, ")")
+	code, err := strconv.Atoi(number)
+	if !closed || err != nil {
+		return "", fmt.Errorf("a character has the number %.40q", number)
+	}
+	r.rest = rest
+	return string(rune(code)), nil
 }
 
 // quoted reads one literal in single quotes, where two of them stand for one.
@@ -215,7 +217,7 @@ func readBack(dialect, file string) (string, error) {
 		return "", err
 	}
 	after := map[string]string{dataset.DialectSQLServer: "GO\n", dataset.DialectOracle: "COMMIT;\n"}[dialect] // punctuation: test data
-	if left := ");\n" + after; reader.rest != left {                                                          // punctuation: test data
+	if reader.rest != ");\n"+after {                                                                          // punctuation: test data
 		return "", fmt.Errorf("the statement goes on after the value with %.80q", reader.rest)
 	}
 	return value, nil

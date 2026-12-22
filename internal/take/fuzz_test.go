@@ -29,7 +29,6 @@ func recordsOf(text []byte) ([][]string, error) {
 // Every cell that differs has to have an entry, and every entry that was
 // applied has to name a cell that held one value and holds the other.
 func disagreements(before, after [][]string, defects []manifest.Defect) []string {
-	var wrong []string
 	if len(before) != len(after) {
 		return []string{fmt.Sprintf("the file has %d records and its copy %d", len(before), len(after))}
 	}
@@ -37,7 +36,7 @@ func disagreements(before, after [][]string, defects []manifest.Defect) []string
 	for at, name := range before[0] {
 		columns[name] = at
 	}
-	type cell struct{ row, column int }
+	var wrong []string
 	told := map[cell]bool{}
 	for _, defect := range defects {
 		if !defect.Applied {
@@ -51,15 +50,31 @@ func disagreements(before, after [][]string, defects []manifest.Defect) []string
 			continue
 		}
 		told[cell{row, column}] = true
-		if defect.HasValueAfter && after[row][column] != defect.ValueAfter {
-			wrong = append(wrong, fmt.Sprintf("%s says row %d of %q holds %q and it holds %q",
-				defect.ID, row, defect.Location.Field, defect.ValueAfter, after[row][column]))
-		}
-		if defect.HasValueBefore && before[row][column] != defect.ValueBefore {
-			wrong = append(wrong, fmt.Sprintf("%s says row %d of %q held %q and it held %q",
-				defect.ID, row, defect.Location.Field, defect.ValueBefore, before[row][column]))
-		}
+		wrong = append(wrong, entryFaults(defect, before[row][column], after[row][column])...)
 	}
+	return append(wrong, untold(before, after, told)...)
+}
+
+// cell is one place in a file, counted from the header.
+type cell struct{ row, column int }
+
+// entryFaults are the values an entry names and its cell did not hold.
+func entryFaults(defect manifest.Defect, before, after string) []string {
+	var wrong []string
+	if defect.HasValueAfter && after != defect.ValueAfter {
+		wrong = append(wrong, fmt.Sprintf("%s says row %d of %q holds %q and it holds %q",
+			defect.ID, defect.Location.Row, defect.Location.Field, defect.ValueAfter, after))
+	}
+	if defect.HasValueBefore && before != defect.ValueBefore {
+		wrong = append(wrong, fmt.Sprintf("%s says row %d of %q held %q and it held %q",
+			defect.ID, defect.Location.Row, defect.Location.Field, defect.ValueBefore, before))
+	}
+	return wrong
+}
+
+// untold are the cells that changed without an entry.
+func untold(before, after [][]string, told map[cell]bool) []string {
+	var wrong []string
 	for row := range before {
 		for column := range before[row] {
 			if before[row][column] != after[row][column] && !told[cell{row, column}] {

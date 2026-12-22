@@ -114,16 +114,26 @@ func FuzzEveryPastedValueGetsAnAnswerThatHoldsTogether(f *testing.F) {
 			}
 		}
 		for _, kind := range kinds {
-			result, refused := Inspect(Request{Values: lines, Kind: kind})
-			if refused.Refused() != (len(lines) == 0) || len(result.Answers) != len(lines) && !refused.Refused() {
-				t.Fatalf("%d values read as %q gave %d answers, refused %v",
-					len(lines), kind, len(result.Answers), refused.Refused())
-			}
-			for at, answer := range result.Answers {
-				for _, found := range answerFaults(lines[at], answer) {
-					t.Errorf("%q read as %q: %s", lines[at], kind, found)
-				}
+			for _, found := range listFaults(lines, kind) {
+				t.Errorf("read as %q, %s", kind, found)
 			}
 		}
 	})
+}
+
+// listFaults are the ways a list of values read as one kind is answered wrong:
+// not once for each value, or with an answer that contradicts itself.
+func listFaults(lines []string, kind string) []string {
+	result, refused := Inspect(Request{Values: lines, Kind: kind})
+	if refused.Refused() != (len(lines) == 0) || len(result.Answers) != len(lines) && !refused.Refused() {
+		return []string{fmt.Sprintf("%d values gave %d answers, refused %v",
+			len(lines), len(result.Answers), refused.Refused())}
+	}
+	var found []string
+	for at, answer := range result.Answers {
+		for _, fault := range answerFaults(lines[at], answer) {
+			found = append(found, fmt.Sprintf("%q: %s", lines[at], fault))
+		}
+	}
+	return found
 }
