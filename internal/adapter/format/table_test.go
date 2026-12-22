@@ -86,6 +86,14 @@ func TestATableIsCreatedFromWhatTheRecipeSays(t *testing.T) {
 			");\n", // punctuation: test data
 			"CREATE TABLE \"order\" (\n  \"note\" text,\n  \"customer\" integer NOT NULL,\n" +
 				"  FOREIGN KEY (\"customer\") REFERENCES \"customer\" (\"id\")\n);\n"}, // punctuation: test data
+		"oracle": {"CREATE TABLE \"CUSTOMER\" (\n" +
+			"  \"ID\" number(10) NOT NULL,\n  \"NAME\" varchar2(40 char) NOT NULL,\n  \"CODE\" varchar2(255 char),\n" +
+			"  \"PLAN\" varchar2(4000 char),\n  \"LOYALTY\" number(10),\n  \"TOTAL\" number(5,2),\n" +
+			"  \"TOKEN\" varchar2(36 char),\n  \"BORN\" date,\n  PRIMARY KEY (\"ID\"),\n  UNIQUE (\"CODE\"),\n" +
+			"  CHECK (\"PLAN\" IN ('free', 'O''Brien')),\n  CHECK (\"LOYALTY\" >= -5 AND \"LOYALTY\" <= 100)\n" +
+			");\n", // punctuation: test data
+			"CREATE TABLE \"ORDER\" (\n  \"NOTE\" varchar2(4000 char),\n  \"CUSTOMER\" number(10) NOT NULL,\n" +
+				"  FOREIGN KEY (\"CUSTOMER\") REFERENCES \"CUSTOMER\" (\"ID\")\n);\n"}, // punctuation: test data
 	}
 	for _, dialect := range dataset.Dialects() {
 		t.Run(dialect, func(t *testing.T) {
@@ -135,6 +143,7 @@ func TestATableTheDatabaseWouldNotCreateIsRefused(t *testing.T) {
 	text := func(name string, length int) recipe.Field {
 		return recipe.Field{Name: name, Generator: values.City, MaxLength: length, HasMaxLength: true}
 	}
+	integer := func(name string) recipe.Field { return recipe.Field{Name: name, Type: values.TypeInteger} }
 	keyed := func(name string, key []string, fields ...recipe.Field) recipe.Entity {
 		return recipe.Entity{Name: name, Count: 1, HasCount: true, PrimaryKey: key, Fields: fields}
 	}
@@ -174,6 +183,13 @@ func TestATableTheDatabaseWouldNotCreateIsRefused(t *testing.T) {
 			[]recipe.Entity{keyed("t", []string{"k"}, text("k", 4001))}, "no text longer than 4000"},
 		{"a number of 39 digits in SQL Server", "sqlserver", []recipe.Entity{digits(39)}, "at most 38"},
 		{"a number of 1001 digits in PostgreSQL", "postgresql", []recipe.Entity{digits(1001)}, "at most 1000"},
+		{"text of 4001 characters in a key of Oracle", "oracle",
+			[]recipe.Entity{keyed("t", []string{"k"}, text("k", 4001))}, "no text longer than 4000"},
+		{"a key of two long columns in Oracle", "oracle",
+			[]recipe.Entity{keyed("t", []string{"a", "b"}, text("a", 800), text("b", 800))}, "may take 6406 bytes"},
+		{"a number of 39 digits in Oracle", "oracle", []recipe.Entity{digits(39)}, "at most 38"},
+		{"a listed value of 2001 characters in Oracle", "oracle", []recipe.Entity{keyed("t", nil,
+			recipe.Field{Name: "v", Values: []string{strings.Repeat("v", 2001)}})}, "text of up to 2000"},
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			rec := sqlRecipe(one.dialect, false, one.entities...)
@@ -212,6 +228,18 @@ func TestATableTheDatabaseWouldNotCreateIsRefused(t *testing.T) {
 		{"text of 4000 characters in a key of SQL Server", "sqlserver",
 			[]recipe.Entity{keyed("t", []string{"k"}, text("k", 4000))}},
 		{"a number of 38 digits in SQL Server", "sqlserver", []recipe.Entity{digits(38)}},
+		{"text of 4000 characters in a key of Oracle", "oracle",
+			[]recipe.Entity{keyed("t", []string{"k"}, text("k", 4000))}},
+		{"a key of two columns of 799 characters in Oracle", "oracle",
+			[]recipe.Entity{keyed("t", []string{"a", "b"}, text("a", 799), text("b", 799))}},
+		{"a key of eight numbers in Oracle", "oracle", []recipe.Entity{keyed("t",
+			[]string{"a", "b", "c", "d", "e", "f", "g", "h"}, integer("a"), integer("b"), integer("c"),
+			integer("d"), integer("e"), integer("f"), integer("g"), integer("h"))}},
+		{"text of 20000 characters outside a key in Oracle", "oracle", []recipe.Entity{keyed("t", nil,
+			text("a", 20000))}},
+		{"a number of 38 digits in Oracle", "oracle", []recipe.Entity{digits(38)}},
+		{"a listed value of 2000 characters in Oracle", "oracle", []recipe.Entity{keyed("t", nil,
+			recipe.Field{Name: "v", Values: []string{strings.Repeat("v", 2000)}})}},
 		{"long names and numbers in SQLite", "sqlite", []recipe.Entity{digits(2000),
 			bounded(strings.Repeat("c", 200))}},
 	} {

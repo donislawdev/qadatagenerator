@@ -22,7 +22,7 @@
         },
         {
           "name": "--dialect <name>",
-          "summary": "Write sql for postgresql, mysql, sqlserver or sqlite. sql needs one, from here or from the recipe."
+          "summary": "Write sql for postgresql, mysql, sqlserver, sqlite or oracle. sql needs one, from here or from the recipe."
         },
         {
           "name": "--manifest <form>",

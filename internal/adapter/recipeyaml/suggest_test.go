@@ -133,7 +133,7 @@ func TestEachPlaceOffersWhatTheFormatTakesThere(t *testing.T) {
 			[]string{"format", "dialect", "create_tables", "dir", "file_per_entity", "encoding", "delimiter"}},
 		{"a form is one this build writes", "output:\n  format: " + caretMark, []string{"csv", "json", "sql"}},
 		{"a dialect is a database the sql form writes for", "output:\n  dialect: " + caretMark,
-			[]string{"postgresql", "mysql", "sqlserver", "sqlite"}},
+			[]string{"postgresql", "mysql", "sqlserver", "sqlite", "oracle"}},
 		{"a line ending in a carriage return is one line", "version: \"0.1\"\r\nent" + caretMark,
 			[]string{"entities"}},
 	} {

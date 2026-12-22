@@ -291,6 +291,7 @@ const (
 	RecipeValueDialectMySQL           Key = "recipe.value.dialect.mysql"
 	RecipeValueDialectSQLServer       Key = "recipe.value.dialect.sqlserver"
 	RecipeValueDialectSQLite          Key = "recipe.value.dialect.sqlite"
+	RecipeValueDialectOracle          Key = "recipe.value.dialect.oracle"
 	RecipeValueConsistencyMatches     Key = "recipe.value.consistency.matches"
 	RecipeValueConsistencyDerivedFrom Key = "recipe.value.consistency.derived_from"
 
@@ -482,7 +483,7 @@ var windowKeys = []Key{
 	RecipeValueCountedInCharacters, RecipeValueCountedInBytes, RecipeValueCountedInGraphemes,
 	RecipeValueFormatCSV, RecipeValueFormatJSON, RecipeValueFormatSQL,
 	RecipeValueDialectPostgreSQL, RecipeValueDialectMySQL, RecipeValueDialectSQLServer,
-	RecipeValueDialectSQLite,
+	RecipeValueDialectSQLite, RecipeValueDialectOracle,
 	RecipeValueConsistencyMatches, RecipeValueConsistencyDerivedFrom,
 	RecipeExample, RecipeCanGenerate, RecipeGenerator, RecipeGenerators,
 	RecipeNotIn, RecipeNothingToDrawFrom,

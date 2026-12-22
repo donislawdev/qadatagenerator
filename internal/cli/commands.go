@@ -104,7 +104,7 @@ var commandDocs = []commandDoc{
 			{"--out <dir>", []string{"--out"}, "Write the dataset here rather than where the recipe says."},
 			{"--seed <text>", []string{"--seed"}, "Draw from this seed rather than the one in the recipe. The same seed gives the same data."},
 			{"--format <name>", []string{"--format"}, "Write csv, json or sql rather than the format the recipe asks for."},
-			{"--dialect <name>", []string{"--dialect"}, "Write sql for postgresql, mysql, sqlserver or sqlite. sql needs one, from here or from the recipe."},
+			{"--dialect <name>", []string{"--dialect"}, "Write sql for postgresql, mysql, sqlserver, sqlite or oracle. sql needs one, from here or from the recipe."},
 			manifestFlagDoc,
 			{"--overwrite", []string{"--overwrite"}, "Write over files that are already there. Without it an existing file stops the run."},
 			{"--dry-run", []string{"--dry-run"}, "Say what would be produced and write nothing."},

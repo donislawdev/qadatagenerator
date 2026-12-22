@@ -70,6 +70,59 @@ type sqlTable struct {
 	insert string
 }
 
+// statement is one statement being written, broken into lines where the client
+// that loads the file reads only lines of a certain length (dialect.width).
+//
+// A break stands between two items of a list and never inside a value, and a
+// value too long for one line brings its own breaks (dialect.literal).
+type statement struct {
+	text  strings.Builder
+	width int
+	// line is how many bytes the last line holds so far.
+	line int
+}
+
+// add writes text as it is.
+func (s *statement) add(text string) {
+	s.text.WriteString(text)
+	if s.width == 0 {
+		return
+	}
+	if end := strings.LastIndexByte(text, '\n'); end >= 0 {
+		s.line = len(text) - end - 1
+		return
+	}
+	s.line += len(text)
+}
+
+// item writes one item of a list after what separates it from the one before,
+// on a new line when the line would be too long with it.
+func (s *statement) item(separator, text string) {
+	if s.width > 0 {
+		first, _, _ := strings.Cut(text, "\n")
+		if s.line+len(separator)+len(first) > s.width {
+			separator = strings.TrimRight(separator, " ") + "\n  "
+		}
+	}
+	s.add(separator)
+	s.add(text)
+}
+
+// list writes the items of a list between the text before them and after them.
+func (d dialect) list(before string, items []string, after string) string {
+	written := statement{width: d.width}
+	written.add(before)
+	for at, item := range items {
+		separator := ", "
+		if at == 0 {
+			separator = ""
+		}
+		written.item(separator, item)
+	}
+	written.add(after)
+	return written.text.String()
+}
+
 // statements is one file of statements on its way to a disk.
 //
 // The failure of a write is asked for once, when the file closes, for the
@@ -83,7 +136,13 @@ type statements struct {
 
 func (s *statements) write(text string) { _, _ = s.to.WriteString(text) }
 
-func (s *statements) close() error { return finish(s.to, s.file) }
+// close writes the statements every file ends with and closes it.
+func (s *statements) close(written dialect) error {
+	for _, line := range written.closing {
+		s.write(line + "\n" + written.after)
+	}
+	return finish(s.to, s.file)
+}
 
 // NewSQL returns a writer of statements for the database the recipe names.
 //
@@ -123,13 +182,9 @@ func (w *SQL) Begin(planned dataset.Table) error {
 	if column != "" {
 		columns = append(append([]string{}, columns...), column)
 	}
-	quoted := make([]string, 0, len(columns))
-	for _, name := range columns {
-		quoted = append(quoted, w.dialect.quote(name))
-	}
 	w.current = &sqlTable{entity: entity, planned: planned, column: column, into: into,
-		insert: "INSERT INTO " + w.dialect.quote(planned.Entity) + " (" +
-			strings.Join(quoted, ", ") + ") VALUES ("}
+		insert: w.dialect.list("INSERT INTO "+w.dialect.quote(planned.Entity)+" (",
+			quoteAll(w.dialect.quote, columns), ") VALUES (")}
 	if w.rec.Output.CreateTables {
 		// The table comes before its rows, and the plan puts a parent before
 		// its children, so a link to a parent always names a table that is
@@ -182,28 +237,23 @@ func (w *SQL) open(name string) (*statements, error) {
 // Write puts one row down as its statement.
 func (w *SQL) Write(record dataset.Record) error {
 	table := w.current
-	var statement strings.Builder
-	statement.WriteString(table.insert)
+	row := statement{width: w.dialect.width}
+	row.add(table.insert)
+	separator := ""
 	for at, value := range record.Values {
-		if at > 0 {
-			statement.WriteString(", ")
+		written := "NULL"
+		if !record.AbsentAt(at) {
+			written = w.dialect.literal(value)
 		}
-		if record.AbsentAt(at) {
-			statement.WriteString("NULL")
-			continue
-		}
-		statement.WriteString(w.dialect.literal(value))
+		row.item(separator, written)
+		separator = ", "
 	}
 	if table.column != "" {
-		if len(record.Values) > 0 {
-			statement.WriteString(", ")
-		}
-		statement.WriteString(w.parentOf(table, record))
+		row.item(separator, w.parentOf(table, record))
 	}
-	statement.WriteString(")" + statementEnd + "\n")
-	statement.WriteString(w.dialect.after)
+	row.add(")" + statementEnd + "\n" + w.dialect.after)
 	w.keys.record(table.entity, table.planned, record.Values)
-	table.into.write(statement.String())
+	table.into.write(row.text.String())
 	table.into.written++
 	return nil
 }
@@ -224,7 +274,7 @@ func (w *SQL) End(dataset.Table) error {
 	if !w.rec.Output.FilePerEntity {
 		return nil
 	}
-	return table.into.close()
+	return table.into.close(w.dialect)
 }
 
 // Finish closes the one file, opening it first in the case of a run with no
@@ -240,7 +290,7 @@ func (w *SQL) Finish() error {
 		}
 		w.shared = opened
 	}
-	return w.shared.close()
+	return w.shared.close(w.dialect)
 }
 
 // SQLFits refuses a recipe the SQL form cannot write for the database it
@@ -360,13 +410,15 @@ func nameFits(written dialect, name, where string) error {
 
 // oneName refuses a name the database would take for one already given.
 func oneName(seen map[string]string, written dialect, name, where string) error {
-	key := clip(name, written.clipped)
-	if earlier, taken := seen[key]; taken && earlier != name {
-		return fault.New(fault.Config, where+": "+strconv.Quote(earlier)+" and "+
-			strconv.Quote(name)+" begin with the same "+strconv.Itoa(written.clipped)+
-			" bytes, and PostgreSQL keeps only those, so it would take both for one name").
-			DoInstead("make them differ in their first " + strconv.Itoa(written.clipped) + " bytes")
+	if written.kept == nil {
+		return nil
 	}
-	seen[key] = name
+	kept := written.kept(name)
+	if earlier, taken := seen[kept]; taken && earlier != name {
+		what, instead := written.sameName(kept)
+		return fault.New(fault.Config, where+": "+strconv.Quote(earlier)+" and "+
+			strconv.Quote(name)+" "+what).DoInstead(instead)
+	}
+	seen[kept] = name
 	return nil
 }

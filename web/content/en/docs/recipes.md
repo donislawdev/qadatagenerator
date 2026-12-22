@@ -48,7 +48,7 @@ output:
 ```
 
 - `format` is `csv`, the default, `json`, or `sql`, which writes an INSERT statement for each row.
-- `dialect` names the database a `sql` file is for: `postgresql`, `mysql`, `sqlserver` or `sqlite`. `mysql` also covers MariaDB. `sql` needs it, and `validate` says so when it is missing. `qadg generate --dialect` takes its place.
+- `dialect` names the database a `sql` file is for: `postgresql`, `mysql`, `sqlserver`, `sqlite` or `oracle`. `mysql` also covers MariaDB. `sql` needs it, and `validate` says so when it is missing. `qadg generate --dialect` takes its place.
 - `create_tables: true` makes a `sql` file start each table with a `CREATE TABLE` typed from the recipe, described under [Tables from the recipe](#tables-from-the-recipe). `false`, the default, writes only the rows. The other forms create no tables, and `validate` warns about `true` there.
 - `dir` is the folder the files go to, relative to where you run `qadg`, and that folder itself when left out. `qadg generate --out` takes its place, and the Recipe screen writes to the folder chosen at its top.
 - `delimiter` is the character between values in a `csv` file, a comma when left out. Any other single character works in quotes, such as a semicolon for a spreadsheet set to use one, or `"\t"` for a tab. A double quote and a line break are refused, because they already mean something in the file. `json` and `sql` have no delimiter, and `validate` warns about one.
@@ -77,10 +77,11 @@ INSERT INTO "order" ("total", "customer") VALUES ('85.20', '516920');
 Without `create_tables`, the file creates no tables: load it into a database whose tables already have these names and columns. [Tables from the recipe](#tables-from-the-recipe) below shows how to have the file create them.
 
 - Every value is written as text in quotes, and the database converts it to the type of its column, as it does when it imports a CSV file. A value the column cannot take, such as text in a number column, is refused by the database, which is often what a test of broken data wants to see.
-- A cell left empty by `empty` is `NULL`. A value that is an empty text, which damage can write, stays `''`.
+- A cell left empty by `empty` is `NULL`. A value that is an empty text, which damage can write, stays `''`. Oracle keeps `''` as `NULL`, so there the two look the same once loaded.
 - A child row names its parent by the parent's primary key. With `sql`, every table that has child rows needs a `primary_key` of one field, and `validate` refuses the recipe otherwise, because a database has no row numbers for a child to point at.
-- Names of tables and columns are always quoted, so `order` or `first name` work as they are. A name the database refuses, such as one longer than 64 bytes in MySQL or 128 characters in SQL Server, is refused before anything is written. MySQL also limits the name of a table by the name of its file on disk, which `validate` does not check.
-- Each file starts with the settings its database needs to read it as written: the client encoding for PostgreSQL, and for MySQL `SET NAMES utf8mb4` and a line that keeps backslash escapes on for this session, with the rest of its `sql_mode` left as your server has it. A SQL Server file starts with `SET NOCOUNT ON` and `SET QUOTED_IDENTIFIER ON`, without which sqlcmd cannot insert a row into a table that has a filtered index, and every statement in it is followed by `GO`.
+- Names of tables and columns are always quoted, so `order` or `first name` work as they are. A name the database refuses, such as one longer than 64 bytes in MySQL, 128 characters in SQL Server or 128 bytes in Oracle, is refused before anything is written. MySQL also limits the name of a table by the name of its file on disk, which `validate` does not check.
+- In a file for Oracle, a name written in small letters goes in capitals, `customer` as `"CUSTOMER"`, because that is the name Oracle gives a table created as `customer`. A name with a capital letter, a space or a hyphen in it stays as the recipe has it, and Oracle then finds only a table created with that exact name in quotes.
+- Each file starts with the settings its database needs to read it as written: the client encoding for PostgreSQL, and for MySQL `SET NAMES utf8mb4` and a line that keeps backslash escapes on for this session, with the rest of its `sql_mode` left as your server has it. A SQL Server file starts with `SET NOCOUNT ON` and `SET QUOTED_IDENTIFIER ON`, without which sqlcmd cannot insert a row into a table that has a filtered index, and every statement in it is followed by `GO`. An Oracle file sets how the session reads dates and numbers, because otherwise a client set to German or Polish refuses `230.73`, and ends with `COMMIT`, because Oracle keeps new rows only after one.
 
 Each row is its own statement, so a row the database refuses stops only that row:
 
@@ -90,8 +91,11 @@ Each row is its own statement, so a row the database refuses stops only that row
 | MySQL, MariaDB | `mysql --force testdb < dataset.sql` | without `--force`, the client stops at the first one |
 | SQL Server | `sqlcmd -d testdb -f 65001 -i dataset.sql` | sqlcmd reports it and goes on |
 | SQLite | `sqlite3 test.db < dataset.sql` | sqlite3 reports it and goes on |
+| Oracle | `sqlplus user@//localhost:1521/FREEPDB1 @dataset.sql` | SQL*Plus reports it and goes on |
 
 `-f 65001` makes sqlcmd read the file as UTF-8. Without it, sqlcmd reads the file in the current code page, which on Windows is usually not UTF-8, so letters outside English can change.
+
+SQL*Plus stays open after it loads the file, and `exit` closes it. It ends with exit code 0 even when rows were refused, so check its output for `ORA-`. Values keep letters outside English under any setting of the client, because the file writes `Michał` as `UNISTR('Micha\0142')`. If the name of a table or a column has such letters, set the environment variable `NLS_LANG` to `.AL32UTF8` before you start SQL*Plus.
 
 A statement for each row loads slowly when the file is large: one to several milliseconds a row in our measurements. Inside one transaction the same file loads many times faster, but then one refused row means that nothing is loaded:
 
@@ -100,7 +104,7 @@ psql -d testdb --single-transaction -f dataset.sql
 sqlite3 test.db "BEGIN" ".read dataset.sql" "COMMIT"
 ```
 
-psql ends with exit code 0 even when it rolled the transaction back, so check its output for `ERROR`.
+psql ends with exit code 0 even when it rolled the transaction back, so check its output for `ERROR`. An Oracle file needs no such option: Oracle does not commit each row on its own, and a refused row still stops only itself.
 
 ### Tables from the recipe
 
@@ -124,31 +128,34 @@ CREATE TABLE "order" (
 
 The type of each column comes from the recipe:
 
-| In the recipe | PostgreSQL | MySQL, MariaDB | SQL Server | SQLite |
-|---|---|---|---|---|
-| text with `max_length: 40` | `varchar(40)` | `varchar(40)` | `nvarchar(40)` | `varchar(40)` |
-| text without `max_length` | `text` | `longtext` | `nvarchar(max)` | `text` |
-| `type: integer` | `integer`, `bigint` past nine digits | `int`, `bigint` past nine digits | `int`, `bigint` past nine digits | `integer` |
-| `type: decimal` | `numeric(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `decimal(5,2)` |
-| a date | `date` | `date` | `date` | `date` |
-| a UUID | `uuid` | `varchar(36)` | `uniqueidentifier` | `varchar(36)` |
+| In the recipe | PostgreSQL | MySQL, MariaDB | SQL Server | SQLite | Oracle |
+|---|---|---|---|---|---|
+| text with `max_length: 40` | `varchar(40)` | `varchar(40)` | `nvarchar(40)` | `varchar(40)` | `varchar2(40 char)`, `clob` past 4000 characters |
+| text without `max_length` | `text` | `longtext` | `nvarchar(max)` | `text` | `varchar2(4000 char)` |
+| `type: integer` | `integer`, `bigint` past nine digits | `int`, `bigint` past nine digits | `int`, `bigint` past nine digits | `integer` | `number(10)`, `number(19)` past nine digits |
+| `type: decimal` | `numeric(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `number(5,2)` |
+| a date | `date` | `date` | `date` | `date` | `date` |
+| a UUID | `uuid` | `varchar(36)` | `uniqueidentifier` | `varchar(36)` | `varchar2(36 char)` |
 
 A decimal column is as wide as the widest number the field can hold, `999.99` without `min_value` or `max_value`, and keeps two places, or as many as the longest number under `values`.
 
 - `required: true` and the fields of `primary_key` are `NOT NULL`. `primary_key` is the `PRIMARY KEY`, `unique: true` is `UNIQUE`, and the column naming the parent has a `FOREIGN KEY` to the key of the parent.
 - `min_value` and `max_value` become a `CHECK` on the range, and a list under `values` becomes a `CHECK` that the value is on the list. An empty cell passes both.
-- In MySQL and SQL Server a text column in a key compares text exactly (`utf8mb4_bin`, `Latin1_General_100_BIN2`), because their default comparison takes `Zak` and `zak` for one value and would refuse a row the recipe calls correct. A text field in a key without `max_length` is `varchar(255)` or `nvarchar(255)` there, because neither indexes longer text.
+- In MySQL and SQL Server a text column in a key compares text exactly (`utf8mb4_bin`, `Latin1_General_100_BIN2`), because their default comparison takes `Zak` and `zak` for one value and would refuse a row the recipe calls correct. A text field in a key without `max_length` is `varchar(255)` or `nvarchar(255)` there, because neither indexes longer text. In Oracle it is `varchar2(255 char)`, so that a key of several columns fits.
+- In Oracle an empty text on a list under `values` is left out of the `CHECK`, because Oracle reads it as `NULL`, and a list with `NULL` on it lets every value through.
 - In SQL Server a unique column that can be empty gets a filtered index instead of `UNIQUE`, because SQL Server lets only one row leave a `UNIQUE` column empty.
 - A MySQL table says `DEFAULT CHARSET=utf8mb4`, so that a database created with another character set still takes Polish letters and emoji.
 - The file never drops a table. A table that is already there makes `CREATE TABLE` fail, and the rows go into the existing table.
 
-What happens in the database, measured with PostgreSQL 18, MySQL, MariaDB 12, SQL Server 2025 and SQLite 3.53:
+What happens in the database, measured with PostgreSQL 18, MySQL, MariaDB 12, SQL Server 2025, SQLite 3.53, Oracle 21c and Oracle 26ai:
 
-- Every row of a recipe without damage loads, apart from the two cases below. A damaged row is taken or refused by the type, key or check it breaks, and the rows of a refused parent are refused by their foreign key.
+- Every row of a recipe without damage loads, apart from the three cases below. A damaged row is taken or refused by the type, key or check it breaks, and the rows of a refused parent are refused by their foreign key.
 - SQL Server counts a character such as an emoji as two in `nvarchar(n)`, so a value of n characters with emoji in it can be refused.
 - SQLite keeps a decimal as a floating point number, so `12.30` reads back as `12.3`. It does not check the length of `varchar(n)`, and it checks foreign keys only after `PRAGMA foreign_keys = ON`.
+- Oracle holds at most 4000 bytes in a `varchar2` column, however many characters that is, so a value of nearly 4000 characters with letters outside English in it can be refused.
+- Oracle takes some damaged values another database would refuse: `1.6` in a column of whole numbers is rounded to `2`, `2020/01/02` is read as a date, and `20-01-02` as a day in the year 20. An empty text in a `NOT NULL` column is refused, because Oracle reads it as `NULL`.
 - MySQL and SQL Server compare text outside a key without regard to case, so `FREE` passes a check for `free`.
-- `validate` refuses tables the database would not create: in MySQL a key longer than 3072 bytes, a row longer than 65,535 bytes (4 bytes for each character of a text column) or a table whose constraints MySQL would name with more than 64 bytes, in SQL Server text longer than 4000 characters in a key.
+- `validate` refuses tables the database would not create: in MySQL a key longer than 3072 bytes, a row longer than 65,535 bytes (4 bytes for each character of a text column) or a table whose constraints MySQL would name with more than 64 bytes, in SQL Server text longer than 4000 characters in a key, and in Oracle text that long in a key or a primary key longer than 6398 bytes, the most Oracle 21c takes.
 
 ## Related tables
 

@@ -35,12 +35,13 @@ const (
 	DialectMySQL      = "mysql"
 	DialectSQLServer  = "sqlserver"
 	DialectSQLite     = "sqlite"
+	DialectOracle     = "oracle"
 )
 
 // Dialects are the names a recipe may give output.dialect, in the order a
 // person is shown them.
 func Dialects() []string {
-	return []string{DialectPostgreSQL, DialectMySQL, DialectSQLServer, DialectSQLite}
+	return []string{DialectPostgreSQL, DialectMySQL, DialectSQLServer, DialectSQLite, DialectOracle}
 }
 
 // UsableDialect reports whether the SQL form writes for a database of this name.

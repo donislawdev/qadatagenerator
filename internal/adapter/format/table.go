@@ -1,6 +1,7 @@
 package format
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -175,16 +176,45 @@ func (t sqlTableShape) checks(written dialect) []string {
 		if column.largest != "" {
 			parts = append(parts, name+" <= "+column.largest)
 		}
-		if len(column.values) > 0 {
-			listed := make([]string, 0, len(column.values))
-			for _, value := range column.values {
-				listed = append(listed, written.literal(value))
-			}
-			parts = append(parts, name+" IN ("+strings.Join(listed, ", ")+")")
+		if listed := written.listed(column); len(listed) > 0 {
+			parts = append(parts, written.among(name, listed))
 		}
-		found = append(found, "CHECK ("+strings.Join(parts, " AND ")+")")
+		if len(parts) > 0 {
+			found = append(found, "CHECK ("+strings.Join(parts, " AND ")+")")
+		}
 	}
 	return found
+}
+
+// listed are the values the CHECK of a column allows, as the database compares
+// them with the column.
+func (d dialect) listed(column sqlColumn) []string {
+	written := make([]string, 0, len(column.values))
+	for _, value := range column.values {
+		switch {
+		case value == "" && d.table.emptyIsNull:
+			// A list with NULL on it refuses nothing, and a column that is NULL
+			// passes the check without being on the list.
+		case d.table.listed != nil:
+			written = append(written, d.table.listed(column, value))
+		default:
+			written = append(written, d.literal(value))
+		}
+	}
+	return written
+}
+
+// among says that a column holds one of the values listed.
+func (d dialect) among(name string, listed []string) string {
+	most := d.table.longestList
+	if most == 0 || len(listed) <= most {
+		return d.list(name+" IN (", listed, ")")
+	}
+	var lists []string
+	for part := range slices.Chunk(listed, most) {
+		lists = append(lists, d.list(name+" IN (", part, ")"))
+	}
+	return "(" + strings.Join(lists, " OR\n  ") + ")"
 }
 
 // create writes the statements that create one table, each followed by what
@@ -203,7 +233,7 @@ func (t sqlTableShape) create(written dialect) string {
 		lines = append(lines, line)
 	}
 	if len(t.primary) > 0 {
-		lines = append(lines, "PRIMARY KEY ("+quoteAll(quote, t.primary)+")")
+		lines = append(lines, written.list("PRIMARY KEY (", quoteAll(quote, t.primary), ")"))
 	}
 	var filtered []string
 	for position, column := range t.columns {
@@ -244,12 +274,12 @@ func (c sqlColumn) textual(written dialect) bool {
 	return false
 }
 
-func quoteAll(quote func(string) string, names []string) string {
+func quoteAll(quote func(string) string, names []string) []string {
 	quoted := make([]string, 0, len(names))
 	for _, name := range names {
 		quoted = append(quoted, quote(name))
 	}
-	return strings.Join(quoted, ", ")
+	return quoted
 }
 
 // tableRules is what one database needs from a table the SQL form creates.
@@ -266,6 +296,14 @@ type tableRules struct {
 	// filteredUnique says a unique column that takes NULL needs a filtered
 	// index rather than a constraint.
 	filteredUnique bool
+	// listed writes a value of a CHECK list, or is nil where the literal of a
+	// row is compared with a column of any type.
+	listed func(column sqlColumn, value string) string
+	// longestList is how many values one list of a CHECK holds, or zero where
+	// it holds any number.
+	longestList int
+	// emptyIsNull is for a database that takes an empty text for no value.
+	emptyIsNull bool
 	// refuses says what the database would refuse in a table and what to do
 	// instead, or nothing.
 	refuses func(sqlTableShape) (string, string)
