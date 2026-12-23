@@ -3,6 +3,7 @@ package produce
 import (
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -265,6 +266,77 @@ func TestARunThatFailsLeavesNothingBehind(t *testing.T) {
 			t.Errorf("a failed run with policy %v left %q behind", policy.Layers, entry.Name())
 		}
 	}
+}
+
+// stopsAt is a Halt that lets a run on for so many questions and ends it at the
+// next one.
+type stopsAt struct {
+	left int
+	why  error
+}
+
+func (s *stopsAt) Stopped() error {
+	if s.left > 0 {
+		s.left--
+		return nil
+	}
+	return s.why
+}
+
+// 🔴 A run stopped at any moment ends as stopped and leaves nothing on the disk,
+// in every form, clean and damaged.
+//
+// The two JSON forms keep a related table until the last record and write it
+// after that, so a stop can arrive while every record is already made. JSON
+// lines answered such a stop with success on 2026-12-23, when it fell among the
+// children of the last record, and put a file with that record cut short under
+// its real name.
+//
+// A writer stopped half way through a file leaves that file open on purpose,
+// because the set of files closes and removes everything the run made. On
+// Windows a file still open cannot be removed, so an empty directory says both.
+func TestARunStoppedAtAnyMomentLeavesNothingBehind(t *testing.T) {
+	for _, form := range dataset.Forms() {
+		for _, rec := range []recipe.Recipe{related(6), damaged(6)} {
+			rec.Entities[0].Count, rec.Output.Format = 4, form
+			if form == dataset.FormSQL {
+				rec.Output.Dialect = dataset.DialectSQLite
+			}
+			t.Run(fmt.Sprintf("%s with damage of %d layers", form, len(rec.Policy.Layers)), func(t *testing.T) {
+				questions := stoppedAtEveryQuestion(t, rec)
+				// More questions than records, or nothing was stopped while the
+				// tables a tree holds were being written.
+				if held := form == dataset.FormJSON || form == dataset.FormJSONL; held && questions <= 4+6 {
+					t.Errorf("the run asked %d times about ten records, so its writer never asked", questions)
+				}
+			})
+		}
+	}
+}
+
+// stoppedAtEveryQuestion runs a recipe once to count how often it asks whether
+// to stop, and then once for each of those questions, stopping there.
+func stoppedAtEveryQuestion(t *testing.T, rec recipe.Recipe) int {
+	t.Helper()
+	prepared, err := Prepare(rec, values.New(rec.Locale, rec.Seed), generate.NeverStops{})
+	if err != nil {
+		t.Fatalf("the recipe was refused: %v", err)
+	}
+	whole := &counting{}
+	if _, err := prepared.Write(Settings{Into: t.TempDir()}, whole, ranAt); err != nil {
+		t.Fatalf("a run nobody stopped failed: %v", err)
+	}
+	asked := errors.New("somebody asked this run to stop")
+	for at := range whole.asked {
+		dir := t.TempDir()
+		if _, err := prepared.Write(Settings{Into: dir}, &stopsAt{at, asked}, ranAt); !errors.Is(err, asked) {
+			t.Fatalf("stopped at question %d of %d the run answered %v", at+1, whole.asked, err)
+		}
+		if left, err := os.ReadDir(dir); err != nil || len(left) != 0 {
+			t.Errorf("stopped at question %d of %d the run left %v behind (%v)", at+1, whole.asked, left, err)
+		}
+	}
+	return whole.asked
 }
 
 // Replacing somebody's files takes saying so.

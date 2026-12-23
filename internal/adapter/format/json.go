@@ -267,9 +267,15 @@ func (w *JSON) finishLines() error {
 		}
 		for at, record := range table.rows {
 			if w.halted() {
-				return w.ended
+				break
 			}
 			w.writeLine(into, table, record, gather(table.children, at))
+		}
+		// Asked after the walk and not only inside it, because a stop among the
+		// children of the last record leaves its line short and no record after
+		// it to notice. The file stays open for the store to close and remove.
+		if w.ended != nil {
+			return w.ended
 		}
 		if err := into.close(); err != nil {
 			return err
