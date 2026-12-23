@@ -61,7 +61,7 @@ func writeObjects(t *testing.T, rec recipe.Recipe, files format.Files, stop gene
 	if err != nil {
 		t.Fatalf("the plan was refused: %v", err)
 	}
-	writer, err := format.NewJSON(files, rec, stop)
+	writer, err := format.NewJSON(files, rec, source, stop)
 	if err != nil {
 		t.Fatalf("the writer was refused: %v", err)
 	}

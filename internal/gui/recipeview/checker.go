@@ -6,8 +6,8 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/app/validate"
-	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
 )
 
@@ -62,8 +62,7 @@ func Checker(described catalog.Catalog) Check {
 		// exist. A sample drawn from an empty locale would be a sample of a run
 		// nobody asked for, and the whole worth of the preview is that it is
 		// the run.
-		sample, err := produce.Preview(decoded.Recipe, values.New(decoded.Recipe.Locale,
-			decoded.Recipe.Seed), produce.DefaultRows, stale)
+		answer, err := foreseen(answer, decoded.Recipe, described, stale)
 		if err != nil {
 			// A recipe validate approved and the plan refuses. That gap is
 			// smaller than it was, because one of its cases was closed on
@@ -71,20 +70,31 @@ func Checker(described catalog.Catalog) Check {
 			// next one would arrive drawn as an approval. A check stopped
 			// because the recipe was typed again ends here too, and its
 			// answer is dropped by the queue rather than drawn.
-			answer.Refused = err
-			return answer
-		}
-		answer.Sample = sample
-		// The policy is read from the recipe the run will read, and the plan
-		// of it is the one the command line prints on a dry run. It costs a
-		// walk over a catalog already in memory, which is nothing next to the
-		// sample above.
-		if policy := decoded.Recipe.Policy; policy.Asks() {
-			answer.Damaged = true
-			answer.Planned = damage.PlanOf(policy.Layers, described)
+			return Answer{Report: report, Refused: err}
 		}
 		return answer
 	}
+}
+
+// foreseen adds to an answer what a run of the recipe would write: the first
+// rows of every table and what the policy would do to the whole of them.
+//
+// Both come from one plan, because a plan shares the children of every parent
+// out and a second one would cost the same again on every key press.
+func foreseen(answer Answer, rec recipe.Recipe, described catalog.Catalog,
+	stale generate.Halt) (Answer, error) {
+	prepared, err := produce.Prepare(rec, values.New(rec.Locale, rec.Seed), stale)
+	if err != nil {
+		return Answer{}, err
+	}
+	if answer.Sample, err = prepared.Preview(produce.DefaultRows, stale); err != nil {
+		return Answer{}, err
+	}
+	answer.Damaged = rec.Policy.Asks()
+	// The numbers are the ones the command line prints on a dry run, worked out
+	// from the same plan by the same rules (DEC-252).
+	answer.Planned, err = prepared.Damage(described)
+	return answer, err
 }
 
 // decodeRecipe is the same conversion the command line makes, and holds for the

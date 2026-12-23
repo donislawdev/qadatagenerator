@@ -18,7 +18,7 @@
         },
         {
           "name": "--format <name>",
-          "summary": "Write csv, json or sql rather than the format the recipe asks for."
+          "summary": "Write csv, json, jsonl or sql rather than the format the recipe asks for. jsonl is JSON with one record on each line."
         },
         {
           "name": "--dialect <name>",
@@ -43,8 +43,17 @@
       "arguments": "<manifest> <response>",
       "summary": "Compare a manifest against what your application did.",
       "what": "Reads the manifest a run wrote and a record of what your application did with that data, and reports where the two disagree. It is the only command that fails because of your application rather than because of itself.",
-      "example": "qadg verify expectation-manifest.json response.json",
-      "flags": []
+      "example": "qadg verify --junit verify.xml expectation-manifest.json response.json",
+      "flags": [
+        {
+          "name": "--junit <file>",
+          "summary": "Also write the result as JUnit XML, the test report GitLab and Jenkins show. Every damage is one test."
+        },
+        {
+          "name": "--overwrite",
+          "summary": "Write over the file --junit names when it is already there. Without it an existing file stops the run."
+        }
+      ]
     },
     {
       "name": "corrupt",
@@ -237,7 +246,7 @@
     },
     {
       "name": "--json",
-      "summary": "Print machine readable output. Supported by --version, --license, validate and generate. One report at a time."
+      "summary": "Print machine readable output. Supported by --version, --license, generate, verify and validate. One report at a time."
     },
     {
       "name": "--no-color",

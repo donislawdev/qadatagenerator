@@ -34,6 +34,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
@@ -50,15 +51,16 @@ type Writer struct {
 	to      *bufio.Writer
 	written int
 	err     error
-	// named is every entity the entries stand in, held to the list in the
-	// envelope once the envelope arrives.
-	named map[string]bool
+	// named is every entity the entries stand in and ordered every damage they
+	// were written for, both held to the envelope once it arrives.
+	named   map[string]bool
+	ordered map[catalog.ID]bool
 }
 
 // New starts a manifest document and writes everything that is known before the
 // first entry.
 func New(to io.Writer, specVersion string) *Writer {
-	w := &Writer{to: bufio.NewWriter(to), named: map[string]bool{}}
+	w := &Writer{to: bufio.NewWriter(to), named: map[string]bool{}, ordered: map[catalog.ID]bool{}}
 	w.write("{\n")
 	w.write(fmt.Sprintf("  %s: %s,\n", quoted("spec_version"), mustEncode(specVersion)))
 	w.write(fmt.Sprintf("  %s: [", quoted("defects")))
@@ -98,6 +100,7 @@ func (w *Writer) Add(defect manifest.Defect) error {
 	w.write(separator + string(encoded))
 	w.written++
 	defect.NameEntities(w.named)
+	w.ordered[defect.Mutator] = true
 	return w.err
 }
 
@@ -118,9 +121,9 @@ func (w *Writer) Finish(run manifest.Run, requested, applied int) error {
 	if len(run.Entities) == 0 {
 		return fault.New(fault.Runtime, "this run built a manifest envelope that lists no entity")
 	}
-	if unlisted := run.Unlisted(w.named); len(unlisted) > 0 {
+	if wrong := append(run.Unlisted(w.named), run.OrderedAnyway(w.ordered)...); len(wrong) > 0 {
 		return fault.New(fault.Runtime, "this run built a manifest envelope that cannot be "+
-			"recorded: "+unlisted[0])
+			"recorded: "+wrong[0])
 	}
 	if w.written > 0 {
 		w.write("\n  ")

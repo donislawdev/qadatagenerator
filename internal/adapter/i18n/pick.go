@@ -15,11 +15,14 @@ const (
 	PickRecipeTitle   Key = "pick.recipe.title"
 	PickSaveAsTitle   Key = "pick.save-as.title"
 	PickReportTitle   Key = "pick.report.title"
+	PickResultTitle   Key = "pick.result.title"
 
 	// The kinds of file the choosers offer first.
-	PickSortText   Key = "pick.sort.text"
-	PickSortRecipe Key = "pick.sort.recipe"
-	PickSortJSON   Key = "pick.sort.json"
+	PickSortText    Key = "pick.sort.text"
+	PickSortRecipe  Key = "pick.sort.recipe"
+	PickSortJSON    Key = "pick.sort.json"
+	PickSortAnswers Key = "pick.sort.answers"
+	PickSortJUnit   Key = "pick.sort.junit"
 
 	// The dialog a file to write is chosen in where the system has no
 	// chooser of its own, and the answers it can give back. The question
@@ -47,7 +50,7 @@ const (
 // what the test closes.
 var pickKeys = []Key{
 	PickEveryFile, PickDamageTitle, PickOutTitle, PickManifestTitle, PickResponseTitle,
-	PickRecipeTitle, PickSaveAsTitle, PickReportTitle, PickSortText, PickSortRecipe, PickSortJSON,
-	PickSaveWhere, PickSaveField, PickSaveFolder, PickSaveNotWhole, PickSaveIsFolder,
+	PickRecipeTitle, PickSaveAsTitle, PickReportTitle, PickResultTitle, PickSortText, PickSortRecipe, PickSortJSON,
+	PickSortAnswers, PickSortJUnit, PickSaveWhere, PickSaveField, PickSaveFolder, PickSaveNotWhole, PickSaveIsFolder,
 	PickSaveNoFolder, PickReplaceSays, PickWaiting, PickStop, PickNotHere,
 }

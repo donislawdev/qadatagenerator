@@ -2,25 +2,25 @@ package manifestview
 
 import (
 	"errors"
-	"strconv"
 	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/app/verify"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 )
 
-// 🔴 The records nobody answered for are named in the card, behind a button of
-// their own in its heading that carries the count (DEC-350, UX-GUI-008).
+// 🔴 The records nobody answered for are named in the card, behind the button
+// leading to the problems with the response (DEC-350, UX-GUI-008, DEC-397).
 //
 // The audit answered 99 rows of 100 and the missing one, which carried no
 // damage, was on no part of the screen. Here row 1 of three is answered, so
 // rows 2 and 3 are the ones to name. The control is a response answering every
-// row, after which the button is not in the heading at all.
+// row soundly, after which the button is not in the heading at all.
 func TestTheRowsNobodyAnsweredForAreNamedInTheCard(t *testing.T) {
 	view, window := threeEntries(t)
 	defer window.Close()
@@ -28,36 +28,44 @@ func TestTheRowsNobodyAnsweredForAreNamedInTheCard(t *testing.T) {
 	view.entries.Tapped(&fyne.PointEvent{Position: points[0]})
 	view.Compare(partlyAnswered(), "")
 
-	want := i18n.English.T(i18n.ManifestHeadingUnanswered) + " (" + strconv.Itoa(view.screen.NeverAnswered) + ")"
-	if !standsIn(view.head.box, view.head.unanswered) || view.head.unanswered.Text != want {
-		t.Fatalf("the heading of the card offers %q (in it: %v), want %q", view.head.unanswered.Text,
-			standsIn(view.head.box, view.head.unanswered), want)
+	want := i18n.English.T(i18n.ManifestHeadingWhole) + " (1)"
+	problems := view.head.compared[cardWhole]
+	if !standsIn(view.head.box, problems) || problems.Text != want {
+		t.Fatalf("the heading of the card offers %q (in it: %v), want %q", problems.Text,
+			standsIn(view.head.box, problems), want)
 	}
-	view.head.unanswered.Tapped(&fyne.PointEvent{})
-	if view.showing != cardUnanswered || !saying(view.detailBox, "Rows 2-3") {
+	problems.Tapped(&fyne.PointEvent{})
+	if view.showing != cardWhole || !saying(view.detailBox, "Rows 2-3") {
 		t.Fatalf("the button left the card showing %d and saying %q", view.showing, texts(view.detailBox))
 	}
-	if view.head.title != i18n.ManifestHeadingUnanswered {
+	if view.head.title != i18n.ManifestHeadingWhole {
 		t.Errorf("the card names the rows nobody answered for under %q", view.head.title)
 	}
-	if view.head.unanswered.Text != i18n.English.T(i18n.ManifestShowEntry) {
-		t.Errorf("while the card holds the rows its button says %q", view.head.unanswered.Text)
+	if problems.Text != i18n.English.T(i18n.ManifestShowEntry) {
+		t.Errorf("while the card holds the rows its button says %q", problems.Text)
 	}
-	view.head.unanswered.Tapped(&fyne.PointEvent{})
+	problems.Tapped(&fyne.PointEvent{})
 	if view.showing != cardEntry || !saying(view.detailBox, "entry 1 of 3") {
 		t.Errorf("the second press left the card showing %d and saying %q", view.showing, texts(view.detailBox))
 	}
 
-	view.ShowUnanswered()
-	all := response.Record{SpecVersion: "0.1"}
-	for number := 1; number <= 3; number++ {
-		all.Rows = append(all.Rows, response.Row{Number: number, Verdict: response.Rejected})
-	}
-	view.Compare(all, "")
-	if view.showing == cardUnanswered || standsIn(view.head.box, view.head.unanswered) {
+	view.ShowWhole()
+	view.Compare(verdicts("", response.Rejected, response.Rejected, response.Accepted), "")
+	if view.showing == cardWhole || standsIn(view.head.box, problems) {
 		t.Errorf("a response answering every row leaves the card showing %d, button in the heading %v",
-			view.showing, standsIn(view.head.box, view.head.unanswered))
+			view.showing, standsIn(view.head.box, problems))
 	}
+}
+
+// neverAnswered is what a screen says about the records nobody answered for:
+// how many there are, and the lines after the one that says what it means.
+func neverAnswered(screen Screen) (records int, named []Line) {
+	for _, one := range screen.Whole {
+		if one.Kind == verify.Missing {
+			return one.Records, one.Details[1:]
+		}
+	}
+	return 0, nil
 }
 
 // The model names the rows table by table, with the table first when the
@@ -66,8 +74,8 @@ func TestTheRowsNobodyAnsweredForAreNamedInTheCard(t *testing.T) {
 func TestTheScreenNamesTheRowsOfEachTable(t *testing.T) {
 	one := built(t, applied("d1", 1, catalog.Rejection, catalog.Hard))
 	screen := Build(i18n.English, one, comparisonOf(t, one, response.Row{Number: 2, Verdict: response.Accepted}))
-	if len(screen.Unanswered) != 1 || screen.Unanswered[0].Text != "Rows 1 and 3." {
-		t.Errorf("one table answered for its second row names %+v", screen.Unanswered)
+	if count, named := neverAnswered(screen); count != 2 || len(named) != 1 || named[0].Text != "Rows 1 and 3." {
+		t.Errorf("one table answered for its second row counts %d and names %+v", count, named)
 	}
 
 	listed, problems := manifest.New("0.2", manifest.Run{
@@ -80,9 +88,9 @@ func TestTheScreenNamesTheRowsOfEachTable(t *testing.T) {
 	}
 	screen = Build(i18n.English, listed, comparisonOf(t, listed,
 		response.Row{Entity: "customer", Number: 1, Verdict: response.Rejected}))
-	if len(screen.Unanswered) != 1 || !strings.HasPrefix(screen.Unanswered[0].Text, "order") ||
-		!strings.HasSuffix(screen.Unanswered[0].Text, "rows 1-2") {
-		t.Errorf("two tables, the second answered for nowhere, name %+v", screen.Unanswered)
+	if _, named := neverAnswered(screen); len(named) != 1 || !strings.HasPrefix(named[0].Text, "order") ||
+		!strings.HasSuffix(named[0].Text, "rows 1-2") {
+		t.Errorf("two tables, the second answered for nowhere, name %+v", named)
 	}
 
 	twoNamed := built(t, applied("d1", 1, catalog.Rejection, catalog.Hard),
@@ -91,8 +99,9 @@ func TestTheScreenNamesTheRowsOfEachTable(t *testing.T) {
 			Expectation: catalog.Rejection, Confidence: catalog.Hard, Rationale: "r"})
 	screen = Build(i18n.English, twoNamed, comparisonOf(t, twoNamed,
 		response.Row{Entity: "customer", Number: 1, Verdict: response.Rejected}))
-	if screen.NeverAnswered == 0 || len(screen.Unanswered) != 0 {
-		t.Errorf("tables without sizes counted %d and named %+v", screen.NeverAnswered, screen.Unanswered)
+	if count, named := neverAnswered(screen); count == 0 || len(named) != 1 ||
+		named[0].Text != i18n.English.T(i18n.ManifestUnansweredUncounted) {
+		t.Errorf("tables without sizes counted %d and said %+v", count, named)
 	}
 }
 

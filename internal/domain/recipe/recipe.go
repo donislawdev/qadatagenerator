@@ -416,6 +416,13 @@ type FieldInfo struct {
 	// is. A code is of the right length only for a card, so damage to one has
 	// to see the other.
 	CardIn string
+	// BirthDateIn and GenderIn name the columns of the same record holding the
+	// birth date and the gender that an identifier in this column encodes, empty
+	// when no column is known to hold them. An identifier encoding another gender
+	// is wrong only beside a gender, so damage of that kind has to know there is
+	// one. The rules of a recipe say so, or the values of somebody else's file.
+	BirthDateIn string
+	GenderIn    string
 	// Choice says the column holds one answer out of a short list, such as a
 	// gender, which a form offers rather than lets somebody type. What else an
 	// application takes there is its own decision. It is set the same two ways

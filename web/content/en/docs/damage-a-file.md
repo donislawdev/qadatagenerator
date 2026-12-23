@@ -19,11 +19,11 @@ Nothing in a plain CSV file says what a column holds, so `qadg corrupt` looks at
 
 Security codes and expiry dates of payment cards are known by their header, because the values alone could be anything. A file with exactly one column of card numbers can have a column called `cvc`, `cvv`, `security_code`, `expiry`, `expiry_date` or `valid_thru` beside it, and the program then damages those values as card details. Under any other header they are treated as plain text.
 
-Damage that needs a kind of column your file does not have is listed in the manifest as not applied, with the reason.
+Damage that needs something your file does not have, such as a column of dates, is skipped. The manifest lists every kind that was skipped, with the reason.
 
 ## Choose what to damage
 
-`--layers` is required, so you always choose what to attack. [What it breaks](/docs/damage/) lists every group and every kind of damage in it. `--rows` sets the share of rows to damage, 5% unless you say otherwise.
+`--layers` is required, so you always choose what to attack. [What it breaks](/docs/damage/) lists every group and every kind of damage in it. `--rows` sets the share of rows to damage, 5% unless you say otherwise. Those rows are spent only on damage your columns can carry.
 
 `--dry-run` shows what it worked out, how many rows it would damage and how, and writes nothing. On a small file a small share can pick no row at all, and both a dry run and a real run say so.
 

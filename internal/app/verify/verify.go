@@ -4,8 +4,8 @@
 //
 // The manifest says, for each record of a dataset, what a system reading it
 // should do. The response record says what one system actually did. This puts
-// the two side by side and reports where they disagree, in four kinds that are
-// kept apart because they mean different things to whoever reads them.
+// the two side by side and reports where they disagree, in kinds that are kept
+// apart because they mean different things to whoever reads them.
 //
 // It does not decide whether the application is correct. An expectation this
 // project calls soft is one where the right reaction depends on rules belonging
@@ -18,6 +18,8 @@ import (
 	"maps"
 	"slices"
 	"sort"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
@@ -41,11 +43,35 @@ const (
 	// accepted nor refused, it disappeared on the way, and no check of one
 	// row against one verdict finds it.
 	Missing Kind = "the dataset arrived incomplete"
+	// Blind is an application that took not one undamaged record, which makes
+	// every rejection in the table worthless as evidence (control.go).
+	Blind Kind = "every undamaged record was rejected"
+	// Refused is undamaged records refused by an application that took others.
+	Refused Kind = "undamaged records were rejected"
+	// Errored is records answered with neither verdict: not signed in, nothing
+	// at that address, or a failure of the application itself.
+	Errored Kind = "answered without taking or rejecting the record"
 )
 
 // kinds is every disagreement this build reports, which is what lets a surface
-// be held to the whole set rather than to the ones it happened to think of.
-var kinds = map[Kind]bool{Hole: true, Overzealous: true, Silent: true, Missing: true}
+// be held to the whole set rather than to the ones it happened to think of,
+// each with the name a program reading a report knows it by.
+//
+// 🔴 The names are a contract and the sentences above are not. A pipeline that
+// blocks on one kind and lets another through compares the name, so a sentence
+// can be worded better at any time and a name stays.
+var kinds = map[Kind]string{
+	Hole:        "wrongly_accepted",
+	Overzealous: "wrongly_rejected",
+	Silent:      "not_marked",
+	Missing:     "never_answered",
+	Blind:       "undamaged_all_rejected",
+	Refused:     "undamaged_rejected",
+	Errored:     "no_verdict",
+}
+
+// Name is what a program reading a report knows the kind by.
+func (k Kind) Name() string { return kinds[k] }
 
 // Kinds is the closed set written out, sorted.
 //
@@ -75,12 +101,33 @@ type Finding struct {
 	Field      string
 	Mutator    catalog.ID
 	Confidence catalog.Confidence
+	// Records is how many records a finding naming no row is about, and nought
+	// for a finding about one entry.
+	Records int
 	// Detail says what makes this one what it is, in words a person reads.
 	Detail string
 }
 
 // Hard reports whether this is a disagreement the tool is entitled to fail on.
 func (f Finding) Hard() bool { return f.Confidence == catalog.Hard }
+
+// Said is the finding in words: its kind, and its detail after it as a sentence
+// of its own.
+//
+// The detail is written to follow other words, so it begins in lower case, and
+// the line read "the dataset arrived incomplete. the dataset had 24 records..."
+// (B-298). Raising its first letter is safe here and not everywhere: every
+// detail this package writes begins with its own words ("the value", "the
+// application", "the manifest", "the response record", "the dataset", "row 3"),
+// never with a value from somebody's data, where a capital would change what
+// was sent.
+func (f Finding) Said() string {
+	if f.Detail == "" {
+		return string(f.Kind)
+	}
+	first, width := utf8.DecodeRuneInString(f.Detail)
+	return string(f.Kind) + ". " + string(unicode.ToUpper(first)) + f.Detail[width:]
+}
 
 // Unsettled is an entry the comparison could not judge, and why.
 //
@@ -113,6 +160,9 @@ type Report struct {
 	// each had, so its records can be counted and not named, and this is
 	// empty while NeverReacted is not.
 	Unanswered []Unanswered
+	// Controls is what became of the undamaged records, one for each table in
+	// the order the manifest lists them (control.go).
+	Controls []Control
 	// Limits is what this comparison could not see, given what the response
 	// record carried. It travels with the answer for the same reason the
 	// inference carries what it does not read: a report saying only what it
@@ -184,29 +234,12 @@ func Compare(promised manifest.Manifest, actual response.Record) (Report, error)
 		return Report{}, err
 	}
 	report := Report{Entities: tables.names(), answers: answers, tables: tables}
-	missing := map[response.Place]bool{}
-	for _, defect := range promised.Defects() {
-		if !defect.Applied {
-			// Damage that never happened has nothing in the dataset for the
-			// application to have reacted to, so there is nothing to compare.
-			// The manifest already carries why, and repeating it here would
-			// make the report about this build rather than about the run.
-			continue
-		}
-		report.Compared++
-		at := tables.key(defect.Location.Entity, defect.Location.Row)
-		answer, reacted := answers[at]
-		if !reacted {
-			if !missing[at] {
-				missing[at] = true
-				report.Findings = append(report.Findings, missingFinding(defect))
-			}
-			continue
-		}
-		report.add(judge(defect, answer))
-	}
+	damaged := report.damagedIn(promised)
+	report.judgeEntries(promised, damaged)
 	report.addShortfall(tables, answers)
 	report.Limits = limitsOf(promised, actual, tables)
+	report.addErrors()
+	report.addControl(damaged, promised.Run().Source != "")
 	// Table by table in the order the manifest lists them, and row by row
 	// inside one, so that the findings about one table are read together. A
 	// dataset of one table sorts by row alone, as it always did.
@@ -220,6 +253,52 @@ func Compare(promised manifest.Manifest, actual response.Record) (Report, error)
 	return report, nil
 }
 
+// damage is what stands in one damaged record, as far as it decides how the
+// answer about that record is read.
+type damage struct {
+	// calls reports that something in the record is expected to be rejected.
+	calls bool
+}
+
+// damagedIn is every record that carries damage, by its place.
+func (r *Report) damagedIn(promised manifest.Manifest) map[response.Place]damage {
+	damaged := map[response.Place]damage{}
+	for _, defect := range promised.Defects() {
+		if !defect.Applied {
+			continue
+		}
+		at := r.tables.key(defect.Location.Entity, defect.Location.Row)
+		damaged[at] = damage{calls: damaged[at].calls || defect.Expectation == catalog.Rejection}
+	}
+	return damaged
+}
+
+// judgeEntries puts every entry of the manifest beside the answer about the
+// record it stands in.
+func (r *Report) judgeEntries(promised manifest.Manifest, damaged map[response.Place]damage) {
+	missing := map[response.Place]bool{}
+	for _, defect := range promised.Defects() {
+		if !defect.Applied {
+			// Damage that never happened has nothing in the dataset for the
+			// application to have reacted to, so there is nothing to compare.
+			// The manifest already carries why, and repeating it here would
+			// make the report about this build rather than about the run.
+			continue
+		}
+		r.Compared++
+		at := r.tables.key(defect.Location.Entity, defect.Location.Row)
+		answer, reacted := r.answers[at]
+		if !reacted {
+			if !missing[at] {
+				missing[at] = true
+				r.Findings = append(r.Findings, missingFinding(defect))
+			}
+			continue
+		}
+		r.add(judge(defect, answer, damaged[at].calls))
+	}
+}
+
 func (r *Report) add(finding *Finding, unsettled *Unsettled) {
 	if finding != nil {
 		r.Findings = append(r.Findings, *finding)
@@ -229,8 +308,27 @@ func (r *Report) add(finding *Finding, unsettled *Unsettled) {
 	}
 }
 
-// judge decides one entry against one verdict.
-func judge(defect manifest.Defect, answer response.Row) (*Finding, *Unsettled) {
+// judge decides one entry against one verdict. calls says whether anything in
+// the same record is expected to be rejected.
+//
+// # Why an entry can lose its answer to another one in its record
+//
+// An application answers a record and not a value. A record holding a name it
+// should take beside a number it should refuse is refused, and rightly, which
+// says nothing about the name. Measured on 2026-12-23 before this: a perfect
+// application over records with two kinds of damage ended with the expectation
+// code, 55 errors and 1081 warnings, every one of them about such a record
+// (B-497).
+func judge(defect manifest.Defect, answer response.Row, calls bool) (*Finding, *Unsettled) {
+	switch {
+	case answer.Verdict == response.Errored:
+		// Said once for every record that got the same answer (addErrors).
+		return nil, nil
+	case answer.Verdict == response.Rejected && calls && defect.Expectation != catalog.Rejection:
+		return nil, unsettledAbout(defect, "the record was rejected and other damage in it calls for "+
+			"that, so whether this value alone would have been taken is not known. One damage in a "+
+			"record settles it")
+	}
 	switch defect.Expectation {
 	case catalog.Rejection:
 		if answer.Verdict == response.Accepted {
@@ -256,10 +354,9 @@ func judgeWarning(defect manifest.Defect, answer response.Row) (*Finding, *Unset
 	}
 	marked, known := answer.Marked()
 	if !known {
-		return nil, &Unsettled{Entity: defect.Location.Entity, Row: defect.Location.Row,
-			Field: defect.Location.Field, Mutator: defect.Mutator,
-			Reason: "the manifest expected a mark and the response record does not say whether " +
-				"anything was marked. Add warnings to the row, even as an empty list, to settle it"}
+		return nil, unsettledAbout(defect, "the manifest expected a mark and the response record "+
+			"does not say whether anything was marked. Add warnings to the row, even as an empty "+
+			"list, to settle it")
 	}
 	if !marked {
 		return findingAbout(defect, Silent, "the value was taken and nothing was said about it"), nil
@@ -277,6 +374,12 @@ func findingAbout(defect manifest.Defect, kind Kind, detail string) *Finding {
 	return &Finding{Kind: kind, Entity: defect.Location.Entity, Row: defect.Location.Row,
 		Field: defect.Location.Field, Mutator: defect.Mutator, Confidence: defect.Confidence,
 		Detail: detail}
+}
+
+// unsettledAbout is a question about one entry, placed where the entry is.
+func unsettledAbout(defect manifest.Defect, reason string) *Unsettled {
+	return &Unsettled{Entity: defect.Location.Entity, Row: defect.Location.Row,
+		Field: defect.Location.Field, Mutator: defect.Mutator, Reason: reason}
 }
 
 // whatIsHeld says what the application is holding now, when it said.
@@ -388,7 +491,7 @@ func (r *Report) addShort(entity string, total, answered int, spans []Span) {
 		detail += ": " + said
 	}
 	r.Findings = append(r.Findings, Finding{
-		Kind: Missing, Entity: entity, Confidence: catalog.Hard, Detail: detail,
+		Kind: Missing, Entity: entity, Confidence: catalog.Hard, Records: missing, Detail: detail,
 	})
 }
 
@@ -405,6 +508,10 @@ func (r *Report) addShort(entity string, total, answered int, spans []Span) {
 // both surfaces already carry to the end.
 func limitsOf(promised manifest.Manifest, actual response.Record, tables dataset) []string {
 	limits := newerThanThisBuild(promised, actual)
+	if len(actual.Unread) > 0 {
+		limits = append(limits, "the response record carries "+fault.Shorten(fault.Listed(actual.Unread))+
+			", which this comparison does not read")
+	}
 	if !tables.counted {
 		limits = append(limits, "the manifest does not say how many rows each entity had, which "+
 			"a manifest written to 0.1 never did, so a row past the end of its entity and the "+

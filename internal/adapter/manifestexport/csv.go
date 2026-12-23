@@ -20,14 +20,15 @@ import (
 // reviewing what a run did, and for them the opposite holds. A table showing
 // only what succeeded reads as the whole account of the run, and when seven of
 // sixty ordered defects were applied that reading is wrong in the direction
-// that matters. So every ordered entry has a line, and three columns say
-// whether it happened and why not.
+// that matters. So every ordered entry has a line, and so does every kind of
+// damage the run skipped, and three columns say whether it happened and why not.
 var csvColumns = []string{
 	"row", "field", "mutator", "layer", "expectation", "confidence",
 	"applied", "failure_kind", "failure_reason",
 }
 
-// CSV writes every ordered entry as a row a spreadsheet can open.
+// CSV writes every ordered entry, and every kind of damage that was skipped, as
+// a row a spreadsheet can open.
 //
 // # What is deliberately not here
 //
@@ -67,6 +68,21 @@ func (c *CSV) Add(defect manifest.Defect) error {
 		applied,
 		string(defect.FailureKind),
 		defect.FailureReason,
+	})
+	return c.err
+}
+
+// Skip takes one kind of damage nothing in the data could carry.
+//
+// It gets a line like an ordered defect that was not applied, because this form
+// is the account of the whole run. The cells about a place and about what to
+// expect are empty: it was put in no row, so an application is expected to do
+// nothing about it.
+func (c *CSV) Skip(skipped manifest.Skipped) error {
+	c.written++
+	c.writeRow([]string{
+		"", "", string(skipped.Mutator), string(skipped.Layer), "", "",
+		"no", string(skipped.FailureKind), skipped.FailureReason,
 	})
 	return c.err
 }

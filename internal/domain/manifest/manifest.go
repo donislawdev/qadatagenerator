@@ -7,11 +7,13 @@
 //
 // # Silence is the thing this package exists to prevent
 //
-// Every damage the policy ordered gets exactly one entry: applied, with the
-// values, or not applied, with the reason. A dataset where twenty seven of
-// forty ordered defects were applied looks exactly like a complete one, and it
-// will be trusted as a complete one. That is why the envelope carries both
-// counts and why an entry that failed still has to say what it wanted to do.
+// Every damage ordered in a record gets exactly one entry: applied, with the
+// values, or not applied, with the reason. Every kind of damage the policy asked
+// for that no record could carry is named once in the envelope, with the reason
+// too. A dataset where twenty seven of forty ordered defects were applied looks
+// exactly like a complete one, and it will be trusted as a complete one. That is
+// why the envelope carries both counts and why an entry that failed still has to
+// say what it wanted to do.
 //
 // The rules here are the published specification made checkable. The
 // specification says an entry that was not applied carries a reason, and a
@@ -142,12 +144,12 @@ type Defect struct {
 
 // FailureKind is the closed set of ways ordered damage can fail to happen.
 //
-// # Why these six and not three
+// # Why these seven and not three
 //
 // The exit codes of this tool are split by the repair they force, because a
 // pipeline can only act on the answer as a whole. A manifest is read by
 // something that can act on any part of it, and a reader can always collapse
-// six answers into three while nobody can recover six from three. So the
+// seven answers into three while nobody can recover seven from three. So the
 // vocabulary follows what the engine genuinely distinguishes rather than what a
 // caller is expected to do about it.
 //
@@ -176,6 +178,10 @@ const (
 	// damage is not meaningful for. Being an identifier is not enough: the
 	// schemes disagree about what they carry.
 	SchemeNotCovered FailureKind = "scheme_not_covered"
+	// ExcludedByPolicy means the only columns this damage could land on are
+	// ones the policy says to leave alone. It is the one kind that whoever wrote
+	// the policy asked for.
+	ExcludedByPolicy FailureKind = "excluded_by_policy"
 	// DeclinedByMutator means the damage itself refused, for a reason only it
 	// could know. It is often the correct outcome rather than a shortfall: a
 	// value already sitting in the block a corruption aims at is the example
@@ -190,7 +196,8 @@ const (
 // set rather than to whatever a caller happened to write.
 var failureKinds = map[FailureKind]bool{
 	Undescribed: true, Unimplemented: true, RunLacksCapability: true,
-	FieldTypeNotCovered: true, SchemeNotCovered: true, DeclinedByMutator: true,
+	FieldTypeNotCovered: true, SchemeNotCovered: true, ExcludedByPolicy: true,
+	DeclinedByMutator: true,
 }
 
 // Known reports whether this is one of the kinds the format defines.
@@ -203,7 +210,7 @@ func (k FailureKind) Known() bool { return failureKinds[k] }
 // A surface that shows a person why ordered damage did not happen needs one
 // phrase per kind, and a register of phrases can only be closed against a list.
 // Asked one kind at a time, nothing can put the question "is any kind
-// unanswered", so a seventh kind would arrive on a screen as a blank space
+// unanswered", so a kind added later would arrive on a screen as a blank space
 // instead of as a failing test. The ban on silence is the whole reason an
 // unapplied entry carries a kind at all, and it would be undone at the last
 // step by the one surface a person actually reads.
@@ -252,12 +259,36 @@ type Run struct {
 	// reached is named at all, since no entry stands in it (DEC-266). Empty in
 	// a manifest written to 0.1, which did not carry it.
 	Entities []Entity
+	// Skipped is every kind of damage the policy asked for that no record of
+	// this dataset could carry, in the order the policy named the layers. Empty
+	// when there is none, and in a manifest written before 0.3, where each of
+	// them took the place of a damaged row instead (DEC-397).
+	Skipped []Skipped
 }
 
 // Entity is one table of the dataset and how many rows it had.
 type Entity struct {
 	Name string
 	Rows int
+}
+
+// Skipped is one kind of damage a run was asked for and could not carry out on
+// any record, with the reason.
+//
+// # Why it stands beside the entries and not among them
+//
+// An entry is about one record. This is about the whole run: whichever record
+// was chosen, the answer would be the same, so it is said once. Until 0.3 it was
+// an entry like any other, and each one used up a row the policy had chosen for
+// damage. A policy asking for a tenth of the rows damaged a few in a hundred,
+// because the build describes more damage than it carries out (B-498).
+type Skipped struct {
+	Mutator catalog.ID
+	Layer   catalog.Layer
+	// FailureKind and FailureReason answer as they do on an entry that was not
+	// applied: one for a machine and one for a person.
+	FailureKind   FailureKind
+	FailureReason string
 }
 
 // ColumnsDescribed is how many columns of a file this build accounts for one by
@@ -396,7 +427,8 @@ func (m Manifest) Defects() []Defect {
 	return entries
 }
 
-// Requested is how many damages the policy ordered, which is every entry.
+// Requested is how many damages were ordered in the records, which is every
+// entry. The kinds in Run().Skipped were ordered in none and are not counted.
 func (m Manifest) Requested() int { return len(m.defects) }
 
 // Applied is how many actually happened.
@@ -410,12 +442,15 @@ func (m Manifest) Applied() int {
 	return applied
 }
 
-// Complete reports whether everything the policy ordered was done.
+// Complete reports whether everything the policy asked for was done: every
+// ordered damage applied, and no kind of it skipped.
 //
 // A caller that wants to treat an incomplete run as a failure has to ask.
 // Damage that could not be applied is sometimes the correct outcome rather
 // than a fault, so this answers the question and does not decide it.
-func (m Manifest) Complete() bool { return m.Applied() == m.Requested() }
+func (m Manifest) Complete() bool {
+	return m.Applied() == m.Requested() && len(m.run.Skipped) == 0
+}
 
 // Unapplied returns the entries that did not happen, in recorded order.
 func (m Manifest) Unapplied() []Defect {
@@ -444,11 +479,13 @@ func New(specVersion string, run Run, defects []Defect) (Manifest, []string) {
 			"the envelope says %d rows were mutated and the entries name %d",
 			run.RowsMutated, mutated))
 	}
-	named := map[string]bool{}
+	named, ordered := map[string]bool{}, map[catalog.ID]bool{}
 	for _, defect := range defects {
 		defect.NameEntities(named)
+		ordered[defect.Mutator] = true
 	}
 	problems = append(problems, run.Unlisted(named)...)
+	problems = append(problems, run.OrderedAnyway(ordered)...)
 	if len(problems) > 0 {
 		sort.Strings(problems)
 		return Manifest{}, problems
@@ -505,6 +542,24 @@ func (r Run) Unlisted(named map[string]bool) []string {
 		}
 	}
 	sort.Strings(problems)
+	return problems
+}
+
+// OrderedAnyway reports every kind of damage the envelope calls skipped that an
+// entry was ordered for, in the order the envelope names them.
+//
+// Skipped says that no record could carry the damage, and an entry says that one
+// record was asked to. A manifest saying both gives a reader two answers to one
+// question. It takes the kinds the entries name, for the reason Unlisted takes
+// the entities: a writer sees the entries one at a time.
+func (r Run) OrderedAnyway(ordered map[catalog.ID]bool) []string {
+	var problems []string
+	for _, skipped := range r.Skipped {
+		if ordered[skipped.Mutator] {
+			problems = append(problems, fmt.Sprintf(
+				"the envelope says %s was skipped, and an entry was ordered for it", skipped.Mutator))
+		}
+	}
 	return problems
 }
 

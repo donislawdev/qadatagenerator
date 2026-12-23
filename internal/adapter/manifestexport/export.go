@@ -2,6 +2,7 @@ package manifestexport
 
 import (
 	"io"
+	"strconv"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
@@ -19,10 +20,28 @@ type Export interface {
 	// failure to write the file, so that the run ends there rather than at its
 	// close.
 	Add(defect manifest.Defect) error
+	// Skip takes one kind of damage that was asked for and that nothing in the
+	// data could carry. It is about the whole run, so it comes after the last
+	// entry, and it answers the way Add does.
+	Skip(skipped manifest.Skipped) error
 	// Finish writes whatever closes the file and sends what is still buffered
 	// to it. A form left unfinished is a file that stops mid table without
 	// saying so.
 	Finish() error
+}
+
+// skippedKinds is how the two forms that keep only applied damage say what the
+// run skipped, and nothing when it skipped nothing.
+func skippedKinds(count int) string {
+	switch count {
+	case 0:
+		return ""
+	case 1:
+		return "1 kind of damage was skipped, because nothing in this data could carry it. " +
+			"The canonical manifest names it with the reason."
+	}
+	return strconv.Itoa(count) + " kinds of damage were skipped, because nothing in this data could " +
+		"carry them. The canonical manifest names each with the reason."
 }
 
 // Every form writes through a buffer of a few kilobytes rather than a call to

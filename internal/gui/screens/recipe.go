@@ -8,6 +8,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipefile"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
+	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
 )
@@ -28,12 +29,14 @@ const (
 // What a sample run of a recipe with a policy did, as numbers rather than as a
 // run, for the reason the take screen's samples give: which rows a share of
 // them lands on is a draw, and a stored tree should be a statement about the
-// screen rather than about the draw. Three records damaged one defect each, of
-// which one kind this build carries out.
+// screen rather than about the draw. Three rows ordered one defect each, one of
+// which its row could not take, and most of the kinds the policy names skipped.
 const (
 	sampleRecipeRows    = 3
 	sampleRecipeOrdered = 3
-	sampleRecipeApplied = 1
+	sampleRecipeApplied = 2
+	sampleRecipeKinds   = 22
+	sampleRecipeSkipped = 13
 )
 
 // recipeRunFor is the way to write for a state, which never writes.
@@ -46,7 +49,8 @@ func recipeRunFor(ran RecipeRun) recipeview.Write {
 			Files:   produce.Writes([]string{"customer.csv"}, true, ""),
 			Rows:    sampleRecipeRows,
 			Damaged: true,
-			Counts:  damage.Counts{Requested: sampleRecipeOrdered, Applied: sampleRecipeApplied},
+			Counts: damage.Counts{Requested: sampleRecipeOrdered, Applied: sampleRecipeApplied,
+				Kinds: sampleRecipeKinds, Skipped: make([]manifest.Skipped, sampleRecipeSkipped)},
 		}, nil
 	}
 }

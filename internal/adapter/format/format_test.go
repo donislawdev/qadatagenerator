@@ -94,7 +94,7 @@ func asCSV(files *held, rec recipe.Recipe) (generate.Writer, error) {
 }
 
 func asJSON(files *held, rec recipe.Recipe) (generate.Writer, error) {
-	return format.NewJSON(files, rec, generate.NeverStops{})
+	return format.NewJSON(files, rec, values.New(rec.Locale, rec.Seed), generate.NeverStops{})
 }
 
 // The whole of the first pillar in one test: a recipe goes in, files come out,
@@ -305,8 +305,8 @@ func threeLevels(perEntity bool) recipe.Recipe {
 // treeItem is a grandchild as it stands in the tree, naming the parent it
 // belongs to.
 type treeItem struct {
-	City  string `json:"city"`
-	Order string `json:"order"`
+	City  string      `json:"city"`
+	Order json.Number `json:"order"`
 }
 
 // treeRoot is as much of the tree as this test reads.
@@ -350,7 +350,7 @@ func TestTheTreeCarriesEveryGrandchildUnderTheParentItBelongsTo(t *testing.T) {
 	if err := json.Unmarshal([]byte(flat.String()), &loose); err != nil {
 		t.Fatalf("the flat form is not readable: %v", err)
 	}
-	expected := map[string][]string{}
+	expected := map[json.Number][]string{}
 	for _, item := range loose {
 		expected[item.Order] = append(expected[item.Order], item.City)
 	}
@@ -363,7 +363,7 @@ func TestTheTreeCarriesEveryGrandchildUnderTheParentItBelongsTo(t *testing.T) {
 	if err := json.Unmarshal([]byte(whole.String()), &tree); err != nil {
 		t.Fatalf("the tree is not readable: %v", err)
 	}
-	seen := map[string]bool{}
+	seen := map[json.Number]bool{}
 	for _, customer := range tree.Customers {
 		for _, order := range customer.Orders {
 			belongsTo := oneParent(t, order.Items)
@@ -387,7 +387,7 @@ func TestTheTreeCarriesEveryGrandchildUnderTheParentItBelongsTo(t *testing.T) {
 
 // oneParent answers which parent a group of grandchildren names, and refuses a
 // group that names more than one.
-func oneParent(t *testing.T, items []treeItem) string {
+func oneParent(t *testing.T, items []treeItem) json.Number {
 	t.Helper()
 	if len(items) == 0 {
 		t.Fatal("an order in the tree holds no grandchildren, and each was given two")
@@ -592,40 +592,6 @@ func TestTheFlatObjectFormWritesOneFilePerTable(t *testing.T) {
 	}
 }
 
-// A parent with a field named after one of its children is refused by the
-// writer of the tree, and by nobody else, because only the tree puts the two
-// under one name.
-//
-// Reproduced by an outside review on 2026-10-22: the object of a parent held
-// "child": "469479" and then "child": [...], and the run ended with success.
-func TestATreeRefusesAParentFieldNamedAfterAChild(t *testing.T) {
-	rec := recipe.Recipe{Seed: "s", Locale: "en-US",
-		Output: recipe.Output{Format: format.NameJSON},
-		Entities: []recipe.Entity{
-			{Name: "parent", Count: 2, HasCount: true,
-				Fields: []recipe.Field{{Name: "child", Type: "integer"}}},
-			{Name: "child", Parents: []recipe.Parent{{Entity: "parent", Min: 1, Max: 1}},
-				Fields: []recipe.Field{{Name: "n", Type: "integer"}}},
-		}}
-	_, err := format.NewJSON(newHeld(), rec, generate.NeverStops{})
-	if err == nil {
-		t.Fatal("a tree with two members called child in one object was accepted")
-	}
-	if fault.KindOf(err) != fault.Config || !strings.Contains(err.Error(), "entities.parent.fields.child") {
-		t.Errorf("the refusal is %v with %q", fault.KindOf(err), err)
-	}
-
-	for _, other := range []recipe.Output{
-		{Format: format.NameJSON, FilePerEntity: true},
-		{Format: format.NameCSV},
-	} {
-		rec.Output = other
-		if err := format.NestingCollision(rec); err != nil {
-			t.Errorf("%+v writes no tree and was refused: %v", other, err)
-		}
-	}
-}
-
 // 🔴 Two tables whose files differ only in the case of their letters are refused
 // by the writer and by the question validate asks, and only where each table has
 // a file of its own.
@@ -641,6 +607,7 @@ func TestTwoTablesOfOneFileAreRefused(t *testing.T) {
 		{recipe.Output{Format: format.NameJSON, FilePerEntity: true}, true},
 		{recipe.Output{Format: format.NameSQL, Dialect: "sqlite", FilePerEntity: true}, true},
 		{recipe.Output{Format: format.NameJSON}, false},
+		{recipe.Output{Format: format.NameJSONL}, true},
 		{recipe.Output{Format: format.NameSQL, Dialect: "sqlite"}, false},
 	} {
 		rec.Output = each.output

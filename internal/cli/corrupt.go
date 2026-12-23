@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
+	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
@@ -31,56 +31,77 @@ func summaryOf(counts damage.Counts, form string) []string {
 		lines = append(lines, fmt.Sprintf(
 			"%s could not be applied, and the manifest carries the reason for each one",
 			counted(missing, "defect")))
-		// 🔴 The breakdown, because the bare count reads like a shortfall and
-		// most of it usually is not one. A build whose catalog is ahead of its
-		// engine leaves most of what was ordered unimplemented, which is nobody
-		// fault and nothing to act on, while a handful of entries saying the
-		// run lacks something is a recipe somebody can fix. Those two look
-		// identical in a single number.
 		lines = append(lines, counts.ByKind...)
 	}
-	if counts.Unpartnered > 0 {
-		lines = append(lines, fmt.Sprintf(
-			"%s about the integrity of the set were not ordered at all, because a table of "+
-				"one row has no second record for such a defect to span",
-			counted(counts.Unpartnered, "defect")))
+	if skipped := len(counts.Skipped); skipped > 0 {
+		lines = append(lines, fmt.Sprintf(noteSkipped, skipped, kindsOfDamage(counts.Kinds)))
+		// 🔴 The breakdown, because the bare count reads like a shortfall and
+		// most of it usually is not one. Damage this build describes and does
+		// not do yet is nothing to act on, while damage the data has no column
+		// for is a file or a recipe somebody can change. Those two look
+		// identical in a single number.
+		lines = append(lines, damage.WhySkipped(counts.Skipped)...)
 	}
 	return lines
 }
 
-// plannedDamage says what a policy will do, without doing any of it.
+// sayPlannedDamage says what a policy will do, without doing any of it.
 //
 // # Why a dry run has to answer this at all
 //
 // A dry run is the first phase without the second, so it has to say everything
-// the run would do rather than everything it would write. A recipe carrying a
-// policy that went unmentioned would let somebody check their recipe, see a
-// clean answer and learn only afterwards that most of the damage they asked for
-// has no implementation behind it.
+// the run would do rather than everything it would write. A policy that went
+// unmentioned would let somebody check their recipe, see a clean answer and
+// learn only afterwards that most of the damage they asked for cannot happen.
 //
-// It states what is certain rather than estimating. How many rows a share of
-// them comes to is a draw from the seed, which corrupt dry runs count from the
-// draws the run makes (DEC-345). A recipe does not count them here yet, and a
-// guess the real run then missed would be worse than no number.
-func plannedDamage(built recipe.Recipe) []string {
-	if !built.Policy.Asks() {
-		return nil
+// It reports what is certain rather than estimating. How many rows a share
+// comes to is a draw from the seed, and the draws made here are the ones the
+// run makes, so the rows and the defects it states are the run's own (DEC-345).
+// How many of those defects reach the data is not stated, because only running
+// the damage can say. Both verbs that damage come here, so one policy is told
+// the same way by either (DEC-252). raise names where the share is set.
+func sayPlannedDamage(out *streams, planned damage.Planned, policy recipe.Policy, seed, raise string) {
+	share := policy.Rows
+	if share == "" {
+		share = corrupt.DefaultShare()
 	}
-	described, err := catalogyaml.Load()
-	if err != nil {
-		// The catalog is our own data inside our own binary, so a failure to
-		// read it is not something a recipe can cause. The real run reports it,
-		// and a dry run saying nothing here is better than one that invents a
-		// number.
-		return nil
+	expected := planned.Expected
+	out.note(fmt.Sprintf(noteDryRunChosen, seed, share, strconv.Itoa(expected.Chosen),
+		counted(expected.Rows, "row"), counted(expected.Defects, "defect")))
+	layers := strings.Join(corrupt.LayersOf(policy), ", ")
+	switch {
+	case expected.Rows == 0:
+		out.warn(warnNoRows)
+	case planned.NoneCanHappen():
+		out.warn(fmt.Sprintf(warnNoneCanHappenHere, kindsOfDamage(planned.Ordered), layers))
+	case expected.Chosen == 0:
+		out.warn(fmt.Sprintf(warnNoneChosen, raise))
 	}
-	// The numbers are the ones the recipe screen and the damaging verb show,
-	// worked out by the same walk over the catalog (DEC-252).
-	planned := damage.PlanOf(built.Policy.Layers, described)
-	return []string{fmt.Sprintf(
-		"the policy draws on %s described in %s, and this build implements %d of them. "+
-			"A real run writes one manifest entry per ordered defect, applied or not",
-		kindsOfDamage(planned.Ordered), strings.Join(built.Policy.Layers, ", "), planned.Implemented)}
+	out.note(fmt.Sprintf(noteDryRunPolicy, kindsOfDamage(planned.Ordered), layers, planned.Possible))
+	// One line per layer, because the sums above say that something is missing
+	// and not where (DEC-245).
+	for _, layer := range planned.ByLayer {
+		out.note(fmt.Sprintf(noteDryRunLayer, layer.Layer, counted(layer.Ordered, "kind"), layer.Possible))
+	}
+	if skipped := len(planned.Skipped); skipped > 0 {
+		out.note(fmt.Sprintf(noteDryRunSkipped, kindsOfDamage(skipped)))
+		for _, line := range damage.WhySkipped(planned.Skipped) {
+			out.note(line)
+		}
+	}
+}
+
+// sayNothingDamaged warns when a finished run ordered nothing at all, which is
+// a run that ended with success and left the data as it was. raise names where
+// the share is set for this verb.
+func sayNothingDamaged(out *streams, counts damage.Counts, raise string) {
+	switch {
+	case counts.Requested > 0:
+	case counts.NoneCanHappen():
+		out.warn(warnNoneCouldHappen)
+	default:
+		out.warn(fmt.Sprintf(warnNothingDamaged, raise))
+	}
 }
 
 // kindsOfDamage counts damage in words.

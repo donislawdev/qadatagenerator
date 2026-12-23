@@ -32,7 +32,7 @@ The recipe below describes a table of customers: names that are required and hav
 
 {{< example "damage" >}}
 
-Some of the damage it ordered is not carried out by this version yet. The manifest lists each one with the reason, so a run that changed less than the recipe asks for says so.
+Not every kind of damage in those groups is possible here: some need a column this table does not have, and some are not built yet. The rows go to the kinds that are possible, and the manifest lists the rest, each with the reason.
 
 ## Put it in your test
 

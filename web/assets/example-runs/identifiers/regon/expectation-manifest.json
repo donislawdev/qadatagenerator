@@ -1,29 +1,29 @@
 {
-  "spec_version": "0.2",
+  "spec_version": "0.3",
   "defects": [
-    {"id":"company-2-L3.range.unassigned","location":{"entity":"company","row":2,"field":"regon"},"mutator":"L3.range.unassigned","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign.","failure_reason":"this damage needs an identifier with a block nobody is assigned (such as an ABA routing number), which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"company-6-L3.sentinel.placeholder_value","location":{"entity":"company","row":6,"field":"regon"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"company-11-L3.checksum.lost_precision","location":{"entity":"company","row":11,"field":"regon"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"the field holds PL.regon values and this damage applies to card","failure_kind":"scheme_not_covered"},
+    {"id":"company-2-L3.checksum.transposed_digits","location":{"entity":"company","row":2,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"575840507","value_after":"578540507","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"company-6-L3.checksum.off_by_one","location":{"entity":"company","row":6,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"342366800","value_after":"342366801","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"company-11-L3.checksum.transposed_digits","location":{"entity":"company","row":11,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"539518432","value_after":"539518423","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
     {"id":"company-16-L3.checksum.off_by_one","location":{"entity":"company","row":16,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"180624560","value_after":"180624561","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
     {"id":"company-22-L3.checksum.transposed_digits","location":{"entity":"company","row":22,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"154247617","value_after":"152447617","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
-    {"id":"company-29-L3.currency.wrong_scale","location":{"entity":"company","row":29,"field":"regon"},"mutator":"L3.currency.wrong_scale","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes an amount with more or fewer decimal places than the currency has.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"company-34-L3.date.expired","location":{"entity":"company","row":34,"field":"regon"},"mutator":"L3.date.expired","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Moves the expiry date of a payment card into a year that has passed.","failure_reason":"this damage needs a column known to hold the expiry date of a payment card, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"company-36-L3.date.future_birthdate","location":{"entity":"company","row":36,"field":"regon"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"company-42-L3.national_id.impossible_date","location":{"entity":"company","row":42,"field":"regon"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"company-48-L3.range.unassigned","location":{"entity":"company","row":48,"field":"regon"},"mutator":"L3.range.unassigned","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign.","failure_reason":"this damage needs an identifier with a block nobody is assigned (such as an ABA routing number), which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"company-52-L3.sentinel.placeholder_value","location":{"entity":"company","row":52,"field":"regon"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"company-56-L3.checksum.lost_precision","location":{"entity":"company","row":56,"field":"regon"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"the field holds PL.regon values and this damage applies to card","failure_kind":"scheme_not_covered"},
-    {"id":"company-63-L3.checksum.off_by_one","location":{"entity":"company","row":63,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"971258347","value_after":"971258348","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
-    {"id":"company-69-L3.checksum.transposed_digits","location":{"entity":"company","row":69,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"344361645","value_after":"344316645","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
-    {"id":"company-75-L3.currency.wrong_scale","location":{"entity":"company","row":75,"field":"regon"},"mutator":"L3.currency.wrong_scale","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes an amount with more or fewer decimal places than the currency has.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"company-76-L3.date.expired","location":{"entity":"company","row":76,"field":"regon"},"mutator":"L3.date.expired","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Moves the expiry date of a payment card into a year that has passed.","failure_reason":"this damage needs a column known to hold the expiry date of a payment card, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"company-81-L3.date.future_birthdate","location":{"entity":"company","row":81,"field":"regon"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"company-90-L3.national_id.impossible_date","location":{"entity":"company","row":90,"field":"regon"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"company-95-L3.range.unassigned","location":{"entity":"company","row":95,"field":"regon"},"mutator":"L3.range.unassigned","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign.","failure_reason":"this damage needs an identifier with a block nobody is assigned (such as an ABA routing number), which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"company-100-L3.sentinel.placeholder_value","location":{"entity":"company","row":100,"field":"regon"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"}
+    {"id":"company-29-L3.checksum.off_by_one","location":{"entity":"company","row":29,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"576816669","value_after":"576816660","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"company-34-L3.checksum.transposed_digits","location":{"entity":"company","row":34,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"140325794","value_after":"140352794","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"company-36-L3.checksum.off_by_one","location":{"entity":"company","row":36,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"368177437","value_after":"368177438","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"company-42-L3.checksum.transposed_digits","location":{"entity":"company","row":42,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"315762051","value_after":"351762051","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"company-48-L3.checksum.off_by_one","location":{"entity":"company","row":48,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"419034010","value_after":"419034011","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"company-52-L3.checksum.transposed_digits","location":{"entity":"company","row":52,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"059343702","value_after":"095343702","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"company-56-L3.checksum.off_by_one","location":{"entity":"company","row":56,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"640359837","value_after":"640359838","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"company-63-L3.checksum.transposed_digits","location":{"entity":"company","row":63,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"971258347","value_after":"971285347","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"company-69-L3.checksum.off_by_one","location":{"entity":"company","row":69,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"344361645","value_after":"344361646","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"company-75-L3.checksum.transposed_digits","location":{"entity":"company","row":75,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake.","failure_reason":"swapping the digits at positions 2 and 3 leaves a value PL.regon still accepts, so a test given this row would find nothing to reject","failure_kind":"declined_by_mutator"},
+    {"id":"company-76-L3.checksum.off_by_one","location":{"entity":"company","row":76,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"481700101","value_after":"481700102","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"company-81-L3.checksum.transposed_digits","location":{"entity":"company","row":81,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"890679525","value_after":"890697525","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"company-90-L3.checksum.off_by_one","location":{"entity":"company","row":90,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"545116433","value_after":"545116434","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"company-95-L3.checksum.transposed_digits","location":{"entity":"company","row":95,"field":"regon"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"723277779","value_after":"723727779","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"company-100-L3.checksum.off_by_one","location":{"entity":"company","row":100,"field":"regon"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"959966125","value_after":"959966126","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."}
   ],
   "run": {
-    "generated_at": "2026-12-21T22:04:54Z",
+    "generated_at": "2026-12-23T16:00:11Z",
     "seed": "regon",
     "locale": "pl-PL",
     "catalog_version": "0.1",
@@ -34,8 +34,52 @@
         "rows_total": 100
       }
     ],
-    "rows_mutated": 4,
+    "rows_mutated": 19,
     "defects_requested": 20,
-    "defects_applied": 4
+    "defects_applied": 19,
+    "skipped": [
+      {
+        "mutator": "L3.checksum.lost_precision",
+        "layer": "L3",
+        "failure_kind": "scheme_not_covered",
+        "failure_reason": "the nearest column of this data, \"regon\", holds PL.regon values, and this damage applies to card"
+      },
+      {
+        "mutator": "L3.currency.wrong_scale",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.date.expired",
+        "layer": "L3",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs a column known to hold the expiry date of a payment card, which this run does not have"
+      },
+      {
+        "mutator": "L3.date.future_birthdate",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.national_id.impossible_date",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.range.unassigned",
+        "layer": "L3",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs an identifier with a block nobody is assigned (such as an ABA routing number), which this run does not have"
+      },
+      {
+        "mutator": "L3.sentinel.placeholder_value",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      }
+    ]
   }
 }

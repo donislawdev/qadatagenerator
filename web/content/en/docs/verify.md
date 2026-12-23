@@ -11,19 +11,42 @@ Import the damaged file into your application and write down what it did with ea
 
 {{< readme marker="response response.json customers.corrupted.csv" caption="response.json" >}}
 
-`verdict` is `accepted` or `rejected`. `code` is optional: your application's own code for what happened, which `verify` repeats in its report. When you can read back what was stored, add `stored`, and `verify` can tell a value that survived from one your application quietly changed. Every field you add widens what the comparison can tell you, and the report says which questions it could not answer.
+`verdict` is `accepted`, `rejected` or `error`, the last for an application that did neither, as when the test was not signed in or the server failed. An `error` fails the comparison, because that row got no answer. `code` is optional: your application's own code for what happened, which `verify` repeats in its report. When you can read back what was stored, add `stored`, and `verify` can tell a value that survived from one your application quietly changed. Every field you add widens what the comparison can tell you, and the report says which questions it could not answer.
+
+A test that sends each row to an API can write a CSV file of row numbers and HTTP statuses instead:
+
+```csv
+row,status
+166,201
+167,201
+323,422
+```
+
+A status from 200 to 299 is read as `accepted`, 400, 413, 415 and 422 as `rejected`, and any other as `error`.
+
+Send the undamaged rows as well as the damaged ones. An application that refuses every row it gets would otherwise look like one whose validation works, and `verify` can tell the two apart only by rows that should pass.
 
 ## Compare
 
 {{< readme marker="run exit=4" kind="run" output="output" outputNth="3" exit="4" >}}
 
-It ends with exit code 4. Row 49 is a card number with two digits swapped that got in, and row 293 is O'Connor, who was turned away. Your pipeline can fail on that code. [Using it in CI](/docs/ci/) has every exit code.
+It ends with exit code 4. Row 167 is a card number with two digits swapped that got in, and row 323 is O'Connor, who was turned away. Your pipeline can fail on that code. [Using it in CI](/docs/ci/) has every exit code.
 
 An answer marked `~` in the manifest depends on the rules of your own application, so `verify` reports a disagreement on it and does not fail on it. The first word of a line tells the two apart: `error:` fails the run, `warning:` does not.
 
+## Keep the result
+
+`--json` prints the comparison as one JSON document, for a script. `--junit verify.xml` writes it as a JUnit report beside the usual output, with one test for each damaged value, and GitLab, Jenkins and most other CI systems show such a file as test results:
+
+```bash
+qadg verify --junit verify.xml expectation-manifest.json response.json
+```
+
+A file that is already there is left alone unless you add `--overwrite`.
+
 ## In the window
 
-The Check results screen opens a manifest and a record of what your application did, goes through every ordered defect, and shows where the two disagree.
+The Check results screen opens a manifest and a record of what your application did, goes through every ordered defect, and shows where the two disagree. Save the result writes the same JSON or JUnit file.
 
 ## The format
 

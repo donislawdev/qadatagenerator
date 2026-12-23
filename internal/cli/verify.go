@@ -1,13 +1,15 @@
 package cli
 
 import (
+	"flag"
 	"strconv"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/verifyreport"
 	"github.com/donislawdev/qadatagenerator/internal/app/verify"
+	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 )
 
 // verifyWith compares a manifest against what an application did with the data,
@@ -20,26 +22,83 @@ import (
 // that returns the expectation code. That code has been in the table since the
 // first day with nothing to return it, which is what made this verb a
 // requirement rather than an idea.
-func verifyWith(out *streams, given parsed[noFlags]) int {
-	paths := given.rest
-	if len(paths) != 2 {
-		return usage(out, problem{
+func verifyWith(out *streams, given parsed[verifyFlags]) int {
+	if refusal, refused := unusableVerify(given); refused {
+		return usage(out, refusal)
+	}
+	return compareAt(out, comparison{manifest: given.rest[0], response: given.rest[1],
+		junit: *given.own.junit, overwrite: *given.own.overwrite, json: *given.flags.json})
+}
+
+// verifyFlags is what verify takes beside the flags of the tool.
+type verifyFlags struct {
+	junit     *string
+	overwrite *bool
+}
+
+func declareVerify(set *flag.FlagSet) verifyFlags {
+	return verifyFlags{junit: set.String("junit", "", ""), overwrite: set.Bool("overwrite", false, "")}
+}
+
+// unusableVerify is what is wrong with this invocation, and whether anything
+// is. The report is refused the names of the two files being read even with
+// --overwrite, which is permission to replace an earlier report and not the
+// evidence it was made from.
+func unusableVerify(given parsed[verifyFlags]) (problem, bool) {
+	junit := *given.own.junit
+	switch {
+	case len(given.rest) != 2:
+		return problem{
 			what:    problemVerifyArguments,
 			why:     problemVerifyArgumentsWhy,
 			allowed: problemVerifyArgumentsAllowed,
 			instead: problemVerifyArgumentsDo,
-		})
+		}, true
+	case junit == "" && isSet(given.set, "junit"):
+		return problem{
+			what:    problemVerifyJUnitName,
+			why:     problemVerifyJUnitNameWhy,
+			allowed: problemVerifyJUnitNameAllowed,
+			instead: problemVerifyJUnitDo,
+		}, true
+	case junit == "" && *given.own.overwrite:
+		return problem{
+			what:    problemVerifyOverwrite,
+			why:     problemVerifyOverwriteWhy,
+			allowed: problemVerifyOverwriteAllowed,
+			instead: problemVerifyJUnitDo,
+		}, true
+	case junit != "" && (store.SameFile(junit, given.rest[0]) || store.SameFile(junit, given.rest[1])):
+		return problem{
+			what:    problemVerifyJUnitOver,
+			why:     problemVerifyJUnitOverWhy,
+			allowed: problemVerifyJUnitOverAllowed,
+			instead: problemVerifyJUnitDo,
+		}, true
 	}
-	return compareAt(out, paths[0], paths[1])
+	return problem{}, false
+}
+
+// comparison is what one run of verify was asked for.
+type comparison struct {
+	manifest, response string
+	// junit is where the report for a CI server goes, or empty for none.
+	junit           string
+	overwrite, json bool
 }
 
 // compareAt reads both files and reports where they disagree.
-func compareAt(out *streams, manifestPath, responsePath string) int {
-	promised, err := manifestjson.Load(manifestPath)
+func compareAt(out *streams, asked comparison) int {
+	if asked.junit != "" {
+		if err := store.Vacant(asked.junit, asked.overwrite); err != nil {
+			return fail(out, err)
+		}
+	}
+	promised, err := manifestjson.Load(asked.manifest)
 	if err != nil {
 		return fail(out, err)
 	}
-	actual, err := responsejson.Load(responsePath)
+	actual, err := responsefile.Load(asked.response)
 	if err != nil {
 		return fail(out, err)
 	}
@@ -51,11 +110,41 @@ func compareAt(out *streams, manifestPath, responsePath string) int {
 	if err != nil {
 		return fail(out, err)
 	}
-	say(out, report)
+	// The file before the words, so that a run whose report could not be saved
+	// ends saying that and nothing else.
+	if err := writeJUnit(asked.junit, promised, report); err != nil {
+		return fail(out, err)
+	}
+	if asked.json {
+		written, err := verifyreport.JSON(promised, report)
+		if err != nil {
+			return fail(out, err)
+		}
+		out.emit(string(written))
+	} else {
+		say(out, report)
+		if asked.junit != "" {
+			out.note(noteVerifyJUnit + asked.junit)
+		}
+	}
 	if report.Failed() {
 		return finish(out, codeExpectation)
 	}
 	return finish(out, codeOK)
+}
+
+// writeJUnit puts the report for a CI server on the disk, or does nothing when
+// none was asked for. It is written whatever the comparison found, because a
+// run that ends badly is the one somebody opens the report of.
+func writeJUnit(path string, promised manifest.Manifest, report verify.Report) error {
+	if path == "" {
+		return nil
+	}
+	written, err := verifyreport.JUnit(promised, report)
+	if err != nil {
+		return err
+	}
+	return store.PutWhole(path, written)
 }
 
 // say writes the report on the log channel.
@@ -83,16 +172,25 @@ func say(out *streams, report verify.Report) {
 		if finding.Hard() {
 			write = out.fault
 		}
-		write(placeOf(several, finding.Entity, finding.Row, finding.Field) +
-			followedBy(string(finding.Kind), finding.Detail))
+		write(placeOf(several, finding.Entity, finding.Row, finding.Field) + finding.Said())
 	}
-	for _, open := range report.Unsettled {
-		out.warn(placeOf(several, open.Entity, open.Row, open.Field) + open.Reason)
+	for _, question := range report.Questions() {
+		out.warn(placeOfAll(several, question) + question.Reason)
 	}
-	if len(report.Findings) == 0 {
+	switch {
+	case len(report.Findings) > 0:
+	case len(report.Unsettled) > 0:
+		// Every entry compared is more than this run can say for itself when
+		// some of them could not be settled.
+		out.note(noteVerifyAgreedWhereSettled)
+	default:
 		out.note(noteVerifyAgreed)
 	}
-	if soft := softCount(report); soft > 0 {
+	switch soft := softCount(report); soft {
+	case 0:
+	case 1:
+		out.note(noteVerifyOneSoft)
+	default:
 		out.note(counted(soft, "disagreement") + noteVerifySoft)
 	}
 	for _, limit := range report.Limits {
@@ -100,37 +198,38 @@ func say(out *streams, report verify.Report) {
 	}
 }
 
-// followedBy puts the detail of a finding after its kind as a sentence of its
-// own.
-//
-// The detail is written to follow other words, so it begins in lower case, and
-// the line read "the dataset arrived incomplete. the dataset had 24 records..."
-// (B-298). Raising its first letter is safe here and not everywhere: every
-// detail the comparison writes begins with its own words ("the value", "the
-// application", "the manifest", "the response record", "the dataset"), never with a value from
-// somebody's data, where a capital would change what was sent.
-func followedBy(kind, detail string) string {
-	if detail == "" {
-		return kind
-	}
-	first, width := utf8.DecodeRuneInString(detail)
-	return kind + ". " + string(unicode.ToUpper(first)) + detail[width:]
-}
-
 // placeOf names where a finding is, and says nothing when it is about the
 // dataset rather than about one row.
 //
 // The entity is named only in a dataset of several, where row 3 alone could be
 // in any of them. A run over one table reads as it did before the dataset could
-// have more than one.
+// have more than one. Damage to a whole record names no field.
 func placeOf(several bool, entity string, row int, field string) string {
 	if row == 0 {
 		return ""
 	}
+	place := "row " + strconv.Itoa(row)
 	if several {
-		return "row " + strconv.Itoa(row) + " of " + entity + ", " + field + ": "
+		place += " of " + entity
 	}
-	return "row " + strconv.Itoa(row) + ", " + field + ": "
+	if field != "" {
+		place += ", " + field
+	}
+	return place + ": "
+}
+
+// placeOfAll names where a question stands: the row and the field of a single
+// entry, and the rows of several.
+func placeOfAll(several bool, question verify.Question) string {
+	if len(question.Entries) == 1 {
+		only := question.Entries[0]
+		return placeOf(several, only.Entity, only.Row, only.Field)
+	}
+	of := ""
+	if several {
+		of = " of " + question.Entity
+	}
+	return question.Rows() + of + ": "
 }
 
 func softCount(report verify.Report) int {

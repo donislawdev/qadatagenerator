@@ -107,11 +107,17 @@ func TestTheFlagsOfTheToolMeanTheSameAfterHelpAsBeforeIt(t *testing.T) {
 			helpSpellings = shared.names
 			continue
 		}
+		// help has no document for a program, so --json is refused on both
+		// sides of it.
+		want := codeOK
+		if slices.Contains(shared.names, "--json") {
+			want = codeUsage
+		}
 		for _, spelling := range shared.names {
 			for _, subject := range [][]string{nil, {commandGenerate}, {subjectGenerators}} {
 				after := run(append(append([]string{commandHelp}, subject...), spelling)...)
 				before := run(append([]string{spelling, commandHelp}, subject...)...)
-				if after.code != int(codeOK) || after != before {
+				if after.code != int(want) || after != before {
 					t.Errorf("qadg help %v %s ended with %d and logged %q, and qadg %s help %v with %d",
 						subject, spelling, after.code, after.log, spelling, subject, before.code)
 				}
@@ -206,6 +212,7 @@ func TestAFlagWrittenLastWithoutItsValueIsToldItTakesOne(t *testing.T) {
 		{"generate", "recipe.yaml", "--out"},
 		{"corrupt", "records.csv", "--layers"},
 		{"quick", "pesel", "--count"},
+		{"verify", "manifest.json", "response.csv", "--junit"},
 	} {
 		got := run(arguments...)
 		if got.code != int(codeUsage) || !strings.Contains(got.log, problemFlagNeedsValueWhy) ||

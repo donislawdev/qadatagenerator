@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
-	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
@@ -29,39 +28,27 @@ func TestTheTreePutsEveryChildUnderItsParentWhateverOrderTheyArriveIn(t *testing
 			{Name: "c", Parents: []recipe.Parent{{Entity: "p", Min: 0, Max: 4}},
 				Fields: []recipe.Field{{Name: "b"}}},
 		}}
-	files := newHeld()
-	writer, err := format.NewJSON(files, rec, generate.NeverStops{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	parents := dataset.Table{Entity: "p", Columns: []string{"a"}, Rows: 2}
-	children := dataset.Table{Entity: "c", Columns: []string{"b"}, Rows: 5, Parent: "p"}
-	steps := []func() error{
-		func() error { return writer.Begin(parents) },
-		func() error { return writer.Write(dataset.Record{Values: []string{"p0"}, Parent: dataset.NoParent}) },
-		func() error { return writer.Write(dataset.Record{Values: []string{"p1"}, Parent: dataset.NoParent}) },
-		func() error { return writer.End(parents) },
-		func() error { return writer.Begin(children) },
-		func() error { return writer.Write(dataset.Record{Values: []string{"c0"}, Parent: 1}) },
-		func() error { return writer.Write(dataset.Record{Values: []string{"c1"}, Parent: 0}) },
-		func() error { return writer.Write(dataset.Record{Values: []string{"c2"}, Parent: 7}) },
-		func() error { return writer.Write(dataset.Record{Values: []string{"c3"}, Parent: 1}) },
-		func() error { return writer.Write(dataset.Record{Values: []string{"c4"}, Parent: 0}) },
-		func() error { return writer.End(children) },
-		writer.Finish,
-	}
-	for _, step := range steps {
-		if err := step(); err != nil {
-			t.Fatal(err)
-		}
-	}
+	files := writtenBy(t, rec,
+		table{planned: dataset.Table{Entity: "p", Columns: []string{"a"}, Rows: 2},
+			records: []dataset.Record{
+				{Values: []string{"p0"}, Parent: dataset.NoParent},
+				{Values: []string{"p1"}, Parent: dataset.NoParent},
+			}},
+		table{planned: dataset.Table{Entity: "c", Columns: []string{"b"}, Rows: 5, Parent: "p"},
+			records: []dataset.Record{
+				{Values: []string{"c0"}, Parent: 1},
+				{Values: []string{"c1"}, Parent: 0},
+				{Values: []string{"c2"}, Parent: 7},
+				{Values: []string{"c3"}, Parent: 1},
+				{Values: []string{"c4"}, Parent: 0},
+			}})
 
 	var tree struct {
 		P []struct {
 			A string `json:"a"`
 			C []struct {
 				B string `json:"b"`
-				P string `json:"p"`
+				P int    `json:"p"`
 			} `json:"c"`
 		} `json:"p"`
 	}
@@ -72,7 +59,7 @@ func TestTheTreePutsEveryChildUnderItsParentWhateverOrderTheyArriveIn(t *testing
 	got := map[string][]string{}
 	for _, parent := range tree.P {
 		for _, child := range parent.C {
-			got[parent.A] = append(got[parent.A], child.B+" names "+child.P)
+			got[parent.A] = append(got[parent.A], fmt.Sprint(child.B, " names ", child.P))
 		}
 	}
 	want := map[string][]string{"p0": {"c1 names 0", "c4 names 0"}, "p1": {"c0 names 1", "c3 names 1"}}

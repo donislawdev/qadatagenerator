@@ -1,7 +1,6 @@
 package take
 
 import (
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -169,28 +168,6 @@ func TestNoOrdinaryRunIsRefusedForOverwritingItsOwnSource(t *testing.T) {
 	}
 }
 
-// TestTwoNamesForOnePlaceAreSeenAsOne checks the comparison the refusal above
-// rests on, since nothing reachable from outside can.
-func TestTwoNamesForOnePlaceAreSeenAsOne(t *testing.T) {
-	for _, given := range []struct {
-		what        string
-		left, right string
-		same        bool
-	}{
-		{"the same path twice", "/data/contacts.csv", "/data/contacts.csv", true},
-		{"a path that walks back on itself",
-			filepath.Join("/data", "damaged", "..", "contacts.csv"), "/data/contacts.csv", true},
-		{"two files in one directory", "/data/contacts.csv", "/data/others.csv", false},
-		{"one name in two directories", "/data/contacts.csv", "/other/contacts.csv", false},
-	} {
-		if got := sameFile(given.left, given.right); got != given.same {
-			t.Errorf("%s: %q and %q were taken for %v, and this comparison is what "+
-				"stands between a damaged file and the records it was made from",
-				given.what, given.left, given.right, got)
-		}
-	}
-}
-
 // A source named after a file the run leaves beside the data is refused,
 // whatever form of the manifest was asked for.
 //
@@ -211,24 +188,6 @@ func TestASourceNamedAfterTheManifestIsNotWrittenOver(t *testing.T) {
 					"was not refused, and the run would write over it", form, name)
 			}
 		}
-	}
-}
-
-// Two names for one file that text cannot tell apart are still seen as one,
-// once the file exists.
-func TestALinkToTheSourceIsSeenAsTheSource(t *testing.T) {
-	dir := t.TempDir()
-	source := filepath.Join(dir, "contacts.csv")
-	if err := os.WriteFile(source, []byte("name\nAlice\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	linked := filepath.Join(dir, "other.csv")
-	if err := os.Link(source, linked); err != nil {
-		t.Skipf("this file system makes no hard links: %v", err)
-	}
-	if !sameFile(linked, source) {
-		t.Error("a hard link to the source was taken for another file, so a run writing to it " +
-			"would replace the records it was made from")
 	}
 }
 

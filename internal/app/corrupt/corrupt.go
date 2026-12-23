@@ -3,29 +3,33 @@
 //
 // # One ordered damage, exactly one entry
 //
-// Everything here exists to make that true. A policy orders damage in a place,
-// and whatever happens next, an entry comes back: applied, with the values, or
-// not applied, with a reason. There is no path through this package that
-// returns nothing, and that is deliberate rather than tidy. A dataset where
-// twenty seven of forty ordered defects happened looks exactly like a complete
-// one and will be trusted as one, so the failure this code has to make
-// impossible is not damage going wrong but damage going missing.
+// Everything here exists to make that true. The Selector chooses the rows and
+// orders damage in them, and whatever happens next, an entry comes back from the
+// Engine: applied, with the values, or not applied, with a reason. A kind of
+// damage the policy asked for and no table can carry is ordered nowhere and
+// named once with its reason (Selector.Skipped). There is no path through this
+// package that returns nothing, and that is deliberate rather than tidy. A
+// dataset where twenty seven of forty ordered defects happened looks exactly
+// like a complete one and will be trusted as one, so the failure this code has
+// to make impossible is not damage going wrong but damage going missing.
 //
 // # Where the refusals come from
 //
-// Six of them, and only the last belongs to a mutator:
+// Seven of them, and only the last belongs to a mutator:
 //
 //   - the catalog does not describe this damage at all
 //   - this build has no implementation for it
 //   - the run cannot do what the entry requires
 //   - the entry does not cover this kind of field
 //   - the entry does not cover this numbering scheme
+//   - the policy leaves alone every column the entry covers
 //   - the mutator itself declined, for a reason only it could know
 //
-// The middle four are answered from data rather than from code. The entry
-// declares what it requires and what it applies to, so those questions are
-// asked once here rather than once per mutator, and a mutator that never has to
-// ask them cannot answer them inconsistently.
+// All but the first and the last are answered from data rather than from code,
+// and before a row is chosen (possible.go). The entry declares what it requires
+// and what it applies to, so those questions are asked once here rather than
+// once per mutator, and a mutator that never has to ask them cannot answer them
+// inconsistently.
 package corrupt
 
 import (
@@ -402,56 +406,46 @@ func (e Engine) schemeOf(field recipe.FieldInfo) provider.Provider {
 	return found
 }
 
-// refuse asks the four questions answered before any damage runs, and returns
-// the kind and the sentence for the manifest.
+// refuse asks what is answered before any damage runs, and returns the kind and
+// the sentence for the manifest.
 //
-// Three of them are answered from the entry. The first is answered by the
-// caller, which has already asked the register for the mutator and hands the
-// answer in rather than having this ask the same question again. That is not
-// tidiness: the mutator that runs is then the one whose existence was checked,
-// rather than a second one found under a second identifier that happens to be
-// the same string.
+// The selector asks the same questions of every column before it orders
+// anything, through the same functions, so an order it made is not refused here.
+// They are asked again because the engine answers for any order handed to it,
+// and damage put where it does not belong is a promise the manifest cannot keep.
+//
+// Whether the damage is implemented is answered by the caller, which has already
+// asked the register for the mutator and hands the answer in rather than having
+// this ask the same question again. That is not tidiness: the mutator that runs
+// is then the one whose existence was checked, rather than a second one found
+// under a second identifier that happens to be the same string.
 //
 // An empty kind means nothing here refuses, which is the one answer that lets
 // the caller go on to the mutator.
 func (e Engine) refuse(entry catalog.Entry, field recipe.FieldInfo,
 	implemented bool) (manifest.FailureKind, string) {
-	if !implemented {
-		return manifest.Unimplemented,
-			"this build carries no implementation of this damage, only its description"
+	if kind, why := e.runCannot(entry, implemented); kind != "" {
+		return kind, why
 	}
-	if missing := e.can.Missing(entry.Requires); len(missing) > 0 {
-		return manifest.RunLacksCapability, fmt.Sprintf(
-			"this damage needs %s, which this run does not have", inWords(missing, capability.Name.Words))
-	}
-	// 🔴 The same question asked of the column, because for a handful of
-	// capabilities the run is the wrong thing to ask.
-	//
-	// A run carries schema.max-length when ANY column declares a limit. Damage
-	// that goes past a limit, landing on a column that has none, would then
-	// pass a check that is true of the recipe and false of the place it landed.
-	// Measured on the walkthrough: damage that empties a value went to a column
-	// that is not required, under a run that carries the capability because
-	// another column is.
-	if missing := columnCannot(entry.Requires, field); len(missing) > 0 {
-		return manifest.RunLacksCapability, fmt.Sprintf(
-			"this damage needs to land on a column %s, and the column %q is not one",
-			inWords(missing, capability.Name.ColumnWords), field.Name)
-	}
-	if !entry.CoversFieldType(field.Type) {
+	reached, missing := e.against(entry, field)
+	switch reached {
+	case wrongType:
 		return manifest.FieldTypeNotCovered, fmt.Sprintf(
 			"the field is %s and this damage applies to %s",
 			describeType(field.Type), strings.Join(entry.AppliesTo.FieldTypes, " or "))
-	}
-	if !entry.CoversProvider(field.Scheme) {
+	case wrongScheme:
 		return manifest.SchemeNotCovered, fmt.Sprintf(
 			"the field holds %s and this damage applies to %s",
 			describeProvider(field.Scheme), strings.Join(entry.AppliesTo.Providers, " or "))
-	}
-	if missing := schemeCannot(entry.Requires, field, e.providers); len(missing) > 0 {
+	case schemeLacks:
 		return manifest.SchemeNotCovered, fmt.Sprintf(
 			"the field holds %s and this damage needs %s",
 			describeProvider(field.Scheme), inWords(missing, capability.Name.Words))
+	case columnLacks:
+		return manifest.RunLacksCapability, fmt.Sprintf(
+			"this damage needs to land on a column %s, and the column %q is not one",
+			inWords(missing, capability.Name.ColumnWords), field.Name)
+	case suited:
 	}
 	return "", ""
 }
@@ -476,6 +470,12 @@ func schemeCannot(required []capability.Name, field recipe.FieldInfo, schemes Pr
 
 // columnCannot returns the field scoped capabilities this column does not
 // supply, out of what an entry requires.
+//
+// 🔴 The run is the wrong thing to ask for these too. A run carries
+// schema.max-length when ANY column declares a limit, so damage that goes past a
+// limit would pass a check that is true of the recipe and false of the column it
+// landed on. Measured on the walkthrough: damage that empties a value went to a
+// column that is not required, because another column of the recipe is.
 //
 // Which of them are a column's business comes from the registry rather than
 // from a list here. A list here would be a second copy of a classification the

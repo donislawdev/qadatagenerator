@@ -43,7 +43,10 @@ type Gherkin struct {
 	to      *bufio.Writer
 	err     error
 	written int
-	skipped int
+	// unapplied counts entries that did not happen, and skipped the kinds of
+	// damage that were ordered in no row.
+	unapplied int
+	skipped   int
 	// unassertable counts entries a scenario has nothing to check, which are
 	// applied and still left out.
 	unassertable int
@@ -91,7 +94,7 @@ func (g *Gherkin) Add(defect manifest.Defect) error {
 		return g.err
 	}
 	if !defect.Applied {
-		g.skipped++
+		g.unapplied++
 		return nil
 	}
 	// 🔴 An entry expecting the application to take the value and complain has
@@ -109,6 +112,12 @@ func (g *Gherkin) Add(defect manifest.Defect) error {
 	return g.err
 }
 
+// Skip counts one kind of damage nothing in the data could carry.
+func (g *Gherkin) Skip(manifest.Skipped) error {
+	g.skipped++
+	return g.err
+}
+
 // Finish closes the table with what it left out.
 func (g *Gherkin) Finish() error {
 	if g.err != nil {
@@ -120,7 +129,10 @@ func (g *Gherkin) Finish() error {
 		// outright costs one line and removes the ambiguity.
 		g.write("# No damage was applied in this run, so this table has no rows.\n")
 	}
-	g.write(fmt.Sprintf("# %d applied, %d ordered and not applied.\n", g.written, g.skipped))
+	g.write(fmt.Sprintf("# %d applied, %d ordered and not applied.\n", g.written, g.unapplied))
+	if said := skippedKinds(g.skipped); said != "" {
+		g.write("# " + said + "\n")
+	}
 	if g.unassertable > 0 {
 		g.write(fmt.Sprintf("# %d more were applied and are not here, because they expect the "+
 			"application to take the value and say something about it, which is knowledge about "+

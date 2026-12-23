@@ -65,7 +65,7 @@ func texts(object fyne.CanvasObject) []string {
 // the one that is working is the one that has to say so.
 func TestReadingADocumentSaysSoAndPutsTheControlsOutOfReach(t *testing.T) {
 	waiting := []func() func(){}
-	view := New(i18n.English, nil, Readers{
+	view := New(i18n.English, nil, Files{
 		Manifest: func(string) (manifest.Manifest, error) {
 			return manifest.Manifest{}, errors.New("nothing was read, this test never answers")
 		},
@@ -73,7 +73,7 @@ func TestReadingADocumentSaysSoAndPutsTheControlsOutOfReach(t *testing.T) {
 	view.Content()
 
 	view.startReading("/runs/expectation-manifest.json", theManifest, func() func() {
-		_, _ = view.read.Manifest("whatever")
+		_, _ = view.files.Manifest("whatever")
 		return func() {}
 	})
 
@@ -108,7 +108,7 @@ func TestReadingADocumentSaysSoAndPutsTheControlsOutOfReach(t *testing.T) {
 
 // A read that failed leaves the band naming the file and the card saying why.
 func TestADocumentThatCouldNotBeReadIsNamedInTheBandAndExplainedInTheCard(t *testing.T) {
-	view := New(i18n.English, nil, Readers{}, func(read func() func(), _ func(error) func()) {
+	view := New(i18n.English, nil, Files{}, func(read func() func(), _ func(error) func()) {
 		read()()
 	}, nil)
 	view.Content()
@@ -136,7 +136,7 @@ func TestADocumentThatCouldNotBeReadIsNamedInTheBandAndExplainedInTheCard(t *tes
 // saying which is which.
 func TestAnAnswerAboutADocumentNobodyIsWaitingForIsNotDrawn(t *testing.T) {
 	waiting := []func() func(){}
-	view := New(i18n.English, nil, Readers{}, func(read func() func(), _ func(error) func()) {
+	view := New(i18n.English, nil, Files{}, func(read func() func(), _ func(error) func()) {
 		waiting = append(waiting, read)
 	}, nil)
 	view.Content()
@@ -165,7 +165,7 @@ func answering(t *testing.T) (*View, *[]func() func()) {
 	record := response.Record{SpecVersion: "0.1", Rows: []response.Row{
 		{Number: 1, Verdict: response.Accepted},
 	}}
-	view := New(i18n.English, nil, Readers{
+	view := New(i18n.English, nil, Files{
 		Response: func(string) (response.Record, error) { return record, nil },
 	}, func(read func() func(), _ func(error) func()) {
 		waiting = append(waiting, read)

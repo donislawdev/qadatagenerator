@@ -43,6 +43,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/mutator"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
@@ -58,22 +59,17 @@ type Providers interface {
 	ProviderNamed(name string) (provider.Provider, bool)
 }
 
-// Ask is everything a damaging run needs before it starts.
-//
-// It is one value rather than ten parameters because both modes hand over the
-// same set and a function taking them one by one would be over the limit this
-// project puts on how many things one function may be given.
-type Ask struct {
-	// Files is the set the run writes into, so that a run which stops leaves
-	// nothing behind rather than a manifest describing records nobody has.
-	Files *store.Set
-	// Next is the writer the records reach once the damage is done to them.
-	Next generate.Writer
+// Job is what decides the damage of a run: the data, the policy and what the run
+// is able to do. A plan and the run itself are worked out from the same one.
+type Job struct {
 	// Described is the catalog of damage this build carries.
 	Described catalog.Catalog
 	// Schema is what the run knows about the shape of the data, whether that
 	// came from a recipe or from looking at somebody else's file.
 	Schema recipe.SchemaView
+	// Tables are the tables of the data with the rows each one has, in the order
+	// the run makes them.
+	Tables []dataset.Table
 	// Policy is what damage was ordered.
 	Policy recipe.Policy
 	// Seed is what makes the choice of damage repeatable.
@@ -82,10 +78,43 @@ type Ask struct {
 	Can capability.Set
 	// Schemes is the registry the damage of a numbered column goes through.
 	Schemes Providers
+}
+
+// Ask is everything a damaging run needs before it starts.
+//
+// It is one value rather than ten parameters because both modes hand over the
+// same set and a function taking them one by one would be over the limit this
+// project puts on how many things one function may be given.
+type Ask struct {
+	Job
+	// Files is the set the run writes into, so that a run which stops leaves
+	// nothing behind rather than a manifest describing records nobody has.
+	Files *store.Set
+	// Next is the writer the records reach once the damage is done to them.
+	Next generate.Writer
 	// Form is the extra shape the manifest is exported in, empty for none.
 	Form string
-	// WidestRows sizes the row column of an export and nothing else.
-	WidestRows int
+}
+
+// choices builds the engine of a job and the selector over it.
+func (j Job) choices() (corrupt.Engine, *corrupt.Selector, error) {
+	// What the damage carries with it is added here, once, rather than by each
+	// mode that builds a job (mutators.Brings).
+	can := j.Can.With(mutators.Brings()...)
+	engine := corrupt.New(j.Described, mutatorRegistry{}, schemeRegistry{j.Schemes}, can, seed.New(j.Seed))
+	selector, err := corrupt.NewSelector(j.Policy, j.Schema, engine, j.Tables)
+	return engine, selector, err
+}
+
+// widestRows is the most rows any one table has. It sizes the row column of an
+// export and nothing else: the manifest numbers rows within each table, so the
+// widest of them is the widest number that can appear.
+func (j Job) widestRows() int {
+	widest := 1
+	for _, table := range j.Tables {
+		widest = max(widest, table.Rows)
+	}
+	return widest
 }
 
 // Counts is what a finished run did, as numbers rather than as prose.
@@ -93,32 +122,36 @@ type Ask struct {
 // # Why every category and not only the applied ones
 //
 // A count of what was applied is true and leaves a false impression of the
-// scope. A run where fifty nine of sixty ordered defects went nowhere looks,
-// from the applied count alone, like a run that barely did anything wrong.
-// Whoever displays this is expected to say all of it.
+// scope. A run that carried out four of sixteen kinds of damage looks, from the
+// applied count alone, like a run that did all of it. Whoever displays this is
+// expected to say all of it.
 type Counts struct {
-	// Requested is how many defects the policy ordered.
+	// Requested is how many defects the run ordered in the rows.
 	Requested int
 	// Applied is how many of them reached the data.
 	Applied int
-	// ByKind breaks the shortfall down, because a build whose catalog is ahead
-	// of its engine and a recipe somebody can fix look identical in one number.
+	// ByKind says why the rest did not, one line per reason.
 	ByKind []string
-	// Unpartnered is how many defects about the integrity of a set were never
-	// ordered, because a table of one row has no second record to span.
-	Unpartnered int
+	// Kinds is how many kinds of damage the policy asked for, and Skipped the
+	// ones nothing in this data could carry, each with its reason.
+	Kinds   int
+	Skipped []manifest.Skipped
 }
 
 // Missing is how many ordered defects never reached the data.
 func (c Counts) Missing() int { return c.Requested - c.Applied }
 
-// Planned is what a policy would do, without doing any of it.
+// NoneCanHappen reports whether the policy asked for damage and none of it could
+// be carried out on this data, which is a run that damages nothing whatever the
+// share and the seed.
+func (c Counts) NoneCanHappen() bool { return c.Kinds > 0 && len(c.Skipped) == c.Kinds }
+
+// Planned is what a policy would do to one dataset, without doing any of it.
 //
-// It states what is certain rather than estimating, and it is about the kinds
-// of damage only. How many rows a share comes to is a draw from the seed, so it
-// is certain too once the table is known, and the mode that knows its table
-// counts it with corrupt.Expect from the draws the run makes (DEC-345). The
-// recipe mode does not count it yet.
+// It states what is certain rather than estimating. Which kinds of damage the
+// data can carry follows from the data and the build, and which rows a share
+// chooses is a draw from the seed that comes out the same for the run
+// (DEC-345).
 //
 // # Why this is worked out here rather than in each mode
 //
@@ -130,41 +163,67 @@ func (c Counts) Missing() int { return c.Requested - c.Applied }
 type Planned struct {
 	// Ordered is how many kinds of damage the named layers describe.
 	Ordered int
-	// Implemented is how many of those this build can actually carry out.
-	Implemented int
+	// Possible is how many of those this data can carry in this build.
+	Possible int
 	// ByLayer is the same two numbers for each named layer, in the order the
 	// layers were named. The sums above are the sums of these.
 	//
 	// Two sums say that something is missing and not what. A person who ordered
-	// L2 and L3 and reads "6 of 16" cannot tell which of the two this build has
-	// barely started on, and that is the question rule 9 of the project exists
-	// to answer (DEC-245).
+	// L2 and L3 and reads "6 of 16" cannot tell which of the two their data has
+	// little for, and that is the question rule 9 of the project exists to
+	// answer (DEC-245).
 	ByLayer []LayerPlan
+	// Skipped is the kinds the data cannot carry, each with its reason, as the
+	// manifest of a real run names them.
+	Skipped []manifest.Skipped
+	// Expected is how many rows the run chooses and how many defects it orders.
+	Expected corrupt.Expected
 }
+
+// NoneCanHappen is the question Counts answers after a run, asked before one.
+func (p Planned) NoneCanHappen() bool { return p.Ordered > 0 && p.Possible == 0 }
 
 // LayerPlan is what a run would do in one named layer.
 type LayerPlan struct {
 	// Layer is the code the policy named, as --layers takes it.
 	Layer string
 	// Ordered is how many kinds of damage the catalog describes in it, and
-	// Implemented how many of those this build carries out.
-	Ordered     int
-	Implemented int
+	// Possible how many of those this data can carry.
+	Ordered  int
+	Possible int
 }
 
-// PlanOf says what a policy naming these layers asks for and writes nothing.
-func PlanOf(layers []string, described catalog.Catalog) Planned {
-	coverage := mutators.Coverage{Described: described}
-	var planned Planned
-	for _, layer := range layers {
-		inLayer := len(described.InLayer(catalog.Layer(layer)))
-		done := inLayer - coverage.Unimplemented(layer)
-		planned.Ordered += inLayer
-		planned.Implemented += done
-		planned.ByLayer = append(planned.ByLayer,
-			LayerPlan{Layer: layer, Ordered: inLayer, Implemented: done})
+// PlanOf says what a job would do and writes nothing.
+func PlanOf(job Job) (Planned, error) {
+	_, selector, err := job.choices()
+	if err != nil {
+		return Planned{}, err
 	}
-	return planned
+	planned := Planned{Skipped: selector.Skipped(), Expected: selector.Expected()}
+	skipped := map[catalog.Layer]int{}
+	for _, each := range planned.Skipped {
+		skipped[each.Layer]++
+	}
+	for _, name := range corrupt.LayersOf(job.Policy) {
+		layer := catalog.Layer(name)
+		described := len(job.Described.InLayer(layer))
+		possible := described - skipped[layer]
+		planned.Ordered += described
+		planned.Possible += possible
+		planned.ByLayer = append(planned.ByLayer,
+			LayerPlan{Layer: name, Ordered: described, Possible: possible})
+	}
+	return planned, nil
+}
+
+// WhySkipped says why kinds of damage were skipped, one line per reason with how
+// many it holds for.
+func WhySkipped(skipped []manifest.Skipped) []string {
+	counts := map[manifest.FailureKind]int{}
+	for _, each := range skipped {
+		counts[each.FailureKind]++
+	}
+	return corrupted.Because(counts)
 }
 
 // ReadBackLimit is how large a manifest this build reads back, which is the
@@ -220,9 +279,12 @@ func Oversized(dir, form string) []Oversize {
 // Run is one damaging run in progress: what it writes through, what it records
 // and what it has counted so far.
 type Run struct {
-	writer   *corrupted.Writer
-	entries  *manifestjson.Writer
-	selector *corrupt.Selector
+	writer  *corrupted.Writer
+	entries *manifestjson.Writer
+	// kinds is how many kinds of damage the policy asked for, and skipped the
+	// ones nothing in the data can carry.
+	kinds   int
+	skipped []manifest.Skipped
 	// exported is the extra form the manifest was asked for, or nothing.
 	//
 	// It is held so that it can be closed. The canonical manifest and an export
@@ -253,12 +315,7 @@ func Files(form string) []string {
 // neither a dataset nor a manifest, rather than a manifest describing records
 // nobody will find.
 func Start(ask Ask) (*Run, error) {
-	// One source for both, because they are two draws about one run. Building
-	// it twice would let the two calls part company the day either of them
-	// took its seed from somewhere else.
-	source := seed.New(ask.Seed)
-	schemes := schemeRegistry{ask.Schemes}
-	selector, err := corrupt.NewSelector(ask.Policy, ask.Described, ask.Schema, schemes, source)
+	engine, selector, err := ask.choices()
 	if err != nil {
 		return nil, err
 	}
@@ -266,15 +323,14 @@ func Start(ask Ask) (*Run, error) {
 	if err != nil {
 		return nil, err
 	}
-	// What the damage carries with it is added here, once, rather than by each
-	// mode that builds an Ask (mutators.Brings).
-	can := ask.Can.With(mutators.Brings()...)
-	engine := corrupt.New(ask.Described, mutatorRegistry{}, schemes, can, source)
-	wrapped := corrupted.New(ask.Next, engine, &selector, sinks.all, ask.Schema)
-	return &Run{
-		writer: wrapped, entries: sinks.canonical, selector: &selector,
-		exported: sinks.exported,
-	}, nil
+	run := &Run{
+		writer:  corrupted.New(ask.Next, engine, selector, sinks.all, ask.Schema),
+		entries: sinks.canonical, exported: sinks.exported, skipped: selector.Skipped(),
+	}
+	for _, layer := range corrupt.LayersOf(ask.Policy) {
+		run.kinds += len(ask.Described.InLayer(catalog.Layer(layer)))
+	}
+	return run, nil
 }
 
 // sinks are the documents an arriving entry is written to.
@@ -308,7 +364,7 @@ func openManifest(ask Ask) (sinks, error) {
 	if err != nil {
 		return sinks{}, err
 	}
-	opened.exported = manifestexport.New(ask.Form, second, ask.Described, ask.WidestRows)
+	opened.exported = manifestexport.New(ask.Form, second, ask.Described, ask.widestRows())
 	opened.all = append(opened.all, opened.exported)
 	return opened, nil
 }
@@ -320,7 +376,7 @@ func (r *Run) Writer() *corrupted.Writer { return r.writer }
 func (r *Run) Counts() Counts {
 	return Counts{
 		Requested: r.writer.Requested(), Applied: r.writer.Applied(),
-		ByKind: r.writer.ByKind(), Unpartnered: r.selector.Unpartnered(),
+		ByKind: r.writer.ByKind(), Kinds: r.kinds, Skipped: r.skipped,
 	}
 }
 
@@ -335,6 +391,9 @@ func (r *Run) RowsMutated() int { return r.writer.RowsMutated() }
 // a manifest the domain would refuse must not reach a disk, because whoever
 // reads it will read it as a promise.
 func (r *Run) Finish(envelope manifest.Run) error {
+	// Filled in here rather than by each mode, because what was skipped is the
+	// run's own knowledge and a mode that forgot it would leave it unsaid.
+	envelope.Skipped = r.skipped
 	if problems := envelope.Problems(); len(problems) > 0 {
 		return fault.New(fault.Runtime, "the manifest envelope is not usable: "+problems[0])
 	}
@@ -348,10 +407,16 @@ func (r *Run) Finish(envelope manifest.Run) error {
 	return r.closeExport()
 }
 
-// closeExport writes the last line of the export, if there is one.
+// closeExport tells the export what the run skipped and writes its last line, if
+// there is an export.
 func (r *Run) closeExport() error {
 	if r.exported == nil {
 		return nil
+	}
+	for _, skipped := range r.skipped {
+		if err := r.exported.Skip(skipped); err != nil {
+			return err
+		}
 	}
 	return r.exported.Finish()
 }

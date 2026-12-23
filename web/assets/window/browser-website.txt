@@ -14,15 +14,15 @@ A manifest says what to expect from every record a run damaged. Add the answer y
 1
 Open manifest...
 expectation-manifest.json
-· 50 entries · seed readme · en-US
+· 50 entries · 18 skipped kinds of damage · seed readme · en-US
 2
 Open application response...
 application-response.json
 · 1000 of 1000 rows answered
 Ordered damage
-19 of 50 compared
+45 of 50 compared
 ·
-8 disagree
+18 disagree
 ·
 0 not settled
 Show
@@ -31,77 +31,78 @@ Damage
 Where
 Expected
 Outcome
-L2.date.impossible
-customers   row 12   first_na…
-should be rejected
-the run cannot do it
-REV.email.plus_addressing
-customers   row 30   first_na…
-should be accepted
-not built yet
-L3.checksum.transposed_digits
-customers   row 49   card
-should be rejected
-accepted
 UNI.emoji.basic
-customers   row 61   first_na…
+customers   row 12   last_na…
 ~ should be accepted
 accepted
-L2.date.wrong_format
-customers   row 97   first_na…
-should be rejected
-the run cannot do it
-REV.identifier.grouped
-customers   row 117   card
-~ should be accepted
+REV.name.apostrophe
+customers   row 30   last_na…
+should be accepted
 accepted
-L3.currency.wrong_scale
-customers   row 135   first_…
-should be rejected
-not built yet
-L2.enum.outside_set
-customers   row 146   first_…
-should be rejected
-not built yet
 UNI.emoji.zwj_sequence
-customers   row 167   last_n…
+customers   row 49   city
 ~ should be accepted
 accepted
-REV.identifier.reserved_range
-customers   row 193   card
-~ should be accepted
-not built yet
-L3.date.expired
-customers   row 204   first_…
-~ should be rejected
-the run cannot do it
-L2.identifier.too_short
-customers   row 228   card
+L3.checksum.off_by_one
+customers   row 61   card
 should be rejected
 accepted
-L3.date.future_birthdate
-customers   row 252   first_…
-~ should be rejected
-not built yet
+REV.name.cjk
+customers   row 97   last_na…
+should be accepted
+accepted
 UNI.normalization.nfc_vs_nfd
-customers   row 277   city
+customers   row 117   first_…
 should be accepted
 the damage declined
+REV.name.diacritics
+customers   row 135   last_n…
+should be accepted
+accepted
+UNI.normalization.non_idempotent
+customers   row 146   city
+~ should be rejected
+accepted
+L3.checksum.transposed_digits
+customers   row 167   card
+should be rejected
+accepted
+UNI.zero_width.space
+customers   row 193   zip
+~ should be rejected
+accepted
+REV.name.null_surname
+customers   row 204   last_n…
+should be accepted
+accepted
+UNI.case.turkish_dotless_i
+customers   row 228   city
+~ should be accepted
+accepted
+L3.checksum.lost_precision
+customers   row 252   card
+should be rejected
+the damage declined
+REV.identifier.grouped
+customers   row 277   card
+~ should be accepted
+accepted
 Chosen entry
 What this comparison could not see (3)
 About this run
 L3.checksum.transposed_digits
- · customers   row 49   card · entry 3 of 50
+ · customers   row 167   card · entry 9 of 50
 should be rejected, and that holds for every application, whatever its own rules.
-was "55555555555
-54
-444"   now "55555555555
-45
-444"
+was "
+60
+11111111111117"   now "
+06
+11111111111117"
 the application accepted this row   accepted although the manifest expected a rejection   the value was taken. The response record does not say what is held now, so
 whether it survived as sent or was quietly changed is not settled here
 qadg verify expectation-manifest.json application-response.json
 $
+Save the result...
 Copy command
 GitHub
 Donate

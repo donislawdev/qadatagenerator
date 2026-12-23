@@ -6,7 +6,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
-	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
 // A share that is not a number is refused, and the ones that matter are the two
@@ -49,10 +49,10 @@ func TestAShareThatIsANumberIsStillRead(t *testing.T) {
 // fail on the way in rather than produce an empty run.
 func TestASelectorRefusesAShareThatIsNotANumber(t *testing.T) {
 	described := aCatalog(t, "L2.a.one")
-	_, err := corrupt.NewSelector(recipe.Policy{Layers: []string{"L2"}, Rows: "NaN%"},
-		described, aView("name"), nil, seed.New("orders"))
-	if err == nil {
-		t.Fatal("a selector was built from a share of NaN, so the run would damage nothing")
+	_, err := newSelector(recipe.Policy{Layers: []string{"L2"}, Rows: "NaN%"}, described,
+		aView("name"), nil, "orders", 10)
+	if fault.KindOf(err) != fault.Config {
+		t.Fatalf("a share of NaN was answered with %v, and it is a fault in the policy", err)
 	}
 	if !strings.Contains(err.Error(), "NaN%") {
 		t.Errorf("the refusal does not say which value it refused: %v", err)

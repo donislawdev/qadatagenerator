@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
+	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 )
 
 // read parses the file back with the standard library, so that what is asserted
@@ -64,6 +66,66 @@ func TestEveryOrderedEntryHasARowAndSaysWhetherItHappened(t *testing.T) {
 	// would be describing a failure that is not there.
 	if rows[0]["failure_reason"] != "" || rows[0]["failure_kind"] != "" {
 		t.Errorf("the entry that happened carries a failure anyway: %v", rows[0])
+	}
+}
+
+// lacking is a kind of damage no record of a run could carry.
+func lacking(id catalog.ID) manifest.Skipped {
+	return manifest.Skipped{Mutator: id, Layer: "L4", FailureKind: manifest.RunLacksCapability,
+		FailureReason: "this damage needs a column of dates, which this run does not have"}
+}
+
+// Damage the run skipped is on the page of every form, because each of them is
+// what somebody opens instead of the manifest, and a table that left it out
+// would read as the whole of what was asked for.
+//
+// The spreadsheet form has a line for each, with nothing in the cells about a
+// place and about what to expect. The two forms of applied damage count them.
+func TestEveryFormSaysWhatTheRunSkipped(t *testing.T) {
+	for _, form := range manifestexport.Forms() {
+		for _, given := range []struct {
+			skipped int
+			says    string
+		}{{0, ""}, {1, "1 kind of damage was skipped"}, {2, "2 kinds of damage were skipped"}} {
+			var out strings.Builder
+			export := manifestexport.New(form, &out, described(t), 60)
+			if err := export.Add(applied(10, "pesel", "L3.checksum.off_by_one")); err != nil {
+				t.Fatal(err)
+			}
+			for _, id := range []catalog.ID{"L4.order.dates_reversed", "L4.range.discount_over_100"}[:given.skipped] {
+				if err := export.Skip(lacking(id)); err != nil {
+					t.Fatalf("%s: a skipped kind of damage was refused: %v", form, err)
+				}
+			}
+			if err := export.Finish(); err != nil {
+				t.Fatalf("%s: the file did not close: %v", form, err)
+			}
+			if form == manifestexport.FormCSV {
+				skippedRows(t, read(t, out.String())[1:], given.skipped)
+				continue
+			}
+			if !strings.Contains(out.String(), given.says) ||
+				strings.Contains(out.String(), "skipped") != (given.skipped > 0) {
+				t.Errorf("%s with %d kinds skipped should say %q:\n%s", form, given.skipped, given.says, out.String())
+			}
+		}
+	}
+}
+
+// skippedRows holds the lines after the applied entry to the damage skipped.
+func skippedRows(t *testing.T, rows []map[string]string, want int) {
+	t.Helper()
+	if len(rows) != want {
+		t.Fatalf("%d kinds were skipped and %d lines say so: %v", want, len(rows), rows)
+	}
+	for _, row := range rows {
+		if !strings.HasPrefix(row["mutator"], "L4.") || row["layer"] != "L4" || row["applied"] != "no" ||
+			row["failure_kind"] != "run_lacks_capability" || row["failure_reason"] == "" {
+			t.Errorf("the line does not say what was skipped and why: %v", row)
+		}
+		if row["row"]+row["field"]+row["expectation"]+row["confidence"] != "" {
+			t.Errorf("damage put in no row says where it is or what to expect of it: %v", row)
+		}
 	}
 }
 

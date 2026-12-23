@@ -658,11 +658,11 @@
 										</container>
 										<container pos="0,270" size="513x384">
 											<widget size="513x384" type="*parts.KeyScroll">
-												<container size="513x727">
-													<container size="513x727">
-														<rectangle fillColor="menuBackground" radius="10" size="513x727"/>
-														<container size="513x727">
-															<container pos="16,16" size="481x695">
+												<container size="513x786">
+													<container size="513x786">
+														<rectangle fillColor="menuBackground" radius="10" size="513x786"/>
+														<container size="513x786">
+															<container pos="16,16" size="481x754">
 																<container size="481x55">
 																	<container size="481x23">
 																		<container size="27x23">
@@ -691,33 +691,45 @@
 																		</widget>
 																	</container>
 																</container>
-																<container pos="0,148" size="481x150">
+																<container pos="0,148" size="481x243">
 																	<container size="481x64">
-																		<text bold color="focus" size="481x14" textSize="11">DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED</text>
+																		<text bold color="focus" size="481x14" textSize="11">IN THIS DATASET</text>
+																		<container pos="0,22" size="481x16">
+																			<text bold size="149x16">Rows chosen for damage</text>
+																			<text color="disabled" pos="157,0" size="33x16">3 of 3</text>
+																		</container>
+																		<container pos="0,47" size="481x16">
+																			<text bold size="96x16">Defects ordered</text>
+																			<text color="disabled" pos="104,0" size="7x16">3</text>
+																		</container>
+																	</container>
+																	<container pos="0,76" size="481x64">
+																		<text bold color="focus" size="481x14" textSize="11">KINDS OF DAMAGE POSSIBLE HERE</text>
 																		<container pos="0,22" size="481x16">
 																			<container size="115x16">
 																				<rectangle size="115x16"/>
 																				<text bold size="115x16">Field format (L2)</text>
 																			</container>
-																			<text monospace pos="127,0" size="54x16">6 of 10</text>
+																			<text monospace pos="127,0" size="54x16">1 of 10</text>
 																		</container>
 																		<container pos="0,47" size="481x16">
 																			<container size="115x16">
 																				<rectangle size="115x16"/>
 																				<text bold size="115x16">Value meaning (L3)</text>
 																			</container>
-																			<text monospace pos="127,0" size="46x16">5 of 9</text>
+																			<text monospace pos="127,0" size="46x16">2 of 9</text>
 																		</container>
 																	</container>
-																	<container pos="0,76" size="481x74">
-																		<container size="481x24">
-																			<widget size="481x24" type="*widget.Label">
-																				<widget size="481x24" type="*widget.RichText">
-																					<text color="disabled" pos="4,4" size="442x16">A real run writes one manifest entry for every ordered defect, applied or not.</text>
+																	<container pos="0,152" size="481x91">
+																		<container size="481x41">
+																			<widget size="481x41" type="*widget.Label">
+																				<widget size="481x41" type="*widget.RichText">
+																					<text color="disabled" pos="4,4" size="465x16">Only damage that is possible here is ordered. The manifest names the rest, each</text>
+																					<text color="disabled" pos="4,20" size="121x16">kind with the reason.</text>
 																				</widget>
 																			</widget>
 																		</container>
-																		<container pos="0,32" size="481x41">
+																		<container pos="0,49" size="481x41">
 																			<widget size="481x41" type="*widget.Label">
 																				<widget size="481x41" type="*widget.RichText">
 																					<text color="disabled" pos="4,4" size="434x16">The rows below are shown before the policy damages them. The files a run</text>
@@ -727,8 +739,8 @@
 																		</container>
 																	</container>
 																</container>
-																<rectangle fillColor="separator" pos="0,314" size="481x1"/>
-																<container pos="0,331" size="481x140">
+																<rectangle fillColor="separator" pos="0,407" size="481x1"/>
+																<container pos="0,424" size="481x140">
 																	<container size="481x16">
 																		<text bold size="56x16">customer</text>
 																		<text color="disabled" pos="64,0" size="39x16">3 rows</text>
@@ -786,29 +798,27 @@
 																		<rectangle size="0x115"/>
 																	</container>
 																</container>
-																<container pos="0,488" size="481x139">
+																<container pos="0,581" size="481x105">
 																	<text bold color="focus" size="481x14" textSize="11">WHAT WAS NOT CHECKED (2)</text>
-																	<container pos="0,18" size="481x58">
-																		<widget size="481x58" type="*widget.Label">
-																			<widget size="481x58" type="*widget.RichText">
-																				<text color="disabled" pos="4,4" size="414x16">policy.layers: 4 kinds of damage in L2 - described in the catalog and not</text>
-																				<text color="disabled" pos="4,20" size="428x16">implemented in this build yet, so the manifest will record every one as not</text>
-																				<text color="disabled" pos="4,37" size="43x16">applied</text>
+																	<container pos="0,18" size="481x41">
+																		<widget size="481x41" type="*widget.Label">
+																			<widget size="481x41" type="*widget.RichText">
+																				<text color="disabled" pos="4,4" size="458x16">policy.layers: 4 kinds of damage in L2 - described in the catalog and not carried</text>
+																				<text color="disabled" pos="4,20" size="433x16">out by this build yet, so a run skips them and the manifest names each one</text>
 																			</widget>
 																		</widget>
 																	</container>
-																	<container pos="0,81" size="481x58">
-																		<widget size="481x58" type="*widget.Label">
-																			<widget size="481x58" type="*widget.RichText">
-																				<text color="disabled" pos="4,4" size="414x16">policy.layers: 4 kinds of damage in L3 - described in the catalog and not</text>
-																				<text color="disabled" pos="4,20" size="428x16">implemented in this build yet, so the manifest will record every one as not</text>
-																				<text color="disabled" pos="4,37" size="43x16">applied</text>
+																	<container pos="0,64" size="481x41">
+																		<widget size="481x41" type="*widget.Label">
+																			<widget size="481x41" type="*widget.RichText">
+																				<text color="disabled" pos="4,4" size="458x16">policy.layers: 4 kinds of damage in L3 - described in the catalog and not carried</text>
+																				<text color="disabled" pos="4,20" size="433x16">out by this build yet, so a run skips them and the manifest names each one</text>
 																			</widget>
 																		</widget>
 																	</container>
 																</container>
-																<rectangle fillColor="separator" pos="0,644" size="481x1"/>
-																<container pos="0,661" size="481x34">
+																<rectangle fillColor="separator" pos="0,703" size="481x1"/>
+																<container pos="0,720" size="481x34">
 																	<widget size="481x34" type="*parts.Button">
 																		<container size="481x34">
 																			<container size="481x34">
@@ -844,8 +854,8 @@
 													<linearGradient pos="0,-8" size="513x8"/>
 												</widget>
 												<widget pos="507,0" size="6x384" type="*widget.scrollBarArea">
-													<widget pos="3,0" size="3x203" type="*widget.scrollBar">
-														<rectangle fillColor="scrollbar" radius="3" size="3x203"/>
+													<widget pos="3,0" size="3x187" type="*widget.scrollBar">
+														<rectangle fillColor="scrollbar" radius="3" size="3x187"/>
 													</widget>
 												</widget>
 											</widget>

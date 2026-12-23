@@ -45,7 +45,7 @@ func marked(style fyne.TextStyle) bool { return style.Bold && style.Underline }
 // focused. A mark drawn on that answer stays behind on a table nobody is in,
 // pointing at a place the keyboard has left.
 func TestTheCellTheKeyboardStandsOnIsMarkedAndTheMarkLeavesWithIt(t *testing.T) {
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
+	view := New(i18n.English, nil, Files{}, background.ReadHere, nil)
 	view.screen.Rows = []Row{sample(), sample(), sample()}
 	// The table reads its rows through the listing, which Open makes and this
 	// test, standing the table alone, makes the same way.
@@ -98,7 +98,7 @@ func TestTheCellTheKeyboardStandsOnIsMarkedAndTheMarkLeavesWithIt(t *testing.T) 
 // nowhere else, so a card that did not follow the keyboard would leave a
 // person who does not use a pointer unable to read the reason for any entry.
 func TestTheCardReadsOutTheEntryTheKeyboardStandsOn(t *testing.T) {
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
+	view := New(i18n.English, nil, Files{}, background.ReadHere, nil)
 	view.Open(built(t,
 		applied("d1", 1, catalog.Rejection, catalog.Hard),
 		applied("d2", 2, catalog.Rejection, catalog.Soft),
@@ -184,7 +184,7 @@ func inkOf(t *testing.T, object fyne.CanvasObject) int {
 // 2026-09-23 and was the third stop. It moved with the envelope into the
 // heading of the card (DEC-249), so it comes after the entries now.
 func TestTheKeyboardMeetsTheButtonsBeforeTheEntries(t *testing.T) {
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
+	view := New(i18n.English, nil, Files{}, background.ReadHere, nil)
 	view.Open(built(t, applied("d1", 1, catalog.Rejection, catalog.Hard)), "")
 
 	window := test.NewWindow(view.Content())

@@ -26,7 +26,6 @@ package take
 
 import (
 	"cmp"
-	"os"
 	"path/filepath"
 	"strconv"
 	"time"
@@ -43,7 +42,6 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
-	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/version"
 )
@@ -236,38 +234,11 @@ func OutputName(source string) string {
 // and a person losing the file they handed over.
 func CheckOutput(source string, settings Settings) Refusal {
 	for _, name := range append([]string{OutputName(source)}, damage.Files(settings.Manifest)...) {
-		if sameFile(filepath.Join(settings.Out, name), source) {
+		if store.SameFile(filepath.Join(settings.Out, name), source) {
 			return Refusal{Kind: WouldOverwriteSource, Value: source}
 		}
 	}
 	return Refusal{}
-}
-
-// sameFile reports whether two paths name one place.
-//
-// The text is compared first, which answers a directory and a name that meet
-// before anything exists. When both exist, the file system is asked as well,
-// which answers what text cannot: one name in two cases on a system that does
-// not tell them apart, and a link. Two mounts of one volume are still not
-// answered, and saying so is cheaper than a reader assuming they are.
-func sameFile(written, source string) bool {
-	left, err := filepath.Abs(written)
-	if err != nil {
-		return false
-	}
-	right, err := filepath.Abs(source)
-	if err != nil {
-		return false
-	}
-	if filepath.Clean(left) == filepath.Clean(right) {
-		return true
-	}
-	there, err := os.Stat(left)
-	if err != nil {
-		return false
-	}
-	read, err := os.Stat(right)
-	return err == nil && os.SameFile(there, read)
 }
 
 // Opened is somebody else's file, read once and understood as far as looking at
@@ -346,17 +317,14 @@ func (o *Opened) NotInferred() []string { return infer.NotInferred() }
 
 // Plan is what a run would do, without doing any of it: how many records of
 // this file it damages and how many defects it orders there, how much of the
-// damage ordered this build carries out, split by layer, and which files it
-// would leave where.
+// damage ordered this file can carry, split by layer, and which files it would
+// leave where.
 //
 // The split is a fact about the run rather than about a surface, so it is
-// worked out once, by the same walk over the catalog the recipe mode uses, and
-// both surfaces say it in their own words (DEC-245, DEC-252).
+// worked out once, by the same rules the recipe mode uses, and both surfaces
+// say it in their own words (DEC-245, DEC-252).
 type Plan struct {
 	damage.Planned
-	// Expected is how many records the run chooses in this file and how many
-	// defects it orders in them, by the rules the run follows (DEC-345, DEC-362).
-	Expected corrupt.Expected
 	// Writes are the files the run would leave behind.
 	Writes []string
 	// Out is where it would leave them.
@@ -365,17 +333,23 @@ type Plan struct {
 
 // Plan says what the policy asks for and writes nothing.
 func (o *Opened) Plan(settings Settings, described catalog.Catalog) (Plan, error) {
-	expected, err := corrupt.Expect(settings.Policy(), described, seed.New(settings.seed()),
-		o.file.Table().Entity, o.file.Table().Rows)
+	planned, err := damage.PlanOf(o.job(settings, described))
 	if err != nil {
 		return Plan{}, err
 	}
 	return Plan{
-		Planned:  damage.PlanOf(settings.Layers, described),
-		Expected: expected,
-		Out:      settings.Out,
-		Writes:   append([]string{OutputName(o.path)}, damage.Files(settings.Manifest)...),
+		Planned: planned,
+		Out:     settings.Out,
+		Writes:  append([]string{OutputName(o.path)}, damage.Files(settings.Manifest)...),
 	}, nil
+}
+
+// job is the damage a run with these settings does to this file.
+func (o *Opened) job(settings Settings, described catalog.Catalog) damage.Job {
+	return damage.Job{
+		Described: described, Schema: o.shape, Tables: []dataset.Table{o.file.Table()},
+		Policy: settings.Policy(), Seed: settings.seed(), Can: o.canDo(), Schemes: o.from,
+	}
 }
 
 // Result is what a finished run left behind.
@@ -458,9 +432,7 @@ func (o *Opened) start(settings Settings, described catalog.Catalog,
 		return nil, "", err
 	}
 	run, err := damage.Start(damage.Ask{
-		Files: files, Next: writer, Described: described, Schema: o.shape,
-		Policy: settings.Policy(), Seed: settings.seed(), Can: o.canDo(),
-		Schemes: o.from, Form: settings.Manifest, WidestRows: o.file.Table().Rows,
+		Job: o.job(settings, described), Files: files, Next: writer, Form: settings.Manifest,
 	})
 	if err != nil {
 		return nil, "", err
@@ -479,8 +451,8 @@ func (o *Opened) canDo() capability.Set {
 	names := format.CapabilitiesOf(format.NameCSV)
 	names = append(names, recipe.CapabilitiesOf(o.shape)...)
 	names = append(names, values.CapabilitiesOfView(o.shape, o.from)...)
-	// What the damage carries with it is added by damage.Start, as it is for a
-	// recipe.
+	// What the damage carries with it is added by the damage package, as it is
+	// for a recipe.
 	return capability.NewSet(names...)
 }
 

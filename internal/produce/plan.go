@@ -50,8 +50,8 @@ func noteUnreadSettings(rec recipe.Recipe, plan *generate.Plan) {
 		plan.Notes = append(plan.Notes, generate.Note{
 			Where: "output.file_per_entity",
 			What: "the " + format.NameCSV + " form writes one file per table whatever this says, so " +
-				"it changes nothing here. The " + format.NameJSON + " and " + format.NameSQL +
-				" forms are the ones that read it",
+				"it changes nothing here. The " + format.NameJSON + ", " + format.NameJSONL + " and " +
+				format.NameSQL + " forms are the ones that read it",
 		})
 	}
 	if form != format.NameCSV && rec.Output.Delimiter != "" {

@@ -90,6 +90,12 @@ func gatherField(field FieldInfo, found map[capability.Name]bool) {
 		found[capability.SchemaSurname] = true
 	}
 	gatherCardPart(field, found)
+	if field.BirthDateIn != "" {
+		found[capability.SchemaEncodedBirthDate] = true
+	}
+	if field.GenderIn != "" {
+		found[capability.SchemaEncodedGender] = true
+	}
 }
 
 // heldByCalendar are the field types whose every value is a date, a time of day

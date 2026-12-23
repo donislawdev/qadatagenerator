@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/app/verify"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
@@ -117,9 +118,9 @@ func (r Row) Detail() []Line {
 }
 
 func rowsOf(text i18n.Catalogue, promised manifest.Manifest, comparison *Comparison) []Row {
-	var judged *judgment
+	var judged *verify.Entries
 	if comparison != nil {
-		judged = judgmentOf(comparison.Report)
+		judged = comparison.Report.ByEntry()
 	}
 	defects := promised.Defects()
 	rows := make([]Row, 0, len(defects))
@@ -129,7 +130,7 @@ func rowsOf(text i18n.Catalogue, promised manifest.Manifest, comparison *Compari
 	return rows
 }
 
-func rowOf(text i18n.Catalogue, defect manifest.Defect, judged *judgment) Row {
+func rowOf(text i18n.Catalogue, defect manifest.Defect, judged *verify.Entries) Row {
 	// The layer is not written beside the identifier, because the identifier
 	// begins with it: every one is LAYER.area.variant, so a row saying
 	// "L0.bom.unexpected L0" is repeating itself in the one place a person
@@ -244,6 +245,7 @@ var failureKeys = map[manifest.FailureKind]i18n.Key{
 	manifest.RunLacksCapability:  i18n.ManifestFailureRunLacksCapability,
 	manifest.FieldTypeNotCovered: i18n.ManifestFailureFieldTypeNotCovered,
 	manifest.SchemeNotCovered:    i18n.ManifestFailureSchemeNotCovered,
+	manifest.ExcludedByPolicy:    i18n.ManifestFailureExcludedByPolicy,
 	manifest.DeclinedByMutator:   i18n.ManifestFailureDeclinedByMutator,
 }
 

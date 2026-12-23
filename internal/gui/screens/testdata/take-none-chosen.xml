@@ -971,14 +971,14 @@
 											</container>
 										</container>
 										<container pos="0,34" size="338x647">
-											<container size="338x394">
-												<widget size="338x394" type="*parts.KeyScroll">
-													<container size="338x394">
-														<rectangle fillColor="menuBackground" radius="10" size="338x394"/>
-														<container size="338x394">
-															<container pos="16,16" size="306x362">
-																<container size="306x350">
-																	<container size="306x350">
+											<container size="338x411">
+												<widget size="338x411" type="*parts.KeyScroll">
+													<container size="338x411">
+														<rectangle fillColor="menuBackground" radius="10" size="338x411"/>
+														<container size="338x411">
+															<container pos="16,16" size="306x379">
+																<container size="306x367">
+																	<container size="306x367">
 																		<container size="306x122">
 																			<text bold color="focus" size="306x14" textSize="11">IN THIS FILE</text>
 																			<container pos="0,22" size="306x16">
@@ -1005,20 +1005,20 @@
 																		</container>
 																		<rectangle fillColor="separator" pos="0,134" size="306x1"/>
 																		<container pos="0,147" size="306x64">
-																			<text bold color="focus" size="306x14" textSize="11">DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED</text>
+																			<text bold color="focus" size="306x14" textSize="11">KINDS OF DAMAGE POSSIBLE HERE</text>
 																			<container pos="0,22" size="306x16">
 																				<container size="183x16">
 																					<rectangle size="183x16"/>
 																					<text bold size="183x16">Field format (L2)</text>
 																				</container>
-																				<text monospace pos="195,0" size="54x16">6 of 10</text>
+																				<text monospace pos="195,0" size="54x16">1 of 10</text>
 																			</container>
 																			<container pos="0,47" size="306x16">
 																				<container size="183x16">
 																					<rectangle size="183x16"/>
 																					<text bold size="183x16">Value meaning (L3)</text>
 																				</container>
-																				<text monospace pos="195,0" size="46x16">5 of 9</text>
+																				<text monospace pos="195,0" size="46x16">3 of 9</text>
 																			</container>
 																		</container>
 																		<rectangle fillColor="separator" pos="0,223" size="306x1"/>
@@ -1033,33 +1033,34 @@
 																				</widget>
 																			</container>
 																		</container>
-																		<container pos="0,309" size="306x41">
-																			<widget size="306x41" type="*widget.Label">
-																				<widget size="306x41" type="*widget.RichText">
-																					<text color="disabled" pos="4,4" size="262x16">A real run writes one manifest entry for every</text>
-																					<text color="disabled" pos="4,20" size="177x16">ordered defect, applied or not.</text>
+																		<container pos="0,309" size="306x58">
+																			<widget size="306x58" type="*widget.Label">
+																				<widget size="306x58" type="*widget.RichText">
+																					<text color="disabled" pos="4,4" size="287x16">Only damage that is possible here is ordered. The</text>
+																					<text color="disabled" pos="4,20" size="254x16">manifest names the rest, each kind with the</text>
+																					<text color="disabled" pos="4,37" size="43x16">reason.</text>
 																				</widget>
 																			</widget>
 																		</container>
 																	</container>
 																</container>
-																<container pos="0,362" size="306x0">
+																<container pos="0,379" size="306x0">
 																</container>
 															</container>
 														</container>
 													</container>
 												</widget>
-												<rectangle radius="10" size="338x394" strokeWidth="2"/>
+												<rectangle radius="10" size="338x411" strokeWidth="2"/>
 											</container>
-											<container pos="0,394" size="338x252">
-												<container pos="4,24" size="330x224">
-													<rectangle size="330x224"/>
-													<container size="330x224">
-														<container size="330x224">
-															<rectangle fillColor="menuBackground" radius="10" size="330x224"/>
-															<container size="330x224">
-																<container pos="16,16" size="298x192">
-																	<widget size="298x192" type="*parts.KeyScroll">
+											<container pos="0,411" size="338x235">
+												<container pos="4,24" size="330x207">
+													<rectangle size="330x207"/>
+													<container size="330x207">
+														<container size="330x207">
+															<rectangle fillColor="menuBackground" radius="10" size="330x207"/>
+															<container size="330x207">
+																<container pos="16,16" size="298x175">
+																	<widget size="298x175" type="*parts.KeyScroll">
 																		<container size="298x609">
 																			<container size="298x609">
 																				<container size="298x18">
@@ -1183,16 +1184,16 @@
 																				</container>
 																			</container>
 																		</container>
-																		<widget pos="0,192" size="298x0" type="*widget.Shadow">
+																		<widget pos="0,175" size="298x0" type="*widget.Shadow">
 																			<linearGradient pos="0,-8" size="298x8"/>
 																		</widget>
-																		<widget pos="292,0" size="6x192" type="*widget.scrollBarArea">
-																			<widget pos="3,0" size="3x60" type="*widget.scrollBar">
-																				<rectangle fillColor="scrollbar" radius="3" size="3x60"/>
+																		<widget pos="292,0" size="6x175" type="*widget.scrollBarArea">
+																			<widget pos="3,0" size="3x50" type="*widget.scrollBar">
+																				<rectangle fillColor="scrollbar" radius="3" size="3x50"/>
 																			</widget>
 																		</widget>
 																	</widget>
-																	<rectangle radius="10" size="298x192" strokeWidth="2"/>
+																	<rectangle radius="10" size="298x175" strokeWidth="2"/>
 																</container>
 															</container>
 														</container>

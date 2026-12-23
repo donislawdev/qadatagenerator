@@ -110,6 +110,8 @@ const (
 	SchemaCalendarDate     Name = "schema.calendar-date"
 	SchemaCardExpiry       Name = "schema.card-expiry"
 	SchemaCardSecurityCode Name = "schema.card-security-code"
+	SchemaEncodedBirthDate Name = "schema.encoded-birth-date"
+	SchemaEncodedGender    Name = "schema.encoded-gender"
 	RelationForeignKey     Name = "relation.foreign-key"
 	KeyPrimary             Name = "key.primary"
 	KeyUnique              Name = "key.unique"
@@ -153,6 +155,8 @@ var suppliers = map[Name]Supplier{
 	SchemaCalendarDate:     Schema,
 	SchemaCardExpiry:       Schema,
 	SchemaCardSecurityCode: Schema,
+	SchemaEncodedBirthDate: Schema,
+	SchemaEncodedGender:    Schema,
 	RelationForeignKey:     Schema,
 	KeyPrimary:             Schema,
 	KeyUnique:              Schema,
@@ -206,6 +210,10 @@ var suppliers = map[Name]Supplier{
 // The security code and the expiry date of a payment card are here for the same
 // reason, and so is holding dates at all: an expiry date is text by type, and
 // month thirteen is a defect in it and in no other column of text.
+//
+// An identifier standing beside the birth date or the gender it encodes is a
+// property of its column too. A run holding one such pair says nothing about the
+// identifiers of another table, where there is no date to disagree with.
 var fieldScoped = map[Name]bool{
 	SchemaMaxLength:        true,
 	SchemaEnumValues:       true,
@@ -215,6 +223,8 @@ var fieldScoped = map[Name]bool{
 	SchemaCalendarDate:     true,
 	SchemaCardExpiry:       true,
 	SchemaCardSecurityCode: true,
+	SchemaEncodedBirthDate: true,
+	SchemaEncodedGender:    true,
 	KeyUnique:              true,
 }
 

@@ -202,16 +202,16 @@ The data comes out as before, with damage in 5% of the rows, and beside it is
 <!-- readme-check: defects data/expectation-manifest.json -->
 | Record | Column | Before | After | Your app should |
 |---|---|---|---|---|
-| payment 1421 | card | `6011111111111117` | `6011111111111118` | reject |
-| payment 1380 | card | `5555555555554444` | `5555555555554440` | reject |
-| customer 308 | birth_date | `2000-11-19` | `2000-11-31` | reject |
-| customer 617 | last_name | `Lucero` | `Luceroooooooooooooooooooooooooo` | reject |
-| customer 94 | ssn | `666-08-3965` | `000-08-3965` | ~ reject |
-| customer 59 | last_name | `Rivas` | empty | ~ reject |
+| payment 15 | card | `4111111111111111` | `4111111111111112` | reject |
+| payment 264 | card | `5555555555554444` | `5555555555554440` | reject |
+| customer 266 | birth_date | `1993-11-09` | `1993-11-31` | reject |
+| customer 30 | last_name | `Terrell` | `Terrellllllllllllllllllllllllll` | reject |
+| customer 177 | ssn | `666-51-4673` | `000-51-4673` | ~ reject |
+| customer 189 | first_name | `Thomas` | empty | ~ reject |
 | customer 494 | last_name | `Ochoa` | `D'Arcy` | accept |
-| customer 19 | last_name | `Wolfe` | `欧阳` | accept |
-| customer 177 | last_name | `Berry` | `Null` | accept |
-| payment 981 | card | `378282246310005` | `3782 822463 10005` | ~ accept |
+| customer 334 | first_name | `Carrie` | `美咲` | accept |
+| customer 59 | last_name | `Rivas` | `Null` | accept |
+| payment 33 | card | `4242424242424242` | `4242 4242 4242 4242` | ~ accept |
 
 `~` marks an answer that depends on the rules of your own application. `qadg verify` reports a
 disagreement on one of those and does not fail on it.
@@ -232,14 +232,19 @@ customers: 1000 rows, 6 columns, nothing declared what any of them holds
        card taken for a column of card values, because every one of 1000 values of this column was accepted by the card validator, and by no other scheme carrying a check digit
 ...
 customers.corrupted.csv and expectation-manifest.json written to .
-50 defects ordered, 19 applied, manifest in expectation-manifest.json
+50 defects ordered, 45 applied, manifest in expectation-manifest.json
+...
+18 of the 33 kinds of damage asked for were skipped, and the manifest names each one with the reason
 ...
 ```
 
 Your file stays as it was. The damaged copy is `customers.corrupted.csv`. `--layers` is required, so
 you always choose what to attack. `--rows` sets the share of rows to damage, 5% unless you say
-otherwise. `--dry-run` shows what it worked out, how many rows it would damage and how, and writes
-nothing. On a small file a small share can pick no row at all, and both a dry run and a real run say so.
+otherwise. The rows are spent on damage your columns can carry. Damage that needs something the file
+does not have, such as a column of dates, is skipped and listed in the manifest with the reason.
+
+`--dry-run` shows what it worked out, how many rows it would damage and how, and writes nothing. On a
+small file a small share can pick no row at all, and both a dry run and a real run say so.
 
 ### Check what your app did
 
@@ -249,11 +254,11 @@ one entry per row. A few lines at the end of your test can write it. Three of th
 <!-- readme-check: response response.json customers.corrupted.csv -->
 ```json
 {
-  "spec_version": "0.2",
+  "spec_version": "0.3",
   "rows": [
-    { "row": 48, "verdict": "accepted" },
-    { "row": 49, "verdict": "accepted" },
-    { "row": 293, "verdict": "rejected", "code": "INVALID_NAME" }
+    { "row": 166, "verdict": "accepted" },
+    { "row": 167, "verdict": "accepted" },
+    { "row": 323, "verdict": "rejected", "code": "INVALID_NAME" }
   ]
 }
 ```
@@ -265,17 +270,21 @@ qadg verify expectation-manifest.json response.json
 
 <!-- readme-check: output -->
 ```
-compared 19 entries against what the application did
-error: row 49, card: accepted although it should have been rejected. The value was taken. ...
+compared 45 entries against what the application did
 ...
-error: row 293, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
+error: row 167, card: accepted although it should have been rejected. The value was taken. ...
+...
+error: row 323, last_name: rejected although it should have been accepted. The application answered INVALID_NAME
 ...
 ```
 
-It ends with exit code 4. Row 49 is a card number with two digits swapped that got in, and row 293
+It ends with exit code 4. Row 167 is a card number with two digits swapped that got in, and row 323
 is O'Connor, who was turned away. A line starting with `error:` is what fails the run. One starting
 with `warning:` does not: it is a disagreement on an answer that depends on your own rules, or
-something the record was not enough to settle. The whole format of that record is in
+something the record was not enough to settle.
+
+The record can also be a CSV file with the columns `row` and `status`, where `status` is the HTTP status
+your API answered with. The whole format is in
 [spec/application-response.md](spec/application-response.md).
 
 ### In the window
@@ -452,7 +461,7 @@ once, and the Recipe screen checks it as you type.
 | `primary_key` | entity | the column, or columns, that identify a row |
 | `consistency` | entity | rules such as `first_name matches: [gender]` |
 | `generator` | field | what fills the column |
-| `values` | field | a list to draw from, such as `[free, pro, team]` |
+| `values` | field | a list to draw from, such as `[free, pro, team]`. For numbers add a type and keep the quotes, such as `{ type: integer, values: ["1", "2"] }` |
 | `pattern` | field | for `generator: sku`, the shape of every value, such as `pattern: "PL-??-####"`. `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written. A pattern the generator cannot draw from is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `cost` | field | for `generator: bcrypt`, how much work each hash takes, a whole number from 4 to 31 written without quotes, such as `cost: 10`. Each step up doubles the time. Without it the cost is 4. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `brand` | field | for `generator: card` and `generator: card_cvc`, the card brand to draw for: `any`, `visa`, `mastercard`, `amex`, `discover`, `jcb` or `unionpay`. Without it the brand is `any`. A security code beside a card column follows the card of its row, and its `brand` is used only where that card is empty. Beside any other generator `brand` is not read, and `qadg validate` lists it as not checked, with the reason |
@@ -472,15 +481,15 @@ once, and the Recipe screen checks it as you type.
 | `unique` | field | no value repeats |
 | `required` | field | the column is never empty |
 | `max_length` | field | the longest value allowed, counted in characters unless `counted_in` says `bytes` or `graphemes` |
-| `empty` | field | the share of rows left empty, such as `15%`. In `sql` an empty cell is `NULL` |
+| `empty` | field | the share of rows left empty, such as `15%`. In `sql` an empty cell is `NULL`, and in `json` and `jsonl` it is `null` |
 | `policy` | top | what to damage: `layers`, the share of `rows`, `per_row` and `exclude_fields` |
 | `output` | top | which files a run writes and where, with the keys below |
-| `format` | output | `csv`, the default, `json`, or `sql` for INSERT statements |
+| `format` | output | `csv`, the default, `json`, `jsonl` for JSON with one record on each line, or `sql` for INSERT statements. In `json` and `jsonl` a column of numbers holds numbers without quotes, and a dot in the name of a field opens an object, so `address.city` becomes `"address": {"city": "Rome"}` |
 | `dialect` | output | for `sql`, the database the statements are written for: `postgresql`, `mysql` (MySQL and MariaDB), `sqlserver`, `sqlite` or `oracle`. `sql` needs one |
 | `create_tables` | output | for `sql`: `true` starts each table with a `CREATE TABLE` typed from the recipe, with its keys and checks, and `false`, the default, fills tables that are already there |
 | `dir` | output | the folder the files go to, relative to where you run `qadg`. `--out` takes its place, and the Recipe screen writes to the folder chosen at its top |
 | `delimiter` | output | for `csv`, the one character between values: a comma when left out, or any other in quotes, such as a semicolon or a tab written `"\t"`. A double quote and a line break are refused |
-| `file_per_entity` | output | for `json` and `sql`: `true` writes a file per table, such as `customer.json`, and `false`, the default, writes one `dataset.json` with each row's children inside it, or one `dataset.sql` with the tables in order. `csv` always writes a file per table |
+| `file_per_entity` | output | for `json`, `jsonl` and `sql`: `true` writes a file per table, such as `customer.json`. `false`, the default, writes one `dataset.json` with each row's children inside it, one `dataset.sql` with the tables in order, or, for `jsonl`, a file for each table without a parent, with each row's children on its line. `csv` always writes a file per table |
 | `encoding` | output | `utf-8`, the only encoding written today |
 
 The [examples](examples/) folder holds ready-made recipes, from one table of people to a shop in three
@@ -493,14 +502,15 @@ has values to refuse, names to accept, Unicode and three related tables. Each on
 ## The manifest
 
 Every damaged value gets an entry: where it is, by table, row and column, which damage it was, the
-value before and after, what your application should do, and how sure that answer is. Damage that
-did not fit your data is listed too, with the reason, so a quiet run never looks like a clean one.
+value before and after, what your application should do, and how sure that answer is. Damage you asked
+for that did not happen is there too, with the reason: once for a kind nothing in your data could
+carry, and in its row when only that value did not suit it.
 
 The canonical form is `expectation-manifest.json`. `--manifest gherkin`, `csv` or `markdown` writes the
 same entries in a second form beside it:
 
 - **Gherkin** - an `Examples` table with one row per applied defect, for a scenario to run.
-- **CSV** - every ordered defect, with a column saying whether it was applied and why not.
+- **CSV** - everything you asked for, with a column saying whether it was applied and why not.
 - **Markdown** - the applied defects as a table, for a review or a pull request.
 
 ---
@@ -508,8 +518,9 @@ same entries in a second form beside it:
 ## Using it in CI
 
 Data goes to standard output and the log to standard error. A run that fails writes nothing to
-standard output, and `--json` gives a machine readable report for `validate`, `generate`,
-`--version` and `--license`.
+standard output, and `--json` gives a machine readable report for `validate`, `generate`, `verify`,
+`--version` and `--license`. `qadg verify --junit report.xml` also writes the comparison as a JUnit
+report, which GitLab, Jenkins and most other CI systems show as test results.
 
 | Exit code | Meaning |
 |---|---|
@@ -582,7 +593,7 @@ that other tools can read and write them too.
 |---|---|
 | [Corruption catalog](spec/corruption-catalog.md), with its entries in [YAML](spec/corruption-catalog.yaml) | 0.1, draft |
 | [Expectation manifest](spec/expectation-manifest.md) | 0.2, draft |
-| [Application response record](spec/application-response.md) | 0.2, draft |
+| [Application response record](spec/application-response.md) | 0.3, draft |
 
 ---
 

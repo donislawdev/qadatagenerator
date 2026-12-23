@@ -4,7 +4,7 @@
 #
 # The English file of words this was translated from, by its git blob id.
 # .github/scripts/translations.py names this file when en.toml has changed.
-# translatedFrom: 04305a5e73c542603ec9f6530b40ed2df39b473b
+# translatedFrom: 2860189190dcfe204b6d0d91d193368fbca3c165
 
 skip_to_content = "Przejdź do treści"
 nav_label = "Menu główne"
@@ -87,7 +87,7 @@ example_recipe = "Przepis"
 example_run = "Uruchomienie"
 example_run_where = "Zapisz przepis i w tym samym folderze uruchom to polecenie. Niżej jest to, co program przy nim wypisał."
 example_writes = "Co zapisuje"
-example_manifest_file = "Każde uszkodzenie zamówione przez przepis: gdzie jest, wartość przed i po oraz co ma z nią zrobić twoja aplikacja. Uszkodzenie, którego ta wersja nie umiała zastosować, też tu jest, z powodem."
+example_manifest_file = "Każde uszkodzenie zamówione przez przepis: gdzie jest, wartość przed i po oraz co ma z nią zrobić twoja aplikacja. Zamówione uszkodzenie, którego nie udało się zrobić, też tu jest, z powodem."
 example_note_file = "Seed, locale i wersje, z którymi ruszył przebieg, oraz każda zapisana tabela z liczbą wierszy i kolumn."
 example_damage = "Co zepsuł"
 example_where = "{{ .Entity }} {{ .Row }}, kolumna {{ .Field }}"
@@ -151,9 +151,15 @@ many = "Zamówione uszkodzenia: {{ .Count }}. Ta wersja nie umiała zastosować 
 other = "Zamówione uszkodzenia: {{ .Count }}. Ta wersja nie umiała zastosować żadnego, a manifest mówi przy każdym dlaczego."
 
 [example_damage_some]
-few = "Zamówione uszkodzenia: {{ .Count }}. Zastosowane przez tę wersję: {{ .Applied }}, opisane niżej. Niezastosowane: {{ .Refused }}, każde jest w manifeście z powodem, a przebieg wyżej liczy je według powodu."
-many = "Zamówione uszkodzenia: {{ .Count }}. Zastosowane przez tę wersję: {{ .Applied }}, opisane niżej. Niezastosowane: {{ .Refused }}, każde jest w manifeście z powodem, a przebieg wyżej liczy je według powodu."
-other = "Zamówione uszkodzenia: {{ .Count }}. Zastosowane przez tę wersję: {{ .Applied }}, opisane niżej. Niezastosowane: {{ .Refused }}, każde jest w manifeście z powodem, a przebieg wyżej liczy je według powodu."
+few = "Zamówione uszkodzenia: {{ .Count }}. Zastosowane przez tę wersję: {{ .Applied }}, opisane niżej."
+many = "Zamówione uszkodzenia: {{ .Count }}. Zastosowane przez tę wersję: {{ .Applied }}, opisane niżej."
+other = "Zamówione uszkodzenia: {{ .Count }}. Zastosowane przez tę wersję: {{ .Applied }}, opisane niżej."
+
+[example_damage_refused]
+one = "Jedno nie zostało zastosowane. Powód jest w manifeście i w przebiegu wyżej."
+few = "Niezastosowane: {{ .Count }}. Każde jest w manifeście z powodem, a przebieg wyżej liczy je według powodu."
+many = "Niezastosowane: {{ .Count }}. Każde jest w manifeście z powodem, a przebieg wyżej liczy je według powodu."
+other = "Niezastosowane: {{ .Count }}. Każde jest w manifeście z powodem, a przebieg wyżej liczy je według powodu."
 
 # Count is how many values the recipe of an identifier's page makes, and Rows
 # the share of rows its policy asks to damage, as the recipe writes it.

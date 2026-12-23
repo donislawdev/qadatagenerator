@@ -52,10 +52,13 @@ func sayWhatIsInTheWay(out *streams, dir string, names []string, overwrite bool)
 //
 // The writer says what to do in words both surfaces share, and the window ends
 // the same refusal with the name of its own tick box. Here the move names the
-// two flags that make it (B-444).
-func takenMove(err error) string {
-	if errors.Is(err, store.ErrTaken) {
-		return doAboutTaken
+// two flags that make it (B-444), which for verify are the two of its report.
+func takenMove(err error, verb string) string {
+	switch {
+	case !errors.Is(err, store.ErrTaken):
+		return ""
+	case verb == commandVerify:
+		return doAboutTakenReport
 	}
-	return ""
+	return doAboutTaken
 }

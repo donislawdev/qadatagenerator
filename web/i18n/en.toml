@@ -82,7 +82,7 @@ example_recipe = "The recipe"
 example_run = "Run it"
 example_run_where = "Save the recipe, then run this in the same folder. This is what the program printed for it."
 example_writes = "What it writes"
-example_manifest_file = "Every defect the recipe ordered: where it is, the value before and after, and what your application should do with it. A defect this build could not apply is there too, with the reason."
+example_manifest_file = "Every defect the recipe ordered: where it is, the value before and after, and what your application should do with it. Damage it asked for that did not happen is there too, with the reason."
 example_note_file = "The seed, the locale and the versions behind the run, and every table it wrote with its rows and columns."
 example_damage = "What it damaged"
 example_where = "{{ .Entity }} {{ .Row }}, column {{ .Field }}"
@@ -127,9 +127,14 @@ other = "The recipe ordered {{ .Count }} defects, and this build applied all of 
 one = "The recipe ordered 1 defect, and this build could not apply it. The manifest says why."
 other = "The recipe ordered {{ .Count }} defects, and this build could not apply any of them. The manifest says why for each one."
 
-# Some applied and some not, so always two defects or more.
+# Some applied and some not, so always two defects or more. The sentence after it
+# is about the ones not applied, which can be a single one, and counts them.
 [example_damage_some]
-other = "The recipe ordered {{ .Count }} defects, and this build applied the {{ .Applied }} below. The other {{ .Refused }} are in the manifest as not applied, each with its reason, and the run above counts them by reason."
+other = "The recipe ordered {{ .Count }} defects, and this build applied the {{ .Applied }} below."
+
+[example_damage_refused]
+one = "The other one is in the manifest as not applied, with the reason, and the run above gives the reason too."
+other = "The other {{ .Count }} are in the manifest as not applied, each with its reason, and the run above counts them by reason."
 
 # Count is how many values the recipe of an identifier's page makes, and Rows
 # the share of rows its policy asks to damage, as the recipe writes it.

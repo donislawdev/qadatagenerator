@@ -188,10 +188,16 @@ func asManifest(read manifestDocument) (manifest.Manifest, []string) {
 		RowsTotal:      read.Run.RowsTotal,
 		RowsMutated:    read.Run.RowsMutated,
 		Entities:       entitiesFrom(read.Run.Entities),
+		Skipped:        skippedFrom(read.Run.Skipped),
 	}, defects)
-	if len(read.Run.Entities) == 0 && listsEntities(read.SpecVersion) {
-		problems = append(problems, "the envelope lists no entity, and from version 0.2 a manifest "+
-			"lists every entity of its dataset with the rows each one had")
+	if len(read.Run.Entities) == 0 && carriesFrom(entitiesSince, read.SpecVersion) {
+		problems = append(problems, "the envelope lists no entity, and from version "+entitiesSince+
+			" a manifest lists every entity of its dataset with the rows each one had")
+	}
+	// Absent rather than empty: a run that skipped nothing writes an empty list.
+	if read.Run.Skipped == nil && carriesFrom(skippedSince, read.SpecVersion) {
+		problems = append(problems, "the envelope has no list of skipped damage, and from version "+
+			skippedSince+" a manifest says which kinds of damage nothing in the data could carry")
 	}
 	return built, problems
 }
@@ -219,19 +225,23 @@ func defectFrom(entry defectDocument) manifest.Defect {
 	return defect
 }
 
-// entitiesSince is the version of the format that started listing entities.
+// entitiesSince and skippedSince are the versions of the format that started
+// listing the entities of a dataset and the damage a run skipped.
 //
-// A number of its own rather than the version this build writes, because the
-// rule is about when the list appeared. Asked against the current version, a
-// build writing 0.3 would have read a 0.2 manifest without its list as an
-// older one that never had it.
-const entitiesSince = "0.2"
+// Numbers of their own rather than the version this build writes, because the
+// rule is about when a list appeared. Asked against the current version, a
+// build writing 0.3 would have read a 0.2 manifest without its entities as an
+// older one that never had them.
+const (
+	entitiesSince = "0.2"
+	skippedSince  = "0.3"
+)
 
-// listsEntities reports whether a manifest written to this version has to
-// list its entities: 0.2 and every version after it in the same line. A
-// manifest written to 0.1 never did, and it is read without the list.
-func listsEntities(claimed string) bool {
-	switch version.Compatibility(entitiesSince, claimed) {
+// carriesFrom reports whether a manifest written to the version it claims has to
+// carry what appeared in the version given: that one and every version after it
+// in the same line. An older manifest never did, and it is read without it.
+func carriesFrom(since, claimed string) bool {
+	switch version.Compatibility(since, claimed) {
 	case version.AsWritten, version.Later:
 		return true
 	case version.Earlier, version.Unreadable:

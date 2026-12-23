@@ -284,13 +284,17 @@ type State struct {
 	// Limits puts what a comparison could not see in that same card, the third
 	// thing it holds since DEC-251, and needs a response to be open.
 	Limits bool
-	// Unanswered puts the records the response never answered for in that
-	// card, Format what a response file holds, and Refused hands the screen a
+	// Problems puts what is wrong with the response as a whole in that card,
+	// Format what a response file holds, and Refused hands the screen a
 	// response whose rows do not fit the manifest, so that the card explains a
 	// refusal under its own heading (DEC-350). Each goes through the call a
 	// press of its button makes, or through the comparison a chosen file goes
 	// through.
-	Unanswered, Format, Refused bool
+	Problems, Format, Refused bool
+	// LockedOut hands the screen the response of an application that let
+	// nobody in. Every other response here is about the damage itself, so none
+	// of them shows what such a run looks like (DEC-397).
+	LockedOut bool
 	// Show is the choice made in the chooser over the table of the manifest
 	// browser, through the call a pick makes (DEC-350). The zero value lists
 	// every entry, which is what the table shows until somebody chooses.
@@ -343,7 +347,7 @@ func Assemble(text i18n.Catalogue, data Data, state State) fyne.CanvasObject {
 	// screens: a state of this list is a picture, and a picture that reached
 	// the clipboard of the machine taking it would change something outside
 	// itself.
-	view := manifestview.New(text, nil, manifestview.Readers{}, background.ReadHere, nil)
+	view := manifestview.New(text, nil, manifestview.Files{}, background.ReadHere, nil)
 	// The read happens where it is asked for, because this caller has no
 	// drawing thread to hand anything back to and wants the screen finished by
 	// the time the call returns. Nothing is watching for a signal either: these
@@ -498,13 +502,16 @@ func settleManifest(view *manifestview.View, state State, data Data) {
 	if state.NeedsResponse && data.HasActual {
 		view.Compare(data.Actual, sampleResponseName)
 	}
+	if state.LockedOut {
+		view.Compare(lockedOutResponse(), sampleResponseName)
+	}
 	for _, part := range []struct {
 		asked bool
 		show  func()
 	}{
 		{state.Envelope, view.ShowRun},
 		{state.Limits, view.ShowLimits},
-		{state.Unanswered, view.ShowUnanswered},
+		{state.Problems, view.ShowWhole},
 		{state.Format, view.ShowFormat},
 	} {
 		if part.asked {
@@ -698,7 +705,7 @@ func outcomeOf(ran Ran) background.Run {
 			done(result, nil)
 		case RanNothingChosen:
 			result := sampleRun(0)
-			result.Counts = damage.Counts{}
+			result.Counts.Requested = 0
 			done(result, nil)
 		}
 	}
@@ -711,9 +718,10 @@ func outcomeOf(ran Ran) background.Run {
 // count that moves whenever the sample file or the seed moves, and every stored
 // tree would then be a statement about the draw rather than about the screen.
 const (
-	sampleOrdered     = 14
-	samplePartial     = 9
-	sampleUnpartnered = 2
+	sampleOrdered = 14
+	samplePartial = 9
+	sampleKinds   = 24
+	sampleSkipped = 17
 	// sampleFailure is a failure of the kind the writer of files reports, in
 	// its own words, so that the state shows the length of message a person
 	// really gets rather than a short one chosen to fit.
@@ -738,7 +746,8 @@ func sampleRun(applied int) take.Result {
 		Written: []string{"contacts" + take.Suffix, manifestjson.Name},
 		Out:     "out",
 		Counts: damage.Counts{
-			Requested: sampleOrdered, Applied: applied, Unpartnered: sampleUnpartnered,
+			Requested: sampleOrdered, Applied: applied,
+			Kinds: sampleKinds, Skipped: make([]manifest.Skipped, sampleSkipped),
 		},
 	}
 }
@@ -860,10 +869,11 @@ const sampleResponseName = "application-response.json"
 // enough to carry every kind of entry the screen draws differently.
 //
 // Every colour of the palette that means something appears at least once, and
-// so does damage that was ordered and could not be applied, because that is the
-// entry this product exists to make visible.
+// so does damage that was ordered and could not be applied and damage no record
+// could take, because those are what this product exists to make visible. The
+// reasons are the ones a run gives, copied from a manifest of 2026-12-23.
 func Sample() Data {
-	promised, problems := manifest.New("0.1", manifest.Run{
+	promised, problems := manifest.New("0.3", manifest.Run{
 		GeneratedAt:    "2026-08-18T09:19:59Z",
 		Seed:           "policy-walkthrough",
 		Locale:         "pl-PL",
@@ -871,6 +881,16 @@ func Sample() Data {
 		Recipe:         "policy walkthrough",
 		RowsTotal:      6,
 		RowsMutated:    4,
+		Entities:       []manifest.Entity{{Name: "customer", Rows: 6}},
+		Skipped: []manifest.Skipped{{
+			Mutator: "L2.date.wrong_format", Layer: catalog.FieldShape,
+			FailureKind:   manifest.RunLacksCapability,
+			FailureReason: "this damage needs a column known to hold dates or times, which this run does not have",
+		}, {
+			Mutator: "L3.sentinel.placeholder_value", Layer: catalog.Domain,
+			FailureKind:   manifest.Unimplemented,
+			FailureReason: "this build carries no implementation of this damage, only its description",
+		}},
 	}, sampleDefects())
 	if len(problems) > 0 {
 		// A sample that is not a valid manifest would make every golden file
@@ -915,20 +935,22 @@ func sampleDefects() []manifest.Defect {
 		Rationale: "text where the column is documented to carry a number",
 	}, {
 		ID:       "five",
-		Location: manifest.Location{Entity: "customer", Row: 5, Field: "birth_date"},
-		Mutator:  "L2.date.impossible", Layer: catalog.FieldShape, Applied: false,
-		FailureKind:   manifest.Unimplemented,
-		FailureReason: "this build carries no implementation of them yet, only its description",
-		Expectation:   catalog.Rejection, Confidence: catalog.Hard,
-		Rationale: "a date that never happened",
+		Location: manifest.Location{Entity: "customer", Row: 5, Field: "last_name"},
+		Mutator:  "UNI.normalization.nfc_vs_nfd", Layer: "UNI", Applied: false,
+		FailureKind: manifest.DeclinedByMutator,
+		FailureReason: "no character of the value has a decomposed form, so it is written the same in " +
+			"NFC and NFD, as plain Latin letters, digits and punctuation always are",
+		Expectation: catalog.Acceptance, Confidence: catalog.Hard,
+		Rationale: "the same text written with different characters",
 	}, {
 		ID:       "six",
-		Location: manifest.Location{Entity: "customer", Row: 6, Field: "ssn"},
-		Mutator:  "L3.sentinel.placeholder_value", Layer: catalog.Domain, Applied: false,
-		FailureKind:   manifest.Unimplemented,
-		FailureReason: "this build carries no implementation of them yet, only its description",
-		Expectation:   catalog.Acceptance, Confidence: catalog.Soft,
-		Rationale: "a placeholder an issuer never gives out",
+		Location: manifest.Location{Entity: "customer", Row: 6, Field: "last_name"},
+		Mutator:  "UNI.case.turkish_dotless_i", Layer: "UNI", Applied: false,
+		FailureKind: manifest.DeclinedByMutator,
+		FailureReason: "the value has no letter i or I without an accent, so there is nothing to swap " +
+			"for the Turkish dotless i or dotted capital I",
+		Expectation: catalog.Acceptance, Confidence: catalog.Soft,
+		Rationale: "a letter that changes when its case does",
 	}}
 }
 
@@ -938,6 +960,20 @@ func sampleDefects() []manifest.Defect {
 func refusedResponse() response.Record {
 	return response.Record{SpecVersion: "0.1", Rows: []response.Row{
 		{Number: 7, Verdict: response.Accepted},
+	}}
+}
+
+// lockedOutResponse is what an application answers when it lets nobody in: some
+// of the records come back with a status that judges nothing, and an undamaged
+// one is refused like the damaged ones. The last row is left out, so that the
+// card holds three findings at once and has to scroll for the last.
+func lockedOutResponse() response.Record {
+	return response.Record{SpecVersion: "0.3", Rows: []response.Row{
+		{Number: 1, Verdict: response.Errored, Code: "401"},
+		{Number: 2, Verdict: response.Errored, Code: "401"},
+		{Number: 3, Verdict: response.Errored, Code: "401"},
+		{Number: 4, Verdict: response.Rejected, Code: "400"},
+		{Number: 5, Verdict: response.Rejected, Code: "400"},
 	}}
 }
 

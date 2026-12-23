@@ -1,6 +1,7 @@
 package mutators_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -235,13 +236,10 @@ func TestDateDamageThatCannotBeDoneIsRefusedWithAReason(t *testing.T) {
 // cannot see the column it is supposed to disagree with.
 func TestDateCoherenceDamageRequiresARelationToDisagreeWith(t *testing.T) {
 	entry := entryOf(t, nationalIDVsBirthdate)
-	for _, needed := range entry.Requires {
-		if needed == capability.SchemaFieldRelations {
-			return
-		}
+	if !slices.Contains(entry.Requires, capability.SchemaEncodedBirthDate) {
+		t.Errorf("the entry requires %v, so a recipe with no birth date column would get this "+
+			"applied and be told its rows are incoherent", entry.Requires)
 	}
-	t.Errorf("the entry requires %v, so a recipe with no birth date column would get this "+
-		"applied and be told its rows are incoherent", entry.Requires)
 }
 
 // driftYears is the parameter name, written once here so that a test naming it

@@ -298,7 +298,7 @@ func (w *SQL) Finish() error {
 //
 // It is exported so that validate asks the question the writer asks, and the
 // two cannot answer differently about one recipe, the arrangement
-// NestingCollision has for the tree. values answers what the values of a field
+// JSONFits has for the objects. values answers what the values of a field
 // are, for the tables a recipe asks the file to create.
 func SQLFits(rec recipe.Recipe, values generate.Values) error {
 	if rec.Output.Format != NameSQL {

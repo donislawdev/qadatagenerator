@@ -658,11 +658,11 @@
 										</container>
 										<container pos="0,270" size="513x384">
 											<widget size="513x384" type="*parts.KeyScroll">
-												<container size="513x384">
-													<container size="513x337">
-														<rectangle fillColor="menuBackground" radius="10" size="513x337"/>
-														<container size="513x337">
-															<container pos="16,16" size="481x305">
+												<container size="513x412">
+													<container size="513x412">
+														<rectangle fillColor="menuBackground" radius="10" size="513x412"/>
+														<container size="513x412">
+															<container pos="16,16" size="481x380">
 																<container size="481x23">
 																	<container size="27x23">
 																		<container size="27x23">
@@ -719,18 +719,18 @@
 																		</widget>
 																	</container>
 																</container>
-																<container pos="0,189" size="481x116">
+																<container pos="0,189" size="481x191">
 																	<container size="481x16">
 																		<text bold size="96x16">Defects ordered</text>
 																		<text color="disabled" pos="104,0" size="7x16">3</text>
 																	</container>
 																	<container pos="0,24" size="481x16">
 																		<text bold size="102x16">Of those, applied</text>
-																		<text color="disabled" pos="110,0" size="7x16">1</text>
+																		<text color="disabled" pos="110,0" size="7x16">2</text>
 																	</container>
 																	<container pos="0,49" size="481x16">
 																		<text bold size="124x16">Could not be applied</text>
-																		<text color="disabled" pos="132,0" size="7x16">2</text>
+																		<text color="disabled" pos="132,0" size="7x16">1</text>
 																	</container>
 																	<container pos="0,74" size="481x41">
 																		<container size="27x41">
@@ -747,11 +747,31 @@
 																			</widget>
 																		</container>
 																	</container>
+																	<container pos="0,124" size="481x16">
+																		<text bold size="151x16">Kinds of damage skipped</text>
+																		<text color="disabled" pos="159,0" size="48x16">13 of 22</text>
+																	</container>
+																	<container pos="0,149" size="481x41">
+																		<widget size="481x41" type="*widget.Label">
+																			<widget size="481x41" type="*widget.RichText">
+																				<text color="disabled" pos="4,4" size="469x16">These were not possible here, so they took no records. The manifest names each</text>
+																				<text color="disabled" pos="4,20" size="121x16">kind with the reason.</text>
+																			</widget>
+																		</widget>
+																	</container>
 																</container>
 															</container>
 														</container>
 													</container>
 												</container>
+												<widget pos="0,384" size="513x0" type="*widget.Shadow">
+													<linearGradient pos="0,-8" size="513x8"/>
+												</widget>
+												<widget pos="507,0" size="6x384" type="*widget.scrollBarArea">
+													<widget pos="3,0" size="3x358" type="*widget.scrollBar">
+														<rectangle fillColor="scrollbar" radius="3" size="3x358"/>
+													</widget>
+												</widget>
 											</widget>
 											<rectangle radius="10" size="513x384" strokeWidth="2"/>
 										</container>

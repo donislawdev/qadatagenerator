@@ -70,20 +70,20 @@ func TestDamageThatMovedColumnsIsWrittenWhereTheManifestSays(t *testing.T) {
 	if len(problems) > 0 {
 		t.Fatalf("the fixture catalog was refused: %v", problems)
 	}
+	table := dataset.Table{Entity: "person", Columns: []string{"code", "name"}, Rows: 20}
+	engine := corrupt.New(described, registry{damageLettered: lettered{}}, noSchemes{},
+		capability.NewSet(), seed.New("a fixed seed"))
 	selector, err := corrupt.NewSelector(recipe.Policy{
 		Layers: []string{string(catalog.FieldShape)}, Rows: "100%",
-	}, described, codeAndName{}, noSchemes{}, seed.New("a fixed seed"))
+	}, codeAndName{}, engine, []dataset.Table{table})
 	if err != nil {
 		t.Fatalf("the fixture policy was refused: %v", err)
 	}
-	engine := corrupt.New(described, registry{damageLettered: lettered{}}, noSchemes{},
-		capability.NewSet(), seed.New("a fixed seed"))
 	log := []string{}
 	written := &recorder{name: "manifest", log: &log}
 	kept := &keeping{}
-	writer := corrupted.New(kept, engine, &selector, corrupted.Tee{written}, codeAndName{})
+	writer := corrupted.New(kept, engine, selector, corrupted.Tee{written}, codeAndName{})
 
-	table := dataset.Table{Entity: "person", Columns: []string{"code", "name"}, Rows: 20}
 	if err := writer.Begin(table); err != nil {
 		t.Fatalf("the run refused to begin: %v", err)
 	}

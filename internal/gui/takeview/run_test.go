@@ -103,12 +103,22 @@ func screenWith(t *testing.T, window fyne.Window, folders outward.Folders) (*Vie
 // produces and what makes the setting for the separator worth having. Reading it
 // with the default separator gives one column holding whole lines, so a test
 // that changes the setting can see that the change reached the reader.
+//
+// Two of its columns hold card numbers, published ones for testing, because the
+// layers these tests order can damage those and nothing else in it. A run
+// orders only damage its data can carry, so a file of plain text would order
+// none, and every question about how much and where would be asked of an empty
+// manifest. Eight of them, because a column of fewer is not recognised. The
+// column left alone holds them too, so that leaving it alone is seen to do
+// something.
 func sourceFile(t *testing.T, dir string) string {
 	t.Helper()
-	lines := []string{strings.Join([]string{"id", "town", leftAlone}, separator)}
-	for row := 1; row <= 6; row++ {
+	cards := []string{"4111111111111111", "4242424242424242", "5555555555554444", "378282246310005",
+		"371449635398431", "6011111111111117", "3530111333300000", "6243030000000001"}
+	lines := []string{strings.Join([]string{"id", "card", leftAlone}, separator)}
+	for at, card := range cards {
 		lines = append(lines, strings.Join([]string{
-			strconv.Itoa(row), "town " + strconv.Itoa(row), "a note",
+			strconv.Itoa(at + 1), card, cards[len(cards)-1-at],
 		}, separator))
 	}
 	path := filepath.Join(dir, "contacts.csv")
@@ -327,7 +337,7 @@ func TestTheScreenSaysWhatARunWouldDoBeforeItRunsAnything(t *testing.T) {
 		t.Fatalf("a usable plan was refused: %v", err)
 	}
 	said := texts(view.planBox)
-	// A row per named layer, with how much of it this build carries out, and
+	// A row per named layer, with how many of its kinds this file can carry, and
 	// the files a run would write (DEC-245). The sum stood here until
 	// 2026-09-15 and said that something was missing without saying what.
 	// Above them the records of this file the run chooses and the defects it
@@ -338,7 +348,7 @@ func TestTheScreenSaysWhatARunWouldDoBeforeItRunsAnything(t *testing.T) {
 	wanted := []string{take.OutputName(view.path),
 		strconv.Itoa(planned.Expected.Chosen) + " of " + strconv.Itoa(planned.Expected.Rows)}
 	for _, layer := range planned.ByLayer {
-		wanted = append(wanted, strconv.Itoa(layer.Implemented)+" of "+strconv.Itoa(layer.Ordered))
+		wanted = append(wanted, strconv.Itoa(layer.Possible)+" of "+strconv.Itoa(layer.Ordered))
 	}
 	for _, want := range wanted {
 		if !saying(said, want) {
@@ -399,6 +409,9 @@ func TestEverySettingOnTheScreenReachesTheRun(t *testing.T) {
 		}
 	}
 	perRow := map[int]int{}
+	if len(record.Defects()) == 0 {
+		t.Error("the run ordered nothing, so what follows would hold whatever the screen handed it")
+	}
 	for _, defect := range record.Defects() {
 		if defect.Layer != catalog.Layer(orderedLayers) && defect.Layer != catalog.Layer(otherLayer) {
 			t.Errorf("the run ordered damage of kind %q, which nobody ticked", defect.Layer)
@@ -424,11 +437,9 @@ func TestEverySettingOnTheScreenReachesTheRun(t *testing.T) {
 // different numbers of defects. One run on its own would prove that a number is
 // written rather than that this setting decides it.
 //
-// What is counted is what was ORDERED rather than what reached the data. This
-// build carries an implementation of five of the entries its catalog describes,
-// so a file of six rows can easily draw six defects and apply none of them, and
-// an assertion about the applied ones would be an assertion about which entries
-// the draw happened to pick.
+// What is counted is what was ORDERED rather than what reached the data. A
+// damage can still refuse the value it meets, so an assertion about the applied
+// ones would be an assertion about which entries the draw happened to pick.
 func TestTheShareOfRecordsDecidesHowMuchIsDamaged(t *testing.T) {
 	dir := t.TempDir()
 	source := sourceFile(t, dir)

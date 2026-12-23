@@ -29,7 +29,8 @@ import (
 // three. This is the third and last of those refusals, and it is here for the
 // reason the collision beside it is: a function that trusts every caller to
 // have checked is a function that stops being right the day it gains one.
-// # Why a halt comes in when only one of the two forms takes it
+//
+// # Why a halt comes in when only one of the forms takes it
 //
 // The object form does all of its writing after the last record has arrived, so
 // it is the one writer that has to be told what would stop a run. Handing it in
@@ -38,8 +39,9 @@ import (
 //
 // # Why the source of values comes in
 //
-// The SQL form creates tables when a recipe asks it to, typed from what the
-// values of each field are, and only the source of values knows that.
+// The object form writes a number without quotes, and the SQL form creates
+// tables when a recipe asks it to. Both have to know what the values of each
+// field are, and only the source of values does.
 func For(files Files, rec recipe.Recipe, values generate.Values, stop generate.Halt) (generate.Writer, error) {
 	if err := FileCollision(rec); err != nil {
 		return nil, err
@@ -47,8 +49,8 @@ func For(files Files, rec recipe.Recipe, values generate.Values, stop generate.H
 	switch rec.Output.Format {
 	case "", NameCSV:
 		return NewCSV(files, rec)
-	case NameJSON:
-		return NewJSON(files, rec, stop)
+	case NameJSON, NameJSONL:
+		return NewJSON(files, rec, values, stop)
 	case NameSQL:
 		return NewSQL(files, rec, values)
 	}
@@ -71,7 +73,7 @@ func Fits(rec recipe.Recipe, values generate.Values) error {
 	if err := FileCollision(rec); err != nil {
 		return err
 	}
-	if err := NestingCollision(rec); err != nil {
+	if err := JSONFits(rec); err != nil {
 		return err
 	}
 	return SQLFits(rec, values)
@@ -88,12 +90,12 @@ func Fits(rec recipe.Recipe, values generate.Values) error {
 // characters everywhere: a recipe that loses a table on another machine is not
 // portable.
 func FileCollision(rec recipe.Recipe) error {
-	if rec.Output.Format != "" && rec.Output.Format != NameCSV && !rec.Output.FilePerEntity {
-		return nil
-	}
 	for at, entity := range rec.Entities {
+		if !hasAFile(rec, entity) {
+			continue
+		}
 		for _, earlier := range rec.Entities[:at] {
-			if strings.EqualFold(earlier.Name, entity.Name) {
+			if hasAFile(rec, earlier) && strings.EqualFold(earlier.Name, entity.Name) {
 				return fault.New(fault.Config, "entities."+entity.Name+": its file and the one of "+
 					earlier.Name+" have names that differ only in the case of their letters, and "+
 					"Windows and macOS take the two for one file").
@@ -102,4 +104,17 @@ func FileCollision(rec recipe.Recipe) error {
 		}
 	}
 	return nil
+}
+
+// hasAFile reports whether the form a recipe asks for writes an entity to a
+// file named after it, rather than to one file with the rest or inside the
+// records it belongs to.
+func hasAFile(rec recipe.Recipe, entity recipe.Entity) bool {
+	switch rec.Output.Format {
+	case "", NameCSV:
+		return true
+	case NameJSONL:
+		return rec.Output.FilePerEntity || len(entity.Parents) == 0
+	}
+	return rec.Output.FilePerEntity
 }

@@ -1,5 +1,5 @@
 ---
-translatedFrom: 996a5c1b3ddf7e12407faf9c557f1f03133fde52
+translatedFrom: 87a3840e2398ea0bb47bfdafb6847d65a184af15
 title: QA Data Generator
 seoTitle: "Generator danych testowych: dobre i złe dane z odpowiedzią"
 description: "Realistyczne dane testowe z przepisu YAML, potem celowo popsute. Przy każdej popsutej wartości to, co ma z nią zrobić aplikacja. Za darmo, offline, CLI i GUI."
@@ -144,7 +144,7 @@ window:
       text: Otwórz manifest, przejdź przez każde zamówione uszkodzenie i porównaj je z tym, co zrobiła twoja aplikacja.
       command: "`qadg verify`"
       shot: browser-website
-      alt: Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 49
+      alt: Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 167
   link:
     text: Okno
     page: /docs/window

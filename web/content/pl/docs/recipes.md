@@ -1,5 +1,5 @@
 ---
-translatedFrom: a95134267eb80c9338c13b0bdf5f909185bcc2f3
+translatedFrom: 38920affd46fab9cab1c211cfec4692d7093ee6d
 title: Przepisy
 seoTitle: "Przepisy danych testowych w YAML: każdy klucz"
 description: "Opisz tabele, liczbę wierszy, relacje i reguły kolumn w jednym pliku YAML. Każdy klucz przepisu, co robi i jak validate zgłasza problem."
@@ -23,8 +23,8 @@ readmeTables:
         to: ["`consistency`", "encja", "reguły takie jak `first_name matches: [gender]`"]
       - from: "`generator` | field | what fills the column"
         to: ["`generator`", "pole", "czym wypełnić kolumnę"]
-      - from: "`values` | field | a list to draw from, such as `[free, pro, team]`"
-        to: ["`values`", "pole", "lista, z której losować, na przykład `[free, pro, team]`"]
+      - from: "`values` | field | a list to draw from, such as `[free, pro, team]`. For numbers add a type and keep the quotes, such as `{ type: integer, values: [\"1\", \"2\"] }`"
+        to: ["`values`", "pole", "lista, z której losować, na przykład `[free, pro, team]`. Dla liczb dodaj typ i zostaw cudzysłowy, na przykład `{ type: integer, values: [\"1\", \"2\"] }`"]
       - from: "`pattern` | field | for `generator: sku`, the shape of every value, such as `pattern: \"PL-??-####\"`. `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written. A pattern the generator cannot draw from is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason"
         to: ["`pattern`", "pole", "dla `generator: sku` kształt każdej wartości, na przykład `pattern: \"PL-??-####\"`. `#` to cyfra, `?` wielka litera, a `*` jedno albo drugie, a każdy inny znak zostaje taki, jak jest zapisany. Wzór, z którego generator nie umie losować, jest odrzucany wraz z numerem linii. Przy każdym innym generatorze nie jest czytany, a `qadg validate` wymienia go jako niesprawdzony, z powodem"]
       - from: "`cost` | field | for `generator: bcrypt`, how much work each hash takes, a whole number from 4 to 31 written without quotes, such as `cost: 10`. Each step up doubles the time. Without it the cost is 4. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason"
@@ -63,14 +63,14 @@ readmeTables:
         to: ["`required`", "pole", "kolumna nigdy nie jest pusta"]
       - from: "`max_length` | field | the longest value allowed, counted in characters unless `counted_in` says `bytes` or `graphemes`"
         to: ["`max_length`", "pole", "najdłuższa dozwolona wartość, liczona w znakach, chyba że `counted_in` mówi `bytes` albo `graphemes`"]
-      - from: "`empty` | field | the share of rows left empty, such as `15%`. In `sql` an empty cell is `NULL`"
-        to: ["`empty`", "pole", "udział wierszy zostawionych pustych, na przykład `15%`. W `sql` pusta komórka to `NULL`"]
+      - from: "`empty` | field | the share of rows left empty, such as `15%`. In `sql` an empty cell is `NULL`, and in `json` and `jsonl` it is `null`"
+        to: ["`empty`", "pole", "udział wierszy zostawionych pustych, na przykład `15%`. W `sql` pusta komórka to `NULL`, a w `json` i `jsonl` `null`"]
       - from: "`policy` | top | what to damage: `layers`, the share of `rows`, `per_row` and `exclude_fields`"
         to: ["`policy`", "główny poziom", "co popsuć: `layers`, udział wierszy `rows`, `per_row` i `exclude_fields`"]
       - from: "`output` | top | which files a run writes and where, with the keys below"
         to: ["`output`", "główny poziom", "jakie pliki zapisuje przebieg i gdzie, kluczami poniżej"]
-      - from: "`format` | output | `csv`, the default, `json`, or `sql` for INSERT statements"
-        to: ["`format`", "output", "`csv`, domyślnie, `json` albo `sql`, czyli instrukcje INSERT"]
+      - from: "`format` | output | `csv`, the default, `json`, `jsonl` for JSON with one record on each line, or `sql` for INSERT statements. In `json` and `jsonl` a column of numbers holds numbers without quotes, and a dot in the name of a field opens an object, so `address.city` becomes `\"address\": {\"city\": \"Rome\"}`"
+        to: ["`format`", "output", "`csv`, domyślnie, `json`, `jsonl`, czyli JSON z jednym rekordem w każdej linii, albo `sql`, czyli instrukcje INSERT. W `json` i `jsonl` kolumna liczb zawiera liczby bez cudzysłowu, a kropka w nazwie pola otwiera obiekt, więc `address.city` staje się `\"address\": {\"city\": \"Rome\"}`"]
       - from: "`dialect` | output | for `sql`, the database the statements are written for: `postgresql`, `mysql` (MySQL and MariaDB), `sqlserver`, `sqlite` or `oracle`. `sql` needs one"
         to: ["`dialect`", "output", "dla `sql` baza, dla której pisane są instrukcje: `postgresql`, `mysql` (MySQL i MariaDB), `sqlserver`, `sqlite` albo `oracle`. `sql` go wymaga"]
       - from: "`create_tables` | output | for `sql`: `true` starts each table with a `CREATE TABLE` typed from the recipe, with its keys and checks, and `false`, the default, fills tables that are already there"
@@ -79,8 +79,8 @@ readmeTables:
         to: ["`dir`", "output", "folder, do którego trafiają pliki, względem miejsca, w którym uruchamiasz `qadg`. `--out` go zastępuje, a ekran Recipe zapisuje do folderu wybranego na jego górze"]
       - from: "`delimiter` | output | for `csv`, the one character between values: a comma when left out, or any other in quotes, such as a semicolon or a tab written `\"\\t\"`. A double quote and a line break are refused"
         to: ["`delimiter`", "output", "dla `csv` jeden znak między wartościami: przecinek, gdy klucza nie ma, albo dowolny inny w cudzysłowie, na przykład średnik albo tabulator zapisany jako `\"\\t\"`. Cudzysłów i koniec linii są odrzucane"]
-      - from: "`file_per_entity` | output | for `json` and `sql`: `true` writes a file per table, such as `customer.json`, and `false`, the default, writes one `dataset.json` with each row's children inside it, or one `dataset.sql` with the tables in order. `csv` always writes a file per table"
-        to: ["`file_per_entity`", "output", "dla `json` i `sql`: `true` zapisuje plik na tabelę, na przykład `customer.json`, a `false`, domyślnie, zapisuje jeden `dataset.json` z wierszami podrzędnymi wewnątrz swoich rodziców albo jeden `dataset.sql` z tabelami po kolei. `csv` zawsze zapisuje plik na tabelę"]
+      - from: "`file_per_entity` | output | for `json`, `jsonl` and `sql`: `true` writes a file per table, such as `customer.json`. `false`, the default, writes one `dataset.json` with each row's children inside it, one `dataset.sql` with the tables in order, or, for `jsonl`, a file for each table without a parent, with each row's children on its line. `csv` always writes a file per table"
+        to: ["`file_per_entity`", "output", "dla `json`, `jsonl` i `sql`: `true` zapisuje plik na tabelę, na przykład `customer.json`. `false`, domyślnie, zapisuje jeden `dataset.json` z wierszami podrzędnymi wewnątrz swoich rodziców, jeden `dataset.sql` z tabelami po kolei albo, dla `jsonl`, plik na każdą tabelę bez rodzica, z wierszami podrzędnymi w linii swojego rodzica. `csv` zawsze zapisuje plik na tabelę"]
       - from: "`encoding` | output | `utf-8`, the only encoding written today"
         to: ["`encoding`", "output", "`utf-8`, jedyne kodowanie, w jakim dziś zapisujemy"]
 ---
@@ -141,13 +141,45 @@ output:
   delimiter: "\t"
 ```
 
-- `format` to `csv`, domyślnie, `json` albo `sql`, który zapisuje instrukcję INSERT dla każdego wiersza.
+- `format` to `csv`, domyślnie, `json` albo `jsonl`, opisane w części [Pliki JSON](#pliki-json), albo `sql`, który zapisuje instrukcję INSERT dla każdego wiersza.
 - `dialect` wskazuje bazę, dla której jest plik `sql`: `postgresql`, `mysql`, `sqlserver`, `sqlite` albo `oracle`. `mysql` obejmuje też MariaDB. `sql` go wymaga, a `validate` mówi o tym, gdy go brakuje. `qadg generate --dialect` go zastępuje.
 - `create_tables: true` sprawia, że plik `sql` zaczyna każdą tabelę od `CREATE TABLE` z typami z przepisu, opisanego w [Tabele z przepisu](#tabele-z-przepisu). `false`, domyślnie, zapisuje same wiersze. Inne formy nie tworzą tabel, a `validate` ostrzega, gdy podasz tam `true`.
 - `dir` to folder, do którego trafiają pliki, względem miejsca, w którym uruchamiasz `qadg`, a gdy go nie ma, sam ten folder. `qadg generate --out` go zastępuje, a ekran Recipe zapisuje do folderu wybranego na jego górze.
-- `delimiter` to znak między wartościami w pliku `csv`, przecinek, gdy klucza nie ma. Każdy inny pojedynczy znak działa w cudzysłowie, na przykład średnik dla arkusza, który go używa, albo `"\t"` dla tabulatora. Cudzysłów i koniec linii są odrzucane, bo już coś w pliku znaczą. `json` i `sql` nie mają separatora i `validate` ostrzega, gdy go podasz.
-- `file_per_entity` ma znaczenie dla `json` i `sql`. Dla `json` `true` zapisuje plik na tabelę, na przykład `customer.json` i `payment.json`, każdy jako listę wierszy, w której wiersz podrzędny wskazuje rodzica w polu, a `false`, domyślnie, zapisuje jeden `dataset.json` z wierszami podrzędnymi wewnątrz swoich rodziców. Dla `sql` `true` zapisuje `customer.sql` i `payment.sql`, a `false` jeden `dataset.sql` z tabelami nadrzędnymi na początku. `csv` zawsze zapisuje plik na tabelę, więc `validate` ostrzega, że `false` nic tam nie zmienia.
+- `delimiter` to znak między wartościami w pliku `csv`, przecinek, gdy klucza nie ma. Każdy inny pojedynczy znak działa w cudzysłowie, na przykład średnik dla arkusza, który go używa, albo `"\t"` dla tabulatora. Cudzysłów i koniec linii są odrzucane, bo już coś w pliku znaczą. Inne formy nie mają separatora i `validate` ostrzega, gdy go podasz.
+- `file_per_entity` ma znaczenie dla `json`, `jsonl` i `sql`. Dla `json` `true` zapisuje plik na tabelę, na przykład `customer.json` i `payment.json`, każdy jako listę wierszy, w której wiersz podrzędny wskazuje rodzica w polu, a `false`, domyślnie, zapisuje jeden `dataset.json` z wierszami podrzędnymi wewnątrz swoich rodziców. Dla `jsonl` `true` zapisuje `customer.jsonl` i `payment.jsonl`, a `false` plik tylko dla tabeli bez rodzica, tutaj `customer.jsonl`, z wierszami podrzędnymi w linii swojego rodzica. Dla `sql` `true` zapisuje `customer.sql` i `payment.sql`, a `false` jeden `dataset.sql` z tabelami nadrzędnymi na początku. `csv` zawsze zapisuje plik na tabelę, więc `validate` ostrzega, że `false` nic tam nie zmienia.
 - `encoding` może być tylko `utf-8`, i tak samo zapisuje przebieg bez tego klucza.
+
+## Pliki JSON
+
+`format: json` zapisuje wiersze jako obiekty. `format: jsonl` zapisuje te same obiekty po jednym w linii, a w takiej postaci przyjmują dane importy masowe i narzędzia, które czytają strumień:
+
+```yaml
+version: "0.1"
+seed: "7"
+locale: en-US
+entities:
+  customer:
+    count: 2
+    fields:
+      age:            { type: integer, min_value: 18, max_value: 90 }
+      zip:            { generator: postal_code }
+      "address.city": { generator: city }
+      coupon:         { values: [WELCOME], empty: 50% }
+output:
+  format: jsonl
+```
+
+```json
+{"age":58,"zip":"03766","address":{"city":"Lebanon"},"coupon":null}
+{"age":29,"zip":"17982","address":{"city":"Tuscarora"},"coupon":"WELCOME"}
+```
+
+- Kolumna liczb zawiera liczby, bez cudzysłowu. Są to `type: integer`, `type: decimal` i uniksowe znaczniki czasu. Lista w `values` jest tekstem, chyba że pole podaje też typ, jak w `{ type: integer, values: ["1", "2"] }`.
+- Cyfry, które coś oznaczają, na przykład kod ZIP, PESEL albo numer karty, są tekstem, więc zero na początku zostaje.
+- W kolumnie liczb zepsuta wartość, która nie jest już liczbą, na przykład `abc` albo `007`, jest zapisana jako tekst w cudzysłowie, więc twoja aplikacja dostaje też zły typ.
+- Komórka pozostawiona pusta przez `empty` to `null`. Wartość, która jest pustym tekstem, a taki potrafi zapisać uszkodzenie, to `""`.
+- Kropka w nazwie pola otwiera obiekt: `address.city` i `address.zip` są zapisane jako `city` i `zip` wewnątrz `address`. W CSV i SQL kolumna zachowuje całą nazwę, tak samo w manifeście.
+- Dwa pola, które potrzebowałyby jednego miejsca, na przykład `address` obok `address.city`, są odrzucane przez `validate`, tak samo jak pole nazwane jak tabela, której wiersze są zapisane wewnątrz tego samego obiektu.
 
 ## Pliki SQL
 

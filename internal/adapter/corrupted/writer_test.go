@@ -18,8 +18,8 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 )
 
-// The three entries of the fixture, chosen so that one run produces every
-// answer a mutator can give and one answer no mutator gives at all.
+// The three entries of the fixture. One run then produces both answers a mutator
+// can give, and leaves out one kind of damage that no row is ordered at all.
 const (
 	damageApplied       catalog.ID = "L2.type.string_in_numeric"
 	damageDeclined      catalog.ID = "L2.string.empty"
@@ -151,16 +151,16 @@ func writerInto(t *testing.T, sinks corrupted.Entries, rows int) (*corrupted.Wri
 	policy := recipe.Policy{
 		Layers: []string{string(catalog.FieldShape)}, Rows: "100%", PerRow: "any",
 	}
-	selector, err := corrupt.NewSelector(policy, described, schema{}, noSchemes{}, seed.New("a fixed seed"))
+	table := dataset.Table{Entity: "invoice", Columns: []string{"amount"}, Rows: rows}
+	engine := corrupt.New(described, implementations, noSchemes{},
+		capability.NewSet(capability.SchemaFieldType), seed.New("corrupt test"))
+	selector, err := corrupt.NewSelector(policy, schema{}, engine, []dataset.Table{table})
 	if err != nil {
 		t.Fatalf("the fixture policy was refused: %v", err)
 	}
-	engine := corrupt.New(described, implementations, noSchemes{},
-		capability.NewSet(capability.SchemaFieldType), seed.New("corrupt test"))
 
 	next := &silent{}
-	writer := corrupted.New(next, engine, &selector, sinks, schema{})
-	table := dataset.Table{Entity: "invoice", Columns: []string{"amount"}, Rows: rows}
+	writer := corrupted.New(next, engine, selector, sinks, schema{})
 	if err := writer.Begin(table); err != nil {
 		t.Fatalf("the run refused to begin: %v", err)
 	}

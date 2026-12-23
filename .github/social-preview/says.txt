@@ -31,17 +31,17 @@ accept
 bad and tricky data
 expectation-manifest.json
 isbn  ·  check digit off by one
-9786714517805
+9786980501645
 →
-9786714517806
+9786980501646
 reject
 isbn  ·  two digits swapped
-9786935210363
+9786949229030
 →
-9786935210336
+9786942929030
 reject
 last_name  ·  a real surname, Null
-Smith
+Johnson
 →
 Null
 accept

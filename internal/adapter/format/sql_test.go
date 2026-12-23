@@ -28,12 +28,12 @@ type table struct {
 	records []dataset.Record
 }
 
-// writtenBy hands tables to the writer of one database directly, so that a
-// test can give it values no generator draws, and returns the files.
+// writtenBy hands tables to the writer of the form a recipe asks for directly,
+// so that a test can give it values no generator draws, and returns the files.
 func writtenBy(t *testing.T, rec recipe.Recipe, tables ...table) *held {
 	t.Helper()
 	files := newHeld()
-	writer, err := format.NewSQL(files, rec, values.New(rec.Locale, rec.Seed))
+	writer, err := format.For(files, rec, values.New(rec.Locale, rec.Seed), generate.NeverStops{})
 	if err != nil {
 		t.Fatalf("the writer was refused: %v", err)
 	}

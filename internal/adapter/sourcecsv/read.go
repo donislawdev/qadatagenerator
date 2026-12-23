@@ -40,6 +40,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/csvfault"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/textmark"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
@@ -448,7 +449,7 @@ func (f *File) readFailure(err error, line int) error {
 		// it travels to both surfaces and the window has no flags. It named one
 		// until 2026-09-03.
 		return fault.New(fault.Data, f.path+" cannot be read as comma separated data: "+
-			parserSaid(badField)).
+			csvfault.Said(badField)).
 			DoInstead("check the quoting on that line, or say which delimiter this file uses")
 	}
 	return fault.Wrap(fault.IO, err, "cannot read "+f.path)
@@ -482,29 +483,6 @@ func (f *File) holdsAZeroByte() bool {
 	start := make([]byte, zeroByteWindow)
 	read, _ := io.ReadFull(handle, start)
 	return bytes.IndexByte(start[:read], 0) >= 0
-}
-
-// parserSaid is what the parser found, in words for somebody who has the file
-// open in an editor: the line, the column and what is wrong there.
-//
-// The three refusals the reader can give with the settings of newPass are
-// worded here. Anything else keeps the wording of the library, which still
-// names the line.
-func parserSaid(refusal *csv.ParseError) string {
-	at := "line " + strconv.Itoa(refusal.Line) + ", column " + strconv.Itoa(refusal.Column)
-	switch {
-	case errors.Is(refusal.Err, csv.ErrBareQuote):
-		return at + " has a quotation mark inside a field that does not start with one. A " +
-			"field holding a quotation mark has to be wrapped in quotation marks, with the " +
-			"one inside written twice"
-	case errors.Is(refusal.Err, csv.ErrQuote):
-		return at + " has a quoted field that does not end where it should. A quotation mark " +
-			"is missing there, or there is one too many"
-	case errors.Is(refusal.Err, csv.ErrFieldCount):
-		return "line " + strconv.Itoa(refusal.Line) + " has a different number of fields " +
-			"from the header row"
-	}
-	return refusal.Error()
 }
 
 // EntityOf is what the records of a file are called.

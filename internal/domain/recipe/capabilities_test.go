@@ -72,11 +72,38 @@ func TestAColumnSaysWhatItHoldsAboutACard(t *testing.T) {
 	}
 }
 
+// 🔴 An identifier answers for the birth date and for the gender it encodes one
+// by one, and only beside the column holding it.
+//
+// Damage putting the two out of step promises a rejection, and beside no such
+// column its record has nothing wrong in it.
+func TestAnIdentifierSaysWhichColumnsBesideItItEncodes(t *testing.T) {
+	asked := []capability.Name{capability.SchemaEncodedBirthDate, capability.SchemaEncodedGender}
+	for _, given := range []struct {
+		what  string
+		field recipe.FieldInfo
+		want  [2]bool
+	}{
+		{"beside a birth date", recipe.FieldInfo{Scheme: "PL.pesel", BirthDateIn: "born"}, [2]bool{true, false}},
+		{"beside a gender", recipe.FieldInfo{Scheme: "PL.pesel", GenderIn: "sex"}, [2]bool{false, true}},
+		{"beside both", recipe.FieldInfo{Scheme: "PL.pesel", BirthDateIn: "born", GenderIn: "sex"}, [2]bool{true, true}},
+		{"beside neither", recipe.FieldInfo{Scheme: "PL.pesel"}, [2]bool{false, false}},
+	} {
+		supplied := capability.NewSet(recipe.CapabilitiesOfField(given.field)...)
+		for at, name := range asked {
+			if got := len(supplied.Missing([]capability.Name{name})) == 0; got != given.want[at] {
+				t.Errorf("an identifier %s answers %v for %s, want %v", given.what, got, name, given.want[at])
+			}
+		}
+	}
+}
+
 // Each is a property of the column, so a run carrying it because one column
 // does can never let the damage land on another.
 func TestWhatAColumnHoldsIsAskedOfTheColumn(t *testing.T) {
 	for _, name := range []capability.Name{capability.SchemaPersonName, capability.SchemaSurname,
-		capability.SchemaCalendarDate, capability.SchemaCardExpiry, capability.SchemaCardSecurityCode} {
+		capability.SchemaCalendarDate, capability.SchemaCardExpiry, capability.SchemaCardSecurityCode,
+		capability.SchemaEncodedBirthDate, capability.SchemaEncodedGender} {
 		if scope, known := capability.ScopeOf(name); !known || scope != capability.Field {
 			t.Errorf("%s is of scope %q, known %v, and has to be a property of the column",
 				name, scope, known)

@@ -36,8 +36,9 @@ const Catalog = "0.1"
 //
 // 0.2 added the list of entities with the rows each one had, without which a
 // response record about two tables could not be held to either of them
-// (DEC-266). A manifest written to 0.1 is still read.
-const Manifest = "0.2"
+// (DEC-266). 0.3 added the kinds of damage a run skipped, because nothing in the
+// data could carry them (DEC-397). A manifest written to either is still read.
+const Manifest = "0.3"
 
 // Recipe is the version of the recipe schema this build reads.
 //
@@ -56,7 +57,9 @@ const Recipe = "0.1"
 //
 // 0.2 added the entity a row belongs to (DEC-266), and a record written to 0.1
 // is read by the same rules, since leaving the entity out is allowed in both.
-const Response = "0.2"
+// 0.3 added the verdict of an application that answered without judging the
+// record (DEC-397).
+const Response = "0.3"
 
 // Set is the whole answer to the question of what this binary speaks.
 //

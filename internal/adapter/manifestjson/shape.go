@@ -1,6 +1,9 @@
 package manifestjson
 
-import "github.com/donislawdev/qadatagenerator/internal/domain/manifest"
+import (
+	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
+)
 
 // The shapes below are the published document, and the JSON names are the
 // contract. They are written out here rather than put on the domain model,
@@ -94,6 +97,18 @@ type runDocument struct {
 	RowsMutated      int                `json:"rows_mutated"`
 	DefectsRequested int                `json:"defects_requested"`
 	DefectsApplied   int                `json:"defects_applied"`
+	// Skipped is written even when it is empty, so that a run that skipped
+	// nothing says so rather than leaving a reader to wonder.
+	Skipped []skippedDocument `json:"skipped"`
+}
+
+// skippedDocument is one kind of damage that was asked for and that nothing in
+// the data could carry.
+type skippedDocument struct {
+	Mutator       string `json:"mutator"`
+	Layer         string `json:"layer"`
+	FailureKind   string `json:"failure_kind"`
+	FailureReason string `json:"failure_reason"`
 }
 
 // entityDocument is one table of the dataset. It stands right after the count
@@ -170,7 +185,31 @@ func runOf(run manifest.Run, requested, applied int) runDocument {
 		Inference: inferenceOf(run.Inference),
 		RowsTotal: run.RowsTotal, Entities: entities, RowsMutated: run.RowsMutated,
 		DefectsRequested: requested, DefectsApplied: applied,
+		Skipped: skippedOf(run.Skipped),
 	}
+}
+
+func skippedOf(skipped []manifest.Skipped) []skippedDocument {
+	documents := make([]skippedDocument, 0, len(skipped))
+	for _, each := range skipped {
+		documents = append(documents, skippedDocument{
+			Mutator: string(each.Mutator), Layer: string(each.Layer),
+			FailureKind: string(each.FailureKind), FailureReason: each.FailureReason,
+		})
+	}
+	return documents
+}
+
+// skippedFrom turns the list on disk back into the model, nil when it is empty.
+func skippedFrom(documents []skippedDocument) []manifest.Skipped {
+	var skipped []manifest.Skipped
+	for _, document := range documents {
+		skipped = append(skipped, manifest.Skipped{
+			Mutator: catalog.ID(document.Mutator), Layer: catalog.Layer(document.Layer),
+			FailureKind: manifest.FailureKind(document.FailureKind), FailureReason: document.FailureReason,
+		})
+	}
+	return skipped
 }
 
 // entitiesFrom turns the list on disk back into the model, nil when the

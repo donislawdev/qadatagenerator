@@ -1,29 +1,29 @@
 {
-  "spec_version": "0.2",
+  "spec_version": "0.3",
   "defects": [
-    {"id":"signup-4-L2.number.comma_decimal_separator","location":{"entity":"signup","row":4,"field":"first_name"},"mutator":"L2.number.comma_decimal_separator","layer":"L2","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Uses a comma as the decimal separator.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"signup-6-L4.order.dates_reversed","location":{"entity":"signup","row":6,"field":"birth_date"},"mutator":"L4.order.dates_reversed","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Puts two dates in an order the process does not allow, such as a shipment before its order.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"signup-11-L2.string.empty","location":{"entity":"signup","row":11,"field":"first_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Konstanty","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."},
-    {"id":"signup-18-L2.string.exceeds_maxlength","location":{"entity":"signup","row":18,"field":"last_name"},"mutator":"L2.string.exceeds_maxlength","layer":"L2","applied":true,"value_before":"Mierzwiak","value_after":"Mierzwiakkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk","expectation":"rejection","confidence":"hard","rationale":"Makes a text value longer than the declared maximum."},
-    {"id":"signup-25-L4.range.discount_over_100","location":{"entity":"signup","row":25,"field":"first_name"},"mutator":"L4.range.discount_over_100","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a discount above one hundred percent, which turns a sale into a payout.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"signup-29-L2.type.string_in_numeric","location":{"entity":"signup","row":29,"field":"first_name"},"mutator":"L2.type.string_in_numeric","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Puts text where the schema declares a number.","failure_reason":"the field is string and this damage applies to integer or decimal","failure_kind":"field_type_not_covered"},
-    {"id":"signup-34-L4.sum.invoice_total_mismatch","location":{"entity":"signup","row":34,"field":"first_name"},"mutator":"L4.sum.invoice_total_mismatch","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Leaves a total that does not match the sum of the lines it should equal.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"signup-37-L2.coercion.text_to_date","location":{"entity":"signup","row":37,"field":"first_name"},"mutator":"L2.coercion.text_to_date","layer":"L2","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a text value that spreadsheet software silently converts into a date.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"signup-41-L4.coherence.declared_rule","location":{"entity":"signup","row":41,"field":"birth_date"},"mutator":"L4.coherence.declared_rule","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Breaks a consistency rule the recipe declares, whichever pair of fields that rule binds together.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"signup-46-L2.coercion.text_to_number","location":{"entity":"signup","row":46,"field":"last_name"},"mutator":"L2.coercion.text_to_number","layer":"L2","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a text value with meaningful leading zeros that spreadsheet and import tools convert into a number, dropping them.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
+    {"id":"signup-4-L2.string.exceeds_maxlength","location":{"entity":"signup","row":4,"field":"first_name"},"mutator":"L2.string.exceeds_maxlength","layer":"L2","applied":true,"value_before":"Norbert","value_after":"Norberttttttttttttttttttttttttt","expectation":"rejection","confidence":"hard","rationale":"Makes a text value longer than the declared maximum."},
+    {"id":"signup-6-L2.date.impossible","location":{"entity":"signup","row":6,"field":"birth_date"},"mutator":"L2.date.impossible","layer":"L2","applied":true,"value_before":"1937-12-04","value_after":"1937-12-32","expectation":"rejection","confidence":"hard","rationale":"Writes a date or a time of day that is correctly formatted and does not exist."},
+    {"id":"signup-11-L2.date.wrong_format","location":{"entity":"signup","row":11,"field":"birth_date"},"mutator":"L2.date.wrong_format","layer":"L2","applied":true,"value_before":"1958-09-06","value_after":"09/06/1958","expectation":"rejection","confidence":"hard","rationale":"Writes a real date in a different format than the schema declares."},
+    {"id":"signup-18-L4.coherence.national_id_vs_birthdate","location":{"entity":"signup","row":18,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"66021327186","value_after":"71021327180","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."},
+    {"id":"signup-25-L2.identifier.too_short","location":{"entity":"signup","row":25,"field":"pesel"},"mutator":"L2.identifier.too_short","layer":"L2","applied":true,"value_before":"56041285485","value_after":"5604128548","expectation":"rejection","confidence":"hard","rationale":"Leaves one character out of an identifier, so that it is shorter than a correct one."},
+    {"id":"signup-29-L2.string.empty","location":{"entity":"signup","row":29,"field":"last_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Andrys","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."},
+    {"id":"signup-34-L4.coherence.national_id_vs_gender","location":{"entity":"signup","row":34,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_gender","layer":"L4","applied":true,"value_before":"06220422365","value_after":"06220422372","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different gender than the gender field beside it."},
+    {"id":"signup-37-L2.string.exceeds_maxlength","location":{"entity":"signup","row":37,"field":"first_name"},"mutator":"L2.string.exceeds_maxlength","layer":"L2","applied":true,"value_before":"Melania","value_after":"Melaniaaaaaaaaaaaaaaaaaaaaaaaaa","expectation":"rejection","confidence":"hard","rationale":"Makes a text value longer than the declared maximum."},
+    {"id":"signup-41-L2.date.impossible","location":{"entity":"signup","row":41,"field":"birth_date"},"mutator":"L2.date.impossible","layer":"L2","applied":true,"value_before":"1993-03-11","value_after":"1993-03-32","expectation":"rejection","confidence":"hard","rationale":"Writes a date or a time of day that is correctly formatted and does not exist."},
+    {"id":"signup-46-L2.date.wrong_format","location":{"entity":"signup","row":46,"field":"birth_date"},"mutator":"L2.date.wrong_format","layer":"L2","applied":true,"value_before":"1945-01-07","value_after":"01/07/1945","expectation":"rejection","confidence":"hard","rationale":"Writes a real date in a different format than the schema declares."},
     {"id":"signup-54-L4.coherence.national_id_vs_birthdate","location":{"entity":"signup","row":54,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"49070732907","value_after":"54070732901","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."},
-    {"id":"signup-58-L2.date.impossible","location":{"entity":"signup","row":58,"field":"birth_date"},"mutator":"L2.date.impossible","layer":"L2","applied":true,"value_before":"1954-12-31","value_after":"1954-12-32","expectation":"rejection","confidence":"hard","rationale":"Writes a date or a time of day that is correctly formatted and does not exist."},
-    {"id":"signup-64-L2.date.wrong_format","location":{"entity":"signup","row":64,"field":"birth_date"},"mutator":"L2.date.wrong_format","layer":"L2","applied":true,"value_before":"1959-05-05","value_after":"05/05/1959","expectation":"rejection","confidence":"hard","rationale":"Writes a real date in a different format than the schema declares."},
+    {"id":"signup-58-L2.identifier.too_short","location":{"entity":"signup","row":58,"field":"pesel"},"mutator":"L2.identifier.too_short","layer":"L2","applied":true,"value_before":"54123117903","value_after":"5412311790","expectation":"rejection","confidence":"hard","rationale":"Leaves one character out of an identifier, so that it is shorter than a correct one."},
+    {"id":"signup-64-L2.string.empty","location":{"entity":"signup","row":64,"field":"last_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Łachacz","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."},
     {"id":"signup-70-L4.coherence.national_id_vs_gender","location":{"entity":"signup","row":70,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_gender","layer":"L4","applied":true,"value_before":"89012098061","value_after":"89012098078","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different gender than the gender field beside it."},
-    {"id":"signup-73-L2.enum.outside_set","location":{"entity":"signup","row":73,"field":"first_name"},"mutator":"L2.enum.outside_set","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Uses a value outside the declared set.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"signup-79-L4.coherence.postal_vs_city","location":{"entity":"signup","row":79,"field":"first_name"},"mutator":"L4.coherence.postal_vs_city","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Puts a real postal code next to a place it does not belong to.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"signup-83-L2.identifier.too_short","location":{"entity":"signup","row":83,"field":"pesel"},"mutator":"L2.identifier.too_short","layer":"L2","applied":true,"value_before":"50080181654","value_after":"5008018165","expectation":"rejection","confidence":"hard","rationale":"Leaves one character out of an identifier, so that it is shorter than a correct one."},
-    {"id":"signup-88-L4.coherence.security_code_vs_card","location":{"entity":"signup","row":88,"field":"first_name"},"mutator":"L4.coherence.security_code_vs_card","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Gives the security code of a payment card, called CVC or CVV, a length the card in the same record does not use.","failure_reason":"this damage needs a column known to hold the security code of the payment card in the same row, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"signup-92-L2.number.comma_decimal_separator","location":{"entity":"signup","row":92,"field":"first_name"},"mutator":"L2.number.comma_decimal_separator","layer":"L2","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Uses a comma as the decimal separator.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"signup-99-L4.order.dates_reversed","location":{"entity":"signup","row":99,"field":"birth_date"},"mutator":"L4.order.dates_reversed","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Puts two dates in an order the process does not allow, such as a shipment before its order.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"}
+    {"id":"signup-73-L2.string.exceeds_maxlength","location":{"entity":"signup","row":73,"field":"last_name"},"mutator":"L2.string.exceeds_maxlength","layer":"L2","applied":true,"value_before":"Helman","value_after":"Helmannnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","expectation":"rejection","confidence":"hard","rationale":"Makes a text value longer than the declared maximum."},
+    {"id":"signup-79-L2.date.impossible","location":{"entity":"signup","row":79,"field":"birth_date"},"mutator":"L2.date.impossible","layer":"L2","applied":true,"value_before":"1949-10-20","value_after":"1949-10-32","expectation":"rejection","confidence":"hard","rationale":"Writes a date or a time of day that is correctly formatted and does not exist."},
+    {"id":"signup-83-L2.date.wrong_format","location":{"entity":"signup","row":83,"field":"birth_date"},"mutator":"L2.date.wrong_format","layer":"L2","applied":true,"value_before":"1950-08-01","value_after":"08/01/1950","expectation":"rejection","confidence":"hard","rationale":"Writes a real date in a different format than the schema declares."},
+    {"id":"signup-88-L4.coherence.national_id_vs_birthdate","location":{"entity":"signup","row":88,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"01320155821","value_after":"06320155826","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."},
+    {"id":"signup-92-L2.identifier.too_short","location":{"entity":"signup","row":92,"field":"pesel"},"mutator":"L2.identifier.too_short","layer":"L2","applied":true,"value_before":"77011650252","value_after":"7701165025","expectation":"rejection","confidence":"hard","rationale":"Leaves one character out of an identifier, so that it is shorter than a correct one."},
+    {"id":"signup-99-L2.string.empty","location":{"entity":"signup","row":99,"field":"last_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Gordon","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."}
   ],
   "run": {
-    "generated_at": "2026-12-23T09:17:25Z",
+    "generated_at": "2026-12-23T16:00:10Z",
     "seed": "form-validation",
     "locale": "pl-PL",
     "catalog_version": "0.1",
@@ -34,8 +34,76 @@
         "rows_total": 100
       }
     ],
-    "rows_mutated": 7,
+    "rows_mutated": 20,
     "defects_requested": 20,
-    "defects_applied": 7
+    "defects_applied": 20,
+    "skipped": [
+      {
+        "mutator": "L2.coercion.text_to_date",
+        "layer": "L2",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L2.coercion.text_to_number",
+        "layer": "L2",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L2.enum.outside_set",
+        "layer": "L2",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L2.number.comma_decimal_separator",
+        "layer": "L2",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L2.type.string_in_numeric",
+        "layer": "L2",
+        "failure_kind": "field_type_not_covered",
+        "failure_reason": "this damage applies to columns of type integer or decimal, and no column of this data is known to be one"
+      },
+      {
+        "mutator": "L4.coherence.declared_rule",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L4.coherence.postal_vs_city",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L4.coherence.security_code_vs_card",
+        "layer": "L4",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs a column known to hold the security code of the payment card in the same row, which this run does not have"
+      },
+      {
+        "mutator": "L4.order.dates_reversed",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L4.range.discount_over_100",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L4.sum.invoice_total_mismatch",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      }
+    ]
   }
 }

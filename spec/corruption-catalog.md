@@ -10,7 +10,7 @@ A mutator is a named, parameterised way of damaging data. It is not the damage i
 
 ## Status
 
-**Draft.** The reference implementation reads this catalog and carries out a small and growing part of it. Until the first public release, identifiers in this document can still change. After that release they are permanent, because they end up in manifests that live for years inside other people's test repositories.
+**Draft.** The reference implementation reads this catalog and carries out a small and growing part of it. While the reference implementation is below version 1.0, an identifier in this document can still change, and every such change is listed in its changelog as a breaking one. It is kept rare, because identifiers end up in manifests that live for years inside other people's test repositories.
 
 This is a documented, versioned format open to implementation. It is not a standard. A format that one tool emits is that tool's format until somebody else adopts it, and one implementation is not two.
 
@@ -117,7 +117,7 @@ Provider identifiers use `<country>.<identifier>` for country bound providers, w
 
 **A provider belongs to a country, not to a language.** A social security number is a US identifier whatever language its holder speaks, so a locale prefix would force a second provider for the same number as soon as a second locale of one country appears. A data locale selects providers. It does not name them.
 
-Provider identifiers become permanent at the first public release, on the same terms as mutator identifiers. Until then they can still change.
+Provider identifiers can change on the same terms as mutator identifiers: while the reference implementation is below version 1.0, and each time as a breaking change named in its changelog.
 
 ### `requires` and the capability list
 
@@ -127,7 +127,7 @@ Provider identifiers become permanent at the first public release, on the same t
 
 This is why `L3.checksum.off_by_one`, `L3.checksum.transposed_digits` and `L3.range.unassigned` say `providers: [any]`. Which identifiers carry a check digit, and which schemes have a block a value can be moved into, are facts about each provider, declared once where the provider is defined, and a new provider is covered without an edit of the catalog. An entry still names providers when its damage is written for those providers alone, such as a birth date read out of a PESEL, or a card number long enough for a spreadsheet to spoil. Both conditions then apply.
 
-**A capability that says what a column holds is asked of that column too.** These are among the `schema.*` capabilities, such as `schema.surname`, `schema.calendar-date` and `schema.card-expiry`. Many columns of text can look alike to `field_types` and mean different things, so an entry that lists `string` and requires one of them reaches only the columns the schema knows to hold that.
+**A capability that says what a column holds is asked of that column too.** These are among the `schema.*` capabilities, such as `schema.surname`, `schema.calendar-date` and `schema.card-expiry`. Many columns of text can look alike to `field_types` and mean different things, so an entry that lists `string` and requires one of them reaches only the columns the schema knows to hold that. Some of them are about two columns of one record: `schema.encoded-birth-date` holds for an identifier whose birth date stands in another column beside it. An identifier in a table with no birth date has nothing to disagree with, so damage about that disagreement does not apply to it.
 
 A provider is not limited to fields of type `identifier`. A column of ISO 4217 currency codes or ISO 3166-1 country codes is text, because the damage written for short text suits it, and it still follows the `currency` or the `country_code` provider, and both declare `identifier.unassigned-target`. That is why `L3.range.unassigned` lists `string` beside `identifier` in `field_types`.
 

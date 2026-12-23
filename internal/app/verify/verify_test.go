@@ -10,6 +10,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
+	"github.com/donislawdev/qadatagenerator/internal/version"
 )
 
 // promised builds a manifest through its own model, so that a test cannot
@@ -212,11 +213,11 @@ func TestASoftDisagreementIsReportedAndDoesNotFailTheRun(t *testing.T) {
 func TestAValueQuietlyChangedIsToldFromOneTakenAsSent(t *testing.T) {
 	for _, given := range []struct {
 		what   string
-		stored map[string]string
+		stored map[string]response.Held
 		says   string
 	}{
-		{"held exactly as sent", map[string]string{"pesel": "sent"}, "exactly as sent"},
-		{"quietly changed", map[string]string{"pesel": "0"}, "is not what was sent"},
+		{"held exactly as sent", map[string]response.Held{"pesel": {Text: "sent"}}, "exactly as sent"},
+		{"quietly changed", map[string]response.Held{"pesel": {Text: "0"}}, "is not what was sent"},
 		{"nobody looked", nil, "does not say what is held now"},
 	} {
 		t.Run(given.what, func(t *testing.T) {
@@ -518,8 +519,8 @@ func TestANewerDocumentIsSaidAmongTheLimits(t *testing.T) {
 		said    bool
 	}{
 		{"0.1", false},
-		{"0.2", false},
-		{"0.3", true},
+		{version.Response, false},
+		{"0.9", true},
 	} {
 		report := compare(t, promised(t, 1, damage(1, catalog.Rejection, catalog.Hard)),
 			response.Record{SpecVersion: given.version, Rows: []response.Row{{Number: 1, Verdict: response.Rejected}}})

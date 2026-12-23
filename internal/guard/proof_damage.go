@@ -308,7 +308,7 @@ var damageGuards = []Guard{
 	// something other than what it was sent took a different value.
 	{"a value quietly changed is told from one taken as sent", "TestAValueQuietlyChangedIsToldFromOneTakenAsSent", "internal/app/verify", ByMutation},
 	{"records nobody reacted to are counted from the dataset", "TestRecordsNobodyReactedToAreCountedFromTheDataset", "internal/app/verify", ByMutation},
-	{"looking and finding nothing is not the same as not looking", "TestLookingAndFindingNothingIsNotTheSameAsNotLooking", "internal/adapter/responsejson", ByMutation},
+	{"looking and finding nothing is not the same as not looking", "TestLookingAndFindingNothingIsNotTheSameAsNotLooking", "internal/adapter/responsefile", ByMutation},
 	{"an entry a scenario cannot check is left out and counted", "TestAnEntryAScenarioCannotCheckIsLeftOutAndCounted", "internal/adapter/manifestexport", ByMutation},
 
 	// 🔴 The second road of the same class, and the one that needed a guard

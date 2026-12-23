@@ -318,14 +318,22 @@
 													<container pos="12,0" size="794x34">
 														<rectangle size="794x34"/>
 														<container size="794x34">
-															<spacer size="794x8"/>
-															<container pos="0,8" size="794x16">
-																<container size="794x16">
-																	<text bold size="158x16">expectation-manifest.json</text>
-																	<text color="disabled" pos="166,0" size="253x16">· 6 entries · seed policy-walkthrough · pl-PL</text>
+															<spacer size="794x4"/>
+															<container pos="0,4" size="794x24">
+																<container size="794x24">
+																	<container size="158x24">
+																		<spacer size="158x4"/>
+																		<text bold pos="0,4" size="158x16">expectation-manifest.json</text>
+																		<spacer pos="0,20" size="158x4"/>
+																	</container>
+																	<widget pos="158,0" size="636x24" type="*widget.Label">
+																		<widget size="636x24" type="*widget.RichText">
+																			<text color="disabled" pos="4,4" size="419x16">· 6 entries · 2 skipped kinds of damage · seed policy-walkthrough · pl-PL</text>
+																		</widget>
+																	</widget>
 																</container>
 															</container>
-															<spacer pos="0,25" size="794x8"/>
+															<spacer pos="0,29" size="794x4"/>
 														</container>
 													</container>
 												</container>
@@ -390,7 +398,7 @@
 																		<spacer size="642x4"/>
 																		<widget pos="0,4" size="642x24" type="*widget.Label">
 																			<widget size="642x24" type="*widget.RichText">
-																				<text color="disabled" pos="4,4" size="282x16">A JSON file your own test writes about each row.</text>
+																				<text color="disabled" pos="4,4" size="323x16">A JSON or CSV file your own test writes about each row.</text>
 																			</widget>
 																		</widget>
 																		<spacer pos="0,29" size="642x4"/>
@@ -605,28 +613,28 @@
 																<text color="disabled" pos="4,4" size="43x16">applied</text>
 															</widget>
 															<widget pos="0,99" size="510x24" type="*widget.RichText">
-																<text pos="4,4" size="110x16">L2.date.impossible</text>
+																<text pos="4,4" size="173x16">UNI.normalization.nfc_vs_nfd</text>
 															</widget>
 															<widget pos="510,99" size="184x24" type="*widget.RichText">
-																<text color="disabled" pos="4,4" size="166x16">customer   row 5   birth_date</text>
+																<text color="disabled" pos="4,4" size="167x16">customer   row 5   last_name</text>
 															</widget>
 															<widget pos="694,99" size="216x24" type="*widget.RichText">
-																<text pos="4,4" size="108x16">should be rejected</text>
+																<text pos="4,4" size="113x16">should be accepted</text>
 															</widget>
 															<widget pos="910,99" size="148x24" type="*widget.RichText">
-																<text color="warning" pos="4,4" size="69x16">not built yet</text>
+																<text color="warning" pos="4,4" size="122x16">the damage declined</text>
 															</widget>
 															<widget pos="0,124" size="510x24" type="*widget.RichText">
-																<text pos="4,4" size="174x16">L3.sentinel.placeholder_value</text>
+																<text pos="4,4" size="156x16">UNI.case.turkish_dotless_i</text>
 															</widget>
 															<widget pos="510,124" size="184x24" type="*widget.RichText">
-																<text color="disabled" pos="4,4" size="126x16">customer   row 6   ssn</text>
+																<text color="disabled" pos="4,4" size="167x16">customer   row 6   last_name</text>
 															</widget>
 															<widget pos="694,124" size="216x24" type="*widget.RichText">
 																<text pos="4,4" size="124x16">~ should be accepted</text>
 															</widget>
 															<widget pos="910,124" size="148x24" type="*widget.RichText">
-																<text color="warning" pos="4,4" size="69x16">not built yet</text>
+																<text color="warning" pos="4,4" size="122x16">the damage declined</text>
 															</widget>
 														</widget>
 													</widget>
@@ -689,35 +697,50 @@
 											<container size="1058x132">
 												<container pos="16,16" size="1026x100">
 													<widget size="1026x100" type="*parts.KeyScroll">
-														<container size="1026x182">
-															<container size="1026x182">
+														<container size="1026x332">
+															<container size="1026x332">
 																<container size="1026x24">
 																	<widget size="1026x24" type="*widget.Label">
 																		<widget size="1026x24" type="*widget.RichText">
-																			<text color="disabled" pos="4,4" size="521x16">Your own test writes this file, with one entry for each row your application took or refused.</text>
+																			<text color="disabled" pos="4,4" size="484x16">Your own test writes this file, with one entry for each row it sent to your application.</text>
 																		</widget>
 																	</widget>
 																</container>
 																<widget pos="0,28" size="1026x66" type="*widget.RichText">
-																	<text color="focus" monospace pos="4,4" size="257x16">{"spec_version": "0.2", "rows": [</text>
+																	<text color="focus" monospace pos="4,4" size="257x16">{"spec_version": "0.3", "rows": [</text>
 																	<text color="focus" monospace pos="4,24" size="467x16">  {"row": 1, "verdict": "rejected", "code": "ERR_CHECKSUM"},</text>
 																	<text color="focus" monospace pos="4,45" size="288x16">  {"row": 2, "verdict": "accepted"}]}</text>
 																</widget>
-																<container pos="0,99" size="1026x24">
-																	<widget size="1026x24" type="*widget.Label">
-																		<widget size="1026x24" type="*widget.RichText">
-																			<text color="disabled" pos="4,4" size="911x16">A row is numbered within its table, the first record after the header being 1, and its verdict is accepted or rejected. A row left out is shown as never answered.</text>
+																<container pos="0,99" size="1026x41">
+																	<widget size="1026x41" type="*widget.Label">
+																		<widget size="1026x41" type="*widget.RichText">
+																			<text color="disabled" pos="4,4" size="1009x16">Rows are numbered within their table, the first record after the header being 1, and a row you leave out is shown as never answered. The verdict is accepted, rejected, or error</text>
+																			<text color="disabled" pos="4,20" size="403x16">when your application did neither, as when the test was not signed in.</text>
 																		</widget>
 																	</widget>
 																</container>
-																<container pos="0,128" size="1026x24">
-																	<widget size="1026x24" type="*widget.Label">
-																		<widget size="1026x24" type="*widget.RichText">
-																			<text color="disabled" pos="4,4" size="840x16">A dataset of several tables names the table of each row in entity. The optional code, message, stored and warnings each let this screen say more.</text>
+																<container pos="0,145" size="1026x41">
+																	<widget size="1026x41" type="*widget.Label">
+																		<widget size="1026x41" type="*widget.RichText">
+																			<text color="disabled" pos="4,4" size="989x16">A CSV file says the same in columns, and a status column can take the place of the verdict. An HTTP status from 200 to 299 is read as accepted, 400, 413, 415 and 422 as</text>
+																			<text color="disabled" pos="4,20" size="184x16">rejected, and any other as error.</text>
 																		</widget>
 																	</widget>
 																</container>
-																<container pos="0,157" size="1026x24">
+																<widget pos="0,191" size="1026x66" type="*widget.RichText">
+																	<text color="focus" monospace pos="4,4" size="77x16">row,status</text>
+																	<text color="focus" monospace pos="4,24" size="38x16">1,422</text>
+																	<text color="focus" monospace pos="4,45" size="38x16">2,201</text>
+																</widget>
+																<container pos="0,261" size="1026x41">
+																	<widget size="1026x41" type="*widget.Label">
+																		<widget size="1026x41" type="*widget.RichText">
+																			<text color="disabled" pos="4,4" size="1001x16">A dataset of several tables names the table of each row in entity. The optional code and message let this screen say more, and so do stored and warnings, which only a JSON</text>
+																			<text color="disabled" pos="4,20" size="77x16">file can carry.</text>
+																		</widget>
+																	</widget>
+																</container>
+																<container pos="0,307" size="1026x24">
 																	<widget size="1026x24" type="*widget.Label">
 																		<widget size="1026x24" type="*widget.RichText">
 																			<text color="disabled" pos="4,4" size="775x16">The whole format is spec/application-response.md in the project on GitHub, which the GitHub button at the foot of the sidebar opens.</text>
@@ -730,8 +753,8 @@
 															<linearGradient pos="0,-8" size="1026x8"/>
 														</widget>
 														<widget pos="1020,0" size="6x100" type="*widget.scrollBarArea">
-															<widget pos="3,0" size="3x54" type="*widget.scrollBar">
-																<rectangle fillColor="scrollbar" radius="3" size="3x54"/>
+															<widget pos="3,0" size="3x30" type="*widget.scrollBar">
+																<rectangle fillColor="scrollbar" radius="3" size="3x30"/>
 															</widget>
 														</widget>
 													</widget>
@@ -770,32 +793,34 @@
 										</container>
 										<container pos="912,0" size="145x34">
 											<spacer size="145x0"/>
-											<widget size="145x34" type="*parts.Button">
-												<container size="145x34">
+											<container size="145x34">
+												<widget size="145x34" type="*parts.Button">
 													<container size="145x34">
-														<rectangle size="145x34"/>
 														<container size="145x34">
 															<rectangle size="145x34"/>
 															<container size="145x34">
-																<container pos="16,4" size="113x26">
-																	<container pos="0,4" size="113x16">
-																		<container size="15x16">
-																			<spacer size="15x0"/>
-																			<image fillMode="contain" rsc="copy-acb4bd-15.svg" size="15x15"/>
-																			<spacer pos="0,15" size="15x0"/>
-																		</container>
-																		<container pos="23,0" size="90x16">
-																			<spacer size="90x0"/>
-																			<text color="disabled" size="90x16">Copy command</text>
-																			<spacer pos="0,16" size="90x0"/>
+																<rectangle size="145x34"/>
+																<container size="145x34">
+																	<container pos="16,4" size="113x26">
+																		<container pos="0,4" size="113x16">
+																			<container size="15x16">
+																				<spacer size="15x0"/>
+																				<image fillMode="contain" rsc="copy-acb4bd-15.svg" size="15x15"/>
+																				<spacer pos="0,15" size="15x0"/>
+																			</container>
+																			<container pos="23,0" size="90x16">
+																				<spacer size="90x0"/>
+																				<text color="disabled" size="90x16">Copy command</text>
+																				<spacer pos="0,16" size="90x0"/>
+																			</container>
 																		</container>
 																	</container>
 																</container>
 															</container>
 														</container>
 													</container>
-												</container>
-											</widget>
+												</widget>
+											</container>
 											<spacer pos="0,34" size="145x0"/>
 										</container>
 									</container>

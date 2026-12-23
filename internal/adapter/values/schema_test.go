@@ -206,6 +206,42 @@ func TestAFieldDrawnForACardSaysWhatItHoldsAndWhoseItIs(t *testing.T) {
 	}
 }
 
+// 🔴 An identifier names the birth date and the gender it was made to agree
+// with, and no column nothing binds it to.
+//
+// Damage putting the two out of step reads this, and a rule about other columns
+// of the table is not enough: until 2026-12-23 it was, so a number beside no
+// gender was made to encode the other one and its record promised a rejection
+// with nothing wrong in it.
+func TestAnIdentifierNamesTheColumnsItAgreesWith(t *testing.T) {
+	source := values.New("pl-PL", "schema")
+	number := recipe.Field{Name: "number", Generator: "pesel"}
+	born := recipe.Field{Name: "born", Generator: values.BirthDate}
+	sex := recipe.Field{Name: "sex", Generator: "gender"}
+	names := []recipe.Field{{Name: "given", Generator: "first_name"}, {Name: "family", Generator: "last_name"}}
+	for _, given := range []struct {
+		what   string
+		fields []recipe.Field
+		want   [2]string
+	}{
+		{"beside both", []recipe.Field{number, born, sex}, [2]string{"born", "sex"}},
+		{"beside a birth date", []recipe.Field{number, born}, [2]string{"born", ""}},
+		{"beside a gender", []recipe.Field{number, sex}, [2]string{"", "sex"}},
+		{"beside names", append([]recipe.Field{number}, names...), [2]string{"", ""}},
+	} {
+		view := values.SchemaOf(shaped(given.fields...), source)
+		for _, info := range view.FieldsOf("customer") {
+			want := [2]string{}
+			if info.Name == number.Name {
+				want = given.want
+			}
+			if got := [2]string{info.BirthDateIn, info.GenderIn}; got != want {
+				t.Errorf("%s: %s names %q, want %q", given.what, info.Name, got, want)
+			}
+		}
+	}
+}
+
 // A birth date is a date by its type, and an expiry date by what it holds, so
 // damage to dates reaches both and leaves other text alone.
 func TestAFieldOfDatesIsKnownToHoldDates(t *testing.T) {

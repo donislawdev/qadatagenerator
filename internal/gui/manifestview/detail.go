@@ -1,6 +1,7 @@
 package manifestview
 
 import (
+	"fmt"
 	"strconv"
 
 	"fyne.io/fyne/v2"
@@ -8,7 +9,8 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
+	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
@@ -44,7 +46,7 @@ import (
 // drawDetail fills the card with the one thing it says, and its heading with
 // what that is.
 func (v *View) drawDetail() {
-	v.head.draw(v.held(), len(v.screen.Limits), v.screen.NeverAnswered)
+	v.head.draw(v.held(), v.screen)
 	var blocks []fyne.CanvasObject
 	switch {
 	case v.Reading():
@@ -69,8 +71,8 @@ func (v *View) drawDetail() {
 		blocks = v.runBlocks()
 	case v.showing == cardLimits:
 		blocks = v.limitBlocks()
-	case v.showing == cardUnanswered:
-		blocks = v.unansweredBlocks()
+	case v.showing == cardWhole:
+		blocks = v.wholeBlocks()
 	case v.showing == cardFormat:
 		blocks = v.formatBlocks()
 	case !v.hasPromise:
@@ -87,29 +89,12 @@ func (v *View) drawDetail() {
 	v.detailBox.Refresh()
 }
 
-// unansweredBlocks is the records the response never answered for: what that
-// means, then one line per table naming the rows.
-//
-// A manifest of 0.1 over several tables can count them and not name them, and
-// the card says so rather than standing empty under a heading that promised
-// rows.
-func (v *View) unansweredBlocks() []fyne.CanvasObject {
-	blocks := []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.ManifestUnansweredSaid))}
-	if len(v.screen.Unanswered) == 0 {
-		return append(blocks, paint.Paragraph(v.text.T(i18n.ManifestUnansweredUncounted)))
-	}
-	for _, line := range v.screen.Unanswered {
-		blocks = append(blocks, told(line))
-	}
-	return blocks
-}
-
 // formatBlocks is what a response file holds: what it is, a record of two rows
 // as somebody would write one, and what else it can say.
 //
-// The record is the one the help of verify shows, and it names the table of
-// each row when the manifest open has several, since that file needs it and a
-// file for one table does not.
+// The record and the table are the ones the help of verify shows, and they name
+// the table of each row when the manifest open has several, since that file
+// needs it and a file for one table does not.
 func (v *View) formatBlocks() []fyne.CanvasObject {
 	entity := ""
 	if tables := v.promised.Run().Entities; len(tables) > 1 {
@@ -117,8 +102,10 @@ func (v *View) formatBlocks() []fyne.CanvasObject {
 	}
 	return []fyne.CanvasObject{
 		paint.Paragraph(v.text.T(i18n.ManifestFormatIntro)),
-		code(responsejson.Example(entity)),
+		code(responsefile.Example(entity)),
 		paint.Paragraph(v.text.T(i18n.ManifestFormatAfter)),
+		paint.Paragraph(fmt.Sprintf(v.text.T(i18n.ManifestFormatTable), response.RefusalsSaid())),
+		code(responsefile.ExampleTable(entity)),
 		paint.Paragraph(v.text.T(i18n.ManifestFormatTables)),
 		paint.Paragraph(v.text.T(i18n.ManifestFormatSpec)),
 	}

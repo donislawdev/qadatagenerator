@@ -388,6 +388,38 @@ func TestAnApprovalSaysWhatWasRead(t *testing.T) {
 	}
 }
 
+// A recipe with a policy says how many of its rows a run would damage, and a
+// policy of which nothing is possible in the data says that instead of a number
+// of rows that would come out as they are (B-498).
+func TestARecipeWithAPolicySaysHowManyRowsItWouldDamage(t *testing.T) {
+	const nothingPossible = "version: \"0.1\"\nentities:\n  customer:\n    count: 3\n    fields:\n" +
+		"      note: { type: string }\npolicy:\n  layers: [L1]\n  rows: 100%\n"
+	for _, given := range []struct {
+		what   string
+		recipe string
+		figure string
+		wanted i18n.Key
+		absent i18n.Key
+	}{
+		{"every row", screens.PolicyRecipe, "3 of 3", i18n.TakeResultOrdered, i18n.TakePlanNonePossible},
+		{"nothing possible", nothingPossible, "0 of 3", i18n.TakePlanNonePossible, i18n.RecipePlanNoneChosen},
+	} {
+		t.Run(given.what, func(t *testing.T) {
+			view := here(t, real(t))
+			view.SetRecipe(given.recipe)
+			drawn := spoken(rendered(t, view))
+			for _, words := range []string{i18n.English.T(i18n.RecipePlanChosen), given.figure, i18n.English.T(given.wanted)} {
+				if !strings.Contains(drawn, words) {
+					t.Errorf("the screen does not say %q: %q", words, drawn)
+				}
+			}
+			if strings.Contains(drawn, i18n.English.T(given.absent)) {
+				t.Errorf("the screen says %q", i18n.English.T(given.absent))
+			}
+		})
+	}
+}
+
 // rendered is what the screen draws, as text.
 func rendered(t *testing.T, view *recipeview.View) string {
 	t.Helper()

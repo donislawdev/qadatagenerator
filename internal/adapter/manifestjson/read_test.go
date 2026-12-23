@@ -255,6 +255,57 @@ func TestTheListOfEntitiesIsRequiredFromTheVersionThatAddedIt(t *testing.T) {
 	}
 }
 
+// 🔴 The list of skipped damage is required from the version that added it, empty
+// or not, and held to the entries beside it.
+//
+// Before 0.3 damage nothing could carry was an entry like any other, so a
+// document of that version has no list and says everything it has to. From 0.3 a
+// document without the list left out what was asked for and not done.
+func TestTheListOfSkippedDamageIsRequiredFromTheVersionThatAddedIt(t *testing.T) {
+	skipped := func(id string) string {
+		return `,"skipped":[{"mutator":"` + id + `","layer":"L3","failure_kind":"unimplemented","failure_reason":"r"}]`
+	}
+	for _, given := range []struct {
+		what    string
+		version string
+		list    string
+		count   int
+		says    string
+	}{
+		{"0.2 without a list", "0.2", "", 0, ""},
+		{"0.3 with an empty list", "0.3", `,"skipped":[]`, 0, ""},
+		{"0.3 with one kind", "0.3", skipped("L3.length.too_long"), 1, ""},
+		{"0.3 without a list", "0.3", "", 0, "no list of skipped damage"},
+		{"0.3 with a list of null", "0.3", `,"skipped":null`, 0, "no list of skipped damage"},
+		{"a later minor version without a list", "0.4", "", 0, "no list of skipped damage"},
+		{"a kind an entry was ordered for", "0.3", skipped("L3.checksum.off_by_one"), 0, "an entry was ordered for it"},
+	} {
+		t.Run(given.what, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "expectation-manifest.json")
+			document := `{"spec_version":"` + given.version + `","defects":[{"id":"d1",` +
+				`"location":{"entity":"customer","row":1,"field":"pesel"},` +
+				`"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"a",` +
+				`"value_after":"b","expectation":"rejection","confidence":"hard","rationale":"r"}],` +
+				`"run":{"generated_at":"2026-12-23T00:00:00Z","seed":"s","locale":"pl-PL",` +
+				`"catalog_version":"0.1","rows_total":5,"entities":[{"entity":"customer","rows_total":5}],` +
+				`"rows_mutated":1,"defects_requested":1,"defects_applied":1` + given.list + `}}`
+			if err := os.WriteFile(path, []byte(document), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			read, err := manifestjson.Load(path)
+			switch {
+			case given.says == "" && err != nil:
+				t.Fatalf("a manifest of %s was refused: %v", given.what, err)
+			case given.says == "" && len(read.Run().Skipped) != given.count:
+				t.Errorf("the skipped damage came back as %+v", read.Run().Skipped)
+			case given.says != "" && (err == nil || !strings.Contains(err.Error(), given.says)):
+				t.Errorf("a manifest of %s came back with %v, and should be refused saying %q",
+					given.what, err, given.says)
+			}
+		})
+	}
+}
+
 // A manifest somebody saved again on Windows is read behind its byte order mark
 // and refused by name in UTF-16, for the reason the response record gives.
 func TestAManifestSavedOnWindowsIsReadOrRefusedByItsEncoding(t *testing.T) {

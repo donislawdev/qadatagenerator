@@ -93,14 +93,20 @@ No objections. This recipe can be used as it stands.
 FILES THIS WOULD WRITE
 customer.csv, payment.csv, expectation-manifest.json and run-note.json
 Choose a directory first. This window writes nowhere until you say where.
-DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED
+IN THIS DATASET
+Rows chosen for damage
+176 of 3524
+Defects ordered
+176
+KINDS OF DAMAGE POSSIBLE HERE
 Field format (L2)
-6 of 10
+5 of 10
 Value meaning (L3)
-5 of 9
+4 of 9
 Valid but unusual values (REV)
 5 of 8
-A real run writes one manifest entry for every ordered defect, applied or not.
+Only damage that is possible here is ordered. The manifest names the rest, each
+kind with the reason.
 The rows below are shown before the policy damages them. The files a run
 writes carry the damage, and the manifest says which rows and how.
 customer
@@ -196,15 +202,12 @@ customer
 6243030000000001
 666-30-3256
 WHAT WAS NOT CHECKED (3)
-policy.layers: 4 kinds of damage in L2 - described in the catalog and not
-implemented in this build yet, so the manifest will record every one as not
-applied
-policy.layers: 4 kinds of damage in L3 - described in the catalog and not
-implemented in this build yet, so the manifest will record every one as not
-applied
-policy.layers: 3 kinds of damage in REV - described in the catalog and not
-implemented in this build yet, so the manifest will record every one as not
-applied
+policy.layers: 4 kinds of damage in L2 - described in the catalog and not carried
+out by this build yet, so a run skips them and the manifest names each one
+policy.layers: 4 kinds of damage in L3 - described in the catalog and not carried
+out by this build yet, so a run skips them and the manifest names each one
+policy.layers: 3 kinds of damage in REV - described in the catalog and not carried
+out by this build yet, so a run skips them and the manifest names each one
 What this build can generate, 33 generators
 qadg generate your-recipe.yaml
 $

@@ -7,7 +7,7 @@
         "{",
         "  \"customer\": [",
         "    {",
-        "      \"customer_id\": \"351940\",",
+        "      \"customer_id\": 351940,",
         "      \"first_name\": \"Claudia\",",
         "      \"last_name\": \"Russell\",",
         "      \"gender\": \"female\",",
@@ -19,7 +19,7 @@
         "      ]",
         "    },",
         "    {",
-        "      \"customer_id\": \"743231\",",
+        "      \"customer_id\": 743231,",
         "      \"first_name\": \"Taylor\",",
         "      \"last_name\": \"Mejia\",",
         "      \"gender\": \"female\",",
@@ -31,7 +31,7 @@
         "      ]",
         "    },",
         "    {",
-        "      \"customer_id\": \"386830\",",
+        "      \"customer_id\": 386830,",
         "      \"first_name\": \"Desiree\",",
         "      \"last_name\": \"Orr\",",
         "      \"gender\": \"female\",",
@@ -41,9 +41,9 @@
         "      \"zip\": \"33136\",",
         "      \"order\": [",
         "        {",
-        "          \"order_id\": \"35172\",",
+        "          \"order_id\": 35172,",
         "          \"status\": \"new\",",
-        "          \"total\": \"359.60\","
+        "          \"total\": 359.60,"
       ],
       "total": 3960
     },

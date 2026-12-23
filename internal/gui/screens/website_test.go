@@ -25,7 +25,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipeyaml"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
@@ -344,7 +344,7 @@ func answeredFor(t *testing.T, printed string, rows int, path string) response.R
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	actual, err := responsejson.Load(path)
+	actual, err := responsefile.Load(path)
 	if err != nil {
 		t.Fatalf("the record made from the README cannot be read: %v", err)
 	}

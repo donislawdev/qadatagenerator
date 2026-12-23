@@ -77,6 +77,8 @@ var columnWords = map[Name]string{
 	SchemaCalendarDate:     "known to hold dates or times",
 	SchemaCardExpiry:       "known to hold the expiry date of a payment card",
 	SchemaCardSecurityCode: "known to hold the security code of the payment card in the same row",
+	SchemaEncodedBirthDate: "of identifiers that agree with a birth date in the same row",
+	SchemaEncodedGender:    "of identifiers that agree with a gender in the same row",
 	KeyUnique:              "declared as unique",
 }
 

@@ -74,7 +74,11 @@ func (g Grouped) Add(why Reason, row int) { g[why] = append(g[why], row) }
 
 // Said is every reason led by the rows it applies to, sorted so that one
 // record always produces one message.
-func (g Grouped) Said() []string {
+func (g Grouped) Said() []string { return g.SaidOf("row") }
+
+// SaidOf is Said for numbers that count something else, such as the lines of a
+// file, named in the singular.
+func (g Grouped) SaidOf(what string) []string {
 	reasons := make([]Reason, 0, len(g))
 	for why := range g {
 		reasons = append(reasons, why)
@@ -82,7 +86,7 @@ func (g Grouped) Said() []string {
 	sort.Slice(reasons, func(i, j int) bool { return reasons[i].One < reasons[j].One })
 	parts := make([]string, 0, len(reasons))
 	for _, why := range reasons {
-		parts = append(parts, why.of(g[why]))
+		parts = append(parts, why.of(what, g[why]))
 	}
 	return parts
 }
@@ -96,7 +100,7 @@ const shownRows = 3
 
 // of says a reason about the rows it applies to, or on its own when it is about
 // the record as a whole and names no row.
-func (why Reason) of(rows []int) string {
+func (why Reason) of(what string, rows []int) string {
 	numbers := make([]string, 0, shownRows)
 	for _, row := range rows {
 		if row >= 1 && len(numbers) < shownRows {
@@ -107,12 +111,12 @@ func (why Reason) of(rows []int) string {
 	case len(numbers) == 0:
 		return why.One
 	case len(rows) == 1:
-		return "row " + numbers[0] + " " + why.One
+		return what + " " + numbers[0] + " " + why.One
 	case len(rows) > shownRows:
-		return "rows " + strings.Join(numbers, ", ") + " and " + strconv.Itoa(len(rows)-shownRows) +
+		return what + "s " + strings.Join(numbers, ", ") + " and " + strconv.Itoa(len(rows)-shownRows) +
 			" more " + why.Many
 	}
-	return "rows " + Listed(numbers) + " " + why.Many
+	return what + "s " + Listed(numbers) + " " + why.Many
 }
 
 // Listed joins names the way a sentence lists them: a, a and b, or a, b and c.

@@ -756,14 +756,14 @@
 											</container>
 										</container>
 										<container pos="0,34" size="338x647">
-											<container size="338x258">
-												<widget size="338x258" type="*parts.KeyScroll">
-													<container size="338x258">
-														<rectangle fillColor="menuBackground" radius="10" size="338x258"/>
-														<container size="338x258">
-															<container pos="16,16" size="306x226">
-																<container size="306x226">
-																	<container size="306x226">
+											<container size="338x275">
+												<widget size="338x275" type="*parts.KeyScroll">
+													<container size="338x275">
+														<rectangle fillColor="menuBackground" radius="10" size="338x275"/>
+														<container size="338x275">
+															<container pos="16,16" size="306x243">
+																<container size="306x243">
+																	<container size="306x243">
 																		<container size="306x60">
 																			<text bold color="focus" size="306x14" textSize="11">FILES WRITTEN</text>
 																			<container pos="0,18" size="306x41">
@@ -815,14 +815,15 @@
 																			<text color="disabled" pos="110,0" size="15x16">14</text>
 																		</container>
 																		<container pos="0,159" size="306x16">
-																			<text bold size="119x16">Never ordered at all</text>
-																			<text color="disabled" pos="127,0" size="7x16">2</text>
+																			<text bold size="151x16">Kinds of damage skipped</text>
+																			<text color="disabled" pos="159,0" size="48x16">17 of 24</text>
 																		</container>
-																		<container pos="0,184" size="306x41">
-																			<widget size="306x41" type="*widget.Label">
-																				<widget size="306x41" type="*widget.RichText">
-																					<text color="disabled" pos="4,4" size="275x16">Damage to the integrity of a set needs a second</text>
-																					<text color="disabled" pos="4,20" size="289x16">record to span, and there were too few rows for it.</text>
+																		<container pos="0,184" size="306x58">
+																			<widget size="306x58" type="*widget.Label">
+																				<widget size="306x58" type="*widget.RichText">
+																					<text color="disabled" pos="4,4" size="266x16">These were not possible here, so they took no</text>
+																					<text color="disabled" pos="4,20" size="278x16">records. The manifest names each kind with the</text>
+																					<text color="disabled" pos="4,37" size="43x16">reason.</text>
 																				</widget>
 																			</widget>
 																		</container>
@@ -832,17 +833,17 @@
 														</container>
 													</container>
 												</widget>
-												<rectangle radius="10" size="338x258" strokeWidth="2"/>
+												<rectangle radius="10" size="338x275" strokeWidth="2"/>
 											</container>
-											<container pos="0,258" size="338x388">
-												<container pos="4,24" size="330x360">
-													<rectangle size="330x360"/>
-													<container size="330x360">
-														<container size="330x360">
-															<rectangle fillColor="menuBackground" radius="10" size="330x360"/>
-															<container size="330x360">
-																<container pos="16,16" size="298x328">
-																	<widget size="298x328" type="*parts.KeyScroll">
+											<container pos="0,275" size="338x371">
+												<container pos="4,24" size="330x343">
+													<rectangle size="330x343"/>
+													<container size="330x343">
+														<container size="330x343">
+															<rectangle fillColor="menuBackground" radius="10" size="330x343"/>
+															<container size="330x343">
+																<container pos="16,16" size="298x311">
+																	<widget size="298x311" type="*parts.KeyScroll">
 																		<container size="298x609">
 																			<container size="298x609">
 																				<container size="298x18">
@@ -966,16 +967,16 @@
 																				</container>
 																			</container>
 																		</container>
-																		<widget pos="0,328" size="298x0" type="*widget.Shadow">
+																		<widget pos="0,311" size="298x0" type="*widget.Shadow">
 																			<linearGradient pos="0,-8" size="298x8"/>
 																		</widget>
-																		<widget pos="292,0" size="6x328" type="*widget.scrollBarArea">
-																			<widget pos="3,0" size="3x176" type="*widget.scrollBar">
-																				<rectangle fillColor="scrollbar" radius="3" size="3x176"/>
+																		<widget pos="292,0" size="6x311" type="*widget.scrollBarArea">
+																			<widget pos="3,0" size="3x159" type="*widget.scrollBar">
+																				<rectangle fillColor="scrollbar" radius="3" size="3x159"/>
 																			</widget>
 																		</widget>
 																	</widget>
-																	<rectangle radius="10" size="298x328" strokeWidth="2"/>
+																	<rectangle radius="10" size="298x311" strokeWidth="2"/>
 																</container>
 															</container>
 														</container>

@@ -1,6 +1,8 @@
 package manifestview
 
 import (
+	"slices"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
@@ -26,19 +28,38 @@ const (
 	cardEntry cardShows = iota
 	cardRun
 	cardLimits
-	cardUnanswered
+	cardWhole
 	cardFormat
 	cardUnread
 )
 
+// aboutComparison are the things the card holds that come from a comparison, in
+// the order their buttons stand in the heading, which is the order of the
+// keyboard: what went wrong with the response first, then what the comparison
+// could not see.
+var aboutComparison = []cardShows{cardWhole, cardLimits}
+
+// has is how many things there are behind each of them, and nought means its
+// button is not in the heading.
+func (s Screen) has(what cardShows) int {
+	switch what {
+	case cardWhole:
+		return len(s.Whole)
+	case cardLimits:
+		return len(s.Limits)
+	default:
+		return 0
+	}
+}
+
 // cardTitles is the heading over the card for each thing it holds.
 var cardTitles = map[cardShows]i18n.Key{
-	cardEntry:      i18n.ManifestHeadingEntry,
-	cardRun:        i18n.ManifestHeadingRun,
-	cardLimits:     i18n.ManifestHeadingLimits,
-	cardUnanswered: i18n.ManifestHeadingUnanswered,
-	cardFormat:     i18n.ManifestHeadingFormat,
-	cardUnread:     i18n.ManifestHeadingUnread,
+	cardEntry:  i18n.ManifestHeadingEntry,
+	cardRun:    i18n.ManifestHeadingRun,
+	cardLimits: i18n.ManifestHeadingLimits,
+	cardWhole:  i18n.ManifestHeadingWhole,
+	cardFormat: i18n.ManifestHeadingFormat,
+	cardUnread: i18n.ManifestHeadingUnread,
 }
 
 // held is what the card holds as the screen stands. While a file is being read
@@ -51,17 +72,19 @@ func (v *View) held() cardShows {
 }
 
 // cardHead is the heading over the card: what the card holds, and the buttons that
-// put the run, the limits of a comparison or the records nobody answered for in
-// it, and take them out again.
+// put the run or something a comparison has to say about the file in it, and take
+// them out again.
 type cardHead struct {
 	text i18n.Catalogue
 	box  *fyne.Container
-	// limits and unanswered lead to what a comparison has to say about the
-	// file, and are in the heading only while there is some of it.
-	about, limits, unanswered *parts.Button
-	// title and the two beside it are what the heading was last drawn with.
-	title                      i18n.Key
-	withLimits, withUnanswered bool
+	// about leads to the run and is always there. compared are the buttons of
+	// aboutComparison, each in the heading only while there is something
+	// behind it.
+	about    *parts.Button
+	compared map[cardShows]*parts.Button
+	// title and shown are what the heading was last drawn with.
+	title i18n.Key
+	shown []cardShows
 }
 
 // newCardHead makes the buttons of the heading once. toggle is the press of the one
@@ -72,47 +95,51 @@ func newCardHead(text i18n.Catalogue, toggle func(cardShows)) *cardHead {
 		button.Plain = true
 		return button
 	}
-	return &cardHead{text: text, box: container.NewStack(),
-		about: leads(cardRun), limits: leads(cardLimits), unanswered: leads(cardUnanswered)}
+	head := &cardHead{text: text, box: container.NewStack(), about: leads(cardRun),
+		compared: map[cardShows]*parts.Button{}}
+	for _, what := range aboutComparison {
+		head.compared[what] = leads(what)
+	}
+	return head
 }
 
 // draw names what the card holds, and labels each button beside the
 // name with where a press takes it.
 //
-// The heading is built again only when its title changes or the button for
-// the limits comes or goes, because this runs on every arrow key and both
-// change only when the card switches what it holds or a comparison is opened.
+// The heading is built again only when its title changes or a button comes or
+// goes, because this runs on every arrow key and both change only when the card
+// switches what it holds or a comparison is opened.
 // It stands a group's step under the table, which is the room the card had
 // above it before it had a heading, and that step is above it only: padded on
 // the sides as well, its words stood four pixels in from the heading of the
 // table on the first render.
 //
-// # Why the limits have a button of their own and only beside a comparison
+// # Why some buttons are there only beside a comparison
 //
-// What a comparison could not see is a third thing the card can hold (DEC-251).
-// Its button exists only while there is such a comparison, since a button that
-// leads to nothing is a stop for the keyboard and a promise the screen breaks.
-// Its label carries the count, so how much is there is known without pressing.
-func (h *cardHead) draw(holds cardShows, limits, unanswered int) {
+// What a comparison could not see is a third thing the card can hold (DEC-251),
+// and what it found about the whole response another. Each button exists only
+// while there is something behind it, since a button that leads to nothing is a
+// stop for the keyboard and a promise the screen breaks. Its label carries the
+// count, so how much is there is known without pressing.
+func (h *cardHead) draw(holds cardShows, screen Screen) {
 	h.label(h.about, cardRun, holds, 0)
-	h.label(h.limits, cardLimits, holds, limits)
-	h.label(h.unanswered, cardUnanswered, holds, unanswered)
-	title, withLimits, withUnanswered := cardTitles[holds], limits > 0, unanswered > 0
-	if title == h.title && withLimits == h.withLimits && withUnanswered == h.withUnanswered {
+	var shown []cardShows
+	for _, what := range aboutComparison {
+		h.label(h.compared[what], what, holds, screen.has(what))
+		if screen.has(what) > 0 {
+			shown = append(shown, what)
+		}
+	}
+	title := cardTitles[holds]
+	if title == h.title && slices.Equal(shown, h.shown) {
 		return
 	}
-	h.title, h.withLimits, h.withUnanswered = title, withLimits, withUnanswered
-	// In reading order, which is the order of the keyboard: what went wrong
-	// with the response first, then what the comparison could not see, then
-	// the run.
-	var shown []fyne.CanvasObject
-	if withUnanswered {
-		shown = append(shown, h.unanswered)
+	h.title, h.shown = title, shown
+	standing := make([]fyne.CanvasObject, 0, len(shown)+1)
+	for _, what := range shown {
+		standing = append(standing, h.compared[what])
 	}
-	if withLimits {
-		shown = append(shown, h.limits)
-	}
-	buttons := paint.Row(palette.NameStepTight, append(shown, h.about)...)
+	buttons := paint.Row(palette.NameStepTight, append(standing, h.about)...)
 	above := paint.Gap(palette.NameStepGroup)
 	h.box.Objects = []fyne.CanvasObject{container.New(layout.NewBorderLayout(above, nil, nil, nil),
 		above, headed(h.text.T(title), buttons))}
@@ -156,17 +183,6 @@ func (v *View) ShowLimits() {
 		return
 	}
 	v.show(cardLimits)
-}
-
-// ShowUnanswered puts the records the response never answered for in the card,
-// which is what the button beside the limits does, and it is exported for a
-// picture of that state. It does nothing when there are none, because the
-// button does not exist then either.
-func (v *View) ShowUnanswered() {
-	if !v.hasResponse || v.screen.NeverAnswered == 0 {
-		return
-	}
-	v.show(cardUnanswered)
 }
 
 // ShowFormat puts what a response file holds in the card, which is what the

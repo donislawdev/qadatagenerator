@@ -17,7 +17,7 @@ import (
 // 🔴 They are never handed a fuzzed value. The commands here run for real, so
 // one would write into whatever directory of the person running the tests the
 // fuzzer came up with.
-var placesOnTheDisk = map[string]bool{"--out": true}
+var placesOnTheDisk = map[string]bool{"--out": true, "--junit": true}
 
 // placeholders are what the help shows for a value that is not such a place. A
 // flag shown with anything else stops the test until somebody says which of the
@@ -185,8 +185,12 @@ func TestTheFuzzedFlagsAreEveryFlagButThePlacesToWriteTo(t *testing.T) {
 	}
 }
 
-// renderedHelp is the help of the two commands that write.
+// renderedHelp is the help of the commands that write.
 func renderedHelp(t *testing.T) string {
 	t.Helper()
-	return run(commandHelp, commandGenerate).data + run(commandHelp, commandCorrupt).data
+	all := ""
+	for _, name := range []string{commandGenerate, commandCorrupt, commandVerify} {
+		all += run(commandHelp, name).data
+	}
+	return all
 }

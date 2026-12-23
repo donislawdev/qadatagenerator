@@ -1,29 +1,29 @@
 {
-  "spec_version": "0.2",
+  "spec_version": "0.3",
   "defects": [
-    {"id":"vehicle-5-L3.sentinel.placeholder_value","location":{"entity":"vehicle","row":5,"field":"vin"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"vehicle-6-L3.checksum.lost_precision","location":{"entity":"vehicle","row":6,"field":"vin"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"the field holds vin values and this damage applies to card","failure_kind":"scheme_not_covered"},
-    {"id":"vehicle-13-L3.checksum.off_by_one","location":{"entity":"vehicle","row":13,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"91LJ95BS6R5844209","value_after":"91LJ95BS6R5844200","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
-    {"id":"vehicle-17-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":17,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"8P2Z294W766S98083","value_after":"8P2Z294W766S89083","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
-    {"id":"vehicle-22-L3.currency.wrong_scale","location":{"entity":"vehicle","row":22,"field":"vin"},"mutator":"L3.currency.wrong_scale","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes an amount with more or fewer decimal places than the currency has.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"vehicle-26-L3.date.expired","location":{"entity":"vehicle","row":26,"field":"vin"},"mutator":"L3.date.expired","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Moves the expiry date of a payment card into a year that has passed.","failure_reason":"this damage needs a column known to hold the expiry date of a payment card, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"vehicle-32-L3.date.future_birthdate","location":{"entity":"vehicle","row":32,"field":"vin"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"vehicle-38-L3.national_id.impossible_date","location":{"entity":"vehicle","row":38,"field":"vin"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"vehicle-44-L3.range.unassigned","location":{"entity":"vehicle","row":44,"field":"vin"},"mutator":"L3.range.unassigned","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign.","failure_reason":"this damage needs an identifier with a block nobody is assigned (such as an ABA routing number), which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"vehicle-49-L3.sentinel.placeholder_value","location":{"entity":"vehicle","row":49,"field":"vin"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"vehicle-51-L3.checksum.lost_precision","location":{"entity":"vehicle","row":51,"field":"vin"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"the field holds vin values and this damage applies to card","failure_kind":"scheme_not_covered"},
+    {"id":"vehicle-5-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":5,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"JL13KF8S665927982","value_after":"JL13KF8S665927928","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"vehicle-6-L3.checksum.off_by_one","location":{"entity":"vehicle","row":6,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"JEXZPA4L6ACV59266","value_after":"JEXZPA4L6ACV59267","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"vehicle-13-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":13,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"91LJ95BS6R5844209","value_after":"91LJ95BS6R5484209","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"vehicle-17-L3.checksum.off_by_one","location":{"entity":"vehicle","row":17,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"8P2Z294W766S98083","value_after":"8P2Z294W766S98084","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"vehicle-22-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":22,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"HZ1018AF8KZP72538","value_after":"HZ1018AF8KZP75238","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"vehicle-26-L3.checksum.off_by_one","location":{"entity":"vehicle","row":26,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"CB0R9M5H5XFL96438","value_after":"CB0R9M5H5XFL96439","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"vehicle-32-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":32,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"R3XGVWUD9LT482510","value_after":"R3XGVWUD9LT482501","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"vehicle-38-L3.checksum.off_by_one","location":{"entity":"vehicle","row":38,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"DU7U4KUE361Z09252","value_after":"DU7U4KUE361Z09253","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"vehicle-44-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":44,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"YEXA2FVX7DBU05144","value_after":"YEXA2FVX7DBU05414","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"vehicle-49-L3.checksum.off_by_one","location":{"entity":"vehicle","row":49,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"GL26F2X6331J76964","value_after":"GL26F2X6331J76965","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"vehicle-51-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":51,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"B7EMUAHE3MDG51640","value_after":"B7EMUAHE3MDG15640","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
     {"id":"vehicle-56-L3.checksum.off_by_one","location":{"entity":"vehicle","row":56,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"XU3870YW41UT21884","value_after":"XU3870YW41UT21885","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
     {"id":"vehicle-62-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":62,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"71RCKFM99VWN70507","value_after":"71RCKFM99VWN70570","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
-    {"id":"vehicle-68-L3.currency.wrong_scale","location":{"entity":"vehicle","row":68,"field":"vin"},"mutator":"L3.currency.wrong_scale","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes an amount with more or fewer decimal places than the currency has.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"vehicle-73-L3.date.expired","location":{"entity":"vehicle","row":73,"field":"vin"},"mutator":"L3.date.expired","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Moves the expiry date of a payment card into a year that has passed.","failure_reason":"this damage needs a column known to hold the expiry date of a payment card, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"vehicle-79-L3.date.future_birthdate","location":{"entity":"vehicle","row":79,"field":"vin"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"vehicle-82-L3.national_id.impossible_date","location":{"entity":"vehicle","row":82,"field":"vin"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"vehicle-89-L3.range.unassigned","location":{"entity":"vehicle","row":89,"field":"vin"},"mutator":"L3.range.unassigned","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign.","failure_reason":"this damage needs an identifier with a block nobody is assigned (such as an ABA routing number), which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"vehicle-94-L3.sentinel.placeholder_value","location":{"entity":"vehicle","row":94,"field":"vin"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"vehicle-98-L3.checksum.lost_precision","location":{"entity":"vehicle","row":98,"field":"vin"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"the field holds vin values and this damage applies to card","failure_kind":"scheme_not_covered"}
+    {"id":"vehicle-68-L3.checksum.off_by_one","location":{"entity":"vehicle","row":68,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"GLRP3AJY6G9412548","value_after":"GLRP3AJY6G9412549","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"vehicle-73-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":73,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"GXR7398S8B6S73965","value_after":"GXR7398S8B6S79365","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"vehicle-79-L3.checksum.off_by_one","location":{"entity":"vehicle","row":79,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"AE4LJ5EY3G1378300","value_after":"AE4LJ5EY3G1378301","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"vehicle-82-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":82,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"PPXYXRR52MY443450","value_after":"PPXYXRR52MY443405","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"vehicle-89-L3.checksum.off_by_one","location":{"entity":"vehicle","row":89,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"HBGUKEX8288F04836","value_after":"HBGUKEX8288F04837","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"vehicle-94-L3.checksum.transposed_digits","location":{"entity":"vehicle","row":94,"field":"vin"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"R2P2YWVH3Y9Z62367","value_after":"R2P2YWVH3Y9Z63267","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"vehicle-98-L3.checksum.off_by_one","location":{"entity":"vehicle","row":98,"field":"vin"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"J0518WUH13RR75075","value_after":"J0518WUH13RR75076","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."}
   ],
   "run": {
-    "generated_at": "2026-12-21T22:04:54Z",
+    "generated_at": "2026-12-23T16:00:11Z",
     "seed": "vin",
     "locale": "en-US",
     "catalog_version": "0.1",
@@ -34,8 +34,52 @@
         "rows_total": 100
       }
     ],
-    "rows_mutated": 4,
+    "rows_mutated": 20,
     "defects_requested": 20,
-    "defects_applied": 4
+    "defects_applied": 20,
+    "skipped": [
+      {
+        "mutator": "L3.checksum.lost_precision",
+        "layer": "L3",
+        "failure_kind": "scheme_not_covered",
+        "failure_reason": "the nearest column of this data, \"vin\", holds vin values, and this damage applies to card"
+      },
+      {
+        "mutator": "L3.currency.wrong_scale",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.date.expired",
+        "layer": "L3",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs a column known to hold the expiry date of a payment card, which this run does not have"
+      },
+      {
+        "mutator": "L3.date.future_birthdate",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.national_id.impossible_date",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.range.unassigned",
+        "layer": "L3",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs an identifier with a block nobody is assigned (such as an ABA routing number), which this run does not have"
+      },
+      {
+        "mutator": "L3.sentinel.placeholder_value",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      }
+    ]
   }
 }

@@ -1,6 +1,7 @@
 package infer
 
 import (
+	"cmp"
 	"slices"
 	"sort"
 	"strconv"
@@ -616,4 +617,24 @@ func rulesOf(found []Relation) []recipe.Rule {
 		rules = append(rules, recipe.Rule{Field: field, Kind: recipe.Matches, With: with})
 	}
 	return rules
+}
+
+// encodedBeside marks every column of identifiers with the columns its values
+// were found to encode the birth date or the gender of, which is what damage
+// putting the two out of step has to know. With several of one kind it names the
+// first, since the damage only needs one to disagree with.
+func (s *Schema) encodedBeside() {
+	at := make(map[string]int, len(s.fields))
+	for index := range s.fields {
+		at[s.fields[index].Name] = index
+	}
+	for _, relation := range s.relations {
+		field := &s.fields[at[relation.Field]]
+		switch relation.Kind {
+		case DateRelation:
+			field.BirthDateIn = cmp.Or(field.BirthDateIn, relation.With)
+		case GenderRelation:
+			field.GenderIn = cmp.Or(field.GenderIn, relation.With)
+		}
+	}
 }

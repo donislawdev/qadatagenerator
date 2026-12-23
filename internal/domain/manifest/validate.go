@@ -49,7 +49,42 @@ func (r Run) Problems() []string {
 			"the envelope says %d of %d rows were mutated", r.RowsMutated, r.RowsTotal))
 	}
 	problems = append(problems, r.entityProblems()...)
+	problems = append(problems, r.skippedProblems()...)
 	return append(problems, r.Inference.problems()...)
+}
+
+// skippedProblems holds a kind of damage that was skipped to the rule of an
+// entry that was not applied: it says what, and why in both forms.
+func (r Run) skippedProblems() []string {
+	var problems []string
+	seen := make(map[catalog.ID]bool, len(r.Skipped))
+	for index, skipped := range r.Skipped {
+		if strings.TrimSpace(string(skipped.Mutator)) == "" {
+			problems = append(problems, fmt.Sprintf(
+				"the kind of damage skipped at position %d has no mutator identifier, so nothing says "+
+					"what was not done", index+1))
+			continue
+		}
+		if seen[skipped.Mutator] {
+			problems = append(problems, fmt.Sprintf("the envelope says %s was skipped twice", skipped.Mutator))
+		}
+		seen[skipped.Mutator] = true
+		if !catalog.KnownLayer(skipped.Layer) {
+			problems = append(problems, fmt.Sprintf(
+				"the envelope says %s was skipped, and its layer %q is not one this build knows",
+				skipped.Mutator, skipped.Layer))
+		}
+		if strings.TrimSpace(skipped.FailureReason) == "" {
+			problems = append(problems, fmt.Sprintf(
+				"the envelope says %s was skipped and gives no reason", skipped.Mutator))
+		}
+		if !skipped.FailureKind.Known() {
+			problems = append(problems, fmt.Sprintf(
+				"the envelope says %s was skipped, and %q is not a failure kind this format defines",
+				skipped.Mutator, skipped.FailureKind))
+		}
+	}
+	return problems
 }
 
 // entityProblems reports a list of entities that disagrees with itself or with

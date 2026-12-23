@@ -90,6 +90,31 @@ func TestACommandWiderThanTheWindowStandsWholeInABandThatFits(t *testing.T) {
 	}
 }
 
+// A second button takes its width from the line and stands before the one that
+// copies, so the band asks for no more than its buttons and never for the line.
+func TestAButtonBesideTheCopyTakesItsWidthFromTheLine(t *testing.T) {
+	save := NewButton("Save the result...", nil)
+	command := NewCommandLine("Copy", "Copied", nil, nil, save)
+	command.SetText(longCommand("C:/one"))
+	window := test.NewWindow(command.OnScreen())
+	defer window.Close()
+	window.Resize(fyne.NewSize(500, 120))
+
+	placed := fyne.CurrentApp().Driver().AbsolutePositionForObject
+	line, saveAt, copyAt := placed(command.scroll), placed(save), placed(command.Copy)
+	if line.X+command.scroll.Size().Width > saveAt.X || saveAt.X+save.Size().Width > copyAt.X {
+		t.Errorf("the line ends at %v, the button beside runs from %v to %v and the copy starts at %v",
+			line.X+command.scroll.Size().Width, saveAt.X, saveAt.X+save.Size().Width, copyAt.X)
+	}
+	if asks := command.OnScreen().MinSize().Width; asks > 500 {
+		t.Errorf("the band asks for %v of a window of 500", asks)
+	}
+	save.Hide()
+	if alone := NewCommandLine("Copy", "Copied", nil, nil).band.MinSize().Width; command.band.MinSize().Width != alone {
+		t.Errorf("with the button away the band asks for %v, and one without it for %v", command.band.MinSize().Width, alone)
+	}
+}
+
 // A new command is shown from its start, and the same command written again
 // stays where the person moved it to.
 //

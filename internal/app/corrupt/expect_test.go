@@ -8,43 +8,33 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
-	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
-// replayed is what a run orders, read off the selector a run uses, row by row.
-//
-// A row was chosen when it got at least one order or left a defect about the
-// integrity of a set unordered, because a chosen row fills every place it is
-// given with one or the other.
-func replayed(t *testing.T, described catalog.Catalog, policy recipe.Policy, from string,
-	rows int) corrupt.Expected {
+// asked is a selector over one table called customer, for a test about counts.
+func asked(t *testing.T, described catalog.Catalog, policy recipe.Policy, from string,
+	rows int) *corrupt.Selector {
 	t.Helper()
-	made, err := corrupt.NewSelector(policy, described, aView("name"), nil, seed.New(from))
+	made, err := newSelector(policy, described, aView("name"), nil, from, rows)
 	if err != nil {
 		t.Fatalf("the selector refused this policy: %v", err)
 	}
+	return made
+}
+
+// replayed is what a run orders, read off the selector a run uses, row by row.
+func replayed(t *testing.T, described catalog.Catalog, policy recipe.Policy, from string,
+	rows int) corrupt.Expected {
+	t.Helper()
+	made := asked(t, described, policy, from, rows)
 	ran := corrupt.Expected{Rows: rows}
 	for row := range rows {
-		before := made.Unpartnered()
-		orders := made.Orders("customer", row, rows)
+		orders := made.Orders("customer", row)
 		ran.Defects += len(orders)
-		if len(orders) > 0 || made.Unpartnered() > before {
+		if len(orders) > 0 {
 			ran.Chosen++
 		}
 	}
-	ran.Unpartnered = made.Unpartnered()
 	return ran
-}
-
-// expected is what Expect says a run of that policy will order.
-func expected(t *testing.T, described catalog.Catalog, policy recipe.Policy, from string,
-	rows int) corrupt.Expected {
-	t.Helper()
-	said, err := corrupt.Expect(policy, described, seed.New(from), "customer", rows)
-	if err != nil {
-		t.Fatalf("Expect refused a policy the selector took: %v", err)
-	}
-	return said
 }
 
 // 🔴 What a surface says a run will order is what the run orders.
@@ -52,8 +42,8 @@ func expected(t *testing.T, described catalog.Catalog, policy recipe.Policy, fro
 // The count is shown before the run and the run then reports its own, and the
 // two sit a few lines apart on one screen. Every pairing of a table size, a
 // share, a setting for defects per row, the layers named and a seed is replayed
-// through the selector a run uses, including a table of one row where damage to
-// a set has no second row to span, and a share of nought.
+// through the selector a run uses, including a table of one row, which can
+// carry no damage that spans two, and a share of nought.
 //
 // Run once 2026-11-30 against a count that gave every row its full setting
 // without the cap of a short walk: the catalog of two entries caught it.
@@ -73,7 +63,7 @@ func TestTheCountBeforeARunIsWhatTheRunOrders(t *testing.T) {
 	shares := []string{"", "0%", "5%", "33.3%", "50%", "100%"}
 	perRows := []string{"", "any"}
 	seeds := []string{"0", "7", "banana"}
-	tables := []int{0, 1, 2, 3, 7, 40, 500}
+	sizes := []int{0, 1, 2, 3, 7, 40, 500}
 
 	differs := false
 	for _, each := range cases {
@@ -81,9 +71,9 @@ func TestTheCountBeforeARunIsWhatTheRunOrders(t *testing.T) {
 		for _, share := range shares {
 			for _, perRow := range perRows {
 				for _, from := range seeds {
-					for _, rows := range tables {
+					for _, rows := range sizes {
 						policy := recipe.Policy{Layers: layers, Rows: share, PerRow: perRow}
-						said := expected(t, described, policy, from, rows)
+						said := asked(t, described, policy, from, rows).Expected()
 						ran := replayed(t, described, policy, from, rows)
 						name := fmt.Sprintf("layers %v, rows %q, per row %q, seed %q, %d rows",
 							layers, share, perRow, from, rows)
@@ -163,22 +153,17 @@ func TestAShareOfRowsDamagesThatShareOfTheRows(t *testing.T) {
 // records, the share left at five percent and seed nought, ordered no defect
 // and reported success. Five percent of two records is a tenth of a record, so
 // the share chooses one of them under a few seeds and none under most, and the
-// count has to say nought for this one, from the same entity name the run
-// draws under.
+// count has to say nought for this one.
 func TestASmallShareOfASmallFileChoosesNothing(t *testing.T) {
 	described, _, _ := realLayers(t)
-	policy := recipe.Policy{Layers: []string{"L2", "L3"}, Rows: corrupt.DefaultShare()}
-	said, err := corrupt.Expect(policy, described, seed.New("0"), "kontakty", 2)
-	if err != nil {
-		t.Fatalf("Expect refused the default share: %v", err)
-	}
-	if said.Chosen != 0 || said.Defects != 0 || said.Rows != 2 {
+	layers := []string{"L2", "L3"}
+	said := asked(t, described, recipe.Policy{Layers: layers, Rows: corrupt.DefaultShare()}, "0", 2).Expected()
+	if want := (corrupt.Expected{Rows: 2}); said != want {
 		t.Errorf("five percent of two records with seed nought should choose none of two, and it said %+v", said)
 	}
-	every, err := corrupt.Expect(recipe.Policy{Layers: policy.Layers, Rows: "100%"},
-		described, seed.New("0"), "kontakty", 2)
-	if err != nil || every.Chosen != 2 || every.Defects != 2 {
-		t.Errorf("a hundred percent of two records should choose both and order two, and it said %+v, %v", every, err)
+	every := asked(t, described, recipe.Policy{Layers: layers, Rows: "100%"}, "0", 2).Expected()
+	if want := (corrupt.Expected{Rows: 2, Chosen: 2, Defects: 2}); every != want {
+		t.Errorf("a hundred percent of two records should choose both and order two, and it said %+v", every)
 	}
 }
 
@@ -187,23 +172,9 @@ func TestASmallShareOfASmallFileChoosesNothing(t *testing.T) {
 func TestTheDefaultShareIsWhatNothingMeans(t *testing.T) {
 	described, _, _ := realLayers(t)
 	layers := []string{"L2"}
-	empty, _ := corrupt.Expect(recipe.Policy{Layers: layers}, described, seed.New("0"), "customer", 2000)
-	named, err := corrupt.Expect(recipe.Policy{Layers: layers, Rows: corrupt.DefaultShare()},
-		described, seed.New("0"), "customer", 2000)
-	if err != nil {
-		t.Fatalf("the default share %q is refused: %v", corrupt.DefaultShare(), err)
-	}
+	empty := asked(t, described, recipe.Policy{Layers: layers}, "0", 2000).Expected()
+	named := asked(t, described, recipe.Policy{Layers: layers, Rows: corrupt.DefaultShare()}, "0", 2000).Expected()
 	if empty != named || empty.Chosen == 0 {
 		t.Errorf("an empty share chose %+v and %q chose %+v", empty, corrupt.DefaultShare(), named)
-	}
-}
-
-// A share that cannot be read is refused here as well, rather than counted as
-// nought.
-func TestAnUnreadableShareIsRefusedByTheCount(t *testing.T) {
-	described, _, _ := realLayers(t)
-	if _, err := corrupt.Expect(recipe.Policy{Layers: []string{"L2"}, Rows: "banana"},
-		described, seed.New("0"), "customer", 0); fault.KindOf(err) != fault.Config {
-		t.Errorf("an unreadable share was answered with %v", err)
 	}
 }

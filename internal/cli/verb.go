@@ -2,6 +2,7 @@ package cli
 
 import (
 	"flag"
+	"fmt"
 	"io"
 )
 
@@ -32,7 +33,7 @@ var verbs = map[string]verb{
 	commandValidate: verbOf(commandValidate, noOwnFlags, validateWith, nil),
 	commandGenerate: verbOf(commandGenerate, declareGenerate, generateWith, nil),
 	commandCorrupt:  verbOf(commandCorrupt, declareCorrupt, corruptWith, nil),
-	commandVerify:   verbOf(commandVerify, noOwnFlags, verifyWith, nil),
+	commandVerify:   verbOf(commandVerify, declareVerify, verifyWith, nil),
 	commandQuick:    verbOf(commandQuick, declareQuick, quickWith, nil),
 	commandInspect:  verbOf(commandInspect, declareInspect, inspectWith, nil),
 	commandHelp:     verbOf(commandHelp, noOwnFlags, helpWith, helpInsteadOf),
@@ -95,6 +96,14 @@ func verbOf[F any](name string, declare func(*flag.FlagSet) F,
 			flags := global.merge(local)
 			if code, ok := applyVerbosity(out, flags); !ok {
 				return code
+			}
+			if doc, _ := commandDocFor(name); *flags.json && !doc.json {
+				return usage(out, problem{
+					what:    fmt.Sprintf(problemVerbJSON, name),
+					why:     problemVerbJSONWhy,
+					allowed: "--json with " + jsonAnswers(),
+					instead: problemJSONUnsupportedDo,
+				})
 			}
 			return do(out, parsed[F]{set: set, rest: rest, own: own, flags: flags})
 		},

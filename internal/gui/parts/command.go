@@ -59,8 +59,10 @@ const commandPrompt = "$"
 
 // NewCommandLine is the band before it has a line, which is hidden. copy and copied are the words
 // of the button before and after it copied, clipboard is where it puts the line,
-// or nil, and note is the sentence under the line or nil.
-func NewCommandLine(copy, copied string, clipboard Clipboard, note *canvas.Text) *CommandLine {
+// or nil, and note is the sentence under the line or nil. beside are buttons
+// for what else a person takes away from the screen, standing before the one
+// that copies: the line gives up the width they need, since it moves sideways.
+func NewCommandLine(copy, copied string, clipboard Clipboard, note *canvas.Text, beside ...*Button) *CommandLine {
 	c := &CommandLine{Clipboard: clipboard, Note: note}
 	c.Line = widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Monospace: true})
 	c.Line.Wrapping = fyne.TextWrapOff
@@ -73,9 +75,17 @@ func NewCommandLine(copy, copied string, clipboard Clipboard, note *canvas.Text)
 	c.Copy.Confirmed = copied
 	c.Confirm = c.Copy.Confirm
 
+	buttons := c.Copy.OnScreen()
+	if len(beside) > 0 {
+		row := make([]fyne.CanvasObject, 0, len(beside)+1)
+		for _, button := range beside {
+			row = append(row, button.OnScreen())
+		}
+		buttons = paint.Row(palette.NameStepRelated, append(row, buttons)...)
+	}
 	var line fyne.CanvasObject = container.NewBorder(nil, nil,
 		paint.Middle(paint.Mono(commandPrompt, palette.TypeBody, palette.TextAccent)),
-		paint.Middle(c.Copy.OnScreen()),
+		paint.Middle(buttons),
 		paint.Middle(c.scroll))
 	if note != nil {
 		line = paint.Column(palette.NameStepHairline, line, note)

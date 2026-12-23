@@ -89,7 +89,7 @@ func (v *View) chooseManifest() {
 
 func (v *View) chooseResponse() {
 	v.picker.Pick(pick.Ask{Kind: pick.File, Title: v.text.T(i18n.PickResponseTitle),
-		Sorts: []pick.Sort{pick.JSON(v.text)}}, func(path string, err error) {
+		Sorts: []pick.Sort{pick.Answers(v.text)}}, func(path string, err error) {
 		if v.picked(path, err, theResponse) && v.hasPromise {
 			v.readResponse(path)
 		}
@@ -119,7 +119,7 @@ func (v *View) picked(path string, err error, what document) bool {
 func (v *View) readManifest(path string) {
 	text := v.text
 	v.startReading(path, theManifest, func() func() {
-		promised, readErr := v.read.Manifest(path)
+		promised, readErr := v.files.Manifest(path)
 		if readErr != nil {
 			return func() {
 				v.hasPromise = false
@@ -143,7 +143,7 @@ func (v *View) readResponse(path string) {
 	// somewhere else.
 	text, promised, opened := v.text, v.promised, v.opened
 	v.startReading(path, theResponse, func() func() {
-		actual, readErr := v.read.Response(path)
+		actual, readErr := v.files.Response(path)
 		if readErr != nil {
 			return func() { v.unreadable(path, theResponse, readErr) }
 		}

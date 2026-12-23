@@ -1,69 +1,92 @@
-package produce_test
+package produce
 
 import (
 	"fmt"
-	"strings"
+	"path/filepath"
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
-	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
-	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
-	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
+	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 )
 
 // 🔴 On the catalog this build carries, three damaged rows in a row land in
 // three layers, from every place the walk can start (DEC-291).
 //
 // The selector's own test holds this for layers of sizes written into it. This
-// one reads the real catalog, so a layer that grows until it crowds the walk
-// fails here instead of going unnoticed. One run over the whole walk and two
-// rows more reads every window of three consecutive rows.
+// one reads what a real run wrote with every layer named over a table of
+// ordinary columns, so a layer that grows until it crowds the walk fails here
+// instead of going unnoticed. One run longer than the whole walk reads every
+// window of three consecutive rows.
+//
+// It holds for a table many layers have something for. A table of one column of
+// names carries damage of two layers, and three rows of it cannot touch three.
 func TestOnTheRealCatalogThreeRowsTouchThreeLayers(t *testing.T) {
 	described, err := catalogyaml.Load()
 	if err != nil {
 		t.Fatalf("the embedded catalog did not load: %v", err)
 	}
-	var layers []string
+	rec := decoded(t, `
+version: "0.1"
+entities:
+  person:
+    count: 100
+    fields:
+      first_name: { generator: first_name, required: true, max_length: 40 }
+      last_name:  { generator: last_name, required: true }
+      gender:     { generator: gender }
+      birth_date: { generator: birth_date }
+      pesel:      { generator: pesel }
+      card:       { generator: card }
+      visits:     { type: integer }
+    consistency:
+      - pesel matches: [birth_date, gender]
+policy:
+  layers: [L0]
+  rows: 100%
+`)
+	rec.Policy.Layers = nil
 	for _, entry := range described.Entries() {
-		if len(layers) == 0 || layers[len(layers)-1] != string(entry.Layer) {
-			layers = append(layers, string(entry.Layer))
+		if held := rec.Policy.Layers; len(held) == 0 || held[len(held)-1] != string(entry.Layer) {
+			rec.Policy.Layers = append(held, string(entry.Layer))
 		}
 	}
-	if len(layers) < 3 {
-		t.Fatalf("the catalog holds %d layers, too few for this to say anything", len(layers))
+	dir := t.TempDir()
+	if _, err := writeInto(rec, Settings{Into: dir}); err != nil {
+		t.Fatalf("the run did not finish: %v", err)
 	}
-	view := recipe.Recipe{Seed: "s", Locale: "pl-PL", Entities: []recipe.Entity{{
-		Name: "t", Count: 1, HasCount: true, Fields: []recipe.Field{{Name: "text", Type: "string"}},
-	}}}
-	selector, err := corrupt.NewSelector(recipe.Policy{Layers: layers, Rows: "100%"},
-		described, view, nil, seed.New("the real catalog"))
+	record, err := manifestjson.Load(filepath.Join(dir, manifestjson.Name))
 	if err != nil {
-		t.Fatalf("the selector refused every layer of the catalog: %v", err)
+		t.Fatalf("the manifest could not be read back: %v", err)
 	}
 
-	rows := described.Len() + 2
-	var walked []string
-	for row := 0; row < rows; row++ {
-		orders := selector.Orders("t", row, rows)
-		if len(orders) != 1 {
-			t.Fatalf("row %d carries %d orders, want one", row, len(orders))
+	var walked []catalog.Layer
+	kinds := map[catalog.ID]bool{}
+	for _, defect := range record.Defects() {
+		entry, known := described.Lookup(defect.Mutator)
+		if !known {
+			t.Fatalf("the manifest names %s, which is not in the catalog", defect.Mutator)
 		}
-		walked = append(walked, strings.SplitN(string(orders[0].Mutator), ".", 2)[0])
+		walked = append(walked, entry.Layer)
+		kinds[defect.Mutator] = true
+	}
+	if len(walked) < len(kinds)+2 || len(kinds) < 10 {
+		t.Fatalf("%d defects of %d kinds are too few to read the whole walk", len(walked), len(kinds))
 	}
 	if problem := fewerLayersThanRows(walked, 3); problem != "" {
 		t.Error(problem)
 	}
 	// The canary is the shape of the defect: the walk in identifier order.
-	if fewerLayersThanRows([]string{"L0", "L0", "L0", "L1"}, 3) == "" {
+	if fewerLayersThanRows([]catalog.Layer{"L0", "L0", "L0", "L1"}, 3) == "" {
 		t.Fatal("the check does not notice rows that all land in one layer")
 	}
 }
 
 // fewerLayersThanRows names the first run of consecutive rows that touched
 // fewer layers than there are rows in it, and nothing when there is none.
-func fewerLayersThanRows(walked []string, width int) string {
+func fewerLayersThanRows(walked []catalog.Layer, width int) string {
 	for start := 0; start+width <= len(walked); start++ {
-		distinct := map[string]bool{}
+		distinct := map[catalog.Layer]bool{}
 		for _, layer := range walked[start : start+width] {
 			distinct[layer] = true
 		}

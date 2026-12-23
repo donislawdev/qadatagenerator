@@ -63,11 +63,27 @@ func (s Schema) FieldsOf(entity string) []recipe.FieldInfo {
 		}
 		s.describe(&fields[i], generator)
 		s.date(&fields[i], field)
-		if fields[i].CardPart == recipe.CardSecurityCode {
-			fields[i].CardIn = s.cardFollowedBy(found, field.Name)
-		}
+		s.relate(&fields[i], found)
 	}
 	return fields
+}
+
+// relate names the columns of the same record a column was made to agree with,
+// for the damage that puts the two out of step.
+//
+// 🔴 The rules a run keeps answer it, and nothing else does. Until 2026-12-23
+// damage about a national identifier and a gender asked only whether the run
+// keeps any rule between two columns, so it reached a table holding identifiers
+// and no gender, and the manifest promised a rejection over a record with nothing
+// wrong in it.
+func (s Schema) relate(column *recipe.FieldInfo, entity recipe.Entity) {
+	if column.CardPart == recipe.CardSecurityCode {
+		column.CardIn = s.followedBy(entity, column.Name, provider.RoleCardNumber)
+	}
+	if column.Scheme != "" {
+		column.BirthDateIn = s.followedBy(entity, column.Name, provider.RoleBirthDate)
+		column.GenderIn = s.followedBy(entity, column.Name, provider.RoleGender)
+	}
 }
 
 // generatorOf names what fills a field, or nothing for one a type or an
@@ -133,24 +149,24 @@ func (s Schema) date(column *recipe.FieldInfo, field recipe.Field) {
 	column.DateFormat = format
 }
 
-// cardFollowedBy names the column of card numbers a column follows, or nothing
+// followedBy names the column playing a role that a column follows, or nothing
 // when it follows none. The rules a run keeps answer it, so a code is damaged
 // against the very card it was drawn for, and a table with two cards and no
 // rule choosing one leaves the code beside neither.
-func (s Schema) cardFollowedBy(entity recipe.Entity, column string) string {
-	card := ""
+func (s Schema) followedBy(entity recipe.Entity, column, wanted string) string {
+	found := ""
 	for _, rule := range generate.Rules(entity, s.source) {
 		if rule.Field != column {
 			continue
 		}
 		for _, with := range rule.With {
 			followed, _ := entity.Field(with)
-			if role, plays := s.source.RoleOf(followed.Generator); plays && role == provider.RoleCardNumber {
-				card = with
+			if role, plays := s.source.RoleOf(followed.Generator); plays && role == wanted {
+				found = with
 			}
 		}
 	}
-	return card
+	return found
 }
 
 // The rest of the view is the recipe's own answer, passed through. They are

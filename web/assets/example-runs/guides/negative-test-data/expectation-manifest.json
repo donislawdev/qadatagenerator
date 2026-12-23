@@ -1,49 +1,49 @@
 {
-  "spec_version": "0.2",
+  "spec_version": "0.3",
   "defects": [
-    {"id":"customer-3-L3.sentinel.placeholder_value","location":{"entity":"customer","row":3,"field":"first_name"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-5-REV.name.null_surname","location":{"entity":"customer","row":5,"field":"last_name"},"mutator":"REV.name.null_surname","layer":"REV","applied":true,"value_before":"Avila","value_after":"Null","expectation":"acceptance","confidence":"hard","rationale":"Supplies the surname Null, which is a real surname."},
-    {"id":"customer-7-L2.coercion.text_to_date","location":{"entity":"customer","row":7,"field":"ssn"},"mutator":"L2.coercion.text_to_date","layer":"L2","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a text value that spreadsheet software silently converts into a date.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-10-L3.checksum.lost_precision","location":{"entity":"customer","row":10,"field":"card"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":true,"value_before":"4242424242424242","value_after":"4242424242424240","expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number."},
-    {"id":"customer-13-REV.amount.negative_legal","location":{"entity":"customer","row":13,"field":"first_name"},"mutator":"REV.amount.negative_legal","layer":"REV","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a negative amount that is legal in its domain, such as a refund, a correction or a market price that can fall below zero.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-14-L2.coercion.text_to_number","location":{"entity":"customer","row":14,"field":"card"},"mutator":"L2.coercion.text_to_number","layer":"L2","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a text value with meaningful leading zeros that spreadsheet and import tools convert into a number, dropping them.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-16-L3.checksum.off_by_one","location":{"entity":"customer","row":16,"field":"card"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"378282246310005","value_after":"378282246310006","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
-    {"id":"customer-19-REV.email.plus_addressing","location":{"entity":"customer","row":19,"field":"first_name"},"mutator":"REV.email.plus_addressing","layer":"REV","applied":false,"expectation":"acceptance","confidence":"hard","rationale":"Supplies an address with a plus tag in the local part.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-23-L2.date.impossible","location":{"entity":"customer","row":23,"field":"first_name"},"mutator":"L2.date.impossible","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes a date or a time of day that is correctly formatted and does not exist.","failure_reason":"this damage needs a column known to hold dates or times, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"customer-25-L3.checksum.transposed_digits","location":{"entity":"customer","row":25,"field":"card"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"4242424242424242","value_after":"4242424224424242","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
-    {"id":"customer-28-L2.date.wrong_format","location":{"entity":"customer","row":28,"field":"first_name"},"mutator":"L2.date.wrong_format","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes a real date in a different format than the schema declares.","failure_reason":"this damage needs a column known to hold dates or times, which this run does not have","failure_kind":"run_lacks_capability"},
+    {"id":"customer-3-REV.name.apostrophe","location":{"entity":"customer","row":3,"field":"last_name"},"mutator":"REV.name.apostrophe","layer":"REV","applied":true,"value_before":"Summers","value_after":"D'Angelo","expectation":"acceptance","confidence":"hard","rationale":"Supplies a surname containing an apostrophe."},
+    {"id":"customer-5-L3.checksum.off_by_one","location":{"entity":"customer","row":5,"field":"card"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"6243030000000001","value_after":"6243030000000002","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"customer-7-L2.string.empty","location":{"entity":"customer","row":7,"field":"last_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Jacobson","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."},
+    {"id":"customer-10-REV.name.cjk","location":{"entity":"customer","row":10,"field":"first_name"},"mutator":"REV.name.cjk","layer":"REV","applied":true,"value_before":"Harry","value_after":"美咲","expectation":"acceptance","confidence":"hard","rationale":"Supplies a name written in Chinese, Japanese or Korean characters."},
+    {"id":"customer-13-L3.checksum.transposed_digits","location":{"entity":"customer","row":13,"field":"card"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"5555555555554444","value_after":"5555555555545444","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"customer-14-L2.string.exceeds_maxlength","location":{"entity":"customer","row":14,"field":"last_name"},"mutator":"L2.string.exceeds_maxlength","layer":"L2","applied":true,"value_before":"Obrien","value_after":"Obriennnnnnnnnnnnnnnnnnnnnnnnnn","expectation":"rejection","confidence":"hard","rationale":"Makes a text value longer than the declared maximum."},
+    {"id":"customer-16-REV.name.diacritics","location":{"entity":"customer","row":16,"field":"first_name"},"mutator":"REV.name.diacritics","layer":"REV","applied":true,"value_before":"Paula","value_after":"Jiří","expectation":"acceptance","confidence":"hard","rationale":"Supplies a name with diacritical marks."},
+    {"id":"customer-19-L3.range.unassigned","location":{"entity":"customer","row":19,"field":"ssn"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"666-16-9302","value_after":"000-16-9302","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
+    {"id":"customer-23-REV.name.null_surname","location":{"entity":"customer","row":23,"field":"last_name"},"mutator":"REV.name.null_surname","layer":"REV","applied":true,"value_before":"Shannon","value_after":"Null","expectation":"acceptance","confidence":"hard","rationale":"Supplies the surname Null, which is a real surname."},
+    {"id":"customer-25-L2.identifier.too_short","location":{"entity":"customer","row":25,"field":"ssn"},"mutator":"L2.identifier.too_short","layer":"L2","applied":true,"value_before":"666-27-8830","value_after":"666-27-883","expectation":"rejection","confidence":"hard","rationale":"Leaves one character out of an identifier, so that it is shorter than a correct one."},
+    {"id":"customer-28-L3.checksum.lost_precision","location":{"entity":"customer","row":28,"field":"card"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":true,"value_before":"4242424242424242","value_after":"4242424242424240","expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number."},
     {"id":"customer-30-REV.identifier.grouped","location":{"entity":"customer","row":30,"field":"card"},"mutator":"REV.identifier.grouped","layer":"REV","applied":true,"value_before":"3530111333300000","value_after":"3530 1113 3330 0000","expectation":"acceptance","confidence":"soft","rationale":"Writes a correct identifier in the groups it is printed in, with a space between them."},
-    {"id":"customer-32-L3.currency.wrong_scale","location":{"entity":"customer","row":32,"field":"first_name"},"mutator":"L3.currency.wrong_scale","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes an amount with more or fewer decimal places than the currency has.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-34-L2.enum.outside_set","location":{"entity":"customer","row":34,"field":"first_name"},"mutator":"L2.enum.outside_set","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Uses a value outside the declared set.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-37-REV.identifier.reserved_range","location":{"entity":"customer","row":37,"field":"ssn"},"mutator":"REV.identifier.reserved_range","layer":"REV","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a correct identifier taken from a block the issuing authority never assigns, which is where this tool generates on purpose.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-39-L3.date.expired","location":{"entity":"customer","row":39,"field":"first_name"},"mutator":"L3.date.expired","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Moves the expiry date of a payment card into a year that has passed.","failure_reason":"this damage needs a column known to hold the expiry date of a payment card, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"customer-43-L2.identifier.too_short","location":{"entity":"customer","row":43,"field":"card"},"mutator":"L2.identifier.too_short","layer":"L2","applied":true,"value_before":"5555555555554444","value_after":"555555555555444","expectation":"rejection","confidence":"hard","rationale":"Leaves one character out of an identifier, so that it is shorter than a correct one."},
-    {"id":"customer-44-REV.name.apostrophe","location":{"entity":"customer","row":44,"field":"last_name"},"mutator":"REV.name.apostrophe","layer":"REV","applied":true,"value_before":"Camacho","value_after":"D'Arcy","expectation":"acceptance","confidence":"hard","rationale":"Supplies a surname containing an apostrophe."},
-    {"id":"customer-47-L3.date.future_birthdate","location":{"entity":"customer","row":47,"field":"first_name"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-50-L2.number.comma_decimal_separator","location":{"entity":"customer","row":50,"field":"first_name"},"mutator":"L2.number.comma_decimal_separator","layer":"L2","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Uses a comma as the decimal separator.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-53-REV.name.cjk","location":{"entity":"customer","row":53,"field":"last_name"},"mutator":"REV.name.cjk","layer":"REV","applied":true,"value_before":"Crane","value_after":"남궁","expectation":"acceptance","confidence":"hard","rationale":"Supplies a name written in Chinese, Japanese or Korean characters."},
-    {"id":"customer-55-L3.national_id.impossible_date","location":{"entity":"customer","row":55,"field":"ssn"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-56-L2.string.empty","location":{"entity":"customer","row":56,"field":"last_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Roach","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."},
-    {"id":"customer-60-L2.string.exceeds_maxlength","location":{"entity":"customer","row":60,"field":"first_name"},"mutator":"L2.string.exceeds_maxlength","layer":"L2","applied":true,"value_before":"Jennifer","value_after":"Jenniferrrrrrrrrrrrrrrrrrrrrrrr","expectation":"rejection","confidence":"hard","rationale":"Makes a text value longer than the declared maximum."},
-    {"id":"customer-61-L3.range.unassigned","location":{"entity":"customer","row":61,"field":"ssn"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"666-05-4200","value_after":"000-05-4200","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
-    {"id":"customer-65-REV.name.diacritics","location":{"entity":"customer","row":65,"field":"last_name"},"mutator":"REV.name.diacritics","layer":"REV","applied":true,"value_before":"Mcintyre","value_after":"Gałązka","expectation":"acceptance","confidence":"hard","rationale":"Supplies a name with diacritical marks."},
-    {"id":"customer-66-L2.type.string_in_numeric","location":{"entity":"customer","row":66,"field":"first_name"},"mutator":"L2.type.string_in_numeric","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Puts text where the schema declares a number.","failure_reason":"the field is string and this damage applies to integer or decimal","failure_kind":"field_type_not_covered"},
-    {"id":"customer-70-L3.sentinel.placeholder_value","location":{"entity":"customer","row":70,"field":"first_name"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-72-REV.name.null_surname","location":{"entity":"customer","row":72,"field":"last_name"},"mutator":"REV.name.null_surname","layer":"REV","applied":true,"value_before":"Rangel","value_after":"Null","expectation":"acceptance","confidence":"hard","rationale":"Supplies the surname Null, which is a real surname."},
-    {"id":"customer-75-L2.coercion.text_to_date","location":{"entity":"customer","row":75,"field":"first_name"},"mutator":"L2.coercion.text_to_date","layer":"L2","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a text value that spreadsheet software silently converts into a date.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-77-L3.checksum.lost_precision","location":{"entity":"customer","row":77,"field":"card"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"the value has 15 digits and a spreadsheet keeps 15, so it comes out as it went in","failure_kind":"declined_by_mutator"},
-    {"id":"customer-79-REV.amount.negative_legal","location":{"entity":"customer","row":79,"field":"first_name"},"mutator":"REV.amount.negative_legal","layer":"REV","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a negative amount that is legal in its domain, such as a refund, a correction or a market price that can fall below zero.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-83-L2.coercion.text_to_number","location":{"entity":"customer","row":83,"field":"first_name"},"mutator":"L2.coercion.text_to_number","layer":"L2","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a text value with meaningful leading zeros that spreadsheet and import tools convert into a number, dropping them.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-85-L3.checksum.off_by_one","location":{"entity":"customer","row":85,"field":"card"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"6011111111111117","value_after":"6011111111111118","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
-    {"id":"customer-86-REV.email.plus_addressing","location":{"entity":"customer","row":86,"field":"first_name"},"mutator":"REV.email.plus_addressing","layer":"REV","applied":false,"expectation":"acceptance","confidence":"hard","rationale":"Supplies an address with a plus tag in the local part.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"customer-89-L2.date.impossible","location":{"entity":"customer","row":89,"field":"first_name"},"mutator":"L2.date.impossible","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes a date or a time of day that is correctly formatted and does not exist.","failure_reason":"this damage needs a column known to hold dates or times, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"customer-92-L3.checksum.transposed_digits","location":{"entity":"customer","row":92,"field":"card"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"6243030000000001","value_after":"2643030000000001","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
-    {"id":"customer-94-L2.date.wrong_format","location":{"entity":"customer","row":94,"field":"first_name"},"mutator":"L2.date.wrong_format","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes a real date in a different format than the schema declares.","failure_reason":"this damage needs a column known to hold dates or times, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"customer-96-REV.identifier.grouped","location":{"entity":"customer","row":96,"field":"card"},"mutator":"REV.identifier.grouped","layer":"REV","applied":true,"value_before":"4111111111111111","value_after":"4111 1111 1111 1111","expectation":"acceptance","confidence":"soft","rationale":"Writes a correct identifier in the groups it is printed in, with a space between them."},
-    {"id":"customer-99-L3.currency.wrong_scale","location":{"entity":"customer","row":99,"field":"first_name"},"mutator":"L3.currency.wrong_scale","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes an amount with more or fewer decimal places than the currency has.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"}
+    {"id":"customer-32-REV.name.apostrophe","location":{"entity":"customer","row":32,"field":"last_name"},"mutator":"REV.name.apostrophe","layer":"REV","applied":true,"value_before":"Pittman","value_after":"O'Connor","expectation":"acceptance","confidence":"hard","rationale":"Supplies a surname containing an apostrophe."},
+    {"id":"customer-34-L3.checksum.off_by_one","location":{"entity":"customer","row":34,"field":"card"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"3530111333300000","value_after":"3530111333300001","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"customer-37-L2.string.empty","location":{"entity":"customer","row":37,"field":"last_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Stanton","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."},
+    {"id":"customer-39-REV.name.cjk","location":{"entity":"customer","row":39,"field":"first_name"},"mutator":"REV.name.cjk","layer":"REV","applied":true,"value_before":"Mindy","value_after":"翔太","expectation":"acceptance","confidence":"hard","rationale":"Supplies a name written in Chinese, Japanese or Korean characters."},
+    {"id":"customer-43-L3.checksum.transposed_digits","location":{"entity":"customer","row":43,"field":"card"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"5555555555554444","value_after":"5555555555545444","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"customer-44-L2.string.exceeds_maxlength","location":{"entity":"customer","row":44,"field":"last_name"},"mutator":"L2.string.exceeds_maxlength","layer":"L2","applied":true,"value_before":"Camacho","value_after":"Camachooooooooooooooooooooooooo","expectation":"rejection","confidence":"hard","rationale":"Makes a text value longer than the declared maximum."},
+    {"id":"customer-47-REV.name.diacritics","location":{"entity":"customer","row":47,"field":"last_name"},"mutator":"REV.name.diacritics","layer":"REV","applied":true,"value_before":"Hughes","value_after":"Dvořák","expectation":"acceptance","confidence":"hard","rationale":"Supplies a name with diacritical marks."},
+    {"id":"customer-50-L3.range.unassigned","location":{"entity":"customer","row":50,"field":"ssn"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"666-15-0519","value_after":"000-15-0519","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
+    {"id":"customer-53-REV.name.null_surname","location":{"entity":"customer","row":53,"field":"last_name"},"mutator":"REV.name.null_surname","layer":"REV","applied":true,"value_before":"Crane","value_after":"Null","expectation":"acceptance","confidence":"hard","rationale":"Supplies the surname Null, which is a real surname."},
+    {"id":"customer-55-L2.identifier.too_short","location":{"entity":"customer","row":55,"field":"card"},"mutator":"L2.identifier.too_short","layer":"L2","applied":true,"value_before":"4242424242424242","value_after":"424242424242422","expectation":"rejection","confidence":"hard","rationale":"Leaves one character out of an identifier, so that it is shorter than a correct one."},
+    {"id":"customer-56-L3.checksum.lost_precision","location":{"entity":"customer","row":56,"field":"card"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":true,"value_before":"4111111111111111","value_after":"4111111111111110","expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number."},
+    {"id":"customer-60-REV.identifier.grouped","location":{"entity":"customer","row":60,"field":"card"},"mutator":"REV.identifier.grouped","layer":"REV","applied":true,"value_before":"4242424242424242","value_after":"4242 4242 4242 4242","expectation":"acceptance","confidence":"soft","rationale":"Writes a correct identifier in the groups it is printed in, with a space between them."},
+    {"id":"customer-61-REV.name.apostrophe","location":{"entity":"customer","row":61,"field":"last_name"},"mutator":"REV.name.apostrophe","layer":"REV","applied":true,"value_before":"Haas","value_after":"D'Angelo","expectation":"acceptance","confidence":"hard","rationale":"Supplies a surname containing an apostrophe."},
+    {"id":"customer-65-L3.checksum.off_by_one","location":{"entity":"customer","row":65,"field":"card"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"3530111333300000","value_after":"3530111333300001","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"customer-66-L2.string.empty","location":{"entity":"customer","row":66,"field":"last_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Atkins","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."},
+    {"id":"customer-70-REV.name.cjk","location":{"entity":"customer","row":70,"field":"last_name"},"mutator":"REV.name.cjk","layer":"REV","applied":true,"value_before":"Norman","value_after":"佐藤","expectation":"acceptance","confidence":"hard","rationale":"Supplies a name written in Chinese, Japanese or Korean characters."},
+    {"id":"customer-72-L3.checksum.transposed_digits","location":{"entity":"customer","row":72,"field":"card"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"4242424242424242","value_after":"4242424244224242","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"customer-75-L2.string.exceeds_maxlength","location":{"entity":"customer","row":75,"field":"last_name"},"mutator":"L2.string.exceeds_maxlength","layer":"L2","applied":true,"value_before":"Bradshaw","value_after":"Bradshawwwwwwwwwwwwwwwwwwwwwwww","expectation":"rejection","confidence":"hard","rationale":"Makes a text value longer than the declared maximum."},
+    {"id":"customer-77-REV.name.diacritics","location":{"entity":"customer","row":77,"field":"last_name"},"mutator":"REV.name.diacritics","layer":"REV","applied":true,"value_before":"Lloyd","value_after":"Dvořák","expectation":"acceptance","confidence":"hard","rationale":"Supplies a name with diacritical marks."},
+    {"id":"customer-79-L3.range.unassigned","location":{"entity":"customer","row":79,"field":"ssn"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"666-72-4780","value_after":"000-72-4780","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
+    {"id":"customer-83-REV.name.null_surname","location":{"entity":"customer","row":83,"field":"last_name"},"mutator":"REV.name.null_surname","layer":"REV","applied":true,"value_before":"Knapp","value_after":"Null","expectation":"acceptance","confidence":"hard","rationale":"Supplies the surname Null, which is a real surname."},
+    {"id":"customer-85-L2.identifier.too_short","location":{"entity":"customer","row":85,"field":"card"},"mutator":"L2.identifier.too_short","layer":"L2","applied":true,"value_before":"6011111111111117","value_after":"601111111111111","expectation":"rejection","confidence":"hard","rationale":"Leaves one character out of an identifier, so that it is shorter than a correct one."},
+    {"id":"customer-86-L3.checksum.lost_precision","location":{"entity":"customer","row":86,"field":"card"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"every digit after the first 15 is a zero already, so a spreadsheet changes nothing here","failure_kind":"declined_by_mutator"},
+    {"id":"customer-89-REV.identifier.grouped","location":{"entity":"customer","row":89,"field":"card"},"mutator":"REV.identifier.grouped","layer":"REV","applied":true,"value_before":"3530111333300000","value_after":"3530 1113 3330 0000","expectation":"acceptance","confidence":"soft","rationale":"Writes a correct identifier in the groups it is printed in, with a space between them."},
+    {"id":"customer-92-REV.name.apostrophe","location":{"entity":"customer","row":92,"field":"last_name"},"mutator":"REV.name.apostrophe","layer":"REV","applied":true,"value_before":"Lopez","value_after":"D'Arcy","expectation":"acceptance","confidence":"hard","rationale":"Supplies a surname containing an apostrophe."},
+    {"id":"customer-94-L3.checksum.off_by_one","location":{"entity":"customer","row":94,"field":"card"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"6243030000000001","value_after":"6243030000000002","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"customer-96-L2.string.empty","location":{"entity":"customer","row":96,"field":"first_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Raven","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."},
+    {"id":"customer-99-REV.name.cjk","location":{"entity":"customer","row":99,"field":"last_name"},"mutator":"REV.name.cjk","layer":"REV","applied":true,"value_before":"Boyd","value_after":"诸葛","expectation":"acceptance","confidence":"hard","rationale":"Supplies a name written in Chinese, Japanese or Korean characters."}
   ],
   "run": {
-    "generated_at": "2026-12-23T09:17:26Z",
+    "generated_at": "2026-12-23T16:00:10Z",
     "seed": "negative-test-data",
     "locale": "en-US",
     "catalog_version": "0.1",
@@ -54,8 +54,100 @@
         "rows_total": 100
       }
     ],
-    "rows_mutated": 16,
+    "rows_mutated": 39,
     "defects_requested": 40,
-    "defects_applied": 16
+    "defects_applied": 39,
+    "skipped": [
+      {
+        "mutator": "L2.coercion.text_to_date",
+        "layer": "L2",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L2.coercion.text_to_number",
+        "layer": "L2",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L2.date.impossible",
+        "layer": "L2",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs a column known to hold dates or times, which this run does not have"
+      },
+      {
+        "mutator": "L2.date.wrong_format",
+        "layer": "L2",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs a column known to hold dates or times, which this run does not have"
+      },
+      {
+        "mutator": "L2.enum.outside_set",
+        "layer": "L2",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L2.number.comma_decimal_separator",
+        "layer": "L2",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L2.type.string_in_numeric",
+        "layer": "L2",
+        "failure_kind": "field_type_not_covered",
+        "failure_reason": "this damage applies to columns of type integer or decimal, and no column of this data is known to be one"
+      },
+      {
+        "mutator": "L3.currency.wrong_scale",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.date.expired",
+        "layer": "L3",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs a column known to hold the expiry date of a payment card, which this run does not have"
+      },
+      {
+        "mutator": "L3.date.future_birthdate",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.national_id.impossible_date",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.sentinel.placeholder_value",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "REV.amount.negative_legal",
+        "layer": "REV",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "REV.email.plus_addressing",
+        "layer": "REV",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "REV.identifier.reserved_range",
+        "layer": "REV",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      }
+    ]
   }
 }

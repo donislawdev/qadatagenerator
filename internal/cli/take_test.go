@@ -155,9 +155,9 @@ func TestTheManifestCarriesTheEvidenceForEveryColumn(t *testing.T) {
 	}
 }
 
-// What a file cannot say is refused per column, with the reason, rather than
-// left as damage that silently did not happen.
-func TestDamageNeedingSomethingAFileCannotSayIsRefusedWithAReason(t *testing.T) {
+// Damage needing what a file cannot say is named as skipped, with the reason,
+// rather than left as damage that silently did not happen.
+func TestDamageNeedingSomethingAFileCannotSayIsSkippedWithAReason(t *testing.T) {
 	document, _, _ := damaged(t, somebodyElsesFile(t, 40),
 		"--layers", "L2,L4", "--rows", "100%")
 
@@ -168,26 +168,29 @@ func TestDamageNeedingSomethingAFileCannotSayIsRefusedWithAReason(t *testing.T) 
 		"L4.coherence.national_id_vs_birthdate": false,
 	}
 	for _, entry := range document["defects"].([]any) {
-		defect := entry.(map[string]any)
-		name, _ := defect["mutator"].(string)
+		name, _ := entry.(map[string]any)["mutator"].(string)
+		if _, watched := wanted[name]; watched {
+			t.Errorf("%s was ordered, and nothing in a file declares what it needs", name)
+		}
+	}
+	for _, entry := range document["run"].(map[string]any)["skipped"].([]any) {
+		skipped := entry.(map[string]any)
+		name, _ := skipped["mutator"].(string)
 		if _, watched := wanted[name]; !watched {
 			continue
 		}
 		wanted[name] = true
-		if defect["applied"].(bool) {
-			t.Errorf("%s was applied, and nothing in a file declares what it needs", name)
+		if skipped["failure_kind"] != "run_lacks_capability" {
+			t.Errorf("%s was skipped as %v rather than for the capability it wanted",
+				name, skipped["failure_kind"])
 		}
-		if defect["failure_kind"] != "run_lacks_capability" {
-			t.Errorf("%s was refused as %v rather than for the capability it wanted",
-				name, defect["failure_kind"])
-		}
-		if defect["failure_reason"] == "" {
-			t.Errorf("%s was refused without saying why", name)
+		if skipped["failure_reason"] == "" {
+			t.Errorf("%s was skipped without saying why", name)
 		}
 	}
 	for name, seen := range wanted {
 		if !seen {
-			t.Errorf("%s was never ordered, so nothing said it could not happen", name)
+			t.Errorf("%s is not among the skipped damage, so nothing said it could not happen", name)
 		}
 	}
 }
@@ -235,13 +238,26 @@ func TestNothingChangesExceptWhatTheManifestNames(t *testing.T) {
 
 // A run damaging nothing still leaves a manifest, because damage that did not
 // happen is the answer rather than the absence of one.
+//
+// The run says so with a warning of its own, and not with the one about a share
+// that took no row: a larger share or another seed would change nothing here.
 func TestARunThatDamagesNothingStillLeavesAManifest(t *testing.T) {
-	document, _, _ := damaged(t, somebodyElsesFile(t, 40), "--layers", "L1", "--rows", "100%")
-	if len(document["defects"].([]any)) == 0 {
-		t.Fatal("a layer this build implements nothing in left no entries at all")
+	source := somebodyElsesFile(t, 40)
+	document, got, _ := damaged(t, source, "--layers", "L1", "--rows", "100%")
+	envelope := document["run"].(map[string]any)
+	if envelope["defects_requested"].(float64) != 0 {
+		t.Fatal("this build implements damage at L1 now, so this test needs another layer")
 	}
-	if document["run"].(map[string]any)["defects_applied"].(float64) != 0 {
-		t.Error("this build implements damage at L1 now, so this test needs another layer")
+	if len(envelope["skipped"].([]any)) == 0 {
+		t.Error("a layer this build implements nothing in left no word about its damage")
+	}
+	if !strings.Contains(got.log, warnNoneCouldHappen) || strings.Contains(got.log, "random pick") {
+		t.Errorf("the run did not say that none of the damage can be done to this file: %q", got.log)
+	}
+	dry := run(commandCorrupt, "--out", t.TempDir(), "--layers", "L1", "--rows", "100%", "--dry-run", source)
+	if !strings.Contains(dry.log, "in L1 can be done to this data, so nothing would be damaged") ||
+		strings.Contains(dry.log, "random pick") {
+		t.Errorf("the dry run did not say that none of the damage can be done to this file: %q", dry.log)
 	}
 }
 
@@ -263,8 +279,9 @@ func TestADryRunSaysWhatItWorkedOutAndWritesNothing(t *testing.T) {
 	}
 	// The line per layer is the split the window draws as rows (DEC-245): a
 	// sum says something is missing, the line says in which layer.
-	for _, wanted := range []string{"PL.pesel", "would write", "in L3: ", "of which this build implements"} {
-		if !strings.Contains(got.log, wanted) {
+	for _, wanted := range []string{"PL.pesel", "would write",
+		`in L3: \d+ kinds, of which \d+ can be done to this data`, `\d+ kinds of damage would be skipped`} {
+		if !regexp.MustCompile(wanted).MatchString(got.log) {
 			t.Errorf("a dry run did not say %q, and said %q", wanted, got.log)
 		}
 	}
@@ -321,8 +338,8 @@ func TestADryRunCountsTheRowsItWouldDamage(t *testing.T) {
 			t.Errorf("--rows %s: a dry run ended with %d and did not say %q: %q",
 				given.rows, dry.code, given.said, dry.log)
 		}
-		if warned := strings.Contains(dry.log, "would be the same as the file"); warned != given.warned {
-			t.Errorf("--rows %s: the dry run warned %v about an unchanged copy: %q", given.rows, warned, dry.log)
+		if warned := strings.Contains(dry.log, "nothing would be damaged. Raise --rows"); warned != given.warned {
+			t.Errorf("--rows %s: the dry run warned %v that no row is chosen: %q", given.rows, warned, dry.log)
 		}
 		real := run(commandCorrupt, "--out", t.TempDir(), "--layers", "L3", "--rows", given.rows, source)
 		ordered := regexp.MustCompile(`(\d+) defects? ordered`).FindStringSubmatch(real.log)
