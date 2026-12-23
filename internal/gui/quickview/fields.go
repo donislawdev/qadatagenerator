@@ -36,6 +36,7 @@ func (v *View) buildChoosers() {
 	v.locales = parts.NewSelect(quick.Locales(), func(picked string) {
 		v.locale = picked
 		v.reloadGenerators()
+		v.own.speak()
 		v.draw()
 	})
 	v.gender = parts.NewSelect(v.genderChoices(), func(string) { v.draw() })
@@ -108,7 +109,8 @@ func (v *View) buildFields() {
 	v.seedBox.OnSubmitted = func(string) { v.apply() }
 	v.own = &kindSettings{
 		text: v.text, kind: func() string { return v.chooser.Selected }, shown: v.Shows,
-		enter: v.apply, pick: v.draw, leftOut: v.pasteRefused,
+		locale: func() string { return v.locale },
+		enter:  v.apply, pick: v.draw, leftOut: v.pasteRefused,
 	}
 	v.own.build()
 }
@@ -329,10 +331,16 @@ func (v *View) settingsRow(showing map[string]bool) fyne.CanvasObject {
 	// the label itself (B-310).
 	row := []fyne.CanvasObject{steady, paint.PadLeft(palette.NameStepGroup, paint.Unlabelled(v.action))}
 
-	var chosen []fyne.CanvasObject
-	// Before the gender, because the locale decides whether a surname reads one.
+	written := v.own.fields(settingsWritten, showing)
+	var chosen, locale []fyne.CanvasObject
 	if showing[settingLocale] {
-		chosen = append(chosen, labelled(v.text.T(i18n.QuickLabelLocale), v.locales.OnScreen()))
+		locale = append(locale, labelled(v.text.T(i18n.QuickLabelLocale), v.locales.OnScreen()))
+	}
+	if len(written) == 0 {
+		// Before the gender, because the locale decides whether a surname reads
+		// one. Beside a format it stands after it instead, because there it is
+		// the format that decides whether the locale changes anything.
+		chosen, locale = locale, nil
 	}
 	if showing[quick.RoleGender] {
 		chosen = append(chosen, labelled(v.text.T(i18n.QuickLabelGender), v.gender.OnScreen()))
@@ -340,11 +348,27 @@ func (v *View) settingsRow(showing map[string]bool) fyne.CanvasObject {
 	if showing[quick.RoleBirthDate] {
 		chosen = append(chosen, labelled(v.text.T(i18n.QuickLabelBorn), dated(parts.Field(v.born))))
 	}
-	chosen = append(chosen, v.own.fields(showing)...)
+	chosen = append(chosen, v.own.fields(settingsBeside, showing)...)
 	if len(chosen) > 0 {
 		row = append(row, paint.PadLeft(palette.NameStepSection, paint.Row(palette.NameStepRelated, chosen...)))
 	}
-	return container.NewHBox(row...)
+	return withRowsUnder(container.NewHBox(row...),
+		append(written, locale...), v.own.fields(settingsDrawn, showing))
+}
+
+// withRowsUnder is the first row with those of these rows that hold anything
+// under it, and the first row alone where none does.
+func withRowsUnder(first fyne.CanvasObject, under ...[]fyne.CanvasObject) fyne.CanvasObject {
+	rows := []fyne.CanvasObject{first}
+	for _, fields := range under {
+		if len(fields) > 0 {
+			rows = append(rows, paint.Row(palette.NameStepRelated, fields...))
+		}
+	}
+	if len(rows) == 1 {
+		return first
+	}
+	return paint.Column(palette.NameStepRelated, rows...)
 }
 
 // seedWidth is how wide the seed field is: the wider of a seed somebody types

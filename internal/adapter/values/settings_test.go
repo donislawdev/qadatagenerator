@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donislawdev/qadatagenerator/internal/domain/dateform"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
@@ -33,9 +34,13 @@ func TestEverySettingIsCompleteForItsKind(t *testing.T) {
 		"off_list":  {{name: "h", kind: SettingChoice, fallback: "z", choices: []string{"x", "y"}}},
 		"list_a":    {{name: "i", kind: SettingChoice, fallback: "x", choices: []string{"x", "y"}}},
 		"list_b":    {{name: "i", kind: SettingChoice, fallback: "x", choices: []string{"x"}}},
+		"offer_bad": {formatSetting("j", dateform.Date, "YYYY", "nonsense")},
+		"offer_dup": {formatSetting("k", dateform.Date, "YYYY", "MM", "MM")},
+		"offer_def": {{name: "l", kind: SettingText, fallback: "x", check: func(string) error { return nil }, longest: 1,
+			takes: patternTakes, suggested: []string{"y", "x"}}},
 	}
-	if gaps := settingGaps(planted); len(gaps) != 9 {
-		t.Errorf("nine broken declarations gave %d findings: %v", len(gaps), gaps)
+	if gaps := settingGaps(planted); len(gaps) != 12 {
+		t.Errorf("twelve broken declarations gave %d findings: %v", len(gaps), gaps)
 	}
 }
 
@@ -54,20 +59,45 @@ func settingGaps(declared map[string][]setting) []string {
 			if err := one.verdict(one.fallback); err != nil {
 				gaps = append(gaps, where+" refuses its own default: "+err.Error())
 			}
+			if gap := offerGap(one); gap != "" {
+				gaps = append(gaps, where+gap)
+			}
 			if earlier, seen := kinds[one.name]; seen && earlier != one.kind {
 				gaps = append(gaps, one.name+" is "+earlier+" for one generator and "+one.kind+" for "+generator)
 			}
 			kinds[one.name] = one.kind
 			// A name means one thing (DEC-366), and the window offers a choice
 			// from the list every generator taking it shares (SettingNamed).
-			if earlier, seen := lists[one.name]; seen && !slices.Equal(earlier, one.choices) {
+			offers := slices.Concat(one.choices, one.suggested)
+			if earlier, seen := lists[one.name]; seen && !slices.Equal(earlier, offers) {
 				gaps = append(gaps, one.name+" offers "+strings.Join(earlier, " ")+" for one generator and "+
-					strings.Join(one.choices, " ")+" for "+generator)
+					strings.Join(offers, " ")+" for "+generator)
 			}
-			lists[one.name] = one.choices
+			lists[one.name] = offers
 		}
 	}
 	return gaps
+}
+
+// offerGap is what is wrong with the values a text setting offers ready to pick,
+// empty when nothing: the default stands first, each is offered once, and each
+// is one the setting takes.
+func offerGap(one setting) string {
+	if len(one.suggested) == 0 {
+		return ""
+	}
+	if one.suggested[0] != one.fallback {
+		return " offers " + one.suggested[0] + " before its default"
+	}
+	if len(slices.Compact(slices.Sorted(slices.Values(one.suggested)))) != len(one.suggested) {
+		return " offers a value twice"
+	}
+	for _, offered := range one.suggested {
+		if err := one.verdict(offered); err != nil {
+			return " offers a value it refuses: " + err.Error()
+		}
+	}
+	return ""
 }
 
 // kindGap is what a declaration lacks for its kind, empty when nothing.

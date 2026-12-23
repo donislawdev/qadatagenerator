@@ -2,6 +2,7 @@ package quickview
 
 import (
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -402,7 +403,11 @@ func TestTheLocaleIsOfferedOnlyBesideAKindItChanges(t *testing.T) {
 	view.UseSeed("for-the-test")
 	for _, generator := range quick.Generators(quick.DefaultLocale) {
 		view.Choose(generator)
-		if shown, changes := view.Shows(settingLocale), quick.DependsOnLocale(generator); shown != changes {
+		// A date depends on the locale once its format names a month, and it
+		// opens on numbers (TestTheLocaleAndTheOffsetComeWithAFormatThatWritesThem).
+		idle, _ := quick.Idle(generator, nil)
+		changes := quick.DependsOnLocale(generator) && !slices.Contains(idle, quick.InputLocale)
+		if shown := view.Shows(settingLocale); shown != changes {
 			t.Errorf("beside %s the choice of locale is shown %v where the mode says the locale "+
 				"changes the value %v", generator, shown, changes)
 		}

@@ -62,6 +62,7 @@ func (s Schema) FieldsOf(entity string) []recipe.FieldInfo {
 			continue
 		}
 		s.describe(&fields[i], generator)
+		s.date(&fields[i], field)
 		if fields[i].CardPart == recipe.CardSecurityCode {
 			fields[i].CardIn = s.cardFollowedBy(found, field.Name)
 		}
@@ -118,6 +119,18 @@ func (s Schema) describe(column *recipe.FieldInfo, generator string) {
 		column.CardPart = part
 	}
 	column.Choice = s.source.ChoiceOf(generator)
+}
+
+// date writes down how the dates of a column are written, which the settings of
+// the field decide and the name of its generator does not. Seconds counted from
+// 1970 are whole numbers to whoever reads the column, so damage takes it for one.
+func (s Schema) date(column *recipe.FieldInfo, field recipe.Field) {
+	format := s.source.DateFormatOf(generate.FieldRequest(field))
+	if counted(format) {
+		column.Type = TypeInteger
+		return
+	}
+	column.DateFormat = format
 }
 
 // cardFollowedBy names the column of card numbers a column follows, or nothing

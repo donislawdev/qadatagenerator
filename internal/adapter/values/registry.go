@@ -40,6 +40,9 @@ const (
 	// TopicCommerce is what a shop or an invoice holds that is not a person,
 	// a place or an account, such as the code of a product.
 	TopicCommerce = "commerce"
+	// TopicDates is the dates and the times of day that belong to nobody and
+	// to nothing in particular, such as the day an order was placed.
+	TopicDates = "dates"
 )
 
 // shelves are the shelves in the order a list of every kind shows them. A new
@@ -49,6 +52,7 @@ var shelves = []shelf{
 	{TopicPeople, people},
 	{TopicPlaces, places},
 	{TopicAccounts, accounts},
+	{TopicDates, dates},
 	{TopicCommerce, commerce},
 }
 

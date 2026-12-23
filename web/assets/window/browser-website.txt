@@ -50,7 +50,7 @@ accepted
 L2.date.wrong_format
 customers   row 97   first_na…
 should be rejected
-not built yet
+the run cannot do it
 REV.identifier.grouped
 customers   row 117   card
 ~ should be accepted

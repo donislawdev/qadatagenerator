@@ -66,6 +66,58 @@ const (
 	QuickCodeFormatAlpha2  Key = "quick.code-format.alpha-2"
 	QuickCodeFormatAlpha3  Key = "quick.code-format.alpha-3"
 	QuickCodeFormatNumeric Key = "quick.code-format.numeric"
+	// QuickLabelFormat names the list of the formats a date or a time is written
+	// in, each beside the same moment written by it. QuickFormatOwn is its last
+	// choice, which QuickNoteFormat under the list points at. It opens the field
+	// QuickLabelOwnFormat names, and QuickFormatOwnMeans stands beside it. The
+	// three formats with a name instead of letters say what they are.
+	QuickLabelFormat      Key = "quick.label.format"
+	QuickNoteFormat       Key = "quick.note.format"
+	QuickLabelOwnFormat   Key = "quick.label.own-format"
+	QuickFormatOwn        Key = "quick.format.own"
+	QuickFormatOwnMeans   Key = "quick.format.own-means"
+	QuickFormatUnix       Key = "quick.format.unix"
+	QuickFormatUnixMillis Key = "quick.format.unix-ms"
+	QuickFormatHTTP       Key = "quick.format.http"
+	// The letters of a format under its field, and all of them in the refusal,
+	// with the most characters a format takes put into it. The last one is a
+	// format with names in a locale this build has none for.
+	QuickNoteDateFormat        Key = "quick.note.date-format"
+	QuickNoteTimeFormat        Key = "quick.note.time-format"
+	QuickNoteDateTimeFormat    Key = "quick.note.datetime-format"
+	QuickRefusedDateFormat     Key = "quick.refused.date-format"
+	QuickRefusedTimeFormat     Key = "quick.refused.time-format"
+	QuickRefusedDateTimeFormat Key = "quick.refused.datetime-format"
+	QuickRefusedFormatNames    Key = "quick.refused.format-names"
+	// The first and the last day a date is drawn from, worded like the years
+	// above, with QuickRefusedDates for the two in the wrong order.
+	QuickLabelFirstDate   Key = "quick.label.first-date"
+	QuickNoteFirstDate    Key = "quick.note.first-date"
+	QuickRefusedFirstDate Key = "quick.refused.first-date"
+	QuickLabelLastDate    Key = "quick.label.last-date"
+	QuickNoteLastDate     Key = "quick.note.last-date"
+	QuickRefusedLastDate  Key = "quick.refused.last-date"
+	QuickRefusedDates     Key = "quick.refused.dates"
+	// QuickLabelDates names the list of which days of the range are drawn, and
+	// QuickDatesEdgeMeans says beside the second choice which days those are.
+	QuickLabelDates     Key = "quick.label.dates"
+	QuickDatesAny       Key = "quick.dates.any"
+	QuickDatesEdge      Key = "quick.dates.edge"
+	QuickDatesEdgeMeans Key = "quick.dates.edge-means"
+	// The first and the last time of day, worded the same way.
+	QuickLabelFirstTime   Key = "quick.label.first-time"
+	QuickNoteFirstTime    Key = "quick.note.first-time"
+	QuickRefusedFirstTime Key = "quick.refused.first-time"
+	QuickLabelLastTime    Key = "quick.label.last-time"
+	QuickNoteLastTime     Key = "quick.note.last-time"
+	QuickRefusedLastTime  Key = "quick.refused.last-time"
+	QuickRefusedTimes     Key = "quick.refused.times"
+	// The offset from UTC a time is written with. The last one is an offset
+	// beside a format that writes none.
+	QuickLabelUTCOffset         Key = "quick.label.utc-offset"
+	QuickNoteUTCOffset          Key = "quick.note.utc-offset"
+	QuickRefusedUTCOffset       Key = "quick.refused.utc-offset"
+	QuickRefusedOffsetUnwritten Key = "quick.refused.offset-unwritten"
 	// QuickRefusedTogether is several settings that do not fit each other,
 	// said only for a pair this screen has no sentence of its own for.
 	QuickRefusedTogether Key = "quick.refused.together"
@@ -83,5 +135,15 @@ var settingKeys = []Key{
 	QuickLabelLastYear, QuickNoteLastYear, QuickRefusedLastYear, QuickRefusedYears,
 	QuickLabelYearDigits, QuickYearDigitsTwo, QuickYearDigitsFour,
 	QuickLabelCodeFormat, QuickCodeFormatAlpha2, QuickCodeFormatAlpha3, QuickCodeFormatNumeric,
+	QuickLabelFormat, QuickNoteFormat, QuickLabelOwnFormat, QuickFormatOwn, QuickFormatOwnMeans,
+	QuickFormatUnix, QuickFormatUnixMillis, QuickFormatHTTP,
+	QuickNoteDateFormat, QuickNoteTimeFormat, QuickNoteDateTimeFormat,
+	QuickRefusedDateFormat, QuickRefusedTimeFormat, QuickRefusedDateTimeFormat, QuickRefusedFormatNames,
+	QuickLabelFirstDate, QuickNoteFirstDate, QuickRefusedFirstDate,
+	QuickLabelLastDate, QuickNoteLastDate, QuickRefusedLastDate, QuickRefusedDates,
+	QuickLabelDates, QuickDatesAny, QuickDatesEdge, QuickDatesEdgeMeans,
+	QuickLabelFirstTime, QuickNoteFirstTime, QuickRefusedFirstTime,
+	QuickLabelLastTime, QuickNoteLastTime, QuickRefusedLastTime, QuickRefusedTimes,
+	QuickLabelUTCOffset, QuickNoteUTCOffset, QuickRefusedUTCOffset, QuickRefusedOffsetUnwritten,
 	QuickRefusedTogether,
 }

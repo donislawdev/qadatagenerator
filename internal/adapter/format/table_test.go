@@ -1,6 +1,7 @@
 package format_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -108,6 +109,82 @@ func TestATableIsCreatedFromWhatTheRecipeSays(t *testing.T) {
 				t.Error("the child table is created before its parent")
 			}
 		})
+	}
+}
+
+// A column of dates or times has a type of its database only when the database
+// reads the format as the date or the time it is, and is text otherwise.
+//
+// Each type is one that took the format unchanged from the settings of a new
+// server on 2026-12-23. MySQL refuses the Z of a time in UTC, Oracle has no
+// type for a time of day alone, and the T between a day and a time is not what
+// the file tells an Oracle session to expect.
+func TestAColumnOfDatesOrTimesHasATypeThatReadsItsFormat(t *testing.T) {
+	databases := []string{"postgresql", "mysql", "sqlserver", "sqlite", "oracle"}
+	text := [5]string{"text", "longtext", "nvarchar(max)", "text", "varchar2(4000 char)"}
+	for _, given := range []struct {
+		kind, setting, format string
+		types                 [5]string
+	}{
+		{values.Date, values.SettingDateFormat, "YYYY-MM-DD", [5]string{"date", "date", "date", "date", "date"}},
+		{values.Date, values.SettingDateFormat, "DD.MM.YYYY", text},
+		{values.Date, values.SettingDateFormat, "MM/DD/YYYY", text},
+		{values.Time, values.SettingTimeFormat, "HH:mm",
+			[5]string{"time", "time(0)", "time(0)", "time", text[4]}},
+		{values.Time, values.SettingTimeFormat, "HH:mm:ss.SSS",
+			[5]string{"time", "time(3)", "time(3)", "time", text[4]}},
+		{values.Time, values.SettingTimeFormat, "hh:mm A", text},
+		{values.DateTime, values.SettingDateTimeFormat, "YYYY-MM-DD HH:mm:ss",
+			[5]string{"timestamp", "datetime(0)", "datetime2(0)", "datetime", "timestamp(0)"}},
+		{values.DateTime, values.SettingDateTimeFormat, "YYYY-MM-DD HH:mm:ss.SSS",
+			[5]string{"timestamp", "datetime(3)", "datetime2(3)", "datetime", "timestamp(3)"}},
+		{values.DateTime, values.SettingDateTimeFormat, "YYYY-MM-DDTHH:mm:ss",
+			[5]string{"timestamp", "datetime(0)", "datetime2(0)", "datetime", text[4]}},
+		{values.DateTime, values.SettingDateTimeFormat, "YYYY-MM-DDTHH:mm:ssZ",
+			[5]string{"timestamptz", text[1], "datetimeoffset(0)", "datetime", text[4]}},
+		{values.DateTime, values.SettingDateTimeFormat, "YYYY-MM-DDTHH:mm:ss.SSSZ",
+			[5]string{"timestamptz", text[1], "datetimeoffset(3)", "datetime", text[4]}},
+		{values.DateTime, values.SettingDateTimeFormat, "DD.MM.YYYY HH:mm", text},
+		{values.DateTime, values.SettingDateTimeFormat, "unix",
+			[5]string{"bigint", "bigint", "bigint", "integer", "number(19)"}},
+	} {
+		for at, dialect := range databases {
+			rec := sqlRecipe(dialect, false, recipe.Entity{Name: "t", Count: 1, HasCount: true,
+				Fields: []recipe.Field{{Name: "v", Generator: given.kind,
+					Parameters: []recipe.Parameter{{Name: given.setting, Value: given.format}}}}})
+			rec.Output.CreateTables = true
+			file := writtenBy(t, rec, oneColumn()).written["dataset.sql"].String()
+			_, column, _ := strings.Cut(file, " (\n  ")
+			column, _, _ = strings.Cut(column, "\n")
+			if _, declared, _ := strings.Cut(column, " "); declared != given.types[at] {
+				t.Errorf("%s in %s is a column of %q, want %q", given.format, dialect, declared, given.types[at])
+			}
+		}
+	}
+	if len(databases) != len(dataset.Dialects()) {
+		t.Errorf("the types of dates are checked for %v, and this build writes for %v", databases, dataset.Dialects())
+	}
+}
+
+// A time and a date with a time take what MySQL gives them of a key, which is
+// little, so a key of many fits (MySQL counts 5 bytes and one for each two
+// digits of a second).
+func TestAKeyOfDatesWithTimesFitsWhereATextWouldNot(t *testing.T) {
+	for pattern, fits := range map[string]bool{"YYYY-MM-DD HH:mm:ss.SSS": true, "DD.MM.YYYY HH:mm": false} {
+		keyed := recipe.Entity{Name: "t", Count: 1, HasCount: true}
+		for at := range 16 {
+			name := "k" + strconv.Itoa(at)
+			keyed.PrimaryKey = append(keyed.PrimaryKey, name)
+			keyed.Fields = append(keyed.Fields, recipe.Field{Name: name, Generator: values.DateTime,
+				Parameters: []recipe.Parameter{{Name: values.SettingDateTimeFormat, Value: pattern}}})
+		}
+		for _, dialect := range []string{"mysql", "oracle"} {
+			rec := sqlRecipe(dialect, false, keyed)
+			rec.Output.CreateTables = true
+			if err := format.Fits(rec, values.New(rec.Locale, rec.Seed)); (err == nil) != fits {
+				t.Errorf("%s with sixteen key columns of %s: %v", dialect, pattern, err)
+			}
+		}
 	}
 }
 

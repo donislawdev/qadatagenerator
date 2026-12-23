@@ -8,6 +8,11 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
 
+// dated is a field of dates or times in one format.
+func dated(kind, setting, format string) recipe.Field {
+	return recipe.Field{Generator: kind, Parameters: []recipe.Parameter{{Name: setting, Value: format}}}
+}
+
 // The shape of a field is the kind its values are made as and, for a number,
 // the width of the longest one the field can hold (DEC-341).
 //
@@ -28,6 +33,25 @@ func TestTheShapeOfAFieldIsWhatItsValuesAreMadeAs(t *testing.T) {
 		{"a uuid by type", recipe.Field{Type: values.TypeUUID}, generate.Shape{Kind: generate.ShapeUUID}},
 		{"a date of birth", recipe.Field{Generator: values.BirthDate}, generate.Shape{Kind: generate.ShapeDate}},
 		{"a date by type", recipe.Field{Type: values.TypeDate}, generate.Shape{Kind: generate.ShapeDate}},
+		{"a time by type", recipe.Field{Type: values.TypeTime}, generate.Shape{Kind: generate.ShapeTime}},
+		{"a date with a time by type", recipe.Field{Type: values.TypeDateTime},
+			generate.Shape{Kind: generate.ShapeDateTime}},
+		{"a list of times", recipe.Field{Type: values.TypeTime, Values: []string{"half past nine"}},
+			generate.Shape{Kind: generate.ShapeText}},
+		{"a time with thousandths", dated(values.Time, values.SettingTimeFormat, "HH:mm:ss.SSS"),
+			generate.Shape{Kind: generate.ShapeTime, Places: 3}},
+		{"a time on a clock of twelve hours", dated(values.Time, values.SettingTimeFormat, "hh:mm A"),
+			generate.Shape{Kind: generate.ShapeText}},
+		{"a date written the Polish way", dated(values.Date, values.SettingDateFormat, "DD.MM.YYYY"),
+			generate.Shape{Kind: generate.ShapeText}},
+		{"a date and a time parted by a T", dated(values.DateTime, values.SettingDateTimeFormat, "YYYY-MM-DDTHH:mm:ss.SSS"),
+			generate.Shape{Kind: generate.ShapeDateTime, Lettered: true, Places: 3}},
+		{"a date and a time with an offset", dated(values.DateTime, values.SettingDateTimeFormat, "YYYY-MM-DDTHH:mm:ssZ"),
+			generate.Shape{Kind: generate.ShapeInstant}},
+		{"seconds since 1970 up to 2030", dated(values.DateTime, values.SettingDateTimeFormat, "unix"),
+			generate.Shape{Kind: generate.ShapeInteger, Digits: 10}},
+		{"thousandths since 1970 up to 2030", dated(values.DateTime, values.SettingDateTimeFormat, "unix_ms"),
+			generate.Shape{Kind: generate.ShapeInteger, Digits: 13}},
 		{"a list of words", recipe.Field{Values: []string{"free", "pro"}}, generate.Shape{Kind: generate.ShapeText}},
 		{"an expression", recipe.Field{Expression: "${a}"}, generate.Shape{Kind: generate.ShapeText}},
 		{"a whole number with no bound", recipe.Field{Type: values.TypeInteger},

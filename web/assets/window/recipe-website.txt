@@ -95,7 +95,7 @@ customer.csv, payment.csv, expectation-manifest.json and run-note.json
 Choose a directory first. This window writes nowhere until you say where.
 DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED
 Field format (L2)
-5 of 10
+6 of 10
 Value meaning (L3)
 5 of 9
 Valid but unusual values (REV)
@@ -196,7 +196,7 @@ customer
 6243030000000001
 666-30-3256
 WHAT WAS NOT CHECKED (3)
-policy.layers: 5 kinds of damage in L2 - described in the catalog and not
+policy.layers: 4 kinds of damage in L2 - described in the catalog and not
 implemented in this build yet, so the manifest will record every one as not
 applied
 policy.layers: 4 kinds of damage in L3 - described in the catalog and not
@@ -205,7 +205,7 @@ applied
 policy.layers: 3 kinds of damage in REV - described in the catalog and not
 implemented in this build yet, so the manifest will record every one as not
 applied
-What this build can generate, 30 generators
+What this build can generate, 33 generators
 qadg generate your-recipe.yaml
 $
 Copy command

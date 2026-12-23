@@ -223,6 +223,41 @@ func TestAFieldOfDatesIsKnownToHoldDates(t *testing.T) {
 	}
 }
 
+// A column of dates says how it writes them, because 03/04/2026 is a day in
+// March or one in April and damage has to know which. The settings of the field
+// decide it, seconds counted from 1970 are whole numbers, and where nothing says
+// the format the answer is empty rather than the usual one.
+func TestAFieldOfDatesSaysHowItWritesThem(t *testing.T) {
+	written := func(name, value string) []recipe.Parameter {
+		return []recipe.Parameter{{Name: name, Value: value}}
+	}
+	wants := map[string]struct {
+		field        recipe.Field
+		kind, format string
+	}{
+		"born":   {recipe.Field{Generator: values.BirthDate}, values.TypeDate, "YYYY-MM-DD"},
+		"until":  {recipe.Field{Generator: values.CardExpiry}, values.TypeString, "MM/YY"},
+		"longer": {recipe.Field{Generator: values.CardExpiry, Parameters: written(values.SettingYearDigits, "4")}, values.TypeString, "MM/YYYY"},
+		"placed": {recipe.Field{Type: values.TypeDate}, values.TypeDate, "YYYY-MM-DD"},
+		"paid":   {recipe.Field{Type: values.TypeDate, Parameters: written(values.SettingDateFormat, "DD.MM.YYYY")}, values.TypeDate, "DD.MM.YYYY"},
+		"opens":  {recipe.Field{Generator: values.Time, Parameters: written(values.SettingTimeFormat, "hh:mm A")}, values.TypeTime, "hh:mm A"},
+		"seen":   {recipe.Field{Generator: values.DateTime}, values.TypeDateTime, "YYYY-MM-DD HH:mm:ss"},
+		"epoch":  {recipe.Field{Generator: values.DateTime, Parameters: written(values.SettingDateTimeFormat, "unix")}, values.TypeInteger, ""},
+		"listed": {recipe.Field{Type: values.TypeTime, Values: []string{"8 rano"}}, values.TypeTime, ""},
+		"town":   {recipe.Field{Generator: "city"}, values.TypeString, ""},
+	}
+	fields := make([]recipe.Field, 0, len(wants))
+	for name, want := range wants {
+		want.field.Name = name
+		fields = append(fields, want.field)
+	}
+	for _, info := range values.SchemaOf(shaped(fields...), values.New("pl-PL", "schema")).FieldsOf("customer") {
+		if want := wants[info.Name]; info.DateFormat != want.format || info.Type != want.kind {
+			t.Errorf("%s is %q written as %q, want %q written as %q", info.Name, info.Type, info.DateFormat, want.kind, want.format)
+		}
+	}
+}
+
 // The rest of the view is the recipe's own answer and has to survive the
 // wrapping. A decorator that quietly drops a relation would leave the mutators
 // that damage keys with nothing to work on.

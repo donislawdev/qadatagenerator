@@ -36,6 +36,20 @@ fields:
 
 Leave one of the two out and that end stays where it was, so `max_value: 10` on its own gives numbers from 0 to 10. A bound of a decimal has at most two decimal places, and a bound of an integer has none. With `max_length` beside them, both ends have to fit in it. `validate` says which bound is wrong and why.
 
+## Dates and times
+
+`type: date`, `type: time` and `type: datetime` fill a column with random days, times of day, or both together. `date_format`, `time_format` and `datetime_format` say how they are written, `first_date` and `last_date` which days they are drawn from, and `first_time` and `last_time` which hours:
+
+```yaml
+fields:
+  invoice_date: { type: date, date_format: DD.MM.YYYY, first_date: 2026-01-01, last_date: 2026-12-31 }
+  delivery:     { type: time, time_format: HH:mm, first_time: 08:00, last_time: 16:00 }
+  created_at:   { type: datetime, datetime_format: "YYYY-MM-DDTHH:mm:ssZ", utc_offset: +01:00 }
+  renewal:      { type: date, dates: edge }
+```
+
+[Generators](/docs/generators/#dates-and-times) explains every letter of a format and the days `dates: edge` draws.
+
 ## Where the files go
 
 `output` says which files a run writes and where. Every key in it can be left out:
@@ -135,7 +149,13 @@ The type of each column comes from the recipe:
 | `type: integer` | `integer`, `bigint` past nine digits | `int`, `bigint` past nine digits | `int`, `bigint` past nine digits | `integer` | `number(10)`, `number(19)` past nine digits |
 | `type: decimal` | `numeric(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `number(5,2)` |
 | a date | `date` | `date` | `date` | `date` | `date` |
+| a time of day | `time` | `time(0)` | `time(0)` | `time` | text |
+| a date with a time | `timestamp` | `datetime(0)` | `datetime2(0)` | `datetime` | `timestamp(0)` |
+| a date with a time and its offset from UTC | `timestamptz` | text | `datetimeoffset(0)` | `datetime` | text |
+| a Unix timestamp | `bigint` | `bigint` | `bigint` | `integer` | `number(19)` |
 | a UUID | `uuid` | `varchar(36)` | `uniqueidentifier` | `varchar(36)` | `varchar2(36 char)` |
+
+Dates and times get these types only in the formats a database reads the same way whatever its settings are: `YYYY-MM-DD`, `HH:mm`, `HH:mm:ss`, `YYYY-MM-DD HH:mm:ss` with a space or a `T` in the middle, and `YYYY-MM-DDTHH:mm:ssZ`. In any other format, such as `DD.MM.YYYY`, the column is text. With `.SSS` after the seconds the number in brackets is 3, so that the milliseconds are kept. In Oracle a date with a time is a `timestamp` only when it is written with a space, and text when it is written with a `T`.
 
 A decimal column is as wide as the widest number the field can hold, `999.99` without `min_value` or `max_value`, and keeps two places, or as many as the longest number under `values`.
 

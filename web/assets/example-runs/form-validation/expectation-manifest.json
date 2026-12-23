@@ -12,8 +12,8 @@
     {"id":"signup-41-L4.coherence.declared_rule","location":{"entity":"signup","row":41,"field":"birth_date"},"mutator":"L4.coherence.declared_rule","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Breaks a consistency rule the recipe declares, whichever pair of fields that rule binds together.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
     {"id":"signup-46-L2.coercion.text_to_number","location":{"entity":"signup","row":46,"field":"last_name"},"mutator":"L2.coercion.text_to_number","layer":"L2","applied":false,"expectation":"acceptance","confidence":"soft","rationale":"Supplies a text value with meaningful leading zeros that spreadsheet and import tools convert into a number, dropping them.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
     {"id":"signup-54-L4.coherence.national_id_vs_birthdate","location":{"entity":"signup","row":54,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"49070732907","value_after":"54070732901","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."},
-    {"id":"signup-58-L2.date.impossible","location":{"entity":"signup","row":58,"field":"birth_date"},"mutator":"L2.date.impossible","layer":"L2","applied":true,"value_before":"1954-12-31","value_after":"1954-12-32","expectation":"rejection","confidence":"hard","rationale":"Writes a date that is correctly formatted and does not exist."},
-    {"id":"signup-64-L2.date.wrong_format","location":{"entity":"signup","row":64,"field":"birth_date"},"mutator":"L2.date.wrong_format","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes a real date in a different format than the schema declares.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
+    {"id":"signup-58-L2.date.impossible","location":{"entity":"signup","row":58,"field":"birth_date"},"mutator":"L2.date.impossible","layer":"L2","applied":true,"value_before":"1954-12-31","value_after":"1954-12-32","expectation":"rejection","confidence":"hard","rationale":"Writes a date or a time of day that is correctly formatted and does not exist."},
+    {"id":"signup-64-L2.date.wrong_format","location":{"entity":"signup","row":64,"field":"birth_date"},"mutator":"L2.date.wrong_format","layer":"L2","applied":true,"value_before":"1959-05-05","value_after":"05/05/1959","expectation":"rejection","confidence":"hard","rationale":"Writes a real date in a different format than the schema declares."},
     {"id":"signup-70-L4.coherence.national_id_vs_gender","location":{"entity":"signup","row":70,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_gender","layer":"L4","applied":true,"value_before":"89012098061","value_after":"89012098078","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different gender than the gender field beside it."},
     {"id":"signup-73-L2.enum.outside_set","location":{"entity":"signup","row":73,"field":"first_name"},"mutator":"L2.enum.outside_set","layer":"L2","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Uses a value outside the declared set.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
     {"id":"signup-79-L4.coherence.postal_vs_city","location":{"entity":"signup","row":79,"field":"first_name"},"mutator":"L4.coherence.postal_vs_city","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Puts a real postal code next to a place it does not belong to.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
@@ -23,7 +23,7 @@
     {"id":"signup-99-L4.order.dates_reversed","location":{"entity":"signup","row":99,"field":"birth_date"},"mutator":"L4.order.dates_reversed","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Puts two dates in an order the process does not allow, such as a shipment before its order.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"}
   ],
   "run": {
-    "generated_at": "2026-12-21T22:04:53Z",
+    "generated_at": "2026-12-23T09:17:25Z",
     "seed": "form-validation",
     "locale": "pl-PL",
     "catalog_version": "0.1",
@@ -34,8 +34,8 @@
         "rows_total": 100
       }
     ],
-    "rows_mutated": 6,
+    "rows_mutated": 7,
     "defects_requested": 20,
-    "defects_applied": 6
+    "defects_applied": 7
   }
 }

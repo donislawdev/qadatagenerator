@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
+	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 )
 
@@ -80,14 +81,31 @@ func answerIn(generator, locale string) string {
 	can, _ := source.CanProduce(generator, locale)
 	var answer strings.Builder
 	fmt.Fprintf(&answer, "produces %v, reads %v\n", can, source.RolesRead(generator))
-	for row := int64(0); row < localeRows; row++ {
-		at := seed.Coordinate{Entity: "quick", Row: row, Field: generator, Purpose: "value"}
-		value, err := source.Produce(generate.Request{Generator: generator, At: at})
-		if err != nil {
-			answer.WriteString("refused\n")
-			continue
+	for _, told := range tellings(source, generator) {
+		for row := int64(0); row < localeRows; row++ {
+			at := seed.Coordinate{Entity: "quick", Row: row, Field: generator, Purpose: "value"}
+			value, err := source.Produce(generate.Request{Generator: generator, At: at, Settings: told})
+			if err != nil {
+				answer.WriteString("refused\n")
+				continue
+			}
+			answer.WriteString(value + "\n")
 		}
-		answer.WriteString(value + "\n")
 	}
 	return answer.String()
+}
+
+// tellings are the settings a generator is measured with: none, and then each
+// value a setting offers ready to pick. A date is the same in every locale until
+// its format names a month, so without these a choice that matters would be
+// called one that does nothing.
+func tellings(source Source, generator string) [][]recipe.Parameter {
+	told := [][]recipe.Parameter{nil}
+	for _, name := range source.SettingsOf(generator) {
+		declared, _ := source.SettingOf(generator, name)
+		for _, offered := range declared.Suggested {
+			told = append(told, []recipe.Parameter{{Name: name, Value: offered}})
+		}
+	}
+	return told
 }

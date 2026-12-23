@@ -1,8 +1,8 @@
 ---
-translatedFrom: 66b173c225379616318fad6890345c6524a23368
+translatedFrom: 55842b59c059fc8223b6610739868021ca8ec7de
 title: Generatory
 seoTitle: "Generatory: PESEL, NIP, REGON, IBAN, VIN, ISBN i inne"
-description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, KRS, IBAN, imiona, miejsca, e-maile, hasła, UUID, karty testowe, kody walut i krajów, SKU i ISBN."
+description: "Czym QA Data Generator wypełnia kolumny: PESEL, NIP, REGON, KRS, IBAN, imiona, miejsca, e-maile, hasła, daty w dowolnym formacie, UUID, karty testowe i ISBN."
 lead: "Generator wypełnia kolumnę. Przepis wskazuje go kluczem `generator:`, a `qadg quick` wypisuje jego wartości bez przepisu."
 ---
 
@@ -29,6 +29,36 @@ Każdy identyfikator, który ma cyfrę kontrolną, ma ją poprawną. Numery kart
 ## Numery KRS
 
 Numery Krajowego Rejestru Sądowego (`krs`) mają dziesięć cyfr razem z zerami na początku, na przykład `0009669577`. Importuj tę kolumnę jako tekst, bo odczytana jako liczba traci te zera. Numer nie ma cyfry kontrolnej, więc aplikacja może sprawdzić tylko jego długość i to, czy składa się z samych cyfr, a o resztę musi zapytać rejestr. Rejestr nadaje numery po kolei i 18 grudnia 2026 doszedł do `0001286592`. Program losuje od `0005000000` do `0009999999`, więc wygenerowany numer nie należy dziś do żadnej firmy, a wyszukiwanie w rejestrze niczego pod nim nie znajdzie.
+
+## Daty i godziny
+
+Daty (`date`) mają postać `2026-12-31`, godziny (`time`) `14:05:00`, a data z godziną (`datetime`) to jedno i drugie ze spacją pośrodku. Żeby zapisać je inaczej, podaj w przepisie `date_format:`, `time_format:` albo `datetime_format:`, a przy `qadg quick` flagę o tej samej nazwie, na przykład `--date-format`. Na ekranie Quick value lista Format pokazuje każdy gotowy format z przykładem, a jej ostatnia pozycja, own format, otwiera pole na twój własny.
+
+Format składa się z tych liter:
+
+| Litery | Co zapisują | Przykład |
+|---|---|---|
+| `YYYY`, `YY` | rok | `2026`, `26` |
+| `MM`, `M` | miesiąc jako liczbę | `07`, `7` |
+| `MMMM`, `MMM` | nazwę miesiąca w języku locale | `lipca`, `lip` |
+| `DD`, `D` | dzień miesiąca | `05`, `5` |
+| `dddd`, `ddd` | dzień tygodnia w języku locale | `niedziela`, `niedz.` |
+| `HH`, `H` | godzinę od 0 do 23 | `08`, `8` |
+| `hh`, `h` z `A` | godzinę od 1 do 12 oraz AM albo PM | `09 PM`, `9 PM` |
+| `mm` | minuty | `05` |
+| `ss` | sekundy | `09` |
+| `SSS` | milisekundy | `987` |
+| `Z` | przesunięcie względem UTC | `Z`, `+01:00` |
+
+Wielkość liter ma znaczenie: `MM` to miesiąc, a `mm` minuty, więc `YYYY-mm-DD` jest odrzucany. `yyyy` i `dd` działają tak samo jak `YYYY` i `DD`. Słowa stoją w apostrofach, jak w `D MMMM YYYY 'at' HH:mm`. `datetime_format` przyjmuje też trzy nazwy: `unix` liczy sekundy od 1970 roku, `unix_ms` milisekundy, a `http` zapisuje datę nagłówka HTTP, na przykład `Mon, 23 Aug 2021 19:14:20 GMT`. W `pl-PL` format `D MMMM YYYY` daje `19 lipca 2023`.
+
+Dni są od 2020-01-01 do 2029-12-31, a `first_date:` i `last_date:` przesuwają ten zakres, oba dni włącznie. Daty nigdy nie zależą od dzisiejszej, więc ten sam przepis i seed dadzą za rok te same. `first_time:` i `last_time:` robią to samo z godzinami, na przykład od `08:00` do `16:00`. Zakres godzin mieści się w jednej dobie.
+
+Żeby losować tylko dni, na których programy często się mylą, podaj `dates: edge`. To pierwszy i ostatni dzień każdego miesiąca, 28 i 29 lutego, oba końce twojego zakresu oraz 19 i 20 stycznia 2038, kiedy kończy się czas trzymany jako 32-bitowa liczba sekund. Rok 2038 pojawia się tylko wtedy, gdy sięga do niego `last_date:`.
+
+`Z` w formacie jest zapisywane jako litera Z, która oznacza UTC. Z `utc_offset: +01:00` jest zapisywane jako `+01:00`. Godzina zostaje taka, jaka została wylosowana: 08:00 to nadal 08:00, a zmienia się tylko przesunięcie po niej.
+
+Żeby sprawdzić, co twoja aplikacja robi ze złymi datami, dodaj do przepisu `policy:` z `L2` wśród `layers`. Program umie zapisać datę albo godzinę, która nie istnieje, na przykład 30 lutego albo 25:00, oraz datę w innym formacie niż reszta kolumny. [Co psuje](/docs/damage/) wymienia wszystkie uszkodzenia.
 
 ## Karty płatnicze
 

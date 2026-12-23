@@ -231,7 +231,13 @@ func oracleType(c sqlColumn) string {
 		return decimalType("number", c.shape)
 	case generate.ShapeDate:
 		return "date"
-	case generate.ShapeText, generate.ShapeUUID:
+	case generate.ShapeDateTime:
+		if oracleTimed(c) {
+			return secondsType("timestamp", c.shape)
+		}
+	// Oracle has no type for a time of day alone, and reads a time with its
+	// offset by a setting this file leaves to the session.
+	case generate.ShapeText, generate.ShapeTime, generate.ShapeInstant, generate.ShapeUUID:
 	}
 	if length, short := oracleLength(c); short {
 		// Without char the length would be in bytes, and a Polish name of the
@@ -239,6 +245,14 @@ func oracleType(c sqlColumn) string {
 		return "varchar2(" + strconv.Itoa(length) + " char)"
 	}
 	return oracleLongText
+}
+
+// oracleTimed reports whether a column of days with their times is a timestamp.
+//
+// The file tells the session one way of writing them, with a space, so a column
+// written with a T is text.
+func oracleTimed(c sqlColumn) bool {
+	return c.shape.Kind == generate.ShapeDateTime && !c.shape.Lettered
 }
 
 // oracleListed writes a value of a CHECK list by the type of its column.
@@ -253,7 +267,9 @@ func oracleListed(c sqlColumn, value string) string {
 		if plainNumber(value) {
 			return value
 		}
-	case generate.ShapeText, generate.ShapeUUID:
+	// A list of times is a list of text, because a recipe that writes its own
+	// names no format for them.
+	case generate.ShapeText, generate.ShapeTime, generate.ShapeDateTime, generate.ShapeInstant, generate.ShapeUUID:
 	}
 	return oracleLiteral(value)
 }
@@ -266,7 +282,11 @@ func oracleKeyBytes(c sqlColumn) int {
 		return 22 + 1
 	case generate.ShapeDate:
 		return 7 + 1
-	case generate.ShapeText, generate.ShapeUUID:
+	case generate.ShapeDateTime:
+		if oracleTimed(c) {
+			return 11 + 1
+		}
+	case generate.ShapeText, generate.ShapeTime, generate.ShapeInstant, generate.ShapeUUID:
 	}
 	length, _ := oracleLength(c)
 	return min(4*length, oracleVarchar) + 3

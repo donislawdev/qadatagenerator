@@ -43,6 +43,34 @@ func TestTheTypeUUIDIsTheGeneratorUUID(t *testing.T) {
 	}
 }
 
+// A field described as a date, a time or the two together is the generator of
+// that name, with its settings and its place in the seed.
+func TestTheTypesOfDatesAreTheirGenerators(t *testing.T) {
+	source := values.New("pl-PL", "typed")
+	for kind, settings := range map[string][]recipe.Parameter{
+		values.TypeDate:     {{Name: values.SettingDateFormat, Value: "D MMMM YYYY"}},
+		values.TypeTime:     {{Name: values.SettingTimeFormat, Value: "HH.mm"}},
+		values.TypeDateTime: {{Name: values.SettingDateTimeFormat, Value: "unix"}},
+	} {
+		filler, filled := source.FillerOf(kind)
+		if !filled || !source.ProducesType(kind) {
+			t.Fatalf("type %s is not filled", kind)
+		}
+		for _, told := range [][]recipe.Parameter{nil, settings} {
+			for row := range int64(50) {
+				typed, err := source.Produce(generate.Request{Type: kind, At: at("placed", row), Settings: told})
+				if err != nil {
+					t.Fatalf("type %s with %v refused: %v", kind, told, err)
+				}
+				named, err := source.Produce(generate.Request{Generator: filler, At: at("placed", row), Settings: told})
+				if err != nil || typed != named {
+					t.Fatalf("row %d: type %s gave %s and generator %s gave %s (%v)", row, kind, typed, filler, named, err)
+				}
+			}
+		}
+	}
+}
+
 // A UUID is 36 characters, so a limit below that is refused before a row is
 // written, and so are bounds, which belong to numbers.
 func TestATypeUUIDRefusesALimitItCannotFitAndBounds(t *testing.T) {

@@ -409,9 +409,10 @@ mutators:
   - id: L2.date.impossible
     layer: L2
     summary: >-
-      Writes a date that is correctly formatted and does not exist.
+      Writes a date or a time of day that is correctly formatted and does not
+      exist.
     applies_to:
-      field_types: [date, datetime, string]
+      field_types: [date, time, datetime, string]
       formats: [any]
       providers: [any]
     parameters:
@@ -420,7 +421,8 @@ mutators:
         description: >-
           One of day_out_of_month, month_out_of_range or false_leap_day. A date
           written without a day, such as the expiry date of a payment card,
-          gets a month out of range whichever of them is given.
+          gets a month out of range whichever of them is given, and a time of
+          day gets an hour out of range.
     expectation: rejection
     confidence: hard
     reversible: true
@@ -433,8 +435,11 @@ mutators:
         The month_out_of_range variant writes month 13 or month 00, so 03/31
         becomes 13/31 or 00/31. The false_leap_day variant uses 29 February of
         a non leap year, which catches calendars that treat every fourth year
-        as a leap year. A field of text is damaged only where the schema knows
-        that it holds dates.
+        as a leap year. The value keeps the format of its field, so 28.02.2025
+        becomes 30.02.2025. The hour of a time of day becomes 25, and 13 on a
+        clock of twelve hours. It does not become 24 or 00, because some
+        programs take 24:00 and 00:30 PM. A field of text is damaged only where
+        the schema knows that it holds dates.
 
   - id: L2.date.wrong_format
     layer: L2
@@ -447,19 +452,25 @@ mutators:
     parameters:
       - name: format
         default: "MM/DD/YYYY"
-        description: The format actually written.
+        description: >-
+          The format actually written, with DD, MM and YYYY for the day, the
+          month and the year. A field that already has this format gets the day
+          before the month instead.
     expectation: rejection
     confidence: hard
     reversible: true
     requires:
-      - date.arithmetic
+      - schema.calendar-date
     example:
       before: "2025-03-04"
       after: "03/04/2025"
       note: >-
         The dangerous case is a date where both readings are valid. 03/04 is
         March the fourth or the third of April depending on the reader, so a
-        system that guesses will accept the value and store the wrong day.
+        system that guesses will accept the value and store the wrong day. A
+        value that is also a real date in the format the schema declares is
+        not damaged this way, because nothing about it could be refused. The
+        time beside a date stays as it was.
 
   - id: L2.number.comma_decimal_separator
     layer: L2
@@ -1711,8 +1722,9 @@ capabilities:
   schema.calendar-date:
     supplied_by: schema
     description: >-
-      Know which fields hold dates, by their type or, for a field of text, by
-      what the schema says it holds.
+      Know which fields hold dates or times of day, by their type or, for a
+      field of text, by what the schema says it holds, and in which format they
+      are written.
 
   schema.card-expiry:
     supplied_by: schema

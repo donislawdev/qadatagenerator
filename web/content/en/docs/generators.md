@@ -1,7 +1,7 @@
 ---
 title: Generators
 seoTitle: "Generators: names, places, cards, ISBN, VIN, SSN"
-description: "What QA Data Generator fills a column with: names, places, emails, passwords, UUIDs, test cards, currency and country codes, ISBN, VIN, SSN and Polish IDs."
+description: "What QA Data Generator fills a column with: names, places, emails, passwords, dates in any format, UUIDs, test cards, country codes, VIN, SSN and Polish IDs."
 lead: "A generator fills a column. A recipe names one with `generator:`, and `qadg quick` prints values of one without a recipe."
 ---
 
@@ -28,6 +28,36 @@ Every identifier that has a check digit comes with a correct one. Card numbers a
 ## Polish court register numbers
 
 Numbers of the Polish National Court Register (`krs`) have ten digits with the noughts in front, such as `0009669577`. Import the column as text, because read as a number it loses them. The number has no check digit, so an application can check only its length and whether it is all digits, and has to ask the register for the rest. The register gives its numbers in order and had reached `0001286592` on 18 December 2026. The program draws from `0005000000` to `0009999999`, so a generated number does not belong to a company today, and a search in the register finds nothing under it.
+
+## Dates and times
+
+Dates (`date`) are written as `2026-12-31`, times of day (`time`) as `14:05:00`, and the two together (`datetime`) with a space between them. To write them another way, give `date_format:`, `time_format:` or `datetime_format:` in a recipe, or the flag of the same name with `qadg quick`, such as `--date-format`. On the Quick value screen the Format list shows each ready format with an example, and its last choice, own format, opens a field for one of your own.
+
+A format is made of these letters:
+
+| Letters | What they write | Example |
+|---|---|---|
+| `YYYY`, `YY` | the year | `2026`, `26` |
+| `MM`, `M` | the month as a number | `07`, `7` |
+| `MMMM`, `MMM` | the name of the month, in the language of the locale | `July`, `Jul` |
+| `DD`, `D` | the day of the month | `05`, `5` |
+| `dddd`, `ddd` | the day of the week, in the language of the locale | `Sunday`, `Sun` |
+| `HH`, `H` | the hour from 0 to 23 | `08`, `8` |
+| `hh`, `h` with `A` | the hour from 1 to 12, and AM or PM | `09 PM`, `9 PM` |
+| `mm` | the minutes | `05` |
+| `ss` | the seconds | `09` |
+| `SSS` | the milliseconds | `987` |
+| `Z` | the offset from UTC | `Z`, `+01:00` |
+
+Capital letters matter: `MM` is the month and `mm` the minutes, so `YYYY-mm-DD` is refused. `yyyy` and `dd` work as `YYYY` and `DD` do. Words stand between single quotes, as in `D MMMM YYYY 'at' HH:mm`. `datetime_format` also takes three names: `unix` counts the seconds since 1970, `unix_ms` the milliseconds, and `http` writes the date of an HTTP header, such as `Mon, 23 Aug 2021 19:14:20 GMT`. In `pl-PL` the format `D MMMM YYYY` gives `19 lipca 2023`.
+
+The days run from 2020-01-01 to 2029-12-31, and `first_date:` and `last_date:` move that range, both days included. The dates never depend on today, so the same recipe and seed give the same ones next year. `first_time:` and `last_time:` do the same for the hours, such as `08:00` to `16:00`. A range of hours stays within one day.
+
+To draw only the days that programs often get wrong, give `dates: edge`. These are the first and the last day of each month, 28 and 29 February, both ends of your range, and 19 and 20 January 2038, when a time kept as a 32-bit number of seconds runs out. The year 2038 comes only with a `last_date:` that reaches it.
+
+`Z` in a format is written as the letter Z, which means UTC. With `utc_offset: +01:00` it is written as `+01:00`. The time stays as drawn: 08:00 stays 08:00, and only the offset after it changes.
+
+To test what your application does with bad dates, add `policy:` to the recipe with `L2` among its `layers`. The program can write a date or a time that does not exist, such as 30 February or 25:00, and a date in another format than the rest of its column. [What it breaks](/docs/damage/) lists every kind.
 
 ## Payment cards
 

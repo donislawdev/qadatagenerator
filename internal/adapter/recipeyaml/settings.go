@@ -16,6 +16,10 @@ type Settings interface {
 	// SettingsOf names the settings a generator takes, sorted, and none for a
 	// generator this build does not have.
 	SettingsOf(generator string) []string
+	// FillerOf names the generator that fills a type written without one, such
+	// as date for type: date, and whether there is one. It takes the settings
+	// of such a field, because it is what draws them.
+	FillerOf(kind string) (string, bool)
 	// CheckSetting refuses a value of a setting the generator takes, with
 	// what to write instead, and says nothing about a value it will use.
 	CheckSetting(generator, name, value string) error
@@ -81,30 +85,34 @@ func (r Result) ReadBy(settings Settings) Result {
 // The settings are asked about together only once each has passed alone, so a
 // year written wrong is one problem and not two.
 func (r Result) readField(settings Settings, field recipe.Field, under string, verdicts map[string]string) []recipe.Problem {
+	generator := field.Generator
+	if generator == "" && len(field.Values) == 0 {
+		generator, _ = settings.FillerOf(field.Type)
+	}
 	var taken []string
-	if field.Generator != "" {
-		taken = settings.SettingsOf(field.Generator)
+	if generator != "" {
+		taken = settings.SettingsOf(generator)
 	}
 	var problems []recipe.Problem
 	for _, given := range field.Parameters {
 		place := under + given.Name
 		if !slices.Contains(taken, given.Name) {
-			verdicts[shorten(place)] = notTaken(field.Generator, taken)
+			verdicts[shorten(place)] = notTaken(generator, taken)
 			continue
 		}
 		verdicts[shorten(place)] = ""
-		if quoted, ok := writtenAsText(settings, field.Generator, given); ok {
+		if quoted, ok := writtenAsText(settings, generator, given); ok {
 			problems = append(problems, quoted.at(place, r.Lines[place]))
 			continue
 		}
-		if err := settings.CheckSetting(field.Generator, given.Name, given.Value); err != nil {
+		if err := settings.CheckSetting(generator, given.Name, given.Value); err != nil {
 			problems = append(problems, r.refused(place, err))
 		}
 	}
 	if len(problems) > 0 || len(taken) == 0 {
 		return problems
 	}
-	if name, err := settings.CheckTogether(field.Generator, field.Parameters); err != nil {
+	if name, err := settings.CheckTogether(generator, field.Parameters); err != nil {
 		problems = append(problems, r.refused(under+name, err))
 	}
 	return problems

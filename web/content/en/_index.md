@@ -51,6 +51,9 @@ good:
     - shelf: accounts
       text: Email addresses at domains that take no mail, passwords that common password rules accept, and bcrypt hashes of the password in the same row.
       examples: [email, password, bcrypt]
+    - shelf: dates
+      text: Dates, times of day and Unix timestamps, in the format you choose and from the days and hours you choose.
+      examples: [date, time, datetime]
     - shelf: commerce
       text: Stock codes in a pattern you choose.
       examples: [sku]

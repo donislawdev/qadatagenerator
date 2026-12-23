@@ -691,9 +691,9 @@
 																				<widget size="481x75" type="*widget.Label">
 																					<widget size="481x75" type="*widget.RichText">
 																						<text color="disabled" pos="4,4" size="403x16">allowed: aba, bcrypt, bic, birth_date, card, card_cvc, card_expiry, city,</text>
-																						<text color="disabled" pos="4,20" size="440x16">country_code, currency, ean, email, first_name, gender, iban, imei, isbn, krs,</text>
-																						<text color="disabled" pos="4,37" size="446x16">last_name, nip, password, pesel, pl_id_card, postal_code, region, regon, sku,</text>
-																						<text color="disabled" pos="4,54" size="75x16">ssn, uuid, vin</text>
+																						<text color="disabled" pos="4,20" size="444x16">country_code, currency, date, datetime, ean, email, first_name, gender, iban,</text>
+																						<text color="disabled" pos="4,37" size="467x16">imei, isbn, krs, last_name, nip, password, pesel, pl_id_card, postal_code, region,</text>
+																						<text color="disabled" pos="4,54" size="175x16">regon, sku, ssn, time, uuid, vin</text>
 																					</widget>
 																				</widget>
 																			</container>
@@ -725,7 +725,7 @@
 																								</container>
 																								<container pos="23,0" size="254x26">
 																									<spacer size="254x4"/>
-																									<text pos="0,4" size="254x16">What this build can generate, 30 generators</text>
+																									<text pos="0,4" size="254x16">What this build can generate, 33 generators</text>
 																									<spacer pos="0,21" size="254x4"/>
 																								</container>
 																							</container>

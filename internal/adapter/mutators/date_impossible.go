@@ -2,9 +2,9 @@ package mutators
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/dateform"
 	"github.com/donislawdev/qadatagenerator/internal/domain/mutator"
 )
 
@@ -20,14 +20,6 @@ const (
 	monthOutOfRange = "month_out_of_range"
 )
 
-// isoDay is how a calendar date is written, and what a date with a time begins
-// with.
-const isoDay = "2006-01-02"
-
-// februaryNever is the first day no February has. The 29th is a day in every
-// leap year, so a February has to go past it to be impossible whatever the year.
-const februaryNever = 30
-
 // dateImpossible writes a date that is formatted correctly and does not exist.
 //
 // # What it does to a date without a day
@@ -36,6 +28,11 @@ const februaryNever = 30
 // out of its month. The month goes out of the year instead, to 13 or to 00,
 // whichever kind was asked for. Both are drawn, because a check for more than
 // twelve is easy to remember and the one for less than one is not.
+//
+// # What it does to a time of day
+//
+// A time has neither, so its hour goes past the end of the day, to 25. Not to
+// 24, because 24:00 is a way of writing midnight that some programs take.
 type dateImpossible struct{}
 
 // ID is the catalog identifier.
@@ -48,29 +45,40 @@ func (dateImpossible) Damage(target mutator.Target) mutator.Outcome {
 		return mutator.Skipped(fmt.Sprintf("%q is not a kind of impossible date this build writes, "+
 			"which are %s and %s", kind, dayOutOfMonth, monthOutOfRange))
 	}
-	if expiry, reads := monthYearOf(target.Value); reads {
-		expiry.month = noSuchMonth(target)
-		return mutator.Done(expiry.String())
+	read, is := datedOf(target)
+	if !is {
+		return notADate(target)
 	}
-	if len(target.Value) < len(isoDay) {
-		return notADate()
+	part, digits := outOfRange(target, read.reading, kind)
+	if digits == "" {
+		return mutator.Unfit("a value written as " + read.pattern.String() + " has no day, month, hour or minute " +
+			"in digits, so nothing in it can be put out of range")
 	}
-	written, rest := target.Value[:len(isoDay)], target.Value[len(isoDay):]
-	day, err := time.Parse(isoDay, written)
-	if err != nil || (rest != "" && rest[0] != 'T' && rest[0] != ' ') {
-		return notADate()
-	}
-	if kind == monthOutOfRange {
-		return mutator.Done(written[:len("2006-")] + noSuchMonth(target) + written[len("2006-01"):] + rest)
-	}
-	return mutator.Done(fmt.Sprintf("%s%02d%s", written[:len("2006-01-")], dayAfterTheLast(day), rest))
+	return mutator.Done(read.reading.With(part, digits).String() + read.rest)
 }
 
-// notADate is the refusal of a value that is no date in a form this build
-// reads, which is also what a date that never existed gets.
-func notADate() mutator.Outcome {
-	return mutator.Unfit("the value is not a real date written as 2025-02-28, 03/31 or 03/2031, which are " +
-		"the forms this build reads, so nothing in it can be made impossible")
+// outOfRange is the part of a value to change and the digits that cannot stand
+// there, or no digits when the value has no such part.
+func outOfRange(target mutator.Target, read dateform.Reading, kind string) (dateform.Part, string) {
+	_, hasDay := read.Number(dateform.Day)
+	_, hasMonth := read.Number(dateform.Month)
+	_, hasHour := read.Number(dateform.Hour)
+	_, hasMinute := read.Number(dateform.Minute)
+	switch {
+	case hasDay && (kind == dayOutOfMonth || !hasMonth):
+		return dateform.Day, fmt.Sprintf("%02d", read.DayPastMonth())
+	case hasMonth:
+		return dateform.Month, noSuchMonth(target)
+	case hasHour && read.TwelveHours():
+		// Not 00, which is no hour of this clock either: the standard library
+		// of Go takes 00:46 PM (measured on 2026-12-23), so an application may.
+		return dateform.Hour, "13"
+	case hasHour:
+		return dateform.Hour, "25"
+	case hasMinute:
+		return dateform.Minute, "60"
+	}
+	return dateform.Day, ""
 }
 
 // noSuchMonth draws one of the two months just outside the year.
@@ -79,10 +87,4 @@ func noSuchMonth(target mutator.Target) string {
 	at := target.At
 	at.Purpose += ":impossible-month"
 	return outside[target.Source.IntN(at, int64(len(outside)))]
-}
-
-// dayAfterTheLast is the first day the month of a date never has.
-func dayAfterTheLast(date time.Time) int {
-	last := time.Date(date.Year(), date.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
-	return max(last+1, februaryNever)
 }

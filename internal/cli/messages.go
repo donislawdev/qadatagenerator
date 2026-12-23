@@ -469,7 +469,9 @@ const (
 	kindSettingWhole  = "A whole number from %d to %d, %s when not given."
 	kindSettingText   = "Up to %d characters, %q when not given."
 	kindSettingChoice = "One of %s. When not given: %s."
-	kindExampleNone   = "No example: "
+	// kindSettingReady follows a text setting that has values to pick from.
+	kindSettingReady = "Ready ones: %s."
+	kindExampleNone  = "No example: "
 	// quickSettingFor is a setting flag in the help of quick, naming whose it
 	// is and the page that says what it may be.
 	quickSettingFor    = "For %s only. qadg help %s says what it may be."

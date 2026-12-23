@@ -221,6 +221,28 @@ func DependsOnLocale(generator string) bool {
 	return values.New("", "").DependsOnLocale(generator)
 }
 
+// Idle names what changes nothing in the values of that generator while its
+// settings stand as given: InputLocale, or the name of a setting. Known is false
+// while the settings cannot be read, and the names are then all that could be
+// idle.
+//
+// A surface asks it to leave out a choice that would do nothing, such as the
+// locale beside a date written in numbers, and the answer is measured by the
+// guard beside the rule (values.Idle).
+func Idle(generator string, settings map[string]string) (names []string, known bool) {
+	return values.New("", "").Idle(generator, settingsOf(settings))
+}
+
+// InputLocale is the locale among the names Idle gives.
+const InputLocale = values.InputLocale
+
+// FormatExample is one moment written by a format of a setting that takes one,
+// in the language of a locale, for a list to show what each format gives. False
+// for a setting that takes no format.
+func FormatExample(setting, format, locale string) (string, bool) {
+	return values.FormatExample(setting, format, locale)
+}
+
 // SettingsOf names the settings that generator takes, sorted, so a surface
 // offers a control for each of them beside it and for nothing else.
 func SettingsOf(generator string) []string {
@@ -264,6 +286,21 @@ const (
 	SettingYearDigits = values.SettingYearDigits
 	// SettingCodeFormat gives which form of its code a country is written in.
 	SettingCodeFormat = values.SettingCodeFormat
+	// SettingDateFormat, SettingTimeFormat and SettingDateTimeFormat give how a
+	// date, a time of day and the two together are written.
+	SettingDateFormat     = values.SettingDateFormat
+	SettingTimeFormat     = values.SettingTimeFormat
+	SettingDateTimeFormat = values.SettingDateTimeFormat
+	// SettingFirstDate and SettingLastDate give the days a date is drawn
+	// between, SettingFirstTime and SettingLastTime the times, all included.
+	SettingFirstDate = values.SettingFirstDate
+	SettingLastDate  = values.SettingLastDate
+	SettingFirstTime = values.SettingFirstTime
+	SettingLastTime  = values.SettingLastTime
+	// SettingDates gives which days of the range are drawn.
+	SettingDates = values.SettingDates
+	// SettingUTCOffset gives the offset from UTC a time is written with.
+	SettingUTCOffset = values.SettingUTCOffset
 )
 
 // Setting is one setting as a surface offers it: its kind, its default, and

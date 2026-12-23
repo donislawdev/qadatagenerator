@@ -74,8 +74,10 @@ func OptionFace(look OptionLook) fyne.CanvasObject {
 		Middle(Text(look.Detail, theme.TypeBody, theme.TextSecondary)))
 	end := mark
 	if look.Note != "" {
-		end = Row(theme.NameStepRelated,
-			Middle(Text(look.Note, theme.TypeLabel, theme.TextSecondary)), mark)
+		// A gap of its own before the note, because a panel is as wide as its
+		// widest row and in that row nothing else is left between the two.
+		end = PadLeft(theme.NameStepSection, Row(theme.NameStepRelated,
+			Middle(Text(look.Note, theme.TypeLabel, theme.TextSecondary)), mark))
 	}
 	inner := container.NewBorder(nil, nil, nil, end, columns)
 
