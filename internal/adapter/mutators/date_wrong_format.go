@@ -55,7 +55,7 @@ func (dateWrongFormat) Damage(target mutator.Target) mutator.Outcome {
 		}
 		written, _ = read.reading.DateBy(other)
 	}
-	if _, real := read.pattern.ReadValue(written); real {
+	if _, taken := read.pattern.ReadValue(written); taken {
 		return mutator.Unfit(fmt.Sprintf("the date written as %s is also a real date written as %s, which is how "+
 			"this column is written, so nothing about it would be wrong", other, read.pattern))
 	}

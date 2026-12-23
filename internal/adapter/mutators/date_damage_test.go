@@ -152,6 +152,20 @@ func TestEveryOfferedFormatIsDamagedInATest(t *testing.T) {
 	}
 }
 
+// sameDayElsewhere stops the test unless a date written another way is the day it
+// was and is no date to a reader of the column.
+func (c column) sameDayElsewhere(t *testing.T, before, after string) {
+	t.Helper()
+	day, _ := c.real(before)
+	if _, taken := c.real(after); taken {
+		t.Fatalf("%s: %q became %q, which its column takes as a real date", c.format, before, after)
+	}
+	ways := []string{day.Format("01/02/2006"), day.Format("01/02/06"), day.Format("02/01/2006")}
+	if !slices.ContainsFunc(ways, func(written string) bool { return strings.HasPrefix(after, written) }) {
+		t.Fatalf("%s: %q became %q, which is not the same day", c.format, before, after)
+	}
+}
+
 // 🔴 A date in a foreign format is the same day, and no reader of the format of
 // its column takes it. One that such a reader would take is left alone.
 func TestADateInAForeignFormatIsTheSameDayAndIsRefused(t *testing.T) {
@@ -165,15 +179,7 @@ func TestADateInAForeignFormatIsTheSameDayAndIsRefused(t *testing.T) {
 				continue
 			}
 			applied++
-			day, _ := c.real(before)
-			after := outcome.Value()
-			if _, taken := c.real(after); taken {
-				t.Fatalf("%s: %q became %q, which its column takes as a real date", c.format, before, after)
-			}
-			month := []string{day.Format("01/02/2006"), day.Format("01/02/06"), day.Format("02/01/2006")}
-			if !slices.ContainsFunc(month, func(written string) bool { return strings.HasPrefix(after, written) }) {
-				t.Fatalf("%s: %q became %q, which is not the same day", c.format, before, after)
-			}
+			c.sameDayElsewhere(t, before, outcome.Value())
 		}
 		// Only a value with a day and a year in it is a date to write another way.
 		whole := strings.Contains(c.format, "D") && strings.Contains(c.format, "Y") || c.format == "http"

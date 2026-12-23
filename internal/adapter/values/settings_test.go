@@ -47,8 +47,7 @@ func TestEverySettingIsCompleteForItsKind(t *testing.T) {
 // settingGaps is every way the declarations fail their kinds.
 func settingGaps(declared map[string][]setting) []string {
 	var gaps []string
-	kinds := map[string]string{}
-	lists := map[string][]string{}
+	met := meanings{kinds: map[string]string{}, lists: map[string][]string{}}
 	for _, generator := range slices.Sorted(maps.Keys(declared)) {
 		for _, one := range declared[generator] {
 			where := generator + " " + one.name
@@ -62,20 +61,33 @@ func settingGaps(declared map[string][]setting) []string {
 			if gap := offerGap(one); gap != "" {
 				gaps = append(gaps, where+gap)
 			}
-			if earlier, seen := kinds[one.name]; seen && earlier != one.kind {
-				gaps = append(gaps, one.name+" is "+earlier+" for one generator and "+one.kind+" for "+generator)
-			}
-			kinds[one.name] = one.kind
-			// A name means one thing (DEC-366), and the window offers a choice
-			// from the list every generator taking it shares (SettingNamed).
-			offers := slices.Concat(one.choices, one.suggested)
-			if earlier, seen := lists[one.name]; seen && !slices.Equal(earlier, offers) {
-				gaps = append(gaps, one.name+" offers "+strings.Join(earlier, " ")+" for one generator and "+
-					strings.Join(offers, " ")+" for "+generator)
-			}
-			lists[one.name] = offers
+			gaps = append(gaps, met.twoMeanings(generator, one)...)
 		}
 	}
+	return gaps
+}
+
+// meanings are the kind and the offered values of every setting met so far, by
+// its name.
+type meanings struct {
+	kinds map[string]string
+	lists map[string][]string
+}
+
+// twoMeanings is what a setting says otherwise than one of its name met before,
+// and remembers it. A name means one thing (DEC-366), and the window offers a
+// choice from the list every generator taking it shares (SettingNamed).
+func (m meanings) twoMeanings(generator string, one setting) []string {
+	var gaps []string
+	if earlier, seen := m.kinds[one.name]; seen && earlier != one.kind {
+		gaps = append(gaps, one.name+" is "+earlier+" for one generator and "+one.kind+" for "+generator)
+	}
+	offers := slices.Concat(one.choices, one.suggested)
+	if earlier, seen := m.lists[one.name]; seen && !slices.Equal(earlier, offers) {
+		gaps = append(gaps, one.name+" offers "+strings.Join(earlier, " ")+" for one generator and "+
+			strings.Join(offers, " ")+" for "+generator)
+	}
+	m.kinds[one.name], m.lists[one.name] = one.kind, offers
 	return gaps
 }
 

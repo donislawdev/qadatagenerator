@@ -23,10 +23,42 @@ func dateRequest(generator string, row int64, settings ...string) generate.Reque
 	return req
 }
 
+// sameMoment holds the value of one row in one format to the value of that row
+// by default, both read by the standard library. A format of a part of a date
+// gives each of its values as often as any other, rather than the part of the
+// date drawn, so with partOnly it is only read.
+func sameMoment(t *testing.T, generator string, row int64, layouts map[string]string, format string, partOnly bool) {
+	t.Helper()
+	written := momentKinds[generator].format
+	source := New("en-US", "one-moment")
+	plain, err := source.Produce(dateRequest(generator, row))
+	if err != nil {
+		t.Fatal(err)
+	}
+	moment, err := time.Parse(layouts[written.fallback], plain)
+	if err != nil {
+		t.Fatalf("%s gave %q by default: %v", generator, plain, err)
+	}
+	value, err := source.Produce(dateRequest(generator, row, written.name, format))
+	if err != nil {
+		t.Fatalf("%s %s: %v", generator, format, err)
+	}
+	if whole, rest, cut := strings.Cut(value, "."); cut && strings.Contains(format, "SSS") {
+		// The milliseconds are drawn only where they are written, so the value
+		// by default has none to compare them with.
+		value = whole + ".000" + rest[len("000"):]
+	}
+	if _, err := time.Parse(layouts[format], value); err != nil {
+		t.Fatalf("%s row %d as %s is %q: %v", generator, row, format, value, err)
+	}
+	if want := moment.Format(layouts[format]); value != want && !partOnly {
+		t.Fatalf("%s row %d is %q by default and %q as %s, want %q", generator, row, plain, value, format, want)
+	}
+}
+
 // The formats offered, read by the standard library. A format it cannot read,
 // such as a month in Polish, is held by the tests of the engine instead.
 func TestEveryFormatOfferedWritesTheSameMomentInItsOwnWay(t *testing.T) {
-	source := New("en-US", "one-moment")
 	layouts := map[string]map[string]string{
 		Date: {"YYYY-MM-DD": "2006-01-02", "DD.MM.YYYY": "02.01.2006", "DD/MM/YYYY": "02/01/2006",
 			"MM/DD/YYYY": "01/02/2006", "DD-MM-YYYY": "02-01-2006", "YYYYMMDD": "20060102",
@@ -42,39 +74,15 @@ func TestEveryFormatOfferedWritesTheSameMomentInItsOwnWay(t *testing.T) {
 	formats := map[string]setting{Date: dateFormat, Time: timeFormat, DateTime: dateTimeFormat}
 	for generator, declared := range formats {
 		for _, format := range declared.suggested {
-			layout, known := layouts[generator][format]
-			if counted := format == "unix" || format == "unix_ms"; !known {
-				if !counted {
-					t.Errorf("%s offers %q and this test has no other reading of it", generator, format)
-				}
+			if format == "unix" || format == "unix_ms" {
+				continue
+			}
+			if _, known := layouts[generator][format]; !known {
+				t.Errorf("%s offers %q and this test has no other reading of it", generator, format)
 				continue
 			}
 			for row := range int64(200) {
-				plain, err := source.Produce(dateRequest(generator, row))
-				if err != nil {
-					t.Fatal(err)
-				}
-				moment, err := time.Parse(layouts[generator][declared.fallback], plain)
-				if err != nil {
-					t.Fatalf("%s gave %q by default: %v", generator, plain, err)
-				}
-				value, err := source.Produce(dateRequest(generator, row, declared.name, format))
-				if err != nil {
-					t.Fatalf("%s %s: %v", generator, format, err)
-				}
-				if whole, rest, cut := strings.Cut(value, "."); cut && strings.Contains(format, "SSS") {
-					// The milliseconds are drawn only where they are written, so
-					// the value by default has none to compare them with.
-					value = whole + ".000" + rest[len("000"):]
-				}
-				if _, err := time.Parse(layout, value); err != nil {
-					t.Fatalf("%s row %d as %s is %q: %v", generator, row, format, value, err)
-				}
-				// A format of a part of a date gives each of its values as often
-				// as any other, rather than the part of the date drawn.
-				if want := moment.Format(layout); value != want && !partOfADate[format] {
-					t.Fatalf("%s row %d is %q by default and %q as %s, want %q", generator, row, plain, value, format, want)
-				}
+				sameMoment(t, generator, row, layouts[generator], format, partOfADate[format])
 			}
 		}
 	}

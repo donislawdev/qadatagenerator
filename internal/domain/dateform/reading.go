@@ -41,23 +41,38 @@ func (p Pattern) take(at int, held piece, text string) int {
 	case held.part == HalfDay:
 		return begins(text, halves[0]) + begins(text, halves[1])
 	case held.part == offset:
-		if begins(text, "Z") > 0 {
-			return 1
-		}
-		if _, is := ParseOffset(text[:min(len(text), len("+01:00"))]); is {
-			return len("+01:00")
-		}
-		return 0
+		return takeOffset(text)
 	case held.named():
-		for _, language := range p.languages() {
-			for _, name := range p.listOf(held, language) {
-				if begins(text, name) > 0 {
-					return len(name)
-				}
+		return p.takeName(held, text)
+	}
+	return p.takeDigits(at, held, text)
+}
+
+// takeOffset is take for the UTC offset: the letter Z or hours and minutes.
+func takeOffset(text string) int {
+	if begins(text, "Z") > 0 {
+		return 1
+	}
+	if _, is := ParseOffset(text[:min(len(text), len("+01:00"))]); is {
+		return len("+01:00")
+	}
+	return 0
+}
+
+// takeName is take for the name of a month or of a day of the week.
+func (p Pattern) takeName(held piece, text string) int {
+	for _, language := range p.languages() {
+		for _, name := range p.listOf(held, language) {
+			if begins(text, name) > 0 {
+				return len(name)
 			}
 		}
-		return 0
 	}
+	return 0
+}
+
+// takeDigits is take for a part written in digits.
+func (p Pattern) takeDigits(at int, held piece, text string) int {
 	width := held.width()
 	if held.style == bare || held.style == bare12 {
 		// At most one number in a run of digits has no width of its own

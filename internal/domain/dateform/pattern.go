@@ -113,14 +113,19 @@ var letters = map[string]piece{
 	"SSS": {Milli, padded, ""}, "A": {HalfDay, padded, ""}, "Z": {offset, padded, ""},
 }
 
+// What several programs write each in letters of their own.
+const (
+	secondsAre = "seconds are ss"
+	halfDayIs  = "AM or PM is A"
+	offsetIs   = "the UTC offset is Z"
+)
+
 // meant is what a run of letters no pattern takes was most likely written for.
 var meant = map[string]string{
-	"SS": "seconds are ss", "S": "seconds are ss", "s": "seconds are ss", "m": "minutes are mm",
-	"a": "AM or PM is A", "aa": "AM or PM is A", "tt": "AM or PM is A", "t": "AM or PM is A",
-	"X": "the UTC offset is Z", "XXX": "the UTC offset is Z", "xxx": "the UTC offset is Z",
-	"K": "the UTC offset is Z", "zzz": "the UTC offset is Z", "ZZ": "the UTC offset is Z",
-	"ZZZZZ": "the UTC offset is Z",
-	"EEEE":  "the day of the week is dddd", "EEE": "the day of the week is ddd",
+	"SS": secondsAre, "S": secondsAre, "s": secondsAre, "m": "minutes are mm",
+	"a": halfDayIs, "aa": halfDayIs, "tt": halfDayIs, "t": halfDayIs,
+	"X": offsetIs, "XXX": offsetIs, "xxx": offsetIs, "K": offsetIs, "zzz": offsetIs, "ZZ": offsetIs, "ZZZZZ": offsetIs,
+	"EEEE": "the day of the week is dddd", "EEE": "the day of the week is ddd",
 	"E": "the day of the week is ddd", "fff": "milliseconds are SSS", "FFF": "milliseconds are SSS",
 	"Y": "the year is YYYY", "y": "the year is YYYY", "B": "the name of the month is MMMM",
 }
@@ -225,6 +230,15 @@ func refused(text, why string) *fault.Error {
 	return fault.New(fault.Config, "the format "+strconv.Quote(text)+" "+why)
 }
 
+// refusedFor is refused for one thing the pattern holds, with what is wrong
+// about that thing.
+func refusedFor(text, held, wrong string) *fault.Error {
+	return refused(text, "holds "+held+", which "+wrong)
+}
+
+// writeWith is the advice to write a pattern of a kind from its letters.
+func writeWith(kind Kind) string { return "write it with " + howToOf(kind) }
+
 // Takes reports whether a pattern may hold a character: anything that prints,
 // and a space.
 func Takes(character rune) bool { return unicode.IsPrint(character) }
@@ -242,8 +256,7 @@ func readable(text string, kind Kind) error {
 	}
 	for _, character := range text {
 		if !Takes(character) || character == utf8.RuneError {
-			return refused(text, "holds "+strconv.QuoteRune(character)+", which does not print").
-				DoInstead("write it with " + howToOf(kind))
+			return refusedFor(text, strconv.QuoteRune(character), "does not print").DoInstead(writeWith(kind))
 		}
 	}
 	return nil
@@ -343,11 +356,11 @@ func runOf(text string) string {
 
 // unknown refuses letters that stand for nothing.
 func unknown(text, run string, kind Kind) error {
-	instead := "write it with " + howToOf(kind)
+	instead := writeWith(kind)
 	if hint, guessed := meant[run]; guessed {
 		instead = hint + ". A format is written with " + howToOf(kind)
 	}
-	return refused(text, "holds "+run+", which stands for no part of a "+wordOf(kind)).DoInstead(instead)
+	return refusedFor(text, run, "stands for no part of a "+wordOf(kind)).DoInstead(instead)
 }
 
 // wordOf is a kind as a refusal says it.
@@ -376,15 +389,14 @@ func belongs(p Pattern) error {
 	for _, held := range p.pieces {
 		switch {
 		case p.kind == Date && held.part == Minute:
-			return refused(p.text, "holds mm, which is minutes, and a date has none").
+			return refusedFor(p.text, held.text, "is minutes, and a date has none").
 				DoInstead("write MM in capital letters for the month")
 		case p.kind == Time && held.part == Month:
-			return refused(p.text, "holds "+held.text+", which is the month, and a time of day has none").
+			return refusedFor(p.text, held.text, "is the month, and a time of day has none").
 				DoInstead("write mm in small letters for minutes")
 		case p.kind == Date && (held.part.ofTime() || held.part == offset),
 			p.kind == Time && (held.part.ofDate() || held.part == offset):
-			return refused(p.text, "holds "+held.text+", which is "+partWords[held.part]+", and a "+
-				wordOf(p.kind)+" has none").
+			return refusedFor(p.text, held.text, "is "+partWords[held.part]+", and a "+wordOf(p.kind)+" has none").
 				DoInstead("leave " + held.text + " out, or use the generator datetime")
 		}
 	}
@@ -407,7 +419,7 @@ func inPlace(p Pattern) error {
 		default:
 			continue
 		}
-		return refused(p.text, "holds "+held.text+", which is "+partWords[held.part]+", among the parts of "+among).
+		return refusedFor(p.text, held.text, "is "+partWords[held.part]+", among the parts of "+among).
 			DoInstead("write MM in capital letters for the month and mm in small letters for minutes")
 	}
 	return nil
@@ -478,7 +490,7 @@ func saysEnough(p Pattern) error {
 	switch {
 	case !date && !time:
 		return refused(p.text, "has no part of a "+wordOf(p.kind)+", so every value would be the same").
-			DoInstead("write it with " + howToOf(p.kind))
+			DoInstead(writeWith(p.kind))
 	case p.kind == DateTime && !time:
 		return refused(p.text, "writes a date and no time").
 			DoInstead("add the time, as in " + exampleOf(DateTime) + ", or use the generator date")

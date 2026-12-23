@@ -380,6 +380,20 @@ func TestTheWidestValueIsAsLongAsAnyOther(t *testing.T) {
 	}
 }
 
+// readsBack stops the test unless a moment written by a pattern is read back as
+// the text it was written as, with the day it was written from.
+func readsBack(t *testing.T, pattern dateform.Pattern, when dateform.Moment, language dateform.Language) {
+	t.Helper()
+	value := pattern.Write(when, dateform.Voice{Language: language})
+	got, is := pattern.ReadValue(value)
+	if !is || got.String() != value {
+		t.Fatalf("%s: %q was read as %q, %v", pattern, value, got, is)
+	}
+	if shown, has := got.Number(dateform.Day); has && shown != dateform.DayOf(when.Day).Day {
+		t.Fatalf("%s: the day of %q was read as %d", pattern, value, shown)
+	}
+}
+
 func TestAValueReadsBackAndEveryPartOfItCanBeChanged(t *testing.T) {
 	for text, kind := range tried {
 		pattern := read(t, text, kind)
@@ -391,17 +405,8 @@ func TestAValueReadsBackAndEveryPartOfItCanBeChanged(t *testing.T) {
 		}
 		for day := at(2024, 1, 1, 0, 0, 0, 0).Day; day < at(2025, 1, 1, 0, 0, 0, 0).Day; day++ {
 			when := dateform.Moment{Day: day, Second: (day * 7919) % 86400}
-			for _, language := range []dateform.Language{dateform.English, dateform.Polish} {
-				value := pattern.Write(when, dateform.Voice{Language: language})
-				got, is := pattern.ReadValue(value)
-				if !is || got.String() != value {
-					t.Fatalf("%s: %q was read as %q, %v", text, value, got, is)
-				}
-				calendar := dateform.DayOf(day)
-				if shown, has := got.Number(dateform.Day); has && shown != calendar.Day {
-					t.Fatalf("%s: the day of %q was read as %d", text, value, shown)
-				}
-			}
+			readsBack(t, pattern, when, dateform.English)
+			readsBack(t, pattern, when, dateform.Polish)
 		}
 	}
 }
@@ -508,20 +513,28 @@ func FuzzPattern(f *testing.F) {
 		}
 		day = first + ((day%(last-first))+(last-first))%(last-first)
 		over := dateform.Range{FirstDay: day, LastDay: day + 2, FirstSecond: int(second), LastSecond: int(second) + 3}
-		written := map[string]bool{}
-		for on := over.FirstDay; on <= over.LastDay; on++ {
-			for tick := over.FirstSecond; tick <= over.LastSecond; tick++ {
-				for milli := range fractions(pattern) {
-					value := pattern.Write(dateform.Moment{Day: on, Second: tick, Milli: milli}, dateform.Voice{Language: dateform.Polish})
-					written[value] = true
-					if got, is := pattern.ReadValue(value); !pattern.Number() && (!is || got.String() != value) {
-						t.Fatalf("%q wrote %q and read it back as %q, %v", text, value, got, is)
-					}
+		polish := dateform.Voice{Language: dateform.Polish}
+		compareDistinct(t, text, pattern, over, polish, everyMoment(t, pattern, over, polish))
+	})
+}
+
+// everyMoment is every value a pattern writes in a range, each read back on the
+// way.
+func everyMoment(t *testing.T, pattern dateform.Pattern, over dateform.Range, voice dateform.Voice) map[string]bool {
+	t.Helper()
+	written := map[string]bool{}
+	for on := over.FirstDay; on <= over.LastDay; on++ {
+		for tick := over.FirstSecond; tick <= over.LastSecond; tick++ {
+			for milli := range fractions(pattern) {
+				value := pattern.Write(dateform.Moment{Day: on, Second: tick, Milli: milli}, voice)
+				written[value] = true
+				if got, is := pattern.ReadValue(value); !pattern.Number() && (!is || got.String() != value) {
+					t.Fatalf("%q wrote %q and read it back as %q, %v", pattern, value, got, is)
 				}
 			}
 		}
-		compareDistinct(t, text, pattern, over, dateform.Voice{Language: dateform.Polish}, written)
-	})
+	}
+	return written
 }
 
 // fractions is how many milliseconds of a second a pattern tells apart.

@@ -57,6 +57,23 @@ func knobsOfEveryDamage(f *testing.F) map[catalog.ID]mutator.Parameters {
 	return knobs
 }
 
+// cellOf is the column a fuzzed cell stands in: one of a provider, one of none,
+// or one of dates in one format, which the damage to dates reads before it
+// changes any.
+func cellOf(schemes []provider.Provider, which, longest int) (recipe.FieldInfo, provider.Provider) {
+	field := recipe.FieldInfo{Name: "cell", Type: "string", MaxLength: longest, HasMaxLength: longest > 0}
+	at := which % (len(schemes) + len(columns))
+	if at >= len(schemes) {
+		dated := columns[at-len(schemes)]
+		field.Type, field.DateFormat = dated.kind, dated.format
+		return field, nil
+	}
+	if schemes[at] != nil {
+		field.Scheme = schemes[at].ID()
+	}
+	return field, schemes[at]
+}
+
 // 🔴 Whatever a cell holds, every damage of the register changes it and says
 // so, or leaves it and says why. The same request gets the same answer.
 //
@@ -84,18 +101,7 @@ func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
 		f.Add(odd, odd, "", uint8(0), 1)
 	}
 	f.Fuzz(func(t *testing.T, value, beside, from string, scheme uint8, longest int) {
-		field := recipe.FieldInfo{Name: "cell", Type: "string", MaxLength: longest, HasMaxLength: longest > 0}
-		// The cell stands in a column of a provider, of none, or of dates in
-		// one format, which the damage to dates reads before it changes any.
-		var behind provider.Provider
-		if at := int(scheme) % (len(schemes) + len(columns)); at < len(schemes) {
-			behind = schemes[at]
-		} else {
-			field.Type, field.DateFormat = columns[at-len(schemes)].kind, columns[at-len(schemes)].format
-		}
-		if behind != nil {
-			field.Scheme = behind.ID()
-		}
+		field, behind := cellOf(schemes, int(scheme), longest)
 		// The limit is written out by a damage to the length, so it is kept to
 		// what a column of a real table has.
 		if longest > 10000 {
