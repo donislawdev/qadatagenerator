@@ -252,14 +252,18 @@ def self_test():
     return wrong
 
 
+def report_self_test():
+    wrong = self_test()
+    for line in wrong:
+        print("tool versions, self test: " + line, file=sys.stderr)
+    if not wrong:
+        print("tool versions: the self test passed")
+    return 2 if wrong else 0
+
+
 def main(args):
     if args == ["--self-test"]:
-        wrong = self_test()
-        for line in wrong:
-            print("tool versions, self test: " + line, file=sys.stderr)
-        if not wrong:
-            print("tool versions: the self test passed")
-        return 2 if wrong else 0
+        return report_self_test()
     if args:
         print("usage: tool_versions.py, or tool_versions.py --self-test", file=sys.stderr)
         return 2
