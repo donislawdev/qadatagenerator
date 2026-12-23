@@ -301,22 +301,19 @@ func (p *picker) indexOf(value string) int {
 }
 
 // filter leaves on screen the rows whose value, detail or heading contains
-// what was typed, and puts the keyboard on the first of them.
+// what was typed, and puts the keyboard on the likeliest of them.
 //
 // Rows are shown and hidden rather than rebuilt, so a row keeps its picture
 // under the pointer while somebody types, and so that a list of hundreds costs
 // a walk rather than a rebuild on every character.
 func (p *picker) filter(typed string) {
 	wanted := strings.ToLower(strings.TrimSpace(typed))
-	first, groupsShown := -1, map[string]bool{}
-	for index, row := range p.rows {
+	groupsShown := map[string]bool{}
+	for _, row := range p.rows {
 		row.shown = wanted == "" || matches(row.choice, wanted)
 		show(row.tap, row.shown)
 		if row.shown {
 			groupsShown[row.choice.Group] = true
-			if first < 0 {
-				first = index
-			}
 		}
 	}
 	for _, row := range p.rows {
@@ -324,12 +321,12 @@ func (p *picker) filter(typed string) {
 			show(row.heading, groupsShown[row.choice.Group])
 		}
 	}
-	p.current = first
+	p.current = p.likeliest(wanted)
+	show(p.scroll, p.current >= 0)
+	show(p.nothing, p.current < 0)
 	if chosen := p.indexOf(p.chosen); wanted == "" && chosen >= 0 {
 		p.current = chosen
 	}
-	show(p.scroll, first >= 0)
-	show(p.nothing, first < 0)
 	p.list.Refresh()
 	p.redrawRows()
 	p.say()
@@ -337,6 +334,33 @@ func (p *picker) filter(typed string) {
 		p.onShape()
 	}
 	p.reveal()
+}
+
+// likeliest is the shown row somebody who stops typing here means, or -1 where
+// none is shown: the one named what was typed, then the first whose name begins
+// with it, then the first of all. Whoever types the whole of date and presses
+// Enter means date and not birth_date, which stands above it.
+func (p *picker) likeliest(wanted string) int {
+	begins, first := -1, -1
+	for index, row := range p.rows {
+		if !row.shown {
+			continue
+		}
+		value := strings.ToLower(row.choice.Value)
+		if value == wanted {
+			return index
+		}
+		if begins < 0 && strings.HasPrefix(value, wanted) {
+			begins = index
+		}
+		if first < 0 {
+			first = index
+		}
+	}
+	if begins >= 0 {
+		return begins
+	}
+	return first
 }
 
 // show is Show or Hide by a flag, in one place rather than four.

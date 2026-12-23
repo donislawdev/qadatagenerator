@@ -64,6 +64,12 @@ repository once they are released.
 - `L2.date.impossible` also damages times of day, such as `25:00`, and keeps the
   format of the column, so `28.02.2025` becomes `30.02.2025`.
 
+### Changed
+
+- In a list with a search field, Enter picks the entry named exactly what you
+  typed, then one that begins with it. It used to pick the first entry with the
+  typed text anywhere in it, so `date` picked `birth_date`.
+
 ## [0.4.0] - 2026-12-23
 
 ### BREAKING
