@@ -173,8 +173,13 @@ var refusals = []struct {
 	{"'=1+1' YYYY", dateform.Date, "formula", "begin"},
 	{"YYYY-mm-DD", dateform.Date, "minutes, and a date has none", "MM in capital"},
 	{"HH:MM", dateform.Time, "the month, and a time of day has none", "mm in small"},
-	{"YYYY-MM-DD HH:MM", dateform.DateTime, "the month twice", "mm in small"},
-	{"YYYY-MM-DD HH:mm MM", dateform.DateTime, "the month twice", "leave one"},
+	{"YYYY-MM-DD HH:MM", dateform.DateTime, "holds MM, which is the month, among the parts of the time", "mm in small"},
+	{"YYYY-mm-DD", dateform.DateTime, "holds mm, which is minutes, among the parts of the date", "MM in capital"},
+	{"YYYY-mm-DD HH:mm", dateform.DateTime, "minutes, among the parts of the date", "MM in capital"},
+	{"DD.mm.YYYY HH:MM", dateform.DateTime, "minutes, among the parts of the date", "MM in capital"},
+	{"HH:MM 'on' DD.mm.YYYY", dateform.DateTime, "minutes, among the parts of the date", "MM in capital"},
+	{"dddd h:M A", dateform.DateTime, "holds M, which is the month, among the parts of the time", "mm in small"},
+	{"MM/DD/YYYY HH:mm MM.YYYY", dateform.DateTime, "the month twice", "leave one"},
 	{"YYYY YY", dateform.Date, "the year twice", "leave one"},
 	{"HH hh A", dateform.Time, "the hour twice", "leave one"},
 	{"YYYY-MM-DD HH:mm:SS", dateform.DateTime, "holds SS", "seconds are ss"},
@@ -197,7 +202,7 @@ var refusals = []struct {
 	{"T--", dateform.DateTime, "no part of a date with a time", "YYYY"},
 	{"MD", dateform.Date, "no mark between them", "MM and DD"},
 	{"D1M", dateform.Date, "no mark between them", "DD and MM"},
-	{"YYYYDHHM h", dateform.DateTime, "the hour twice", "leave one"},
+	{"YYYYMDHH h", dateform.DateTime, "the hour twice", "leave one"},
 	{"unix", dateform.Date, "a format of a date with a time", "datetime"},
 	{"http", dateform.Time, "a format of a date with a time", "HH:mm"},
 	{"Unix", dateform.DateTime, "holds U", "YYYY"},
@@ -229,6 +234,7 @@ var tried = map[string]dateform.Kind{
 	"A": dateform.Time, "mm:ss": dateform.Time, "ss": dateform.Time, "h:mm:ss": dateform.Time, "HH ss": dateform.Time,
 	"A mm": dateform.Time, "YYYY-MM-DD HH:mm": dateform.DateTime, "MM/YYYY h A": dateform.DateTime,
 	"dddd HH": dateform.DateTime, "http": dateform.DateTime, "unix": dateform.DateTime,
+	"YYYYMMDDHHmm": dateform.DateTime, "HH:mm MM/DD": dateform.DateTime, "D MMM HH:mm": dateform.DateTime,
 }
 
 // spans are ranges small enough to write every moment of.

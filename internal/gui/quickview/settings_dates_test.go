@@ -234,7 +234,7 @@ func TestARefusedDateIsSaidInTheWordsOfItsField(t *testing.T) {
 	}{
 		{"date", [][2]string{{quick.SettingDateFormat, "YYYY-mm"}}, quick.SettingDateFormat, i18n.QuickRefusedDateFormat},
 		{"time", [][2]string{{quick.SettingTimeFormat, "DD"}}, quick.SettingTimeFormat, i18n.QuickRefusedTimeFormat},
-		{"datetime", [][2]string{{quick.SettingDateTimeFormat, "Q"}}, quick.SettingDateTimeFormat, i18n.QuickRefusedDateTimeFormat},
+		{"datetime", [][2]string{{quick.SettingDateTimeFormat, "YYYY-mm-DD"}}, quick.SettingDateTimeFormat, i18n.QuickRefusedDateTimeFormat},
 		{"date", [][2]string{{quick.SettingFirstDate, "2026-02-30"}}, quick.SettingFirstDate, i18n.QuickRefusedFirstDate},
 		{"date", [][2]string{{quick.SettingLastDate, "2026-2"}}, quick.SettingLastDate, i18n.QuickRefusedLastDate},
 		{"date", [][2]string{{quick.SettingLastDate, "2019-01-01"}}, quick.SettingLastDate, i18n.QuickRefusedDates},

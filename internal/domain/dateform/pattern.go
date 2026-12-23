@@ -193,7 +193,7 @@ func Read(text string, kind Kind) (Pattern, error) {
 		return Pattern{}, err
 	}
 	read := Pattern{text: text, kind: kind, pieces: pieces}
-	for _, check := range []func(Pattern) error{noFormula, belongs, onceEach, saysEnough, tellsApart} {
+	for _, check := range []func(Pattern) error{noFormula, belongs, inPlace, onceEach, saysEnough, tellsApart} {
 		if err := check(read); err != nil {
 			return Pattern{}, err
 		}
@@ -391,8 +391,45 @@ func belongs(p Pattern) error {
 	return nil
 }
 
-// onceEach refuses a number written twice. A second one says nothing new, and
-// it is nearly always HH:MM, which is the hour and the month.
+// inPlace refuses minutes that stand among the parts of a date and a month that
+// stands among the parts of a time. A date with a time has both, so nothing else
+// would notice that mm and MM changed places, and YYYY-mm-DD would write
+// 2021-46-18 for a date.
+func inPlace(p Pattern) error {
+	for at, held := range p.pieces {
+		date, time := p.beside(at, Part.ofDate), p.beside(at, Part.ofTime)
+		among := ""
+		switch {
+		case held.part == Minute && date && !time:
+			among = "the date"
+		case held.part == Month && !held.named() && time && !date:
+			among = "the time"
+		default:
+			continue
+		}
+		return refused(p.text, "holds "+held.text+", which is "+partWords[held.part]+", among the parts of "+among).
+			DoInstead("write MM in capital letters for the month and mm in small letters for minutes")
+	}
+	return nil
+}
+
+// beside reports whether the nearest part before a piece or the nearest one
+// after it is one a rule picks. Text between them does not count.
+func (p Pattern) beside(at int, which func(Part) bool) bool {
+	for _, step := range []int{-1, 1} {
+		next := at + step
+		for next >= 0 && next < len(p.pieces) && p.pieces[next].part == literal {
+			next += step
+		}
+		if next >= 0 && next < len(p.pieces) && which(p.pieces[next].part) {
+			return true
+		}
+	}
+	return false
+}
+
+// onceEach refuses a number written twice, because a second one says nothing
+// new.
 func onceEach(p Pattern) error {
 	seen := map[Part]string{}
 	for _, held := range p.pieces {
@@ -404,12 +441,8 @@ func onceEach(p Pattern) error {
 			seen[held.part] = held.text
 			continue
 		}
-		instead := "leave one of them out"
-		if held.part == Month && !p.shows(Minute) {
-			instead = "write mm in small letters for minutes"
-		}
 		return refused(p.text, "writes "+partWords[held.part]+" twice, as "+before+" and as "+held.text).
-			DoInstead(instead)
+			DoInstead("leave one of them out")
 	}
 	return nil
 }
