@@ -46,18 +46,27 @@ runs:
       env:
         KIND: go-${{ inputs.builds }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}
         SOURCES: ${{ hashFiles('go.sum', 'third_party/**') }}
+        COMPILED: ${{ steps.go.outputs.GOCACHE }}
+        MODULES: ${{ steps.go.outputs.GOMODCACHE }}
       run: |
         about="$("$(go env CC)" --version)"
         compiler="$(git hash-object --stdin <<< "$about")"
         echo "kind=$KIND-" >> "$GITHUB_OUTPUT"
         echo "key=$KIND-$compiler-$SOURCES" >> "$GITHUB_OUTPUT"
+        echo "KEPT_COMPILED=$COMPILED" >> "$GITHUB_ENV"
+        echo "KEPT_MODULES=$MODULES" >> "$GITHUB_ENV"
 
+    # The folders are named through the environment and not through the outputs
+    # of the step that installs Go. The saving runs after the job, where the
+    # path is worked out again, and inside an action used by another action
+    # those outputs are empty by then. It then saves nothing, says so in a
+    # warning, and the job stays green (measured on 2026-12-23).
     - if: inputs.builds != '' && github.ref == 'refs/heads/main'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
-          ${{ steps.go.outputs.GOCACHE }}
-          ${{ steps.go.outputs.GOMODCACHE }}
+          ${{ env.KEPT_COMPILED }}
+          ${{ env.KEPT_MODULES }}
         key: ${{ steps.copy.outputs.key }}
         restore-keys: ${{ steps.copy.outputs.kind }}
 
@@ -65,7 +74,7 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
-          ${{ steps.go.outputs.GOCACHE }}
-          ${{ steps.go.outputs.GOMODCACHE }}
+          ${{ env.KEPT_COMPILED }}
+          ${{ env.KEPT_MODULES }}
         key: ${{ steps.copy.outputs.key }}
         restore-keys: ${{ steps.copy.outputs.kind }}

@@ -62,6 +62,7 @@ func TestEveryWorkflowKeepsItsHabits(t *testing.T) {
 		{goAction, "        cache: false\n", "", "keeps the copy every job of a system shares"},
 		{goAction, "github.ref == 'refs/heads/main'", "github.ref != ''", "keeps a copy of a run that is not on main"},
 		{goAction, "uses: actions/cache/restore@", "uses: actions/cache@", "keeps a copy of a run that is not on main"},
+		{goAction, "${{ env.KEPT_COMPILED }}", "${{ steps.go.outputs.GOCACHE }}", "saves nothing"},
 	} {
 		broken := planted(t, fault.rel, actions[fault.rel], fault.old, fault.replacement)
 		requireFinding(t, checkActionHabits(fault.rel, broken), fault.want)
@@ -141,6 +142,9 @@ func checkActionHabits(rel, body string) []string {
 		// Reading a copy is a different action, actions/cache/restore.
 		if strings.HasPrefix(step.Uses, "actions/cache@") && !strings.Contains(step.If, "github.ref == 'refs/heads/main'") {
 			problems = append(problems, rel+": keeps a copy of a run that is not on main")
+		}
+		if folders := fmt.Sprint(step.With["path"]); strings.HasPrefix(step.Uses, "actions/cache@") && strings.Contains(folders, "steps.") {
+			problems = append(problems, rel+": saves nothing, because the outputs of a step are empty by the time it saves. Name the folders through env")
 		}
 	}
 	return problems
