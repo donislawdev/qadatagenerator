@@ -126,6 +126,10 @@ func (s *Set) Create(name string) (*File, error) {
 	return file, nil
 }
 
+// renameTheEntity is what to do about every name refused here, for the reason
+// ownName gives.
+const renameTheEntity = "rename the entity"
+
 // ownName refuses a destination this run has already taken for something else.
 //
 // # Why this is separate from claim, which answers the same question
@@ -152,7 +156,7 @@ func (s *Set) ownName(name, final string) error {
 		"this run writes %s twice, because an entity is named after a file the run itself "+
 			"leaves beside the data. One of the two would replace the other and nothing "+
 			"would say so", name)).
-		DoInstead("rename the entity")
+		DoInstead(renameTheEntity)
 }
 
 // marker is the hidden file that says a run holds this name.
@@ -566,24 +570,24 @@ func usableName(name string) error {
 	case strings.ContainsAny(name, forbidden):
 		return fault.New(fault.Config, fmt.Sprintf(
 			"%q cannot be a file name because of the characters %s", name, forbidden)).
-			DoInstead("rename the entity")
+			DoInstead(renameTheEntity)
 	case strings.ContainsRune(name, 0):
 		return fault.New(fault.Config, "a name carrying a zero byte cannot become a file")
 	case name != filepath.Base(name) || name == "." || name == "..":
 		return fault.New(fault.Config, fmt.Sprintf(
 			"%q is a path rather than a name, and a dataset never writes outside the directory "+
 				"it was given", name)).
-			DoInstead("rename the entity")
+			DoInstead(renameTheEntity)
 	// Spaces before the first dot do not make a device an ordinary name.
 	case devices[strings.ToUpper(strings.TrimRight(base, " "))]:
 		return fault.New(fault.Config, fmt.Sprintf(
 			"%q is the name of a device rather than of a file", name)).
-			DoInstead("rename the entity")
+			DoInstead(renameTheEntity)
 	case strings.HasSuffix(name, ".") || strings.HasSuffix(name, " "):
 		return fault.New(fault.Config, fmt.Sprintf(
 			"%q ends in a dot or a space, which some systems drop, so the file would end up under "+
 				"a different name than the one asked for", name)).
-			DoInstead("rename the entity")
+			DoInstead(renameTheEntity)
 	}
 	return nil
 }

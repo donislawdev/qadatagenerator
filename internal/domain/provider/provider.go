@@ -461,30 +461,28 @@ func FitsMask(mask, value string) bool {
 		return false
 	}
 	for i := 0; i < len(mask); i++ {
-		got := value[i]
-		switch mask[i] {
-		case MaskDigit:
-			if !isDigit(got) {
-				return false
-			}
-		case MaskLetter:
-			if !isLetter(got) {
-				return false
-			}
-		case MaskAlnum:
-			if !isDigit(got) && !isLetter(got) {
-				return false
-			}
-		default:
-			// A literal, and it has to be exactly itself. This is the half
-			// that catches a mask which forgot a hyphen, and the half a
-			// length check alone would miss.
-			if got != mask[i] {
-				return false
-			}
+		if !fitsPlace(mask[i], value[i]) {
+			return false
 		}
 	}
 	return true
+}
+
+// fitsPlace says whether a character may stand where a mask has the one given.
+func fitsPlace(place, got byte) bool {
+	switch place {
+	case MaskDigit:
+		return isDigit(got)
+	case MaskLetter:
+		return isLetter(got)
+	case MaskAlnum:
+		return isDigit(got) || isLetter(got)
+	default:
+		// A literal, and it has to be exactly itself. This is the half that
+		// catches a mask which forgot a hyphen, and the half a length check
+		// alone would miss.
+		return got == place
+	}
 }
 
 // ShapedLike says whether a value has the form a mask describes, allowing one
@@ -522,19 +520,14 @@ func ShapedLike(mask, value string) bool {
 	}
 	slips := 0
 	for i := 0; i < len(mask); i++ {
-		switch mask[i] {
-		case MaskDigit, MaskLetter, MaskAlnum:
-			if !isDigit(value[i]) && !isLetter(value[i]) {
-				return false
-			}
-			if (mask[i] == MaskDigit && !isDigit(value[i])) || (mask[i] == MaskLetter && !isLetter(value[i])) {
-				slips++
-			}
-		default:
-			if value[i] != mask[i] {
-				return false
-			}
+		if fitsPlace(mask[i], value[i]) {
+			continue
 		}
+		varies := mask[i] == MaskDigit || mask[i] == MaskLetter
+		if !varies || !fitsPlace(MaskAlnum, value[i]) {
+			return false
+		}
+		slips++
 	}
 	return slips <= ShapeSlips
 }

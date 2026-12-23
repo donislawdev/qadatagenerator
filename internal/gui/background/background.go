@@ -387,7 +387,7 @@ func TidyWhenLeftAlone(window fyne.Canvas) (stop func()) {
 // watchForClosing gives: fyne.Do needs a running toolkit, and the clock would
 // make a test wait out a real quiet.
 func tidyWhenLeftAlone(allocated func() uint64, began time.Time, looks <-chan time.Time,
-	stopLooking func(), frame, release func()) (stop func()) {
+	stopLooking, frame, release func()) (stop func()) {
 	t := newTidy(allocated(), began)
 	done := make(chan struct{})
 	go func() {

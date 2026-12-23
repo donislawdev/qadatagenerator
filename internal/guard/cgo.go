@@ -331,20 +331,23 @@ func commentsAboveC(parsed *ast.File) []*ast.CommentGroup {
 		}
 		for _, spec := range imports.Specs {
 			one, isSpec := spec.(*ast.ImportSpec)
-			if !isSpec {
+			if !isSpec || !importsC(one) {
 				continue
 			}
-			if imported, err := strconv.Unquote(one.Path.Value); err != nil || imported != cgoPackage {
+			if one.Doc == nil && len(imports.Specs) == 1 {
+				taken = append(taken, imports.Doc)
 				continue
 			}
-			doc := one.Doc
-			if doc == nil && len(imports.Specs) == 1 {
-				doc = imports.Doc
-			}
-			taken = append(taken, doc)
+			taken = append(taken, one.Doc)
 		}
 	}
 	return taken
+}
+
+// importsC reports whether an import is the one cgo reads.
+func importsC(spec *ast.ImportSpec) bool {
+	imported, err := strconv.Unquote(spec.Path.Value)
+	return err == nil && imported == cgoPackage
 }
 
 // directive reports whether a line is one the C preprocessor obeys, written

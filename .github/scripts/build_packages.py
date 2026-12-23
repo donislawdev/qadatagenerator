@@ -354,13 +354,18 @@ def render(text, table, name):
             out += [alone.group(1) + part if part else "" for part in table[alone.group(2)].split("\n")]
             continue
         for key in PLACEHOLDER.findall(line):
-            if "\n" in table[key]:
-                refuse("%s puts the several lines of {{%s}} inside a line" % (name, key))
-            breaks = breaking(name, table[key])
-            if breaks:
-                refuse("{{%s}} holds %r, which breaks %s: %s" % (key, table[key], name, breaks))
+            check_inline(name, key, table[key])
         out.append(PLACEHOLDER.sub(lambda m: table[m.group(1)], line))
     return "\n".join(out)
+
+
+def check_inline(name, key, value):
+    """Refuse a value the line it lands in would read as something else."""
+    if "\n" in value:
+        refuse("%s puts the several lines of {{%s}} inside a line" % (name, key))
+    breaks = breaking(name, value)
+    if breaks:
+        refuse("{{%s}} holds %r, which breaks %s: %s" % (key, value, name, breaks))
 
 
 def check_script(text, name):
@@ -378,19 +383,24 @@ def templates(kind):
     A template named name.<kind>.ext.in belongs to that kind only, and renders to
     name.ext. One named name.ext.in belongs to every package.
     """
-    kinds = {p.kind for p in PACKAGES}
     for feed in FEEDS:
         for base, _, files in os.walk(os.path.join(TEMPLATES, feed)):
             for file in sorted(files):
-                if not file.endswith(TEMPLATE_SUFFIX):
-                    continue
-                parts = file[:-len(TEMPLATE_SUFFIX)].split(".")
-                owner = parts[1] if len(parts) > 2 and parts[1] in kinds else None
-                if owner not in (None, kind):
-                    continue
-                target = ".".join(p for i, p in enumerate(parts) if not (i == 1 and owner))
-                relative = os.path.relpath(os.path.join(base, target), TEMPLATES)
-                yield os.path.join(base, file), relative.replace(os.sep, "/")
+                target = rendered_name(file, kind)
+                if target:
+                    relative = os.path.relpath(os.path.join(base, target), TEMPLATES)
+                    yield os.path.join(base, file), relative.replace(os.sep, "/")
+
+
+def rendered_name(file, kind):
+    """What a template renders to for one kind of package, or "" for a file that is
+    no template or belongs to the other kind."""
+    if not file.endswith(TEMPLATE_SUFFIX):
+        return ""
+    parts = file[:-len(TEMPLATE_SUFFIX)].split(".")
+    if len(parts) > 2 and parts[1] in {p.kind for p in PACKAGES}:
+        return ".".join(parts[:1] + parts[2:]) if parts[1] == kind else ""
+    return ".".join(parts)
 
 
 def destination(package, relative, version):

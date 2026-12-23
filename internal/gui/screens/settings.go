@@ -33,7 +33,7 @@ func quickStatesOfASettingTyped() []State {
 			Purpose: "a kind that takes a pattern, with the pattern field after Generate, " +
 				"its default as the placeholder and the language of a pattern under it",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "sku", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "sku", Seed: pictureSeed},
 		},
 		{
 			// The first setting that takes a whole number (DEC-367, DEC-368).
@@ -41,7 +41,7 @@ func quickStatesOfASettingTyped() []State {
 			Purpose: "a kind that takes a cost, with a field of digits as wide as the highest " +
 				"cost, the default as the placeholder and what a higher cost does under it",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "bcrypt", Seed: "for-the-picture", HowMany: "3"},
+			Quick:  Quick{Generator: "bcrypt", Seed: pictureSeed, HowMany: "3"},
 		},
 	}
 }
@@ -55,7 +55,7 @@ func quickStatesOfASettingChosen() []State {
 			Purpose: "a card with the brand and the grouping chosen, two lists after Generate, the " +
 				"brand named as it writes itself and the numbers in groups of four, six and five",
 			Screen: screenQuick,
-			Quick: Quick{Generator: "card", Seed: "for-the-picture", HowMany: "4",
+			Quick: Quick{Generator: "card", Seed: pictureSeed, HowMany: "4",
 				Settings: map[string]string{quick.SettingBrand: "amex", quick.SettingGrouping: "spaces"}},
 		},
 		{
@@ -64,7 +64,7 @@ func quickStatesOfASettingChosen() []State {
 			Purpose: "security codes of American Express cards, with the list of brands alone after " +
 				"Generate and codes of four digits, a nought in front kept",
 			Screen: screenQuick,
-			Quick: Quick{Generator: "card_cvc", Seed: "for-the-picture",
+			Quick: Quick{Generator: "card_cvc", Seed: pictureSeed,
 				Settings: map[string]string{quick.SettingBrand: "amex"}},
 		},
 		{
@@ -73,7 +73,7 @@ func quickStatesOfASettingChosen() []State {
 			Purpose: "country codes in three letters, with the list of the three forms alone after " +
 				"Generate, each form with Poland as its example",
 			Screen: screenQuick,
-			Quick: Quick{Generator: "country_code", Seed: "for-the-picture",
+			Quick: Quick{Generator: "country_code", Seed: pictureSeed,
 				Settings: map[string]string{quick.SettingCodeFormat: "alpha-3"}},
 		},
 		{
@@ -82,7 +82,7 @@ func quickStatesOfASettingChosen() []State {
 			Purpose: "expiry dates of one year with the year written whole: two fields of years " +
 				"with their notes and the list of the ways of writing a date after Generate",
 			Screen: screenQuick,
-			Quick: Quick{Generator: "card_expiry", Seed: "for-the-picture",
+			Quick: Quick{Generator: "card_expiry", Seed: pictureSeed,
 				Settings: map[string]string{quick.SettingLastYear: "2031", quick.SettingYearDigits: "4"}},
 		},
 	}
@@ -97,14 +97,14 @@ func quickStatesOfADate() []State {
 			Purpose: "dates in the default format: a row with the list of formats and a row with the " +
 				"first and the last date and which days, no locale because numbers are the same in all",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "date", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "date", Seed: pictureSeed},
 		},
 		{
 			Name: "quick-date-own-format",
 			Purpose: "Polish dates in a format typed by hand: the field with its letters under it " +
 				"after the list, then the locale, which appears because the format names a month",
 			Screen: screenQuick,
-			Quick: Quick{Generator: "date", Seed: "for-the-picture", Locale: "pl-PL", HowMany: "5",
+			Quick: Quick{Generator: "date", Seed: pictureSeed, Locale: "pl-PL", HowMany: "5",
 				Settings: map[string]string{quick.SettingDateFormat: "dddd, D MMMM YYYY", quick.SettingDates: "edge"}},
 		},
 		{
@@ -113,7 +113,7 @@ func quickStatesOfADate() []State {
 			Purpose: "a date with a time in a format typed by hand that names a month and writes the " +
 				"offset, so every control of the kind is on screen and both rows are as wide as they get",
 			Screen: screenQuick,
-			Quick: Quick{Generator: "datetime", Seed: "for-the-picture", HowMany: "5",
+			Quick: Quick{Generator: "datetime", Seed: pictureSeed, HowMany: "5",
 				Settings: map[string]string{quick.SettingDateTimeFormat: "D MMM YYYY HH:mm Z",
 					quick.SettingFirstTime: "08:00", quick.SettingLastTime: "16:00", quick.SettingUTCOffset: "+01:00"}},
 		},
@@ -122,7 +122,7 @@ func quickStatesOfADate() []State {
 			Purpose: "the list of formats of a date with a time open, each beside the same moment " +
 				"written by it, the three with a name saying what they are and a format of one's own last",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "datetime", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "datetime", Seed: pictureSeed},
 			// Stop 11 from tools/klawiatura: the format follows Generate.
 			Keyboard: Keyboard{Tabs: 11, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
@@ -130,7 +130,7 @@ func quickStatesOfADate() []State {
 			Name:    "quick-date-days-open",
 			Purpose: "the list of which days are drawn open, with what an edge day is beside the choice",
 			Screen:  screenQuick,
-			Quick:   Quick{Generator: "date", Seed: "for-the-picture"},
+			Quick:   Quick{Generator: "date", Seed: pictureSeed},
 			// Stop 14 from tools/klawiatura: the format and the two dates first.
 			Keyboard: Keyboard{Tabs: 14, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
@@ -138,7 +138,7 @@ func quickStatesOfADate() []State {
 			Name:    "quick-time",
 			Purpose: "times of day within office hours, with the list of formats and the two times",
 			Screen:  screenQuick,
-			Quick: Quick{Generator: "time", Seed: "for-the-picture",
+			Quick: Quick{Generator: "time", Seed: pictureSeed,
 				Settings: map[string]string{quick.SettingTimeFormat: "HH:mm", quick.SettingFirstTime: "08:00",
 					quick.SettingLastTime: "16:00"}},
 		},
@@ -147,7 +147,7 @@ func quickStatesOfADate() []State {
 			Purpose: "a format with the minutes where the month should be, refused with the letters a " +
 				"format takes, its field marked and the values from before kept",
 			Screen: screenQuick,
-			Quick: Quick{Generator: "date", Seed: "for-the-picture",
+			Quick: Quick{Generator: "date", Seed: pictureSeed,
 				Settings: map[string]string{quick.SettingDateFormat: "YYYY-mm-DD"}},
 		},
 	}
@@ -163,7 +163,7 @@ func quickStatesOfASettingRefused() []State {
 			Purpose: "a first year after the last one, refused in a sentence about both, with the " +
 				"last year marked",
 			Screen: screenQuick,
-			Quick: Quick{Generator: "card_expiry", Seed: "for-the-picture",
+			Quick: Quick{Generator: "card_expiry", Seed: pictureSeed,
 				Settings: map[string]string{quick.SettingFirstYear: "2035", quick.SettingLastYear: "2031"}},
 		},
 		{
@@ -171,7 +171,7 @@ func quickStatesOfASettingRefused() []State {
 			Name:    "quick-bcrypt-refused",
 			Purpose: "a cost of 32, refused with the bounds of the format and the cost field marked",
 			Screen:  screenQuick,
-			Quick: Quick{Generator: "bcrypt", Seed: "for-the-picture", HowMany: "3",
+			Quick: Quick{Generator: "bcrypt", Seed: pictureSeed, HowMany: "3",
 				Settings: map[string]string{quick.SettingCost: "32"}},
 		},
 		{
@@ -179,7 +179,7 @@ func quickStatesOfASettingRefused() []State {
 			Purpose: "a pattern with nothing to draw, refused in the words of its field, which " +
 				"turns red with its note while the values from before stay",
 			Screen: screenQuick,
-			Quick: Quick{Generator: "sku", Seed: "for-the-picture",
+			Quick: Quick{Generator: "sku", Seed: pictureSeed,
 				Settings: map[string]string{quick.SettingPattern: "SKU"}},
 		},
 	}

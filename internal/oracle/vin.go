@@ -92,7 +92,7 @@ func CheckVIN(value string) []VINFinding {
 	}
 
 	var findings []VINFinding
-	if want := vinDigitForRemainder[total%11]; value[8] != want {
+	if value[8] != vinDigitForRemainder[total%11] {
 		findings = append(findings, "the check digit does not agree with the other sixteen characters")
 	}
 	return findings

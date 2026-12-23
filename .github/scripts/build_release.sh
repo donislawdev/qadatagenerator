@@ -114,6 +114,7 @@ out="$(cd "$out" && pwd -P)"
 case "$out/" in
   "$root/"*) die "$out is inside the checkout, and every file written there makes the
 next build a build of no commit. Give a directory outside it." ;;
+  *) ;;
 esac
 if [ -n "$(ls -A "$out")" ]; then
   die "$out is not empty. What is in it would be packed or published with this release."
@@ -225,9 +226,10 @@ fi
 # read by somebody deciding whether it is the file for their machine, so the
 # label says macos (DEC-324 point 2). The compiler is still told darwin.
 label_of() {
-  case "$1" in
+  local os="$1"
+  case "$os" in
     darwin) echo "macos" ;;
-    *) echo "$1" ;;
+    *) echo "$os" ;;
   esac
 }
 
@@ -270,6 +272,7 @@ for built in "${binaries[@]}"; do
       echo "the ${host} build starts and says ${said}"
       started="yes"
       ;;
+    *) ;; # built for another machine
   esac
 done
 [ -n "$started" ] || echo "build_release: this machine is ${host}, a target nothing is built for, so no build was started" >&2

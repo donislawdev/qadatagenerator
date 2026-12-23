@@ -13,7 +13,7 @@ const (
 // people are the kinds on the shelf TopicPeople.
 var people = map[string]generator{
 	FirstName: {entries: Source.firstNames, list: "first-names",
-		needs: fromLists("first-names-female", "first-names-male"),
+		needs: fromLists(femaleFirstNames, maleFirstNames),
 		reads: everywhere(provider.RoleGender), byLocale: true, fieldType: TypeString},
 	LastName: {entries: Source.lastNames, list: "last-names", needs: surnameLists,
 		reads: whereSurnamesInflect, byLocale: true, fieldType: TypeString},

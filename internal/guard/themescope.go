@@ -62,6 +62,12 @@ func ThemeScopes(root string) ([]string, error) {
 	return findings, nil
 }
 
+// makesAThemeScope reports whether a name is one of the calls this guard bans.
+func makesAThemeScope(name *ast.Ident) bool {
+	_, banned := ThemeScopeNames[name.Name]
+	return banned
+}
+
 // themeScopesIn reads one file. The package is recognised by the name the
 // file imports it under, so an alias does not hide a theme, and a name of the
 // same spelling on a package of our own is not one.
@@ -89,13 +95,11 @@ func themeScopesIn(path, name string) ([]string, error) {
 		switch typed := node.(type) {
 		case *ast.SelectorExpr:
 			afterADot[typed.Sel] = true
-			if owner, ok := typed.X.(*ast.Ident); ok && owner.Name == local {
-				if _, banned := ThemeScopeNames[typed.Sel.Name]; banned {
-					report(node, typed.Sel.Name)
-				}
+			if owner, ok := typed.X.(*ast.Ident); ok && owner.Name == local && makesAThemeScope(typed.Sel) {
+				report(node, typed.Sel.Name)
 			}
 		case *ast.Ident:
-			if _, banned := ThemeScopeNames[typed.Name]; banned && local == "." && !afterADot[typed] {
+			if local == "." && !afterADot[typed] && makesAThemeScope(typed) {
 				report(node, typed.Name)
 			}
 		}

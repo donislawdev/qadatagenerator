@@ -72,6 +72,7 @@ out="$(cd "$out" && pwd -P)"
 case "$out/" in
   "$root/"*) die "$out is inside the checkout, and every file written there makes the
 build a build of no commit. Give a directory outside it." ;;
+  *) ;;
 esac
 if [ -n "$(ls -A "$out")" ]; then
   die "$out is not empty. What is in it would be packed with this release."
@@ -89,13 +90,19 @@ fi
 # would reach the linker in pieces.
 maps="$(mktemp -d)"
 trap 'rm -rf "$maps"' EXIT
-case "$maps/" in "$root/"*) die "the temporary directory $maps is inside the checkout" ;; esac
+case "$maps/" in
+  "$root/"*) die "the temporary directory $maps is inside the checkout" ;;
+  *) ;;
+esac
 map="$maps/qadg-gui.map"
 if [ "$goos" = "windows" ]; then
   # The linker is a Windows program and reads a Windows path.
   map="$(cygpath -m "$map")"
 fi
-case "$map" in *" "*) die "the map would be written at $map, and the go command splits a path with a space" ;; esac
+case "$map" in
+  *" "*) die "the map would be written at $map, and the go command splits a path with a space" ;;
+  *) ;;
+esac
 case "$goos" in
   darwin) ldflags="-extldflags=-Wl,-map,$map" ;;
   *) ldflags="-extldflags=-Wl,-Map=$map" ;;

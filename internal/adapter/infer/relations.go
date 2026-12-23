@@ -309,24 +309,29 @@ func (p *pairing) over(ids encoded, neighbour dataset.Sample, gendered, dated bo
 		case ids.rows[at] > neighbour.Rows[to]:
 			to++
 		default:
-			value := neighbour.Values[to]
-			if p.gender {
-				p.gender = p.standsFor(ids.genders[at], value)
-			}
-			if !ids.dated[at] {
-				p.layouts = 0
-			}
-			for layout := range dateLayouts {
-				if p.layouts&(1<<layout) != 0 && !writes(dateLayouts[layout], ids.dates[at], value) {
-					p.layouts &^= 1 << layout
-				}
-			}
+			p.meet(&ids, at, neighbour.Values[to])
 			shared++
 			at++
 			to++
 		}
 	}
 	return shared
+}
+
+// meet takes one record both columns hold and rules out what it speaks against:
+// the identifier at that place, and the value the neighbour has beside it.
+func (p *pairing) meet(ids *encoded, at int, value string) {
+	if p.gender {
+		p.gender = p.standsFor(ids.genders[at], value)
+	}
+	if !ids.dated[at] {
+		p.layouts = 0
+	}
+	for layout := range dateLayouts {
+		if p.layouts&(1<<layout) != 0 && !writes(dateLayouts[layout], ids.dates[at], value) {
+			p.layouts &^= 1 << layout
+		}
+	}
 }
 
 // standsFor keeps the gender through one more record. Every gender has to
@@ -464,30 +469,34 @@ func writes(layout string, date provider.Date, value string) bool {
 		return false
 	}
 	for at := 0; at < len(layout); {
-		switch {
-		case strings.HasPrefix(layout[at:], "2006"):
-			if !digits(value[at:at+4], date.Year) {
-				return false
-			}
-			at += 4
-		case strings.HasPrefix(layout[at:], "01"):
-			if !digits(value[at:at+2], date.Month) {
-				return false
-			}
-			at += 2
-		case strings.HasPrefix(layout[at:], "02"):
-			if !digits(value[at:at+2], date.Day) {
-				return false
-			}
-			at += 2
-		default:
+		number, width := partAt(layout[at:], date)
+		if width == 0 {
 			if value[at] != layout[at] {
 				return false
 			}
 			at++
+			continue
 		}
+		if !digits(value[at:at+width], number) {
+			return false
+		}
+		at += width
 	}
 	return true
+}
+
+// partAt is the part of the date the layout begins with and how many characters
+// it takes, which is none for a character that stands for itself.
+func partAt(layout string, date provider.Date) (number, width int) {
+	switch {
+	case strings.HasPrefix(layout, "2006"):
+		return date.Year, 4
+	case strings.HasPrefix(layout, "01"):
+		return date.Month, 2
+	case strings.HasPrefix(layout, "02"):
+		return date.Day, 2
+	}
+	return 0, 0
 }
 
 // fits reports whether every part of the date takes exactly the width its

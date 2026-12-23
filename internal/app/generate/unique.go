@@ -187,7 +187,7 @@ func (k *keySet) claim(built map[string]string) bool {
 // walk chooses a free key once building again has run out of luck, and
 // returns the values its parts take.
 func (k *keySet) walk(t *tableRun, row int) (map[string]string, error) {
-	where := "entities." + t.entity.Name + ".primary_key"
+	where := recipe.EntityAt(t.entity.Name) + ".primary_key"
 	if !k.countable(t) {
 		return nil, fault.New(fault.Data, fmt.Sprintf(
 			"%s: %d attempts in a row built a key an earlier row already has, at row %d of %d. "+

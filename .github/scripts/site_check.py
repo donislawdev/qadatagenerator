@@ -46,6 +46,8 @@ from urllib.parse import unquote, urlsplit
 TITLE_LIMIT = 60
 DESCRIPTION_MIN = 70
 DESCRIPTION_LIMIT = 160
+#: The file a folder's address is served from.
+INDEX = "index.html"
 #: An address in a sitemap. Hugo writes one per <loc> element, and a sitemap of
 #: our own build needs no XML parser to be read, so none is brought in.
 LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
@@ -88,10 +90,7 @@ class Page(HTMLParser):
         elif tag == "h1":
             self.h1 += 1
         elif tag == "meta":
-            if a.get("name") == "description":
-                self.description = a.get("content") or ""
-            elif a.get("name") == "robots":
-                self.robots = a.get("content") or ""
+            self._meta(a)
         elif tag == "link":
             self._link(a)
         elif tag == "a" and a.get("href"):
@@ -99,6 +98,15 @@ class Page(HTMLParser):
         elif tag == "script" and a.get("type") == "application/ld+json":
             self._in_json = True
             self._json = ""
+        self._loaded(tag, a)
+
+    def _meta(self, a: dict[str, str | None]) -> None:
+        if a.get("name") == "description":
+            self.description = a.get("content") or ""
+        elif a.get("name") == "robots":
+            self.robots = a.get("content") or ""
+
+    def _loaded(self, tag: str, a: dict[str, str | None]) -> None:
         if tag in LOADS and a.get(LOADS[tag]):
             self.loads.append(a[LOADS[tag]] or "")
         if tag == "img":
@@ -144,10 +152,10 @@ class Site:
 
     def url_of(self, path: Path) -> str:
         relative = path.relative_to(self.root).as_posix()
-        if relative == "index.html":
+        if relative == INDEX:
             return self.base
-        if relative.endswith("/index.html"):
-            return self.base + relative[: -len("index.html")]
+        if relative.endswith("/" + INDEX):
+            return self.base + relative[: -len(INDEX)]
         return self.base + relative
 
     def file_of(self, address: str, here: Path | None = None) -> Path | None:
@@ -166,17 +174,27 @@ class Site:
             path = "/" + (base + "/" if base not in ("", ".") else "") + path
         target = self.root / path.lstrip("/")
         if path.endswith("/"):
-            target = target / "index.html"
+            target = target / INDEX
         return target
 
     def pages(self) -> list[Path]:
-        return sorted(p for p in self.root.rglob("*.html"))
+        return sorted(self.root.rglob("*.html"))
 
 
 def page_problems(site: Site, path: Path, page: Page) -> list[str]:
     """Everything wrong with one page on its own."""
-    found = []
     own = site.url_of(path)
+    return [
+        *head_problems(page, own),
+        *own_alternate_problems(page, own, site.host),
+        *content_problems(page, site.host),
+    ]
+
+
+def head_problems(page: Page, own: str) -> list[str]:
+    """What a search result is made of: the heading, the language, the title,
+    the description and the address."""
+    found = []
     if page.h1 != 1:
         found.append(f"{page.h1} h1 elements, and a page has one")
     if not page.lang:
@@ -191,19 +209,30 @@ def page_problems(site: Site, path: Path, page: Page) -> list[str]:
         found.append(f"a description of {len(description)} characters, outside {DESCRIPTION_MIN} to {DESCRIPTION_LIMIT}")
     if page.canonical != own:
         found.append(f"canonical {page.canonical!r}, and the page is {own!r}")
-    languages = dict(page.alternates)
+    return found
+
+
+def own_alternate_problems(page: Page, own: str, host: str) -> list[str]:
+    """What the page says of its language versions, asked of the page alone."""
     if not page.alternates:
-        found.append("no hreflang alternates")
-    else:
-        if own not in languages.values():
-            found.append("the hreflang alternates do not name the page itself")
-        if "x-default" not in languages:
-            found.append("no x-default among the hreflang alternates")
-        for language, href in page.alternates:
-            if urlsplit(href).netloc != site.host:
-                found.append(f"the {language} alternate {href!r} is on another host")
+        return ["no hreflang alternates"]
+    found = []
+    languages = dict(page.alternates)
+    if own not in languages.values():
+        found.append("the hreflang alternates do not name the page itself")
+    if "x-default" not in languages:
+        found.append("no x-default among the hreflang alternates")
+    for language, href in page.alternates:
+        if urlsplit(href).netloc != host:
+            found.append(f"the {language} alternate {href!r} is on another host")
+    return found
+
+
+def content_problems(page: Page, host: str) -> list[str]:
+    """What the page loads and shows, and the structured data it carries."""
+    found = []
     for address in page.loads:
-        if urlsplit(address).netloc not in ("", site.host):
+        if urlsplit(address).netloc not in ("", host):
             found.append(f"loads {address!r} from another host")
     for picture in page.pictures:
         missing = [k for k in ("alt", "width", "height") if picture.get(k) is None]
@@ -273,12 +302,24 @@ def sitemap_addresses(site: Site, path: Path) -> list[str]:
 
 
 def site_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
+    """What is asked of the site once rather than of every page."""
     found = []
     missing = site.root / "404.html"
     if not missing.is_file():
         found.append("there is no 404.html")
     elif "noindex" not in read(missing).robots:
         found.append("404.html is not noindex")
+    found += repeated_texts(site, pages)
+    found += sitemap_problems(site, pages)
+    robots = site.root / "robots.txt"
+    if not robots.is_file() or f"Sitemap: {site.base}sitemap.xml" not in robots.read_text(encoding="utf-8"):
+        found.append(f"robots.txt does not name {site.base}sitemap.xml")
+    return found
+
+
+def repeated_texts(site: Site, pages: dict[Path, Page]) -> list[str]:
+    """A title or a description two pages share, so a search result cannot tell them apart."""
+    found = []
     for what in ("title", "description"):
         seen: dict[str, str] = {}
         for path, page in pages.items():
@@ -286,6 +327,12 @@ def site_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
             if text in seen:
                 found.append(f"{site.url_of(path)} has the same {what} as {seen[text]}")
             seen.setdefault(text, site.url_of(path))
+    return found
+
+
+def sitemap_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
+    """Whether the sitemap lists exactly the pages there are, none with a priority."""
+    found = []
     sitemap = site.root / "sitemap.xml"
     if not sitemap.is_file():
         found.append("there is no sitemap.xml")
@@ -301,9 +348,6 @@ def site_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
     for part in sorted(site.root.rglob("sitemap.xml")):
         if "<priority>" in part.read_text(encoding="utf-8"):
             found.append(f"{site.url_of(part)} gives a page a priority")
-    robots = site.root / "robots.txt"
-    if not robots.is_file() or f"Sitemap: {site.base}sitemap.xml" not in robots.read_text(encoding="utf-8"):
-        found.append(f"robots.txt does not name {site.base}sitemap.xml")
     return found
 
 

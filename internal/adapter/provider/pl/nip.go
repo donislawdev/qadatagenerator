@@ -334,7 +334,7 @@ func parseNIP(value string) (nipValue, bool) {
 	return nipValue{}, false
 }
 
-func newNIPValue(digits []int, grouping []int) nipValue {
+func newNIPValue(digits, grouping []int) nipValue {
 	parsed := nipValue{grouping: grouping}
 	copy(parsed.digits[:], digits)
 	return parsed

@@ -26,7 +26,7 @@ func sameColour(a, b color.Color) bool {
 // drawnBy collects every rectangle and every piece of text a control draws,
 // through its renderer, since a control that draws itself keeps its shapes
 // behind one.
-func drawnBy(control fyne.Widget) (fills []color.Color, inks []color.Color) {
+func drawnBy(control fyne.Widget) (fills, inks []color.Color) {
 	var walk func(fyne.CanvasObject)
 	walk = func(each fyne.CanvasObject) {
 		switch shape := each.(type) {

@@ -284,7 +284,7 @@ func extract(id string, s section) (extractedLicence, error) {
 	u := unlistedNamed(id)
 	var found []string
 	for _, block := range s.blocks {
-		if first := firstLine(block); first == u.opens {
+		if firstLine(block) == u.opens {
 			found = append(found, withoutBlankEnds(block))
 		}
 	}

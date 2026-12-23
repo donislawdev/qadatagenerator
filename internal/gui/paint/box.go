@@ -58,7 +58,7 @@ func CardGround() *canvas.Rectangle { return Fill(theme.BgSurface, theme.RadiusC
 // same ground as the title, with the room under it saying where the content
 // starts. The band at the bottom keeps its ground, the same as the sidebar,
 // and the ground alone says it is chrome.
-func Band(edge string, padding, sides string, content fyne.CanvasObject) fyne.CanvasObject {
+func Band(edge, padding, sides string, content fyne.CanvasObject) fyne.CanvasObject {
 	inside := Pad(padding, padding, sides, sides, content)
 	if edge == BandBelow {
 		return inside

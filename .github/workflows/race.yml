@@ -52,6 +52,7 @@ on:
       - go.mod
       - go.sum
       - .github/workflows/race.yml
+      - .github/actions/set-up-go/action.yml
       - .github/actions/window-libraries/action.yml
   schedule:
     # Tuesday, away from the fuzz run on Monday and Thursday, at a time nobody
@@ -84,9 +85,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: "1.27.5"
+      # It names nothing it builds, so nothing is kept. It runs about once a week,
+      # and GitHub drops a copy nobody has read for seven days.
+      - uses: ./.github/actions/set-up-go
 
       - uses: ./.github/actions/window-libraries
 

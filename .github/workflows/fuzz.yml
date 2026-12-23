@@ -3,10 +3,15 @@
 # The ordinary tests run each target over its seeds and stop, because that is
 # what go test does without -fuzz. Here the targets get time to look for more.
 #
-# On a pull request that is twenty seconds for each target. It starts from the
+# On a pull request that is forty seconds for each target. It starts from the
 # inputs the long runs found interesting, so it is mostly those inputs tried
 # against the changed code, and new ones after that. Twice a week each target
-# gets ten minutes, and what it found interesting is kept for the next run.
+# gets twenty minutes, and what it found interesting is kept for the next run.
+#
+# Two jobs, and in each of them two targets at once on half of the machine. They
+# were five until 2026-12-23, one target at a time for half as long, which is the
+# same work. GitHub runs only so many jobs at a time for one account, and on that
+# day the jobs of a pull request waited up to sixteen minutes for their turn.
 #
 # Not one of the checks a pull request has to pass. A fuzzer may find an old
 # fault on the day somebody changes something else, and that has to be read and
@@ -42,41 +47,40 @@ env:
 
 jobs:
   fuzz:
-    name: fuzz, share ${{ matrix.share }} of 5
+    name: fuzz, share ${{ matrix.share }} of 2
     runs-on: ubuntu-latest
-    # Five targets for ten minutes each, and building them.
-    timeout-minutes: 90
+    # Fifteen targets for twenty minutes each, two at once, and building them.
+    timeout-minutes: 240
     strategy:
       # Every share reports. A finding in one says nothing about the others.
       fail-fast: false
       matrix:
-        share: [1, 2, 3, 4, 5]
+        share: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: "1.27.5"
+      - uses: ./.github/actions/set-up-go
 
       - name: the script still tells a finding from a run that fuzzed nothing
         run: python3 .github/scripts/fuzz.py --self-test
 
       # The inputs earlier long runs kept. The key names this run, so it never
-      # matches, and the newest one of the share is taken instead.
+      # matches, and the newest one of the share is taken instead. It names the
+      # number of shares too, because with another number the targets move.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/go-build/fuzz
-          key: fuzz-corpus-${{ matrix.share }}-${{ github.run_id }}
+          key: fuzz-corpus-${{ matrix.share }}-of-2-${{ github.run_id }}
           restore-keys: |
-            fuzz-corpus-${{ matrix.share }}-
+            fuzz-corpus-${{ matrix.share }}-of-2-
 
       - name: fuzz
         env:
-          EACH: ${{ github.event_name == 'pull_request' && '20s' || '10m' }}
-          SHARE: ${{ matrix.share }}/5
-        run: python3 .github/scripts/fuzz.py --each "$EACH" --share "$SHARE"
+          EACH: ${{ github.event_name == 'pull_request' && '40s' || '20m' }}
+          SHARE: ${{ matrix.share }}/2
+        run: python3 .github/scripts/fuzz.py --each "$EACH" --share "$SHARE" --at-once 2
 
       # Only the long runs keep theirs. A pull request could otherwise fill the
       # store of the repository with a copy for every push.
@@ -85,10 +89,10 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/go-build/fuzz
-          key: fuzz-corpus-${{ matrix.share }}-${{ github.run_id }}
+          key: fuzz-corpus-${{ matrix.share }}-of-2-${{ github.run_id }}
 
       # A finding is written beside the package as a new seed. It has to leave
-      # the runner, or the input that took ten minutes to find dies with the
+      # the runner, or the input that took twenty minutes to find dies with the
       # machine and the next run starts from nothing.
       - name: keep whatever was found
         if: failure()

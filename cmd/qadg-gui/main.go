@@ -335,7 +335,7 @@ func assemble(text i18n.Catalogue, window fyne.Window, clipboard parts.Clipboard
 
 	// The two pages outside this program open through the application, off
 	// the thread that draws, and are refused in the dialog above.
-	return shell.New(sidebar(text, window, value, damage, editor, values, browser, software, remembered),
+	return shell.New(sidebar(text, window, views{value, damage, editor, values, browser}, software, remembered),
 		screens.WindowBrand(text, desktop, work.Read, refused)), nil
 }
 
@@ -358,14 +358,23 @@ func placesOfWork(window background.Window) background.Work {
 	}
 }
 
+// views are the screens assemble builds, in the order the sidebar lists them.
+// About is not among them, because it is built where it is listed.
+type views struct {
+	value   *quickview.View
+	damage  *takeview.View
+	editor  *recipeview.View
+	values  *inspectview.View
+	browser *manifestview.View
+}
+
 // sidebar is the column of screens the frame shows, each with its name, its
 // group and its icon.
 //
 // Apart from assemble because that function passed the limit on the length of
 // a function. assemble decides which reader and which place of work each
 // screen gets, and this decides where each one stands.
-func sidebar(text i18n.Catalogue, window fyne.Window, value *quickview.View, damage *takeview.View,
-	editor *recipeview.View, values *inspectview.View, browser *manifestview.View, software bool,
+func sidebar(text i18n.Catalogue, window fyne.Window, shown views, software bool,
 	remembered about.Kept) []shell.Screen {
 	// # Why this order, which changed on 2026-09-08
 	//
@@ -405,15 +414,15 @@ func sidebar(text i18n.Catalogue, window fyne.Window, value *quickview.View, dam
 	// way two lists in two packages can be.
 	return []shell.Screen{
 		{Name: text.T(i18n.ScreenQuick), Group: making, Icon: paint.IconBolt,
-			Content: value.Content()},
+			Content: shown.value.Content()},
 		{Name: text.T(i18n.ScreenTake), Group: making, Icon: paint.IconBreak,
-			Content: damage.Content(), OnDropped: damage.Dropped},
+			Content: shown.damage.Content(), OnDropped: shown.damage.Dropped},
 		{Name: text.T(i18n.ScreenRecipe), Group: making, Icon: paint.IconRecipe,
-			Content: editor.Content(), OnDropped: editor.Dropped},
+			Content: shown.editor.Content(), OnDropped: shown.editor.Dropped},
 		{Name: text.T(i18n.ScreenInspect), Group: checking, Icon: paint.IconSearch,
-			Content: values.Content()},
+			Content: shown.values.Content()},
 		{Name: text.T(i18n.ScreenManifest), Group: checking, Icon: paint.IconChecklist,
-			Content: browser.Content()},
+			Content: shown.browser.Content()},
 		{Name: text.T(i18n.ScreenAbout), Icon: paint.IconInfo,
 			Content: about.Content(text, about.Report(), version.Current(), software,
 				saveReport(text, window), remembered)},

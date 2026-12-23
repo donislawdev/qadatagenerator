@@ -22,6 +22,14 @@ import (
 // seed or a version that changes silently is the worst possible place for it.
 const quoteHint = "put the value in quotes, because YAML reads 010 as 8 and 1.0 as 1"
 
+// What a refused value could have been, and what to do about a name that is not
+// there, in one wording wherever they are said.
+const (
+	numberExample = "a number such as 1 or 99.99"
+	shareExample  = "a share such as 15%"
+	checkSpelling = "check the spelling"
+)
+
 func (r *reader) key(where string, item yaml.MapItem) (string, bool) {
 	key, ok := item.Key.(string)
 	if !ok {
@@ -185,7 +193,7 @@ func (r *reader) bound(where string, node any) string {
 	case float64:
 		if math.IsNaN(value) || math.IsInf(value, 0) {
 			r.report(where, fmt.Sprintf("the bound has to be a number and YAML read %v", value),
-				"a number such as 1 or 99.99", quoted)
+				numberExample, quoted)
 			return ""
 		}
 		if math.Abs(value) >= largestExactPointed {
@@ -197,13 +205,13 @@ func (r *reader) bound(where string, node any) string {
 		return strconv.FormatFloat(value, 'f', -1, 64)
 	case string:
 		r.report(where, "the bound has to be a number and the recipe gives the text "+strconv.Quote(value),
-			"a number such as 1 or 99.99", quoted)
+			numberExample, quoted)
 		return ""
 	case nil:
-		r.report(where, "the value is missing", "a number such as 1 or 99.99", "write the number or remove the line")
+		r.report(where, "the value is missing", numberExample, "write the number or remove the line")
 		return ""
 	default:
-		r.report(where, "the bound has to be a single number", "a number such as 1 or 99.99", quoted)
+		r.report(where, "the bound has to be a single number", numberExample, quoted)
 		return ""
 	}
 }
@@ -226,12 +234,12 @@ func (r *reader) share(where string, node any) (float64, bool) {
 		return 0, false
 	}
 	if !strings.HasSuffix(value, "%") {
-		r.report(where, "the share has to end with a percent sign", "a share such as 15%", "")
+		r.report(where, "the share has to end with a percent sign", shareExample, "")
 		return 0, false
 	}
 	share, err := strconv.ParseFloat(strings.TrimSuffix(value, "%"), 64)
 	if err != nil {
-		r.report(where, "the share is not a number", "a share such as 15%", "")
+		r.report(where, "the share is not a number", shareExample, "")
 		return 0, false
 	}
 	// Not a number and infinity are refused before the range is compared, and
@@ -241,12 +249,12 @@ func (r *reader) share(where string, node any) (float64, bool) {
 	// therefore switch off a check written to catch it, which is worse than
 	// being accepted: the recipe reads as though it had been examined.
 	if math.IsNaN(share) || math.IsInf(share, 0) {
-		r.report(where, "the share is not a number that can be counted with", "a share such as 15%",
+		r.report(where, "the share is not a number that can be counted with", shareExample,
 			"write a plain number between 0 and 100 followed by a percent sign")
 		return 0, false
 	}
 	if share < 0 || share > 100 {
-		r.report(where, "the share is outside nought to a hundred percent", "a share such as 15%", "")
+		r.report(where, "the share is outside nought to a hundred percent", shareExample, "")
 		return 0, false
 	}
 	return share, true
@@ -703,7 +711,9 @@ func deepestBlockSequence(data []byte) int {
 			if run > deepest {
 				deepest = run
 			}
-			for at++; at < len(data) && blank(data[at]); at++ {
+			at++
+			for at < len(data) && blank(data[at]) {
+				at++
 			}
 			continue
 		}

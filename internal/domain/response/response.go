@@ -235,7 +235,7 @@ func (row Row) problems(seen map[Place]bool, grouped fault.Grouped, unnumbered m
 
 // Marked reports whether the application said anything about a row without
 // refusing it, and whether the producer answered that question.
-func (row Row) Marked() (marked bool, known bool) {
+func (row Row) Marked() (marked, known bool) {
 	if !row.HasWarnings {
 		return false, false
 	}
@@ -249,7 +249,7 @@ func (row Row) Marked() (marked bool, known bool) {
 // field nobody looked at, and the difference is the measured one: a database
 // taking a row, turning text into zero and cutting a string to the column
 // width reports no error at all.
-func (row Row) Changed(field, sent string) (changed bool, known bool) {
+func (row Row) Changed(field, sent string) (changed, known bool) {
 	if !row.HasStored {
 		return false, false
 	}

@@ -55,7 +55,7 @@ func (r Result) ReadBy(settings Settings) Result {
 	verdicts := map[string]string{}
 	for _, entity := range r.Recipe.Entities {
 		for _, field := range entity.Fields {
-			under := "entities." + entity.Name + ".fields." + field.Name + "."
+			under := recipe.FieldAt(entity.Name, field.Name) + "."
 			problems = append(problems, r.readField(settings, field, under, verdicts)...)
 		}
 	}

@@ -2,7 +2,7 @@
 """Fuzz every target of the tree, or one share of them.
 
     python3 .github/scripts/fuzz.py --each 20s
-    python3 .github/scripts/fuzz.py --each 10m --share 2/5
+    python3 .github/scripts/fuzz.py --each 20m --share 2/2 --at-once 2
     python3 .github/scripts/fuzz.py --list
     python3 .github/scripts/fuzz.py --self-test
 
@@ -15,10 +15,15 @@ reports everything it found. A run of the go command that fuzzed nothing counts
 as a failure: go test ends with success when the name it was given matches no
 target.
 
+Targets that run at once share the processors, so each of them tries fewer
+inputs in the same time.
+
 Exit codes: 0 nothing found, 1 a target failed, 2 nothing could be fuzzed.
 """
 
 import argparse
+import concurrent.futures
+import os
 import pathlib
 import re
 import subprocess
@@ -68,8 +73,14 @@ def failure(code, output):
     return ""
 
 
-def fuzz(root, package, name, length):
-    """Fuzz one target for so many seconds and return why it failed, or nothing.
+def workers(processors, at_once):
+    """How many processes one target gets when so many targets run at once."""
+    return max(1, processors // at_once)
+
+
+def fuzz(root, package, name, length, parallel):
+    """Fuzz one target for so many seconds. Returns why it failed, or nothing,
+    and what is worth reading of what it said.
 
     One second for making a failing or an interesting input smaller, and not the
     minute go takes by default. Measured on 2026-12-22 on one of the targets: 25
@@ -77,33 +88,37 @@ def fuzz(root, package, name, length):
     second, because the minute was spent on inputs that found nothing.
     """
     command = ["go", "test", "-run", "^$", "-fuzz", "^%s$" % name, "-fuzztime", "%ds" % length,
-               "-fuzzminimizetime", "1s", package]
+               "-fuzzminimizetime", "1s", "-parallel", str(parallel), package]
     try:
         done = subprocess.run(command, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               encoding="utf-8", errors="replace", timeout=length + BESIDE,
                               check=False)
     except subprocess.TimeoutExpired:
-        return "it was stopped, because it did not end %d minutes after its time" % (BESIDE // 60)
+        return "it was stopped, because it did not end %d minutes after its time" % (BESIDE // 60), ""
     why = failure(done.returncode, done.stdout)
     # Of a target that found nothing the last line of the count is enough. Of
     # one that failed everything but the count is worth reading.
     lines = done.stdout.splitlines()
     counted = [line for line in lines if line.startswith("fuzz: elapsed")]
-    print("\n".join([line for line in lines if line not in counted] if why else counted[-1:]), flush=True)
-    return why
+    return why, "\n".join([line for line in lines if line not in counted] if why else counted[-1:])
 
 
-def run(root, length, chosen):
+def run(root, length, chosen, at_once):
     """Fuzz the chosen targets for so many seconds each and return the exit code."""
     if not chosen:
         print("fuzz: no target was found, so nothing was fuzzed", file=sys.stderr)
         return 2
     failed = []
-    for package, name in chosen:
-        print("== %s %s" % (package, name), flush=True)
-        why = fuzz(root, package, name, length)
-        if why:
-            failed.append("%s %s: %s" % (package, name, why))
+    parallel = workers(os.cpu_count() or 1, at_once)
+    with concurrent.futures.ThreadPoolExecutor(at_once) as pool:
+        running = {pool.submit(fuzz, root, package, name, length, parallel): "%s %s" % (package, name)
+                   for package, name in chosen}
+        # Printed as each one ends, so what two of them say is never mixed.
+        for ended in concurrent.futures.as_completed(running):
+            why, said = ended.result()
+            print("== %s\n%s" % (running[ended], said), flush=True)
+            if why:
+                failed.append("%s: %s" % (running[ended], why))
     print("fuzz: %d target(s) for %d s each, %d failed" % (len(chosen), length, len(failed)))
     if failed:
         print("\n".join("  " + line for line in failed))
@@ -134,6 +149,8 @@ def self_test():
     due("the five shares put together", sorted(sum(shares, [])), everything)
     due("the largest share less the smallest", max(map(len, shares)) - min(map(len, shares)), 1)
     due("ten minutes", seconds("10m"), 600)
+    due("four processors for two targets", workers(4, 2), 2)
+    due("one processor for two targets", workers(1, 2), 1)
     for what, call in (("a share past the last", lambda: share_of(everything, "6/5")),
                        ("a duration without a unit", lambda: seconds("20")),
                        ("a duration with more behind it", lambda: seconds("20s -exec=x"))):
@@ -152,6 +169,7 @@ def main():
     parser = argparse.ArgumentParser(description="Fuzz every target of the tree, or one share of them.")
     parser.add_argument("--each", default="20s", help="how long each target is fuzzed, such as 20s or 10m")
     parser.add_argument("--share", default="1/1", help="which share of the targets, such as 2/5")
+    parser.add_argument("--at-once", type=int, default=1, help="how many targets run at the same time")
     parser.add_argument("--list", action="store_true", help="name the targets and fuzz nothing")
     parser.add_argument("--self-test", action="store_true", help="check this script and fuzz nothing")
     given = parser.parse_args()
@@ -168,11 +186,13 @@ def main():
         chosen = share_of(targets(root), given.share)
     except ValueError as exc:
         parser.error(str(exc))
+    if given.at_once < 1:
+        parser.error("at least one target has to run")
     if given.list:
         for package, name in chosen:
             print(package, name)
         return 0 if chosen else 2
-    return run(root, length, chosen)
+    return run(root, length, chosen, given.at_once)
 
 
 if __name__ == "__main__":

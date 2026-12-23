@@ -84,9 +84,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/set-up-go
         with:
-          go-version: "1.27.5"
+          builds: lint
 
       # The linter type checks every package, so it needs what the compiler
       # needs. Measured on 2026-09-03: without this it reported the window as
@@ -110,9 +110,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/set-up-go
         with:
-          go-version: "1.27.5"
+          builds: vulnerabilities
 
       - uses: ./.github/actions/window-libraries
 
@@ -124,10 +124,16 @@ jobs:
       # It earns its place here more than in most projects. The tool is aimed
       # at environments that ask what is inside a binary before they will run
       # it, and the licence flag already answers half of that question.
+      #
+      # It would check the tree out a second time and leave the token of the job
+      # behind, and keep a copy of what it compiled for every pull request. Both
+      # are done above.
       - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
         with:
           go-version-input: "1.27.5"
           check-latest: false
+          repo-checkout: false
+          cache: false
 
   coverage:
     name: coverage
@@ -148,9 +154,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/set-up-go
         with:
-          go-version: "1.27.5"
+          builds: coverage
 
       - uses: ./.github/actions/window-libraries
 
@@ -211,9 +217,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: ./.github/actions/set-up-go
         with:
-          go-version: "1.27.5"
+          builds: cross
 
       - name: build the command line binary for three systems
         shell: bash

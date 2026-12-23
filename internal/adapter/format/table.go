@@ -390,7 +390,7 @@ func postgresType(c sqlColumn) string {
 	}
 	// The longest varchar PostgreSQL declares.
 	if c.limited && c.length <= 10485760 {
-		return "varchar(" + textLength(c) + ")"
+		return varchar(textLength(c))
 	}
 	return "text"
 }
@@ -416,7 +416,7 @@ func mysqlType(c sqlColumn) string {
 	case generate.ShapeText, generate.ShapeInstant, generate.ShapeUUID:
 	}
 	if length, inline := mysqlLength(c); inline {
-		return "varchar(" + strconv.Itoa(length) + ")"
+		return varchar(strconv.Itoa(length))
 	}
 	if c.limited && c.length <= mysqlMediumText {
 		return "mediumtext"
@@ -604,6 +604,9 @@ func sqlServerType(c sqlColumn) string {
 	return "nvarchar(max)"
 }
 
+// varchar is a text column of at most so many characters.
+func varchar(length string) string { return "varchar(" + length + ")" }
+
 // sqlServerNvarchar is the longest nvarchar SQL Server declares, beyond which
 // it is nvarchar(max), which no index takes (measured).
 const sqlServerNvarchar = 4000
@@ -638,13 +641,13 @@ func sqliteType(c sqlColumn) string {
 		return "datetime"
 	case generate.ShapeUUID:
 		if c.limited {
-			return "varchar(" + textLength(c) + ")"
+			return varchar(textLength(c))
 		}
-		return "varchar(" + strconv.Itoa(uuidWidth) + ")"
+		return varchar(strconv.Itoa(uuidWidth))
 	case generate.ShapeText:
 	}
 	if c.limited {
-		return "varchar(" + textLength(c) + ")"
+		return varchar(textLength(c))
 	}
 	return "text"
 }
@@ -677,7 +680,7 @@ func tablesFit(rec recipe.Recipe, values generate.Values, written dialect) error
 	for _, entity := range rec.Entities {
 		table := shapeOfTable(rec, entity, entity.FieldNames(), values)
 		if what, instead := written.table.refuses(table); what != "" {
-			return fault.New(fault.Config, "entities."+entity.Name+": "+what).DoInstead(instead)
+			return fault.New(fault.Config, recipe.EntityAt(entity.Name)+": "+what).DoInstead(instead)
 		}
 	}
 	return nil

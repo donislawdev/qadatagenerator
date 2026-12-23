@@ -107,6 +107,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import typing
 import zipfile
 
 REPO = "donislawdev/qadatagenerator"
@@ -664,7 +665,7 @@ def fetch_rehearsal(run_id, into):
         raise SystemExit("sign_release: the build of run %d carries %d bill(s) of materials, and a "
                          "release one" % (run_id, len(sboms)))
     version = sboms[0][len(AUX_PREFIX + "qadg_"):-len(".spdx.json")]
-    if not TAG_SHAPE.match("v" + version):
+    if not TAG_SHAPE.fullmatch("v" + version):
         raise SystemExit("sign_release: the build of run %d names version %r" % (run_id, version))
     print("  %d file(s) of version %s: %s" % (len(names), version, ", ".join(sorted(names))))
     return version, sha
@@ -828,15 +829,19 @@ def unpack_windows(directory, version):
             raise SystemExit("sign_release: %s holds the programs and libraries\n  %s\nand a Windows "
                              "archive of %s holds\n  %s\nNothing has been signed."
                              % (name, ", ".join(signable) or "none", program, ", ".join(wanted)))
-        for rel in signable:
-            if rel in renderer:
-                digest, size = renderer[rel]
-                file = os.path.join(work, rel)
-                if os.path.getsize(file) != size or sha256_of(file) != digest:
-                    raise SystemExit("sign_release: %s in %s is not the file %s pins. "
-                                     "Nothing has been signed." % (rel, name, RENDERER_PIN))
+        check_renderer_of(name, work, renderer, [rel for rel in signable if rel in renderer])
         unpacked[name] = (work, inside, signable, target)
     return unpacked
+
+
+def check_renderer_of(name, work, renderer, carried):
+    """Refuse an archive whose files of the software renderer are not the pinned ones."""
+    for rel in carried:
+        digest, size = renderer[rel]
+        file = os.path.join(work, rel)
+        if os.path.getsize(file) != size or sha256_of(file) != digest:
+            raise SystemExit("sign_release: %s in %s is not the file %s pins. "
+                             "Nothing has been signed." % (rel, name, RENDERER_PIN))
 
 
 def distinct_files(unpacked):
@@ -872,52 +877,67 @@ def sign_windows(directory, version, thumbprint, pin, signtool, dry_run):
     unpacked = unpack_windows(directory, version)
     places = distinct_files(unpacked)
     for _digest, where in sorted(places.items(), key=lambda item: item[1][0]):
-        first = os.path.join(unpacked[where[0][0]][0], where[0][1])
+        name, rel = where[0]
+        first = os.path.join(unpacked[name][0], rel)
         command = [signtool, "sign", "/sha1", thumbprint, "/fd", "sha256",
                    "/tr", TIMESTAMP_URL, "/td", "sha256", "/v", first]
         if dry_run:
             print("    DRY RUN, would run: %s" % " ".join(command))
         else:
-            before = read_bytes(first)
-            run(command)
-            run([signtool, "verify", "/pa", "/v", first])
-            actual = certificate_of(first)
-            if actual != pin:
-                raise SystemExit(
-                    "sign_release: %s in %s was signed by a DIFFERENT certificate\n"
-                    "  expected %s\n  got      %s\nNothing has been uploaded."
-                    % (where[0][1], where[0][0], pin, actual))
-            signature_only(before, read_bytes(first), where[0][1])
-        signed = sha256_of(first)
-        for name, rel in where[1:]:
-            copy = os.path.join(unpacked[name][0], rel)
-            shutil.copyfile(first, copy)
-            if sha256_of(copy) != signed:
-                raise SystemExit("sign_release: %s in %s is not the signed %s after copying it"
-                                 % (rel, name, where[0][1]))
-        print("    %s: %s%s" % (where[0][1], "would be signed" if dry_run else "signed, nothing else changed",
-                                 "".join(", and copied into %s" % name for name, _rel in where[1:])))
+            sign_program(command, first, rel, name, pin)
+        copy_signed(first, rel, [(other, os.path.join(unpacked[other][0], at), at) for other, at in where[1:]])
+        print("    %s: %s%s" % (rel, "would be signed" if dry_run else "signed, nothing else changed",
+                                 "".join(", and copied into %s" % other for other, _at in where[1:])))
 
     for name, (work, inside, _signable, _target) in sorted(unpacked.items()):
-        path = os.path.join(directory, name)
         if dry_run:
             shutil.rmtree(work)
-            continue
-        os.remove(path)
-        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-            for rel in files_under(work):
-                archive.write(os.path.join(work, rel), rel)
-        # What went in is what comes out. A repack that lost a file would be the
-        # quietest defect this script could have, so it is counted, not trusted.
-        with zipfile.ZipFile(path) as archive:
-            repacked = sorted(n for n in archive.namelist() if not n.endswith("/"))
-        if repacked != inside:
-            raise SystemExit("sign_release: %s was repacked with %d file(s) and held %d\n"
-                             "Nothing has been uploaded." % (name, len(repacked), len(inside)))
-        shutil.rmtree(work)
-        print("    %s: repacked, %d file(s)" % (name, len(repacked)))
+        else:
+            repack(os.path.join(directory, name), name, work, inside)
     print("  %d distinct file(s) %s across %d archive(s)"
           % (len(places), "would be signed" if dry_run else "signed", len(unpacked)))
+
+
+def sign_program(command, path, rel, archive, pin):
+    """Sign one file with the card, and refuse it unless the pinned certificate
+    signed it and nothing but the signature changed."""
+    before = read_bytes(path)
+    run(command)
+    run([command[0], "verify", "/pa", "/v", path])
+    actual = certificate_of(path)
+    if actual != pin:
+        raise SystemExit(
+            "sign_release: %s in %s was signed by a DIFFERENT certificate\n"
+            "  expected %s\n  got      %s\nNothing has been uploaded."
+            % (rel, archive, pin, actual))
+    signature_only(before, read_bytes(path), rel)
+
+
+def copy_signed(first, first_rel, copies):
+    """Put the signed file in every other place it is, and read each copy back."""
+    signed = sha256_of(first)
+    for name, copy, rel in copies:
+        shutil.copyfile(first, copy)
+        if sha256_of(copy) != signed:
+            raise SystemExit("sign_release: %s in %s is not the signed %s after copying it"
+                             % (rel, name, first_rel))
+
+
+def repack(path, name, work, inside):
+    """Put one Windows archive back together from its signed files."""
+    os.remove(path)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for rel in files_under(work):
+            archive.write(os.path.join(work, rel), rel)
+    # What went in is what comes out. A repack that lost a file would be the
+    # quietest defect this script could have, so it is counted, not trusted.
+    with zipfile.ZipFile(path) as archive:
+        repacked = sorted(n for n in archive.namelist() if not n.endswith("/"))
+    if repacked != inside:
+        raise SystemExit("sign_release: %s was repacked with %d file(s) and held %d\n"
+                         "Nothing has been uploaded." % (name, len(repacked), len(inside)))
+    shutil.rmtree(work)
+    print("    %s: repacked, %d file(s)" % (name, len(repacked)))
 
 
 def macos_archives(directory, version):
@@ -1067,6 +1087,53 @@ def confirm_draft(tag, wait_seconds, dry_run):
     print("  the draft holds the %d files of a release and is still a draft" % len(names))
 
 
+class Order(typing.NamedTuple):
+    """What was asked for, every value already held to its shape. Nothing after
+    ordered reads the tag, the run, the Mac or the profile from anywhere else."""
+    tag: str      # empty in a rehearsal
+    run: int      # 0 for a release
+    host: str
+    profile: str
+
+
+def shaped(value, shape, refusal):
+    """The value, when the whole of it has the shape. Whole, because a pattern
+    that ends with a dollar sign also takes a line break after it."""
+    if not shape.fullmatch(value):
+        raise SystemExit("sign_release: " + refusal % value)
+    return value
+
+
+def ordered(args):
+    """Refuse what cannot be a release, a run, a Mac or a profile before
+    anything is fetched, and return the rest as an Order."""
+    rehearsal = args.rehearsal is not None
+    if rehearsal == (args.tag is not None):
+        raise SystemExit("sign_release: give a tag to sign a release, or --rehearsal RUN to "
+                         "rehearse on a run of release.yml on main, one of the two")
+    if rehearsal and args.rehearsal <= 0:
+        raise SystemExit("sign_release: %d is not the number of a run" % args.rehearsal)
+    tag = "" if rehearsal else shaped(
+        args.tag, TAG_SHAPE, "%r is not the tag of a release, which looks like v0.2.0")
+    if not args.macos_host:
+        raise SystemExit(
+            "sign_release: no Mac to sign the macOS archives on.\n"
+            "Pass --macos-host user@host, or set QADG_MACOS_HOST.\n"
+            "A bare macOS program cannot carry a notarisation ticket, so those\n"
+            "archives are refused by Gatekeeper unless this step runs.")
+    host = shaped(args.macos_host, HOST_SHAPE,
+                  "%r is not a host for ssh, which looks like user@host")
+    if not args.notary_profile:
+        raise SystemExit(
+            "sign_release: no notarytool profile.\n"
+            "Pass --notary-profile NAME, or set QADG_NOTARY_PROFILE, with the name the\n"
+            "profile was stored under on the Mac by xcrun notarytool store-credentials.")
+    profile = shaped(args.notary_profile, PROFILE_SHAPE,
+                     "%r is not the name of a notarytool profile, which is letters, "
+                     "digits, dots, dashes and underscores")
+    return Order(tag, args.rehearsal or 0, host, profile)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("tag", nargs="?", help="the release tag, for example v0.2.0")
@@ -1086,55 +1153,30 @@ def main(argv=None):
 
     if not os.path.isfile(PIN_FILE):
         raise SystemExit("sign_release: run this from the root of the repository")
-    rehearsal = args.rehearsal is not None
-    if rehearsal == (args.tag is not None):
-        raise SystemExit("sign_release: give a tag to sign a release, or --rehearsal RUN to "
-                         "rehearse on a run of release.yml on main, one of the two")
-    if rehearsal and args.rehearsal <= 0:
-        raise SystemExit("sign_release: %d is not the number of a run" % args.rehearsal)
-    if not rehearsal and not TAG_SHAPE.match(args.tag):
-        raise SystemExit("sign_release: %r is not the tag of a release, which looks like v0.2.0"
-                         % args.tag)
-    if not args.macos_host:
-        raise SystemExit(
-            "sign_release: no Mac to sign the macOS archives on.\n"
-            "Pass --macos-host user@host, or set QADG_MACOS_HOST.\n"
-            "A bare macOS program cannot carry a notarisation ticket, so those\n"
-            "archives are refused by Gatekeeper unless this step runs.")
-    if not HOST_SHAPE.match(args.macos_host):
-        raise SystemExit("sign_release: %r is not a host for ssh, which looks like user@host"
-                         % args.macos_host)
-    if not args.notary_profile:
-        raise SystemExit(
-            "sign_release: no notarytool profile.\n"
-            "Pass --notary-profile NAME, or set QADG_NOTARY_PROFILE, with the name the\n"
-            "profile was stored under on the Mac by xcrun notarytool store-credentials.")
-    if not PROFILE_SHAPE.match(args.notary_profile):
-        raise SystemExit("sign_release: %r is not the name of a notarytool profile, which is letters, "
-                         "digits, dots, dashes and underscores" % args.notary_profile)
+    tag, run_id, host, profile = ordered(args)
     windows_pin = pinned(WINDOWS_PIN)
     pinned(APPLE_PIN)
     renderer_files()
-    label = "rehearsal-%d" % args.rehearsal if rehearsal else args.tag
+    label = tag or "rehearsal-%d" % run_id
     work = os.path.join("dist", "signing", label)
 
     print("\nbefore anything: can the Mac be reached")
-    reach_the_mac(args.macos_host)
+    reach_the_mac(host)
 
-    steps = 8 if rehearsal else 10
-    if rehearsal:
+    steps = 10 if tag else 8
+    if tag:
+        version = tag[1:]
+        ref = "refs/tags/" + tag
+        print("\n[1/%d] fetching the build for %s" % (steps, tag))
+        fetch_build(tag, work)
+        print("\n[2/%d] checking it before touching it" % steps)
+        verify_before_touching(work, tag)
+    else:
         print("\n[1/%d] fetching the build of run %d, a REHEARSAL, nothing will be uploaded"
-              % (steps, args.rehearsal))
-        version, ref = fetch_rehearsal(args.rehearsal, work)
+              % (steps, run_id))
+        version, ref = fetch_rehearsal(run_id, work)
         print("\n[2/%d] checking it before touching it" % steps)
         check_build(work, version, tagged=False)
-    else:
-        version = args.tag[1:]
-        ref = "refs/tags/" + args.tag
-        print("\n[1/%d] fetching the build for %s" % (steps, args.tag))
-        fetch_build(args.tag, work)
-        print("\n[2/%d] checking it before touching it" % steps)
-        verify_before_touching(work, args.tag)
 
     print("\n[3/%d] whether the installer can be built, before anything is signed" % steps)
     with tagged_tree(ref) as tree:
@@ -1145,8 +1187,8 @@ def main(argv=None):
         signtool = find_signtool()
         print("  signtool: %s" % signtool)
 
-        print("\n[5/%d] signing the macOS bundles on %s" % (steps, args.macos_host))
-        sign_macos(label, work, version, args.macos_host, args.notary_profile, args.dry_run)
+        print("\n[5/%d] signing the macOS bundles on %s" % (steps, host))
+        sign_macos(label, work, version, host, profile, args.dry_run)
 
         print("\n[6/%d] signing the Windows programs and libraries with the card" % steps)
         sign_windows(work, version, thumbprint, windows_pin, signtool, args.dry_run)
@@ -1155,12 +1197,12 @@ def main(argv=None):
         build_installer(tree, work, version, thumbprint, windows_pin, signtool, args.dry_run)
 
     print("\n[8/%d] checksums over what will be published" % steps)
-    if not rehearsal:
+    if tag:
         name_for_publication(work, version)
     digest = write_checksums(work)
     print("  %s: %s" % (SUMS, digest))
 
-    if rehearsal:
+    if not tag:
         if args.dry_run:
             print("\nDone. The rehearsal would have signed %s in %s, and signed nothing." % (version, work))
             print("Nothing was uploaded and no draft was touched.")
@@ -1171,13 +1213,13 @@ def main(argv=None):
         return 0
 
     print("\n[9/%d] uploading to the draft" % steps)
-    upload_to_draft(args.tag, work, args.dry_run)
-    ask_for_the_statement(args.tag, digest, args.dry_run)
+    upload_to_draft(tag, work, args.dry_run)
+    ask_for_the_statement(tag, digest, args.dry_run)
 
     print("\n[10/%d] waiting for the statement and checking the draft" % steps)
-    confirm_draft(args.tag, args.wait, args.dry_run)
+    confirm_draft(tag, args.wait, args.dry_run)
 
-    print("\nDone. %s is a complete DRAFT." % args.tag)
+    print("\nDone. %s is a complete DRAFT." % tag)
     print("Read it, then publish it from the Releases page.")
     return 0
 

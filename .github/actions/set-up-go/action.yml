@@ -1,0 +1,80 @@
+name: set up go
+description: Installs the pinned Go, and brings back what an earlier run of the same kind compiled.
+
+# The one place that installs Go, so its version is written once.
+#
+# Why the cache is not the one inside actions/setup-go (DEC-399). That one keeps
+# a single copy for a system, a Go version and a go.sum, whichever job asks, and
+# the first job to finish writes it for good. On 2026-12-21 that was the release
+# build on Windows. It compiles with -trimpath, and Go does not take anything
+# compiled that way for a build without it, so the copy was brought back on
+# every run and never used. Measured on 2026-12-23: go build ./... on Windows
+# took 292 seconds with that copy, 256 of them on the one package that binds
+# OpenGL, and 3 seconds when asked a second time on the same machine.
+#
+# So a job says what it builds and gets a copy of its own. The copy is written
+# from main only. A pull request reads the one of main and leaves none behind,
+# where each used to leave its own, and code that nobody has merged cannot put
+# anything into a later run.
+#
+# A job that names nothing gets Go and an empty cache. The release does, so what
+# ships is compiled from the source on the day and never taken from a store.
+#
+# What Go cannot see is a system library changing under a package written in C.
+# The copy is made again when the C compiler, Go or a dependency changes.
+inputs:
+  builds:
+    description: >-
+      What the job builds, in one word. Jobs that build with different flags
+      need different words. Left out, nothing is kept and nothing is brought back.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - id: go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        # Quoted on purpose. This project refuses an unquoted version in a
+        # recipe because YAML reads 1.0 as a number, and the same reader is
+        # reading this file.
+        go-version: "1.27.5"
+        cache: false
+
+    - id: copy
+      if: inputs.builds != ''
+      shell: bash
+      env:
+        KIND: go-${{ inputs.builds }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}
+        SOURCES: ${{ hashFiles('go.sum', 'third_party/**') }}
+        COMPILED: ${{ steps.go.outputs.GOCACHE }}
+        MODULES: ${{ steps.go.outputs.GOMODCACHE }}
+      run: |
+        about="$("$(go env CC)" --version)"
+        compiler="$(git hash-object --stdin <<< "$about")"
+        echo "kind=$KIND-" >> "$GITHUB_OUTPUT"
+        echo "key=$KIND-$compiler-$SOURCES" >> "$GITHUB_OUTPUT"
+        echo "KEPT_COMPILED=$COMPILED" >> "$GITHUB_ENV"
+        echo "KEPT_MODULES=$MODULES" >> "$GITHUB_ENV"
+
+    # The folders are named through the environment and not through the outputs
+    # of the step that installs Go. The saving runs after the job, where the
+    # path is worked out again, and inside an action used by another action
+    # those outputs are empty by then. It then saves nothing, says so in a
+    # warning, and the job stays green (measured on 2026-12-23).
+    - if: inputs.builds != '' && github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ env.KEPT_COMPILED }}
+          ${{ env.KEPT_MODULES }}
+        key: ${{ steps.copy.outputs.key }}
+        restore-keys: ${{ steps.copy.outputs.kind }}
+
+    - if: inputs.builds != '' && github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ env.KEPT_COMPILED }}
+          ${{ env.KEPT_MODULES }}
+        key: ${{ steps.copy.outputs.key }}
+        restore-keys: ${{ steps.copy.outputs.kind }}

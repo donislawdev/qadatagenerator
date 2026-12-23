@@ -17,11 +17,13 @@ import (
 	"fyne.io/fyne/v2"
 )
 
+// pictureSeed is the seed of every state that draws a value. The Quick value
+// screen draws a new seed whenever it is asked without one, which is what it is
+// for and what makes a picture of it worthless as a guard unless the seed is
+// fixed here.
+const pictureSeed = "for-the-picture"
+
 // quickStates are the states of the screen that produces one value.
-//
-// Every one of them names a seed. That screen draws a new seed whenever it is
-// asked without one, which is what it is for and what makes a picture of it
-// worthless as a guard unless the seed is fixed here.
 func quickStates() []State {
 	return slices.Concat(
 		quickStatesOfAValue(),
@@ -52,21 +54,21 @@ func quickStatesOfAValue() []State {
 			// reached rather than the state it opens in. The seed has to be
 			// named because the real one is drawn at random, and a picture of it
 			// would differ every time it was taken.
-			Quick: Quick{Seed: "for-the-picture"},
+			Quick: Quick{Seed: pictureSeed},
 		},
 		{
 			Name: "quick-value",
 			Purpose: "a value produced by choosing alone, with the two fields it takes " +
 				"account of shown beside it",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "pesel", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "pesel", Seed: pictureSeed},
 		},
 		{
 			Name: "quick-many",
 			Purpose: "ten values at once, which is what somebody filling a form over and " +
 				"over actually needs, and the limit that comes with them",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "pesel", Seed: "for-the-picture", HowMany: "10"},
+			Quick:  Quick{Generator: "pesel", Seed: pictureSeed, HowMany: "10"},
 		},
 		{
 			Name: "quick-agreed",
@@ -74,7 +76,7 @@ func quickStatesOfAValue() []State {
 				"first six digits and the tenth one carry",
 			Screen: screenQuick,
 			Quick: Quick{Generator: "pesel", Gender: "female", Born: "1980-05-05",
-				Seed: "for-the-picture"},
+				Seed: pictureSeed},
 		},
 		{
 			Name: "quick-plain",
@@ -82,7 +84,7 @@ func quickStatesOfAValue() []State {
 				"is on screen rather than sitting there doing nothing",
 			Screen: screenQuick,
 			// An identifier that reads neither field in any locale.
-			Quick: Quick{Generator: "ssn", Seed: "for-the-picture"},
+			Quick: Quick{Generator: "ssn", Seed: pictureSeed},
 		},
 		{
 			// 🔴 Every other state here names a seed somebody types, so that a
@@ -109,7 +111,7 @@ func quickStatesOfAScheme() []State {
 			Purpose: "a scheme of no one country that produces values for one, which " +
 				"the panel beside them names under Generated for (DEC-281)",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "iban", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "iban", Seed: pictureSeed},
 		},
 		{
 			// The widest values this screen shows and the one mask that breaks
@@ -120,7 +122,7 @@ func quickStatesOfAScheme() []State {
 			Purpose: "the widest values this screen shows, beside a panel whose mask goes on " +
 				"two lines and whose scheme nobody issues values from",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "uuid", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "uuid", Seed: pictureSeed},
 		},
 		{
 			// The first scheme whose places hold two different things. Its
@@ -130,7 +132,7 @@ func quickStatesOfAScheme() []State {
 			Purpose: "a mask of letters and then digits, which the panel says as " +
 				"3 letters and 6 digits rather than as one count",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "pl_id_card", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "pl_id_card", Seed: pictureSeed},
 		},
 		{
 			// The first scheme whose every value is a test value, the third
@@ -140,7 +142,7 @@ func quickStatesOfAScheme() []State {
 			Purpose: "a kind of test values only, with two forms the panel says as " +
 				"6 letters and 2 or 5 letters or digits",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "bic", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "bic", Seed: pictureSeed},
 		},
 		{
 			// The first scheme of public codes, the fourth answer the panel
@@ -151,7 +153,7 @@ func quickStatesOfAScheme() []State {
 			Purpose: "a scheme of public codes, with a mask of 3 letters, no check digit and " +
 				"the answer that a code names nobody",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "currency", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "currency", Seed: pictureSeed},
 		},
 	}
 }
@@ -166,14 +168,14 @@ func quickStatesOfWaiting() []State {
 			Purpose: "Again pressed and the values not ready a quarter of a second later: Stop " +
 				"in place of Generate, the count of values ready, the values from before still there",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "pesel", Seed: "for-the-picture", HowMany: "10", Working: true},
+			Quick:  Quick{Generator: "pesel", Seed: pictureSeed, HowMany: "10", Working: true},
 		},
 		{
 			Name: "quick-stopped",
 			Purpose: "Stop pressed while values were still coming: Generate back in its place " +
 				"and the values from before, said to be from before",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "pesel", Seed: "for-the-picture", HowMany: "10", Stopped: true},
+			Quick:  Quick{Generator: "pesel", Seed: pictureSeed, HowMany: "10", Stopped: true},
 		},
 	}
 }
@@ -188,21 +190,21 @@ func quickStatesOfARefusal() []State {
 			Screen: screenQuick,
 			// The postal code of pl-PL since 2026-11-12, when the city of en-US
 			// got its data (DEC-278). The last kind lacking data in a locale.
-			Quick: Quick{Generator: "postal_code", Locale: "pl-PL", Seed: "for-the-picture"},
+			Quick: Quick{Generator: "postal_code", Locale: "pl-PL", Seed: pictureSeed},
 		},
 		{
 			Name: "quick-refused",
 			Purpose: "a date of birth nobody can read, refused beside the values of the " +
 				"request before it, which stay and are said to be from before",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "pesel", Born: "05-05-1980", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "pesel", Born: "05-05-1980", Seed: pictureSeed},
 		},
 		{
 			Name: "quick-count-typed",
 			Purpose: "a count Generate would refuse, typed and not yet pressed: the field turns red " +
 				"at once and keeps the mark of the keyboard inside the red edge (B-363)",
 			Screen: screenQuick,
-			Quick:  Quick{Generator: "pesel", Seed: "for-the-picture"},
+			Quick:  Quick{Generator: "pesel", Seed: pictureSeed},
 			// Stop 8 is the count field, from tools/klawiatura. End and two
 			// deletions clear the ten the screen opens on, wherever the caret
 			// arrived, and the nought is what is left.
@@ -232,14 +234,14 @@ func quickStatesOfTheKeyboard() []State {
 			// tools/klawiatura, and nothing photographs it yet.
 			Purpose:  "the keyboard on the list of kinds, which is the first control here",
 			Screen:   screenQuick,
-			Quick:    Quick{Generator: "pesel", Seed: "for-the-picture"},
+			Quick:    Quick{Generator: "pesel", Seed: pictureSeed},
 			Keyboard: Keyboard{Tabs: 7},
 		},
 		{
 			Name:    "quick-focus-copy",
 			Purpose: "the keyboard on the button that puts the value in the clipboard",
 			Screen:  screenQuick,
-			Quick:   Quick{Generator: "pesel", Seed: "for-the-picture"},
+			Quick:   Quick{Generator: "pesel", Seed: pictureSeed},
 			// 🔴 Twelve rather than eleven since the count arrived, because the
 			// list of how many stands second and every stop after it moved by
 			// one. Taken from tools/klawiatura rather than counted here: at
@@ -268,7 +270,7 @@ func quickStatesOfTheKeyboard() []State {
 			// ring is a thing only a picture can check.
 			Purpose: "the keyboard on the button that produces, which is the one action this screen is for",
 			Screen:  screenQuick,
-			Quick:   Quick{Generator: "pesel", Seed: "for-the-picture"},
+			Quick:   Quick{Generator: "pesel", Seed: pictureSeed},
 			// Stop 10 from tools/klawiatura: Generate follows the seed, and the
 			// gender and the date of birth stand after it (UX-GUI-019).
 			Keyboard: Keyboard{Tabs: 10},
@@ -293,7 +295,7 @@ func quickStatesOfTheKeyboard() []State {
 // tools/klawiatura, for the reason the states above do: the count is the only
 // thing that names a control, and the walk is what says when it moves.
 func quickStatesOfThePanel() []State {
-	pesel := Quick{Generator: "pesel", Seed: "for-the-picture"}
+	pesel := Quick{Generator: "pesel", Seed: pictureSeed}
 	return []State{
 		{
 			Name:     "quick-kind-open",
@@ -331,7 +333,7 @@ func quickStatesOfThePanel() []State {
 			// the choice of locale stands only beside a kind it changes (B-367).
 			// Stop 11, from tools/klawiatura: the locale stands after Generate
 			// (UX-GUI-019), and at 9 Enter lands on the seed field instead.
-			Quick:    Quick{Generator: "first_name", Seed: "for-the-picture"},
+			Quick:    Quick{Generator: "first_name", Seed: pictureSeed},
 			Keyboard: Keyboard{Tabs: 11, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
 	}
@@ -398,7 +400,7 @@ func quickStatesOfThePointerOnTheColumn() []State {
 			Purpose: "the pointer on the column of screens, which draws no edge in any state " +
 				"and so has only its ground to answer with",
 			Screen: screenQuick,
-			Quick:  Quick{Seed: "for-the-picture"},
+			Quick:  Quick{Seed: pictureSeed},
 			// 🔴 The SECOND item and not the first, which was chosen after
 			// looking at the first. Item one is the screen already open, so it
 			// rests on bg.current rather than on nothing, and the step a
@@ -421,7 +423,7 @@ func quickStatesOfThePointerOnTheColumn() []State {
 			Purpose: "the pointer on the item of the screen that is open, which keeps its tint " +
 				"under the pointer rather than turning the grey of any other item",
 			Screen:  screenQuick,
-			Quick:   Quick{Seed: "for-the-picture"},
+			Quick:   Quick{Seed: pictureSeed},
 			Pointer: Pointer{Tabs: 1},
 		},
 		{
@@ -429,7 +431,7 @@ func quickStatesOfThePointerOnTheColumn() []State {
 			Purpose: "that same item held down, which is the smallest difference this system asks " +
 				"anybody to see and therefore the one worth a picture",
 			Screen:  screenQuick,
-			Quick:   Quick{Seed: "for-the-picture"},
+			Quick:   Quick{Seed: pictureSeed},
 			Pointer: Pointer{Tabs: 2, Pressed: true},
 		},
 	}
@@ -445,7 +447,7 @@ func quickStatesOfThePointerOnAControl() []State {
 			Purpose: "the pointer on a chooser, which already has a ground at rest and so moves " +
 				"less under one than a button does",
 			Screen:  screenQuick,
-			Quick:   Quick{Seed: "for-the-picture"},
+			Quick:   Quick{Seed: pictureSeed},
 			Pointer: Pointer{Tabs: 7},
 		},
 		{
@@ -453,7 +455,7 @@ func quickStatesOfThePointerOnAControl() []State {
 			Purpose: "a quiet button held down, which is the only state where the edge of a control " +
 				"moves rather than its ground",
 			Screen:  screenQuick,
-			Quick:   Quick{Seed: "for-the-picture"},
+			Quick:   Quick{Seed: pictureSeed},
 			Pointer: Pointer{Tabs: 11, Pressed: true},
 		},
 		{
@@ -461,7 +463,7 @@ func quickStatesOfThePointerOnAControl() []State {
 			Purpose: "the pointer on the one action this screen is for, which is the only control " +
 				"here whose label changes colour with its fill",
 			Screen:  screenQuick,
-			Quick:   Quick{Seed: "for-the-picture"},
+			Quick:   Quick{Seed: pictureSeed},
 			Pointer: Pointer{Tabs: 10},
 		},
 		{
@@ -469,7 +471,7 @@ func quickStatesOfThePointerOnAControl() []State {
 			Purpose: "that same action held down, on the third and last fill the accent ladder " +
 				"offers a button that has to carry a label",
 			Screen:  screenQuick,
-			Quick:   Quick{Seed: "for-the-picture"},
+			Quick:   Quick{Seed: pictureSeed},
 			Pointer: Pointer{Tabs: 10, Pressed: true},
 		},
 	}

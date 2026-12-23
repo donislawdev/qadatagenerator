@@ -150,14 +150,16 @@ certificate_of() {
 
 # What a bundle's Info.plist says under a key.
 plist_value() {
-  /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null
+  local bundle="$1" key="$2"
+  /usr/libexec/PlistBuddy -c "Print :$key" "$bundle/Contents/Info.plist" 2>/dev/null
 }
 
 # A 64-bit Mach-O starts with cf fa ed fe. codesign would sign anything put in
 # Contents/MacOS, and a file that is not code would carry its signature in
 # extended attributes, which an archive does not keep.
 is_macho() {
-  [ "$(od -An -tx1 -N4 "$1" | tr -d ' \n')" = "cffaedfe" ]
+  local program="$1"
+  [ "$(od -An -tx1 -N4 "$program" | tr -d ' \n')" = "cffaedfe" ]
 }
 
 sign_archive() {

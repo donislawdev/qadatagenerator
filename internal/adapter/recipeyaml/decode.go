@@ -525,7 +525,7 @@ func (r *reader) entities(node any) []recipe.Entity {
 		if !ok {
 			continue
 		}
-		entities = append(entities, r.entity(name, "entities."+name, item.Value))
+		entities = append(entities, r.entity(name, recipe.EntityAt(name), item.Value))
 	}
 	return entities
 }

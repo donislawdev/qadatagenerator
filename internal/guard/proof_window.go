@@ -63,7 +63,7 @@ var windowGuards = []Guard{
 	{"the file allowed to open a folder builds file addresses from parts and nothing else, under any name for the parser", "TestTheFileAllowedToOpenAFolderMayBuildOnlyFileAddresses", "internal/guard", ByProbe},
 	{"a window that is gone is reported rather than read as clean", "TestTheToolkitGuardIsLoudWhenTheWindowIsGone", "internal/guard", ByProbe},
 	{"every banned call records why it is banned", "TestEveryBannedToolkitCallSaysWhyItIsBanned", "internal/guard", ByProbe},
-	{"nothing in the window gives itself a theme of its own, which would cost a set of fonts on every return to a screen", "TestNothingInTheWindowGivesItselfAThemeOfItsOwn", "internal/guard", ByMutation},
+	{"nothing in the window gives itself a theme of its own, which would cost a set of fonts on every return to a screen", "TestNothingInTheWindowGivesItselfAThemeOfItsOwn", "internal/guard", SeenRed},
 	{"the scanner sees every way of naming a theme of its own and nothing else", "TestTheThemeScopeGuardSeesEveryWayToNameOneAndNothingElse", "internal/guard", ByProbe},
 	{"a window that is gone is reported rather than read as having no theme of its own", "TestTheThemeScopeGuardIsLoudWhenTheWindowIsGone", "internal/guard", ByProbe},
 
@@ -71,8 +71,8 @@ var windowGuards = []Guard{
 	{"the About screen carries every fact the licence flag prints", "TestTheScreenCarriesEveryFactTheLicenceFlagPrints", "internal/gui/about", SeenRed},
 	{"the About screen carries all four versions", "TestTheScreenCarriesAllFourVersions", "internal/gui/about", SeenRed},
 	{"no label renders as its own translation key", "TestNoLabelRendersAsItsOwnKey", "internal/gui/about", SeenRed},
-	{"a translation key and a catalogue entry answer to each other", "TestEveryKeyAndEveryEntryAnswerToEachOther", "internal/adapter/i18n", ByMutation},
-	{"interface text keeps the punctuation this repository uses", "TestNoEntryUsesPunctuationThisRepositoryRefuses", "internal/adapter/i18n", ByMutation},
+	{"a translation key and a catalogue entry answer to each other", "TestEveryKeyAndEveryEntryAnswerToEachOther", "internal/adapter/i18n", SeenRed},
+	{"interface text keeps the punctuation this repository uses", "TestNoEntryUsesPunctuationThisRepositoryRefuses", "internal/adapter/i18n", SeenRed},
 	{"every colour the window shows comes from the measured palette", "TestEveryColourAnsweredHereComesFromTheMeasuredPalette", "internal/gui/fynetheme", SeenRed},
 	{"a colour nobody claimed is visible rather than a hole", "TestAnUnclaimedColourFallsThroughAndIsNeverInvisible", "internal/gui/fynetheme", SeenRed},
 	{"nothing a control is painted with equals the colour that says where the keyboard is", "TestNoBackgroundOfAControlIsTheColourOfFocus", "internal/gui/fynetheme", SeenRed},
@@ -125,7 +125,7 @@ var windowGuards = []Guard{
 	// signals this window asks for, and it cannot run on Windows, where the
 	// mutation runner runs. An entry claiming it was proven by mutation would
 	// be a sentence nobody has checked.
-	{"a response record opened as a manifest is told apart rather than judged as one", "TestAResponseRecordOpenedAsAManifestIsToldApart", "internal/adapter/manifestjson", ByMutation},
+	{"a response record opened as a manifest is told apart rather than judged as one", "TestAResponseRecordOpenedAsAManifestIsToldApart", "internal/adapter/manifestjson", SeenRed},
 	// The program's icon and the properties of both executables. Each is
 	// proven by a fault planted in the test file itself: an older version in
 	// the resource, the call turned into a comment, a picture from the other
