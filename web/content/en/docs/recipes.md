@@ -61,13 +61,45 @@ output:
   delimiter: "\t"
 ```
 
-- `format` is `csv`, the default, `json`, or `sql`, which writes an INSERT statement for each row.
+- `format` is `csv`, the default, `json` or `jsonl`, described under [JSON files](#json-files), or `sql`, which writes an INSERT statement for each row.
 - `dialect` names the database a `sql` file is for: `postgresql`, `mysql`, `sqlserver`, `sqlite` or `oracle`. `mysql` also covers MariaDB. `sql` needs it, and `validate` says so when it is missing. `qadg generate --dialect` takes its place.
 - `create_tables: true` makes a `sql` file start each table with a `CREATE TABLE` typed from the recipe, described under [Tables from the recipe](#tables-from-the-recipe). `false`, the default, writes only the rows. The other forms create no tables, and `validate` warns about `true` there.
 - `dir` is the folder the files go to, relative to where you run `qadg`, and that folder itself when left out. `qadg generate --out` takes its place, and the Recipe screen writes to the folder chosen at its top.
-- `delimiter` is the character between values in a `csv` file, a comma when left out. Any other single character works in quotes, such as a semicolon for a spreadsheet set to use one, or `"\t"` for a tab. A double quote and a line break are refused, because they already mean something in the file. `json` and `sql` have no delimiter, and `validate` warns about one.
-- `file_per_entity` matters to `json` and `sql`. For `json`, `true` writes a file per table, such as `customer.json` and `payment.json`, each a list of rows with a child row naming its parent in a field, and `false`, the default, writes one `dataset.json` with each row's children inside it. For `sql`, `true` writes `customer.sql` and `payment.sql`, and `false` writes one `dataset.sql` with the parent tables first. `csv` always writes a file per table, so `validate` warns that `false` changes nothing there.
+- `delimiter` is the character between values in a `csv` file, a comma when left out. Any other single character works in quotes, such as a semicolon for a spreadsheet set to use one, or `"\t"` for a tab. A double quote and a line break are refused, because they already mean something in the file. The other forms have no delimiter, and `validate` warns about one.
+- `file_per_entity` matters to `json`, `jsonl` and `sql`. For `json`, `true` writes a file per table, such as `customer.json` and `payment.json`, each a list of rows with a child row naming its parent in a field, and `false`, the default, writes one `dataset.json` with each row's children inside it. For `jsonl`, `true` writes `customer.jsonl` and `payment.jsonl`, and `false` writes a file only for a table without a parent, here `customer.jsonl`, with each row's children on its line. For `sql`, `true` writes `customer.sql` and `payment.sql`, and `false` writes one `dataset.sql` with the parent tables first. `csv` always writes a file per table, so `validate` warns that `false` changes nothing there.
 - `encoding` can only be `utf-8`, which is also what a run writes without it.
+
+## JSON files
+
+`format: json` writes the rows as objects, and `format: jsonl` writes the same objects one to a line, which is what bulk imports and tools that read a stream take:
+
+```yaml
+version: "0.1"
+seed: "7"
+locale: en-US
+entities:
+  customer:
+    count: 2
+    fields:
+      age:            { type: integer, min_value: 18, max_value: 90 }
+      zip:            { generator: postal_code }
+      "address.city": { generator: city }
+      coupon:         { values: [WELCOME], empty: 50% }
+output:
+  format: jsonl
+```
+
+```json
+{"age":58,"zip":"03766","address":{"city":"Lebanon"},"coupon":null}
+{"age":29,"zip":"17982","address":{"city":"Tuscarora"},"coupon":"WELCOME"}
+```
+
+- A column of numbers holds numbers, without quotes. Those are `type: integer`, `type: decimal` and Unix timestamps. A list under `values` is text unless the field also names a type, as in `{ type: integer, values: ["1", "2"] }`.
+- Digits that name something, such as a ZIP code, a PESEL or a card number, are text, so a zero at the front stays.
+- In a column of numbers, a damaged value that is no longer a number, such as `abc` or `007`, is written as text in quotes, so your application meets the wrong type as well.
+- A cell left empty by `empty` is `null`. A value that is an empty text, which damage can write, is `""`.
+- A dot in the name of a field opens an object: `address.city` and `address.zip` are written as `city` and `zip` inside `address`. In CSV and SQL the column keeps the whole name, and so does the manifest.
+- Two fields that would need one place, such as `address` beside `address.city`, are refused by `validate`, and so is a field named like a table whose rows are written inside the same object.
 
 ## SQL files
 

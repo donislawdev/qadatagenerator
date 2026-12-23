@@ -31,10 +31,20 @@ import (
 //
 // The band is parts.CommandLine, with the line whole in it rather than cut
 // (UX-GUI-028), and the sentence is its note.
+//
+// # Why saving the result stands here
+//
+// It stood in the band at the top beside the response first, and the render of
+// 2026-12-23 put it over the verdict there: that row is full once a response is
+// compared, and it widened the window by 44 units. This one always has room,
+// because the line in it moves sideways, and both buttons take the same
+// comparison out of the window.
 func (v *View) buildCommand(clipboard parts.Clipboard) {
+	v.buildSave()
 	v.commandBar = parts.NewCommandLine(v.text.T(i18n.CommandCopy), v.text.T(i18n.CommandCopied),
 		clipboard,
-		paint.Text(v.text.T(i18n.ManifestCommandExample), palette.TypeLabel, palette.TextSecondary))
+		paint.Text(v.text.T(i18n.ManifestCommandExample), palette.TypeLabel, palette.TextSecondary),
+		v.save)
 }
 
 // drawCommand writes the line out again, and hides the band while there is
@@ -66,5 +76,11 @@ func (v *View) drawCommand() {
 	} else {
 		v.commandBar.Copy.Disable()
 		v.commandBar.Note.Show()
+	}
+	// There is no result to save until a response is compared.
+	if v.hasResponse {
+		v.save.Show()
+	} else {
+		v.save.Hide()
 	}
 }

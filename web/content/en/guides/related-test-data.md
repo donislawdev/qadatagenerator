@@ -36,7 +36,7 @@ A child table can name a `count` of its own. The relation then decides only how 
 
 ## In JSON
 
-With `format: json` every order stands inside its customer and every line inside its order, in one file, and each child still names its parent in a field of its own. [A shop in three tables](/examples/orders/) is a similar shop in JSON.
+With `format: json` every order stands inside its customer and every line inside its order, in one file, and each child still names its parent in a field of its own. With `format: jsonl` each customer is one line of `customer.jsonl`, with its orders on that line. [A shop in three tables](/examples/orders/) is a similar shop in JSON.
 
 ## What this version does not do yet
 

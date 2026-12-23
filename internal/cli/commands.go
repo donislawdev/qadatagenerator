@@ -10,7 +10,8 @@ import (
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
+	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 )
 
 // flagDoc is one entry of the single list of flags.
@@ -58,6 +59,9 @@ type commandDoc struct {
 	// flags are the flags of this verb alone. The flags of the tool are shown
 	// beside them and come from the list below.
 	flags []flagDoc
+	// json reports that the verb has a machine readable form of what it says,
+	// which is what --json asks for. A verb without one refuses the flag.
+	json bool
 }
 
 // manifestFlagDoc is what --manifest does, for both verbs that write a
@@ -100,10 +104,11 @@ var commandDocs = []commandDoc{
 			"real name until the whole run has succeeded, so a run that fails or is stopped leaves\n" +
 			"nothing behind.",
 		example: "qadg generate --out ./data recipe.yaml",
+		json:    true,
 		flags: []flagDoc{
 			{"--out <dir>", []string{"--out"}, "Write the dataset here rather than where the recipe says."},
 			{"--seed <text>", []string{"--seed"}, "Draw from this seed rather than the one in the recipe. The same seed gives the same data."},
-			{"--format <name>", []string{"--format"}, "Write csv, json or sql rather than the format the recipe asks for."},
+			{"--format <name>", []string{"--format"}, "Write csv, json, jsonl or sql rather than the format the recipe asks for. jsonl is JSON with one record on each line."},
 			{"--dialect <name>", []string{"--dialect"}, "Write sql for postgresql, mysql, sqlserver, sqlite or oracle. sql needs one, from here or from the recipe."},
 			manifestFlagDoc,
 			{"--overwrite", []string{"--overwrite"}, "Write over files that are already there. Without it an existing file stops the run."},
@@ -117,16 +122,25 @@ var commandDocs = []commandDoc{
 		what: "Reads the manifest a run wrote and a record of what your application did with that\n" +
 			"data, and reports where the two disagree. It is the only command that fails because\n" +
 			"of your application rather than because of itself.",
-		input: "The response is a JSON file your own test writes after your application has read the\n" +
-			"data, with one entry for each row it took or refused. A row is numbered within its\n" +
-			"table, the first record after the header being 1:\n" +
-			indented(responsejson.Example("")) +
-			"A row left out is reported as never answered, which fails the run. A dataset of\n" +
-			"several tables names the table of each row in \"entity\". The optional code, message,\n" +
-			"stored and warnings each let the report say more. The whole format:\n" +
+		input: "The response is a file your own test writes after your application has read the data,\n" +
+			"with one entry for each row it was sent. A row is numbered within its table, the first\n" +
+			"record after the header being 1. It is JSON:\n" +
+			indented(responsefile.Example("")) +
+			"or CSV, where an HTTP status can take the place of the verdict:\n" +
+			indented(responsefile.ExampleTable("")) +
+			"A status from 200 to 299 is read as accepted, " + response.RefusalsSaid() + " as rejected, and\n" +
+			"any other as error, the verdict for an application that did neither, as when the test\n" +
+			"was not signed in. That fails the run, and so does a row left out, which is reported as\n" +
+			"never answered. A dataset of several tables names the table of each row in \"entity\".\n" +
+			"The optional code, message, stored and warnings each let the report say more. The whole\n" +
+			"format:\n" +
 			"  " + responseFormatPage,
-		example: "qadg verify expectation-manifest.json response.json",
-		flags:   []flagDoc{},
+		example: "qadg verify --junit verify.xml expectation-manifest.json response.json",
+		json:    true,
+		flags: []flagDoc{
+			{"--junit <file>", []string{"--junit"}, "Also write the result as JUnit XML, the test report GitLab and Jenkins show. Every damage is one test."},
+			{"--overwrite", []string{"--overwrite"}, "Write over the file --junit names when it is already there. Without it an existing file stops the run."},
+		},
 	},
 	{
 		name:      commandCorrupt,
@@ -159,6 +173,7 @@ var commandDocs = []commandDoc{
 			"what it did not check. A recipe that passes says what would be generated, not that the\n" +
 			"data exists.",
 		example: "qadg validate --json recipe.yaml",
+		json:    true,
 	},
 	{
 		name:      commandQuick,
@@ -228,6 +243,23 @@ func commandDocFor(name string) (commandDoc, bool) {
 	return commandDoc{}, false
 }
 
+// jsonAnswers is everything that answers --json, as a sentence lists it. Read
+// from the verbs rather than typed, because the help and the refusal both say
+// it and a verb gaining the form would otherwise have to be added to each.
+func jsonAnswers() string {
+	var names []string
+	for _, report := range reportFlagDocs {
+		names = append(names, report.shown)
+	}
+	for _, doc := range commandDocs {
+		if doc.json {
+			names = append(names, doc.name)
+		}
+	}
+	last := len(names) - 1
+	return strings.Join(names[:last], ", ") + " and " + names[last]
+}
+
 // reportFlagDocs are the flags that make the tool report about itself instead
 // of doing anything. A command never takes them: asking for a report and for a
 // command at once would leave one of the two unanswered, so both are refused.
@@ -239,7 +271,7 @@ var reportFlagDocs = []flagDoc{
 // crossCuttingFlagDocs are the flags every command accepts, on either side of
 // the verb.
 var crossCuttingFlagDocs = []flagDoc{
-	{"--json", []string{"--json"}, "Print machine readable output. Supported by --version, --license, validate and generate. One report at a time."},
+	{"--json", []string{"--json"}, "Print machine readable output. Supported by " + jsonAnswers() + ". One report at a time."},
 	{"--no-color", []string{"--no-color"}, "Turn color off even when the output is a terminal."},
 	{"--quiet", []string{"--quiet"}, "Print failures only on the log channel."},
 	{"--verbose", []string{"--verbose"}, "Print progress detail on the log channel."},

@@ -187,6 +187,7 @@ catalogue.variant.overflowed: More lines than it shows
 catalogue.variant.three.answers: Three answers, the main one last
 catalogue.variant.one.answer: One answer, while another window is open
 catalogue.variant.with.sentence: With a sentence under it
+catalogue.variant.two.buttons: With a second button
 
 about.heading.versions: Versions
 about.heading.licenses: Licenses
@@ -247,6 +248,8 @@ manifest.heading.entry: Chosen entry
 manifest.show-entry: Back to the entry
 
 manifest.run.wait: These are the fields every manifest carries about the run that wrote it. They fill in once one is open.
+manifest.skipped.title: Kinds of damage skipped
+manifest.skipped.said: The run was asked for these and put them in no record, because nothing in its data could carry them.
 manifest.entries.wait: One line per damage a run ordered, in the order it attempted them. Each line carries these four things.
 
 manifest.wait.mutator: The identifier of what was done, the same one the catalogue and the command line use.
@@ -259,6 +262,8 @@ manifest.response.wait: Needs a manifest first.
 manifest.facts.entry: entry
 manifest.facts.entries: entries
 manifest.facts.seed: seed
+manifest.facts.skipped-kind: skipped kind of damage
+manifest.facts.skipped-kinds: skipped kinds of damage
 # tekst-ok: the word between two figures, 4 of 6, the same word take.plan.of and recipe.of stand between theirs
 manifest.facts.of: of
 manifest.facts.answered: rows answered
@@ -267,6 +272,10 @@ manifest.facts.reading: reading
 manifest.facts.unreadable: could not be read
 # tekst-ok: words after a count beside the response file, not a sentence (DEC-251)
 manifest.facts.never-answered: never answered
+# tekst-ok: words after a count of rows beside the response file, as manifest.facts.never-answered
+manifest.facts.undamaged-rejected: undamaged and rejected
+# tekst-ok: words after a count of rows beside the response file, as manifest.facts.never-answered
+manifest.facts.no-verdict: with no verdict
 # tekst-ok: the verdict on a whole response file beside its name, not a sentence (DEC-251)
 manifest.facts.agreed: no disagreement
 
@@ -300,7 +309,8 @@ manifest.command.example: The response file name above is an example. Open an ap
 manifest.heading.unread: Why the file could not be read
 # tekst-ok: the words before a colon and the reason the reader or the comparison gave, as manifest.unreadable
 manifest.unreadable-response: This file could not be used as the response of your application
-manifest.heading.unanswered: Rows never answered
+manifest.heading.whole: Problems with the response
+manifest.unanswered.title: some rows were never answered
 manifest.unanswered.said: The response file says nothing about these records, so your application neither took them nor refused them. A damaged one among them stands in the table with no answer.
 manifest.unanswered.uncounted: The manifest does not say how many rows each table had, so these records can be counted and not named.
 # tekst-ok: the word before a list of row numbers naming more than one row, beside manifest.place.row for one
@@ -310,11 +320,17 @@ manifest.list.and: and
 # tekst-ok: the word after the count of rows a list leaves out, as in "and 41 more"
 manifest.list.more: more
 manifest.heading.format: Response file format
-manifest.format.about: A JSON file your own test writes about each row.
-manifest.format.intro: Your own test writes this file, with one entry for each row your application took or refused.
-manifest.format.after: A row is numbered within its table, the first record after the header being 1, and its verdict is accepted or rejected. A row left out is shown as never answered.
-manifest.format.tables: A dataset of several tables names the table of each row in entity. The optional code, message, stored and warnings each let this screen say more.
+manifest.format.about: A JSON or CSV file your own test writes about each row.
+manifest.format.intro: Your own test writes this file, with one entry for each row it sent to your application.
+manifest.format.after: Rows are numbered within their table, the first record after the header being 1, and a row you leave out is shown as never answered. The verdict is accepted, rejected, or error when your application did neither, as when the test was not signed in.
+# The %s is the list of the statuses read as a rejection, as "400, 413, 415 and 422".
+manifest.format.table: A CSV file says the same in columns, and a status column can take the place of the verdict. An HTTP status from 200 to 299 is read as accepted, %s as rejected, and any other as error.
+manifest.format.tables: A dataset of several tables names the table of each row in entity. The optional code and message let this screen say more, and so do stored and warnings, which only a JSON file can carry.
 manifest.format.spec: The whole format is spec/application-response.md in the project on GitHub, which the GitHub button at the foot of the sidebar opens.
+manifest.save: Save the result...
+manifest.saved: Saved
+manifest.not-saved: The result was not saved
+manifest.save.over: This is one of the two files being compared, and the result would replace it. Choose another name.
 manifest.filter.label: Show
 manifest.filter.all: All entries
 manifest.filter.problems-first: Problems first
@@ -358,6 +374,7 @@ manifest.entry.after: now
 # tekst-ok: the verdict of the application in one or two words, for a column 148 wide
 manifest.answer.accepted: accepted
 manifest.answer.rejected: rejected
+manifest.answer.errored: no verdict
 manifest.answer.none: no answer
 # tekst-ok: the words in a cell of the table, the same words manifest.tally.not-settled puts after a number
 manifest.answer.not-settled: not settled
@@ -387,16 +404,21 @@ manifest.failure.unimplemented: not built yet
 manifest.failure.run-lacks-capability: the run cannot do it
 manifest.failure.field-type-not-covered: no column of that kind
 manifest.failure.scheme-not-covered: scheme not covered
+manifest.failure.excluded-by-policy: left out by the policy
 manifest.failure.declined-by-mutator: the damage declined
 
 verify.no-answer: The response record says nothing about this row.
 verify.verdict.accepted: the application accepted this row
 verify.verdict.rejected: the application rejected this row
+verify.verdict.errored: the application gave no verdict on this row
 
 verify.kind.hole: accepted although the manifest expected a rejection
 verify.kind.overzealous: rejected although the manifest expected it to be accepted
 verify.kind.silent: taken without the mark the manifest expected
 verify.kind.missing: the application never answered for this row
+verify.kind.blind: every undamaged row was rejected
+verify.kind.refused: undamaged rows were rejected
+verify.kind.errored: rows were answered without being accepted or rejected
 
 take.choose: Choose a file
 take.choose.note: A CSV file with a header row.
@@ -439,7 +461,7 @@ take.file.byte-order-mark: This file begins with a byte order mark. The damaged 
 # The heading of a section closed until somebody opens it, over the list of
 # what the values alone cannot tell (UX-GUI-021).
 take.file.not-worked-out: What the values cannot tell
-take.file.not-inferred: The values alone cannot tell these. Damage that needs them is still ordered, and the manifest says why it could not be done.
+take.file.not-inferred: The values alone cannot tell these. Damage that needs any of them is skipped, and the manifest names it with the reason.
 take.file.one-column: This file was read as a single column. A file written by a European spreadsheet separates its fields with a semicolon rather than a comma, so check the field separator before damaging it.
 take.file.nothing-recognised: No column was recognised as carrying a numbering scheme, so damage aimed at one has nothing to work with in this file.
 # tekst-ok: what a column with no numbering scheme is read as, after take.file.taken-for
@@ -483,17 +505,17 @@ take.setting.manifest: Extra manifest form
 take.setting.overwrite: Replace files already there
 take.setting.none: none
 
-# Kinds of damage, each with how many of the defects described for it this
-# build can make. It said "carried out by this build, of those ordered" until
-# 2026-11-30, and "3 of 9" under it read as a count of damage (UX-GUI-002).
-take.plan.carried: Defects this build can make, of those described
+# Layers of damage, each with how many of the kinds described in it the data on
+# this screen can carry. It said "carried out by this build, of those ordered"
+# until 2026-11-30, and "3 of 9" under it read as a count of damage (UX-GUI-002).
+take.plan.carried: Kinds of damage possible here
 # tekst-ok: the word between two figures of one row, 3 of 9, and nothing more
 take.plan.of: of
 # tekst-ok: the same heading over the same fact on the recipe screen in recipe.plan.writes, one wording
 take.plan.writes: Files this would write
 # tekst-ok: the word between a file and its directory, the same in take.result.in and recipe.in
 take.plan.writes-to: in
-take.plan.every-order: A real run writes one manifest entry for every ordered defect, applied or not.
+take.plan.every-order: Only damage that is possible here is ordered. The manifest names the rest, each kind with the reason.
 # What a run would do with this file, counted from the draws the run makes, so
 # the run then reports the same number of defects ordered (DEC-345).
 take.plan.file: In this file
@@ -502,6 +524,8 @@ take.plan.no-records: This file holds no records, so there is nothing to damage.
 take.plan.none-chosen: At this share the random pick takes none of these records, so the copy would be the same as this file.
 take.none.do: Raise the share, up to 100% for every record, or try another seed.
 take.result.none: The random pick took none of the records, so nothing was damaged.
+take.plan.none-possible: None of the damage asked for is possible here, so nothing would be damaged. Choose other kinds of damage.
+take.result.none-possible: None of the damage asked for was possible here, so nothing was damaged. The manifest names each kind with the reason.
 
 take.run: Damage this file
 # tekst-ok: the same action on the recipe screen in recipe.stop-run, one wording
@@ -521,8 +545,8 @@ take.result.missing.why: The manifest names the reason for every one of them. Op
 take.file.more.columns: More columns than are accounted for here
 take.result.oversized: Too large to read back
 take.result.oversized.why: This run wrote a manifest larger than this build reads back, so the Check results screen and verify will both refuse it. A manifest carries an entry for every record damaged and a description of every column, so damage fewer records or work on a narrower file.
-take.result.unpartnered: Never ordered at all
-take.result.unpartnered.why: Damage to the integrity of a set needs a second record to span, and there were too few rows for it.
+take.result.skipped: Kinds of damage skipped
+take.result.skipped.why: These were not possible here, so they took no records. The manifest names each kind with the reason.
 take.result.stopped: You stopped this run
 take.result.stopped.why: Nothing was written. Every file gets its real name only once a whole run has succeeded, so a run that ends early leaves nothing that looks complete.
 take.result.failed: This run did not finish
@@ -613,11 +637,11 @@ recipe.key.layers: Which kinds of damage to apply
 recipe.key.rows: The share of rows to damage, such as 10%
 recipe.key.per_row: How many values to damage in one row
 recipe.key.exclude_fields: Columns to leave undamaged
-recipe.key.format: The form of the files, csv, json or sql
+recipe.key.format: The form of the files, csv, json, jsonl or sql
 recipe.key.dialect: For sql, the database the statements are written for
 recipe.key.create_tables: For sql, a CREATE TABLE for each table, with column types from the recipe
 recipe.key.dir: The folder the files go to
-recipe.key.file_per_entity: For json and sql, a file for each table
+recipe.key.file_per_entity: For json, jsonl and sql, a file for each table
 recipe.key.encoding: The text encoding of the files
 recipe.key.delimiter: For csv, the character between values
 # Beside a value the list offers, where no other screen names it already.
@@ -633,6 +657,7 @@ recipe.value.counted_in.bytes: Bytes of UTF-8, the way many databases count
 recipe.value.counted_in.graphemes: What a reader sees as one symbol
 recipe.value.format.csv: Values separated by commas, a file for each table
 recipe.value.format.json: JSON, in one file or a file for each table
+recipe.value.format.jsonl: JSON with one record on each line
 recipe.value.format.sql: An INSERT statement for each row, for the database under dialect
 recipe.value.dialect.postgresql: PostgreSQL
 recipe.value.dialect.mysql: MySQL and MariaDB
@@ -720,9 +745,14 @@ pick.response.title: Open the response of your application
 pick.recipe.title: Open a recipe
 pick.save-as.title: Save the recipe as
 pick.report.title: Save the license report
+pick.result.title: Save the result of the comparison
 pick.sort.text: Comma separated text
 pick.sort.recipe: Recipes
 pick.sort.json: JSON files
+pick.sort.answers: JSON and CSV files
+# Two servers by name, because the format is known by the name of a library many
+# people have never used and by the tab the server shows it in.
+pick.sort.junit: JUnit XML, for GitLab and Jenkins
 pick.save.where: Type the path of the file, or choose the folder it goes in.
 pick.save.field: Save to
 pick.save.folder: Choose a folder...
@@ -753,6 +783,12 @@ recipe.in: in
 recipe.run-stopped: You stopped this run. Nothing was written, because every file gets its real name only once a whole run has succeeded.
 recipe.run-failed: This run did not finish, and nothing that looks complete was left behind.
 recipe.result.none: The random pick took none of the rows, so the data was written without damage. Raise rows in the policy, up to 100% for every row, or try another seed.
+# What a run would do with the whole dataset, counted from the draws the run
+# makes, as take.plan.file and the lines after it say about a file.
+recipe.plan.dataset: In this dataset
+recipe.plan.chosen: Rows chosen for damage
+recipe.plan.no-rows: This recipe makes no rows, so there is nothing to damage.
+recipe.plan.none-chosen: At this share the random pick takes none of the rows, so the data would be written without damage. Raise rows in the policy, up to 100% for every row, or try another seed.
 recipe.sample-before-damage: The rows below are shown before the policy damages them. The files a run writes carry the damage, and the manifest says which rows and how.
 recipe.form-unused: No manifest is written, because this recipe orders no damage. Add a policy section to the recipe to get one, or choose none.
 

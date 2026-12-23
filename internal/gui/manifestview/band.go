@@ -112,10 +112,19 @@ func (v *View) manifestFactsNow() fyne.CanvasObject {
 		return paint.Cut(v.text.T(i18n.ManifestEmpty))
 	}
 	run := v.promised.Run()
-	words := v.text.Counted(len(v.screen.Rows), i18n.ManifestFactsEntry, i18n.ManifestFactsEntries) +
-		between + v.text.T(i18n.ManifestFactsSeed) + " " + run.Seed +
-		between + run.Locale
-	return v.named(v.manifestPath, words, palette.TextSecondary)
+	words := v.text.Counted(len(v.screen.Rows), i18n.ManifestFactsEntry, i18n.ManifestFactsEntries)
+	// Before the seed, because a narrow window cuts the end of this line, and
+	// this is the one part of it the table does not show at all.
+	if skipped := len(v.screen.Skipped); skipped > 0 {
+		words += between + v.text.Counted(skipped, i18n.ManifestFactsSkippedKind, i18n.ManifestFactsSkippedKinds)
+	}
+	words += between + v.text.T(i18n.ManifestFactsSeed) + " " + run.Seed + between + run.Locale
+	// Cut rather than drawn whole, because a seed is as long as somebody made
+	// it, and words that ask for their whole width widen the window.
+	if v.manifestPath == "" {
+		return paint.Cut(words)
+	}
+	return paint.Lead(paint.Middle(nameOf(v.manifestPath)), paint.Cut(dot+" "+words))
 }
 
 func (v *View) responseFactsNow() fyne.CanvasObject {
@@ -141,9 +150,11 @@ func (v *View) responseFactsNow() fyne.CanvasObject {
 }
 
 // fileVerdict is what the comparison says about the response as a whole, in
-// the few words the slot beside the file has room for: how many records it
-// never answered, or that it disagreed with nothing. Nothing when neither is
-// true, because then the tally at the heading of the table says it.
+// the few words the slot beside the file has room for: the finding about it that
+// matters most, or that it disagreed with nothing. Nothing when neither is
+// true, because then the tally at the heading of the table says it. An entry the
+// comparison could not settle is such a case: a check beside the file reads as
+// everything having been compared.
 //
 // # Why here and not in a strip over the table (DEC-251)
 //
@@ -155,10 +166,9 @@ func (v *View) responseFactsNow() fyne.CanvasObject {
 // separate them (docs/17, 4.2).
 func (v *View) fileVerdict() fyne.CanvasObject {
 	switch {
-	case v.screen.NeverAnswered > 0:
-		return verdictFact(paint.IconAlert, palette.StateDanger,
-			strconv.Itoa(v.screen.NeverAnswered)+" "+v.text.T(i18n.ManifestFactsNeverAnswered))
-	case v.screen.Agreed:
+	case len(v.screen.Whole) > 0:
+		return wholeFact(v.text, v.screen.Whole)
+	case v.screen.Agreed && len(v.screen.Unsettled) == 0:
 		return verdictFact(paint.IconCheck, palette.StateSuccess, v.text.T(i18n.ManifestFactsAgreed))
 	}
 	return nil
@@ -212,9 +222,12 @@ func (v *View) named(path, words, ink string) fyne.CanvasObject {
 	if path == "" {
 		return paint.Text(words, palette.TypeBody, ink)
 	}
-	return paint.Row(palette.NameStepTight,
-		paint.Strong(filepath.Base(path), palette.TypeBody, palette.TextPrimary),
-		paint.Text(dot+" "+words, palette.TypeBody, ink))
+	return paint.Row(palette.NameStepTight, nameOf(path), paint.Text(dot+" "+words, palette.TypeBody, ink))
+}
+
+// nameOf is the name of a file without the folder it is in.
+func nameOf(path string) fyne.CanvasObject {
+	return paint.Strong(filepath.Base(path), palette.TypeBody, palette.TextPrimary)
 }
 
 // dot stands between two facts about a file (paint.Dot says where else), and

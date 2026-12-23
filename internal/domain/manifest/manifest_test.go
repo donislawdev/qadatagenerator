@@ -105,6 +105,58 @@ func TestAListOfEntitiesThatDisagreesIsRefused(t *testing.T) {
 	}
 }
 
+// skipping is the envelope of a run that skipped the kinds of damage given.
+func skipping(skipped ...manifest.Skipped) manifest.Run {
+	envelope := run()
+	envelope.Skipped = skipped
+	return envelope
+}
+
+// 🔴 Damage a run skipped is named once with its reason in both forms, and never
+// beside an entry that was ordered for it.
+//
+// It is the only place that says such damage was asked for at all, so a line
+// missing any of that is a gap nobody could see, and a kind both skipped and
+// ordered gives two answers to one question.
+func TestDamageTheRunSkippedHasToSayWhatAndWhy(t *testing.T) {
+	sound := manifest.Skipped{Mutator: "L4.order.dates_reversed", Layer: catalog.Business,
+		FailureKind: manifest.RunLacksCapability, FailureReason: "this run has no two dates in order"}
+	built, problems := manifest.New("0.3", skipping(sound), []manifest.Defect{applied()})
+	if len(problems) > 0 {
+		t.Fatalf("a run that skipped one kind of damage with its reason was refused: %v", problems)
+	}
+	if len(built.Run().Skipped) != 1 || built.Requested() != 1 || built.Complete() {
+		t.Errorf("the run says it skipped %v, ordered %d and is complete: %v",
+			built.Run().Skipped, built.Requested(), built.Complete())
+	}
+	with := func(change func(*manifest.Skipped)) manifest.Skipped {
+		changed := sound
+		change(&changed)
+		return changed
+	}
+	for _, given := range []struct {
+		what    string
+		skipped []manifest.Skipped
+		says    string
+	}{
+		{"no identifier", []manifest.Skipped{with(func(s *manifest.Skipped) { s.Mutator = " " })}, "position 1 has no mutator identifier"},
+		{"an unknown layer", []manifest.Skipped{with(func(s *manifest.Skipped) { s.Layer = "L9" })}, `its layer "L9"`},
+		{"no reason", []manifest.Skipped{with(func(s *manifest.Skipped) { s.FailureReason = " " })}, "gives no reason"},
+		{"no kind", []manifest.Skipped{with(func(s *manifest.Skipped) { s.FailureKind = "" })}, "is not a failure kind"},
+		{"one kind twice", []manifest.Skipped{sound, sound}, "skipped twice"},
+		{"a kind that was ordered", []manifest.Skipped{with(func(s *manifest.Skipped) {
+			s.Mutator, s.Layer = applied().Mutator, applied().Layer
+		})}, "L3.checksum.off_by_one was skipped, and an entry was ordered for it"},
+	} {
+		t.Run(given.what, func(t *testing.T) {
+			_, problems := manifest.New("0.3", skipping(given.skipped...), []manifest.Defect{applied()})
+			if len(problems) != 1 || !strings.Contains(problems[0], given.says) {
+				t.Errorf("the problems are %v and should be one mentioning %q", problems, given.says)
+			}
+		})
+	}
+}
+
 func withEntities(entities []manifest.Entity) manifest.Run {
 	envelope := run()
 	envelope.Entities = entities

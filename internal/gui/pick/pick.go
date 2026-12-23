@@ -68,7 +68,8 @@ type Sort struct {
 //
 // Text is what Damage a file reads: any separator, so the names of the three
 // spellings of a file of columns. Recipes are what the command line is
-// usually given, and JSON is what a manifest and a response are written as.
+// usually given, JSON is what a manifest is written as, and Answers are the two
+// ways to write what an application did.
 func Text(text i18n.Catalogue) Sort {
 	return Sort{Name: text.T(i18n.PickSortText), Patterns: []string{"*.csv", "*.tsv", "*.txt"}}
 }
@@ -78,9 +79,19 @@ func Recipes(text i18n.Catalogue) Sort {
 	return Sort{Name: text.T(i18n.PickSortRecipe), Patterns: []string{"*.yaml", "*.yml"}}
 }
 
-// JSON is the kind a manifest and a response are.
+// JSON is the kind a manifest is.
 func JSON(text i18n.Catalogue) Sort {
 	return Sort{Name: text.T(i18n.PickSortJSON), Patterns: []string{"*.json"}}
+}
+
+// JUnit is the kind a test report for a CI server is.
+func JUnit(text i18n.Catalogue) Sort {
+	return Sort{Name: text.T(i18n.PickSortJUnit), Patterns: []string{"*.xml"}}
+}
+
+// Answers is the kind the response of an application is.
+func Answers(text i18n.Catalogue) Sort {
+	return Sort{Name: text.T(i18n.PickSortAnswers), Patterns: []string{"*.json", "*.csv", "*.tsv"}}
 }
 
 // Ask is one question for a path.

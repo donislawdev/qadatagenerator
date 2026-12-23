@@ -7,7 +7,7 @@ lead: "Every run that damages data writes `expectation-manifest.json` beside it.
 
 ## What an entry says
 
-Every damaged value gets an entry: where it is, by table, row and column, which damage it was, the value before and after, what your application should do, and how sure that answer is. Damage that did not fit your data is listed too, with the reason, so a quiet run never looks like a clean one.
+Every damaged value gets an entry: where it is, by table, row and column, which damage it was, the value before and after, what your application should do, and how sure that answer is. Damage you asked for that did not happen is there too, with the reason: once for a kind nothing in your data could carry, and in its row when only that value did not suit it.
 
 A few entries from the run in [Getting started](/docs/getting-started/):
 
@@ -20,7 +20,7 @@ A few entries from the run in [Getting started](/docs/getting-started/):
 The canonical form is `expectation-manifest.json`. `--manifest gherkin`, `csv` or `markdown` writes the same entries in a second form beside it:
 
 - **Gherkin.** An `Examples` table with one row per applied defect, for a scenario to run.
-- **CSV.** Every ordered defect, with a column saying whether it was applied and why not.
+- **CSV.** Everything you asked for, with a column saying whether it was applied and why not.
 - **Markdown.** The applied defects as a table, for a review or a pull request.
 
 ## Same seed, same manifest

@@ -159,8 +159,57 @@ func planName(text i18n.Catalogue, code string) *canvas.Text {
 	return paint.Strong(LayerLabel(text, code), palette.TypeBody, palette.TextPrimary)
 }
 
-// PlanRows says, for each kind of damage ordered, how much of it this build
-// carries out: the name, and "3 of 9" in figures, because a figure is what
+// ChoiceWords is what one screen calls the data it is about to damage: a file of
+// records on one, a dataset of rows a recipe makes on the other.
+type ChoiceWords struct {
+	// Data heads the block, and Chosen labels how many of its rows are picked.
+	Data   i18n.Key
+	Chosen i18n.Key
+	// None is why nothing would be damaged when there is no row at all, and
+	// NoneChosen when the share picks none, with what to do about it.
+	None       i18n.Key
+	NoneChosen []i18n.Key
+}
+
+// Choice says how many rows of the data a run chooses and how many defects it
+// orders in them, or why nothing would be damaged when that is none
+// (UX-GUI-002).
+//
+// It stands first in a plan because it answers whether anything happens at all.
+// The defects are labelled with the words the result uses for the same number,
+// which the run then reports, since both are counted from the same draws
+// (DEC-345).
+//
+// 🔴 The warning takes the place of the count of defects, which could only say
+// nought. The card of the take screen has to fit the column at the size the
+// window opens in with the panel under it, measured on 2026-11-30 by
+// TestEveryStateFitsTheWindowItOpensIn: with both and a warning of three
+// sentences the screen asked for 798 points of a window of 780.
+//
+// Damage that is not possible on this data is asked about before the share,
+// because raising the share would not help and that warning says to raise it.
+func Choice(text i18n.Catalogue, planned damage.Planned, words ChoiceWords) fyne.CanvasObject {
+	expected := planned.Expected
+	lines := []fyne.CanvasObject{
+		paint.Caption(text.T(words.Data)),
+		Pair(text, words.Chosen, strconv.Itoa(expected.Chosen)+" "+
+			text.T(i18n.TakePlanOf)+" "+strconv.Itoa(expected.Rows)),
+	}
+	switch {
+	case expected.Rows == 0:
+		lines = append(lines, Warning(text, words.None))
+	case planned.NoneCanHappen():
+		lines = append(lines, Warning(text, i18n.TakePlanNonePossible))
+	case expected.Chosen == 0:
+		lines = append(lines, Warning(text, words.NoneChosen...))
+	default:
+		lines = append(lines, Pair(text, i18n.TakeResultOrdered, strconv.Itoa(expected.Defects)))
+	}
+	return paint.Column(palette.NameStepTight, lines...)
+}
+
+// PlanRows says, for each layer named, how many of its kinds of damage this data
+// can carry: the name, and "3 of 9" in figures, because a figure is what
 // somebody compares across rows.
 //
 // It is the same answer a dry run gives in a terminal, worked out by the same
@@ -171,7 +220,7 @@ func PlanRows(text i18n.Catalogue, planned damage.Planned, names float32) fyne.C
 	for _, layer := range planned.ByLayer {
 		rows = append(rows, paint.Row(palette.NameStepRelated,
 			paint.AtLeast(names, 0, planName(text, layer.Layer)),
-			paint.Mono(strconv.Itoa(layer.Implemented)+" "+text.T(i18n.TakePlanOf)+" "+
+			paint.Mono(strconv.Itoa(layer.Possible)+" "+text.T(i18n.TakePlanOf)+" "+
 				strconv.Itoa(layer.Ordered), palette.TypeBody, palette.TextPrimary)))
 	}
 	return paint.Column(palette.NameStepTight, rows...)
@@ -198,7 +247,13 @@ func PlanRows(text i18n.Catalogue, planned damage.Planned, names float32) fyne.C
 // the sentences none names, which are the calling screen's own because each
 // names its own place where the share is set. Until 2026-11-30 such a run
 // showed two noughts under a mark of success (UX-GUI-002), and the first try on
-// a small sample file is exactly that run.
+// a small sample file is exactly that run. When none of the damage asked for was
+// possible, that is the reason and it is said instead, because the sentences of
+// the screen say to raise the share.
+//
+// The kinds of damage the run skipped are a plain fact rather than a warning:
+// they took no record, so nothing ordered is missing, and nearly every run skips
+// some.
 func Counts(text i18n.Catalogue, counts damage.Counts, oversized []damage.Oversize,
 	none ...i18n.Key) []fyne.CanvasObject {
 	var lines []fyne.CanvasObject
@@ -219,22 +274,19 @@ func Counts(text i18n.Catalogue, counts damage.Counts, oversized []damage.Oversi
 			Pair(text, i18n.TakeResultMissing, strconv.Itoa(missing)),
 			Warning(text, i18n.TakeResultMissingWhy))
 	}
-	if counts.Unpartnered > 0 {
-		lines = append(lines, Unpartnered(text, counts.Unpartnered)...)
-	}
-	if counts.Requested == 0 && counts.Unpartnered == 0 && len(none) > 0 {
+	switch {
+	case counts.NoneCanHappen():
+		return append(lines, Warning(text, i18n.TakeResultNonePossible))
+	case counts.Requested == 0 && len(none) > 0:
 		lines = append(lines, Warning(text, none...))
 	}
-	return lines
-}
-
-// Unpartnered is the count of defects about the integrity of a set that were
-// never ordered, with the reason, the same before a run and after one.
-func Unpartnered(text i18n.Catalogue, count int) []fyne.CanvasObject {
-	return []fyne.CanvasObject{
-		Pair(text, i18n.TakeResultUnpartnered, strconv.Itoa(count)),
-		paint.Paragraph(text.T(i18n.TakeResultUnpartneredWhy)),
+	if skipped := len(counts.Skipped); skipped > 0 {
+		lines = append(lines,
+			Pair(text, i18n.TakeResultSkipped, strconv.Itoa(skipped)+" "+
+				text.T(i18n.TakePlanOf)+" "+strconv.Itoa(counts.Kinds)),
+			paint.Paragraph(text.T(i18n.TakeResultSkippedWhy)))
 	}
+	return lines
 }
 
 // Pair is a label and the value beside it. Values are data rather than

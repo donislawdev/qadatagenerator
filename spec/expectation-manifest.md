@@ -1,6 +1,6 @@
 # Expectation Manifest Specification
 
-**Version 0.2, draft.**
+**Version 0.3, draft.**
 
 An expectation manifest accompanies a deliberately corrupted dataset. For every defect it records where it is, what produced it, and **what the application under test is expected to do about it**.
 
@@ -12,13 +12,13 @@ Without that last part corrupted data is useless in an automated test, because t
 
 **Draft. One tool emits this, and one implementation is not two.** The reference implementation has written this document since 2026-08-11, so the sentence that used to stand here, saying nothing emitted it yet, is no longer true. What has not changed is the part that matters: a format that one tool emits is that tool's format until somebody else adopts it. It is a documented, versioned format open to implementation, and it is not a standard.
 
-### This format is still changing, and here is when it stops
+### This format is still changing, and every change is named
 
-**Everything in it is mutable until the first public release of the reference implementation.** From that release the rules under Versioning apply and every change to an existing field is a breaking one.
+**While its version is below 1.0, a new version may change what an existing field means.** Each such change is listed under Versioning at the end of this document, and as a breaking change in the changelog of the reference implementation.
 
-That sentence is here because the moment a format freezes is a decision nobody makes on purpose. What happens instead is that one day somebody already depends on it, and from that day every change breaks something without anybody having announced it. The transition is only ever visible in hindsight, so the trigger is named in advance rather than recognised afterwards.
+That sentence is here because a format somebody already depends on breaks something with every change, whether or not anybody announced it. So the change is announced each time, and nobody has to find it by comparing two files.
 
-Until then, do not treat silence as stability. If you implement this now, pin the version you implemented and expect to move.
+If you implement this now, pin the version you implemented and expect to move.
 
 ---
 
@@ -48,12 +48,17 @@ A manifest has three top level members: `spec_version`, an **envelope** under `r
 | `entities[].entity` | yes | the entity, named the way every `location.entity` names it |
 | `entities[].rows_total` | yes | rows of that entity |
 | `rows_mutated` | yes | rows carrying at least one defect |
-| `defects_requested` | yes | how many defects the policy asked for |
+| `defects_requested` | yes | how many defects were ordered in the rows, which is the number of entries under `defects` |
 | `defects_applied` | yes | how many were actually applied |
+| `skipped` | yes, from 0.3 | every kind of damage the policy asked for that no row of the dataset could carry, an empty list when there is none |
+| `skipped[].mutator` | yes | identifier from the corruption catalog |
+| `skipped[].layer` | yes | copied from the catalog entry |
+| `skipped[].failure_kind` | yes | why, as one of the values under [`failure_kind`](#failure_kind) |
+| `skipped[].failure_reason` | yes | why, as a sentence a person reads |
 
 **`entities` lists every table, including the ones no defect reached, and its rows add up to `rows_total`.** A dataset of two tables has a row 1 in each, and a response record about what an application did is held to each table on its own. `rows_total` alone is the sum, so a reader holding a record to it would count rows of one table against the other. A name appears once, every `location.entity` of every defect is on the list, and a dataset of several entities has no defect standing in a row without naming its entity.
 
-**`defects_requested` and `defects_applied` are always both present.** A dataset where twenty seven of forty requested defects were applied looks exactly like a complete one, and it will be trusted as a complete one.
+**`defects_requested` and `defects_applied` are always both present.** A dataset where twenty seven of forty requested defects were applied looks exactly like a complete one, and it will be trusted as a complete one. Neither number counts what stands under `skipped`, because damage named there was ordered in no row.
 
 **`locale` is required even though it may look redundant.** Without it nobody can reconstruct why certain mutators are absent, because availability at layers `L3` and `L4` depends on the provider. See the [corruption catalog](corruption-catalog.md).
 
@@ -147,6 +152,7 @@ pipeline deciding what to do about a run never has to match on English prose.
 | `run_lacks_capability` | the entry requires something this run cannot do. Usually the kind a person can act on, because what a run can do follows from what the recipe declares |
 | `field_type_not_covered` | the dataset has no column of a kind this damage applies to |
 | `scheme_not_covered` | the column follows a numbering scheme this damage is not meaningful for. Being an identifier is not enough, because the schemes disagree about what they carry |
+| `excluded_by_policy` | from 0.3, the only columns this damage could land on are ones the policy says to leave alone |
 | `declined_by_mutator` | the damage itself refused, for a reason only it could know. Often the correct outcome rather than a shortfall |
 
 A reader may collapse these into fewer categories of its own. It may not assume
@@ -177,13 +183,15 @@ Requirements per layer:
 
 ---
 
-## A defect that could not be applied is still an entry
+## Damage that did not happen is still named
 
-**Silence is forbidden.** If the policy asked for a mutator that cannot be used in a given place, the manifest says so. It does not simply omit it.
+**Silence is forbidden.** Everything the policy asked for is in the manifest, whether or not it happened. There are two ways for it not to happen, and each has its own place.
 
-This happens more often than it sounds. The field has no check digit to break. The format does not know that layer. No row matched the condition. **No mutator exists for that layer in the active locale.**
+**No row of the dataset could carry it.** The dataset has no column of dates. The format does not know that layer. No column holds an identifier with a check digit. The tool describes the damage and does not carry it out yet. The answer is the same for every row, so it is said once, under `skipped` in the envelope, and takes no row.
 
-Such an entry carries `applied: false`, the intended location, and a `failure_reason`. The envelope counters make the total visible at a glance.
+**One row could not take it.** The damage was ordered in a row and the value there did not suit it, such as a surname with no letter to swap. Then it is an entry under `defects` like any other. It carries `applied: false`, the intended location, a `failure_kind` and a `failure_reason`, and the envelope counters make the total visible at a glance.
+
+🔴 **A share of rows is spent only on damage that is possible.** A tool that orders impossible damage in rows leaves those rows clean, and a policy asking for a tenth of the rows damages a few in a hundred. So a kind of damage is either under `skipped` or in the entries, never in both, and a kind named under `skipped` is named once.
 
 ---
 
@@ -226,7 +234,7 @@ way the entry says it does.
 
 ```json
 {
-  "spec_version": "0.2",
+  "spec_version": "0.3",
   "run": {
     "generated_at": "2026-08-01T10:14:22Z",
     "seed": 20260801,
@@ -241,7 +249,15 @@ way the entry says it does.
     ],
     "rows_mutated": 5,
     "defects_requested": 6,
-    "defects_applied": 5
+    "defects_applied": 5,
+    "skipped": [
+      {
+        "mutator": "L3.range.unassigned",
+        "layer": "L3",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "No column of this dataset holds an identifier with a range that is never issued."
+      }
+    ]
   },
   "defects": [
     {
@@ -283,20 +299,21 @@ way the entry says it does.
     },
     {
       "id": "d6",
-      "location": { "entity": "customer", "row": 2, "field": "national_id" },
-      "mutator": "L3.range.unassigned",
-      "layer": "L3",
+      "location": { "entity": "customer", "row": 2, "field": "last_name" },
+      "mutator": "UNI.case.turkish_dotless_i",
+      "layer": "UNI",
       "applied": false,
-      "expectation": "rejection",
-      "confidence": "hard",
-      "rationale": "Not applied.",
-      "failure_reason": "No unassigned range is defined for this identifier in locale pl-PL."
+      "expectation": "acceptance",
+      "confidence": "soft",
+      "rationale": "A surname with a Turkish i is still a surname.",
+      "failure_kind": "declined_by_mutator",
+      "failure_reason": "The value has no letter i, so there is nothing to swap."
     }
   ]
 }
 ```
 
-Entry `d6` is the whole point of the previous section. It did not happen, and the manifest says so instead of leaving a hole.
+Entry `d6` and the one line under `skipped` are the two ways of [not happening](#damage-that-did-not-happen-is-still-named). The first was ordered in row 2 and the surname there had nothing to swap. The second no row could carry, so it was ordered in none.
 
 The `order` entity carries no defect at all and is still listed under `entities`. Without the list a reader would know only the entities some defect stands in, and a response record about those orders would name a table the manifest seemed never to have heard of.
 
@@ -325,7 +342,7 @@ The canonical form is JSON. Other forms are derived from it and carry no informa
 
 Entries with `applied: false` are excluded from this export. There is nothing in the dataset for a test to send.
 
-Entries whose expectation is `warning` are excluded as well, and for a different reason: what counts as a complaint is knowledge about one application rather than about the data, so a scenario has nothing to assert against such a row and would go green by not looking. Both exclusions are counted in the file, so that an omission is a statement rather than a gap.
+Entries whose expectation is `warning` are excluded as well, and for a different reason: what counts as a complaint is knowledge about one application rather than about the data, so a scenario has nothing to assert against such a row and would go green by not looking. Both exclusions are counted in the file, and so are the kinds of damage under `skipped`, so that an omission is a statement rather than a gap.
 
 The Gherkin and parameterised forms are what decide whether this format is useful at all. They close the gap between having corrupted data and still having to write the assertions by hand.
 
@@ -337,7 +354,7 @@ The forms are not three arrangements of one table. They differ by who opens them
 |---|---|---|
 | Gherkin | applied only | a line counting what was left out |
 | Markdown | applied only | a sentence counting what was left out |
-| CSV | every ordered entry | nothing, because nothing is left out |
+| CSV | every ordered entry, then every kind of damage under `skipped` | nothing, because nothing is left out |
 
 A row in the Gherkin form is an instruction to a test, so an entry that was not applied has nothing for a test to send. The Markdown form is pasted into a report about damage that happened, where fifty rows saying nothing happened bury the seven that did. The CSV form is a review of the whole run, and a table showing only what succeeded reads as the whole account of it. In every case the entries left out of a form are counted in it, so that an omission is a statement rather than a gap.
 
@@ -354,6 +371,8 @@ A row in the Gherkin form is an instruction to a test, so an entry that was not 
 | `applied` | `applied`, as `yes` or `no` |
 | `failure_kind` | `failure_kind`, empty when the damage was applied |
 | `failure_reason` | `failure_reason`, empty when the damage was applied |
+
+A row for damage under `skipped` has `applied` set to `no`, and its `row`, `field`, `expectation` and `confidence` are empty. It was put in no row, so there is nothing for an application to do about it.
 
 `value_before` and `value_after` are deliberately absent. They are in the JSON. They are also the one part of an entry that can be an attack payload rather than a description of one, and this form exists to be opened in a spreadsheet.
 
@@ -380,18 +399,23 @@ Which kind it was belongs in the report rather than in the exit status, because 
 
 🔴 **A mismatch on an entry whose confidence is `soft` is reported and does not, on its own, make the run fail.** Soft means the correct reaction depends on rules belonging to the application rather than to the data, so a failing status on one would be the tool asserting something it was never entitled to assert. The first run at any site would be red for a reason nobody can act on, and a red nobody can act on teaches people to ignore the result.
 
+🔴 **The records a manifest does not mention are the control group of the dataset.** A rejection shows that damage was caught only when a sound record would have been accepted. A tool that compares entries alone reports full agreement for an application behind an expired token, because it refuses the damaged records together with everything else. So the comparison also reads the answers for the records no entry names, and an application that refused every one of them fails the run. What else it says about a response as a whole is in [the application response record](application-response.md#what-the-tool-reports).
+
+When a record carries several defects and their expectations disagree, one answer cannot settle all of them. A rejection settles the entries that expected one and says nothing about an entry that expected acceptance, so that entry is unsettled.
+
 A question the response record does not carry the evidence to answer is neither a pass nor a failure. An entry expecting a mark cannot be settled by a record that never says whether anything was marked, and a report that counted it either way would be inventing the answer. Those entries are listed as unsettled, with what is missing.
 
 ---
 
 ## Versioning and compatibility
 
-- The format evolves by **adding** fields. The meaning of an existing field never changes.
-- 🔴 **That rule was broken once, on purpose, before any release.** `schema_inference.columns` used to be one entry per column of the dataset with no exception, and it is now that up to a width the producer accounts for, with `columns_total` carrying the real one. Narrowing what an existing field promises is a major change and would be one after a release. It is recorded here rather than left for somebody to find, because a versioning rule with a silent exception in its own history is worse than one that names it.
+- The format evolves by **adding** fields. From version 1.0 the meaning of an existing field changes only with a new major version.
+- 🔴 **Two versions below 1.0 changed what an existing field promises, and both are recorded here.** Version 0.3 did it to `defects` and `defects_requested`, as the entry about it below says. Before that, `schema_inference.columns` used to be one entry per column of the dataset with no exception, and it is now that up to a width the producer accounts for, with `columns_total` carrying the real one. Neither is left for somebody to find, because a versioning rule with a silent exception in its own history is worse than one that names it.
 - **Mutator identifiers are permanent.** Manifests live for years inside other people's test repositories.
 - **Consumers must ignore unknown fields** rather than failing on them, so that a manifest from a newer producer stays readable.
 - A consumer that meets an unknown mutator identifier reports it as unknown instead of guessing.
 - A tool must be able to read an older manifest and say what is missing from it.
 - **Version 0.2 added `entities`.** A manifest written to 0.1 does not carry it, so a reader knows its entities only from the locations of its defects and the rows of each only when there is one. A comparison against such a manifest says that it held the rows to the dataset as a whole.
+- 🔴 **Version 0.3 added `skipped`, and damage no row could carry moved there from `defects`.** Until then it was an entry like any other, with a row the policy had chosen, and `defects_requested` counted it. A reader that looked for it among the entries has to look under `skipped`, and the kind `excluded_by_policy` is new with it. A manifest written to 0.1 or 0.2 has no such list and names that damage among its entries.
 - **An unknown MINOR version is read, and the reader says it did.** The rule above is about growth by adding, and a minor version is what adding produces. What the newer version added is invisible to an older reader by definition, so reading such a manifest in silence would report on evidence only partly understood.
 - 🔴 **An unknown MAJOR version is refused.** A major version is the one where the meaning of an existing field changes, so a reader meeting one cannot know what it is holding. This matters most where a manifest is read to judge an application: a verdict drawn from a document the reader cannot claim to understand is worse than no verdict, because it will be believed.

@@ -174,7 +174,7 @@ func TestAFieldNobodyReadBackIsNotAFieldThatSurvived(t *testing.T) {
 
 	elsewhere := response.Row{
 		Number: 1, Verdict: response.Accepted,
-		Stored: map[string]string{"email": "somebody@example.test"}, HasStored: true,
+		Stored: map[string]response.Held{"email": {Text: "somebody@example.test"}}, HasStored: true,
 	}
 	if changed, known := elsewhere.Changed("national_id", sent); known {
 		t.Errorf("a field the producer never mentioned was answered for (changed=%v)", changed)
@@ -182,7 +182,7 @@ func TestAFieldNobodyReadBackIsNotAFieldThatSurvived(t *testing.T) {
 
 	held := response.Row{
 		Number: 1, Verdict: response.Accepted,
-		Stored: map[string]string{"national_id": sent}, HasStored: true,
+		Stored: map[string]response.Held{"national_id": {Text: sent}}, HasStored: true,
 	}
 	if changed, known := held.Changed("national_id", sent); !known || changed {
 		t.Errorf("a field held as it was sent came back changed=%v known=%v", changed, known)
@@ -190,10 +190,45 @@ func TestAFieldNobodyReadBackIsNotAFieldThatSurvived(t *testing.T) {
 
 	cut := response.Row{
 		Number: 1, Verdict: response.Accepted,
-		Stored: map[string]string{"national_id": "9004115802"}, HasStored: true,
+		Stored: map[string]response.Held{"national_id": {Text: "9004115802"}}, HasStored: true,
 	}
 	if changed, known := cut.Changed("national_id", sent); !known || !changed {
 		t.Errorf("a field cut to the column width came back changed=%v known=%v", changed, known)
+	}
+}
+
+// An application answering with a number answers with the value and not with its
+// spelling, so 10.5 is the 10.50 it was sent. Text is compared as it stands, and
+// a text that is not a number is not one because its digits look like it.
+func TestANumberIsHeldWhateverWayItIsWritten(t *testing.T) {
+	for _, each := range []struct {
+		held, sent string
+		number     bool
+		same       bool
+	}{
+		{"10.5", "10.50", true, true},
+		{"10.5", "10.50", false, false},
+		{"1e5", "100000", true, true},
+		{"1.0E+2", "100", true, true},
+		{"0", "-0.00", true, true},
+		{"0", "0e999999999999999999999", true, false}, // a power past what is counted is compared as text
+		{"-7", "-7", true, true},
+		{"7", "-7", true, false},
+		{"9007199254740993", "9007199254740992", true, false},
+		{"0.1", "0.10000000000000001", true, false},
+		{"7", "007", true, false},
+		{"1", "+1", true, false},
+		{"0", "not a number", true, false},
+		{"0", "", true, false},
+		{"5", "5\n", true, false},
+		{"100", "10", true, false},
+	} {
+		row := response.Row{Number: 1, Verdict: response.Accepted, HasStored: true,
+			Stored: map[string]response.Held{"v": {Text: each.held, Number: each.number}}}
+		if changed, known := row.Changed("v", each.sent); !known || changed == each.same {
+			t.Errorf("%q held as a number=%v where %q was sent came back changed=%v",
+				each.held, each.number, each.sent, changed)
+		}
 	}
 }
 

@@ -402,14 +402,16 @@ func commands() []control {
 		variants: []variant{
 			{name: i18n.CatalogueLongValue, alone: true, fills: true, build: command(false)},
 			{name: i18n.CatalogueWithSentence, alone: true, fills: true, build: command(true)},
+			{name: i18n.CatalogueTwoButtons, alone: true, fills: true, build: command(false, i18n.ManifestSave)},
 		},
 	}}
 }
 
 // command is the band holding a command wider than the row, which moves
 // sideways, or a word with a sentence under it, the way the recipe screen says
-// which part of its line is an example.
-func command(noted bool) builder {
+// which part of its line is an example. beside are the labels of the buttons
+// standing before the one that copies, as the results screen has one.
+func command(noted bool, beside ...i18n.Key) builder {
 	return func(text i18n.Catalogue, samples Samples) (any, fyne.CanvasObject) {
 		line := samples.Long + " " + samples.Extreme
 		var note *canvas.Text
@@ -417,7 +419,11 @@ func command(noted bool) builder {
 			line = samples.Word
 			note = paint.Text(samples.Word, palette.TypeLabel, palette.TextSecondary)
 		}
-		made := parts.NewCommandLine(text.T(i18n.CommandCopy), text.T(i18n.CommandCopied), nil, note)
+		buttons := make([]*parts.Button, 0, len(beside))
+		for _, label := range beside {
+			buttons = append(buttons, parts.NewButton(text.T(label), nil))
+		}
+		made := parts.NewCommandLine(text.T(i18n.CommandCopy), text.T(i18n.CommandCopied), nil, note, buttons...)
 		made.SetText(line)
 		return made, made.OnScreen()
 	}

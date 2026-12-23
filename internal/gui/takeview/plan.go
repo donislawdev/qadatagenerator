@@ -1,8 +1,6 @@
 package takeview
 
 import (
-	"strconv"
-
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
@@ -42,7 +40,7 @@ func (v *View) planContent() fyne.CanvasObject {
 	// offers rather than the longest ticked, so that ticking one does not move
 	// the figures of the others.
 	return paint.Column(palette.NameStepRelated,
-		v.chosenRecords(planned),
+		damageparts.Choice(v.text, planned.Planned, choiceWords),
 		paint.Hairline(palette.LineQuiet),
 		damageparts.PlanRows(v.text, planned.Planned, damageparts.NameWidth(v.text, v.set.layerCodes())),
 		paint.Hairline(palette.LineQuiet),
@@ -68,38 +66,8 @@ func (v *View) writes(planned take.Plan) fyne.CanvasObject {
 			v.inTheWay.Said(there, v.set.overwrite.Checked, v.text.T(i18n.TakeSettingOverwrite)))))
 }
 
-// chosenRecords says how many records of this file a run chooses and how many
-// defects it orders in them, and why nothing would be damaged when that is
-// none (UX-GUI-002).
-//
-// It stands first in the plan because it answers whether anything happens at
-// all. The defects are labelled with the words the result uses for the same
-// number, which the run then reports, since both are counted from the same
-// draws (DEC-345).
-//
-// 🔴 With no record chosen the warning takes the place of the count of
-// defects, which could only say nought. The card has to fit the column at the
-// size the window opens in with the panel under it, measured on 2026-11-30 by
-// TestEveryStateFitsTheWindowItOpensIn: with both and a warning of three
-// sentences the screen asked for 798 points of a window of 780.
-func (v *View) chosenRecords(planned take.Plan) fyne.CanvasObject {
-	expected := planned.Expected
-	lines := []fyne.CanvasObject{
-		paint.Caption(v.text.T(i18n.TakePlanFile)),
-		damageparts.Pair(v.text, i18n.TakePlanChosen, strconv.Itoa(expected.Chosen)+" "+
-			v.text.T(i18n.TakePlanOf)+" "+strconv.Itoa(expected.Rows)),
-	}
-	switch {
-	case expected.Rows == 0:
-		return paint.Column(palette.NameStepTight,
-			append(lines, damageparts.Warning(v.text, i18n.TakePlanNoRecords))...)
-	case expected.Chosen == 0:
-		return paint.Column(palette.NameStepTight,
-			append(lines, damageparts.Warning(v.text, i18n.TakePlanNoneChosen, i18n.TakeNoneDo))...)
-	}
-	lines = append(lines, damageparts.Pair(v.text, i18n.TakeResultOrdered, strconv.Itoa(expected.Defects)))
-	if expected.Unpartnered > 0 {
-		lines = append(lines, damageparts.Unpartnered(v.text, expected.Unpartnered)...)
-	}
-	return paint.Column(palette.NameStepTight, lines...)
+// choiceWords is what this screen calls the file it damages.
+var choiceWords = damageparts.ChoiceWords{
+	Data: i18n.TakePlanFile, Chosen: i18n.TakePlanChosen,
+	None: i18n.TakePlanNoRecords, NoneChosen: []i18n.Key{i18n.TakePlanNoneChosen, i18n.TakeNoneDo},
 }

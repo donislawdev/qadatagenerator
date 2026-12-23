@@ -34,8 +34,9 @@ func peopleFile(t *testing.T, dir string, header, row string) string {
 }
 
 // namesDamaged runs the layer of unusual but valid values over every record of
-// a file and returns what the manifest says about the entries about names.
-func namesDamaged(t *testing.T, header, row string) []manifest.Defect {
+// a file and returns the entries about names the manifest holds, and the damage
+// about names it says was skipped.
+func namesDamaged(t *testing.T, header, row string) ([]manifest.Defect, []manifest.Skipped) {
 	t.Helper()
 	dir := t.TempDir()
 	settings := usable()
@@ -60,7 +61,13 @@ func namesDamaged(t *testing.T, header, row string) []manifest.Defect {
 			names = append(names, defect)
 		}
 	}
-	return names
+	var skipped []manifest.Skipped
+	for _, each := range record.Run().Skipped {
+		if strings.HasPrefix(string(each.Mutator), "REV.name.") {
+			skipped = append(skipped, each)
+		}
+	}
+	return names, skipped
 }
 
 // 🔴 In somebody else's file, a surname with an apostrophe lands only under a
@@ -73,7 +80,8 @@ func namesDamaged(t *testing.T, header, row string) []manifest.Defect {
 // the answer.
 func TestNamesLandOnlyUnderAHeaderNamingThem(t *testing.T) {
 	landed := map[catalog.ID]map[string]int{}
-	for _, defect := range namesDamaged(t, "miasto,imi\U00000119,nazwisko", "Szczyrk,Anna,Nowak") {
+	names, _ := namesDamaged(t, "miasto,imi\U00000119,nazwisko", "Szczyrk,Anna,Nowak")
+	for _, defect := range names {
 		if !defect.Applied {
 			t.Errorf("%s was refused in row %d of a file with a column for it: %s",
 				defect.Mutator, defect.Location.Row, defect.FailureReason)
@@ -113,7 +121,8 @@ func TestNamesLandOnlyUnderAHeaderNamingThem(t *testing.T) {
 func TestAWholeNameGetsAWholeNameInItsPlace(t *testing.T) {
 	const whole = "imi\U00000119 i nazwisko"
 	landed := map[catalog.ID]int{}
-	for _, defect := range namesDamaged(t, "miasto,"+whole, "Szczyrk,Anna Nowak") {
+	names, _ := namesDamaged(t, "miasto,"+whole, "Szczyrk,Anna Nowak")
+	for _, defect := range names {
 		if !defect.Applied {
 			t.Errorf("%s was refused in row %d of a file with a column for it: %s",
 				defect.Mutator, defect.Location.Row, defect.FailureReason)
@@ -146,18 +155,23 @@ func wholeNameShape(value string) bool {
 	return !strings.Contains(value, " ") && len([]rune(value)) == 2
 }
 
-// Without a header naming them, every order about names is refused in the
-// manifest rather than guessed onto a column of text, and the refusal is about
-// what the run lacks rather than about the value.
-func TestWithoutAHeaderNamingThemNamesAreRefusedRatherThanGuessed(t *testing.T) {
-	refused := namesDamaged(t, "miasto,uwagi", "Szczyrk,Anna Nowak")
-	if len(refused) == 0 {
-		t.Fatal("no order about names was made, so this test says nothing about refusing them")
+// Without a header naming them, damage about names is named in the manifest as
+// skipped rather than guessed onto a column of text, and the reason is what the
+// run lacks rather than the value.
+func TestWithoutAHeaderNamingThemNamesAreSkippedRatherThanGuessed(t *testing.T) {
+	names, skipped := namesDamaged(t, "miasto,uwagi", "Szczyrk,Anna Nowak")
+	for _, defect := range names {
+		t.Errorf("%s was ordered in row %d of a file with no column of names",
+			defect.Mutator, defect.Location.Row)
 	}
-	for _, defect := range refused {
-		if defect.Applied || defect.FailureKind != manifest.RunLacksCapability {
-			t.Errorf("%s in row %d came out applied %v, kind %q: %s", defect.Mutator,
-				defect.Location.Row, defect.Applied, defect.FailureKind, defect.FailureReason)
+	lacking := 0
+	for _, each := range skipped {
+		if each.FailureKind == manifest.RunLacksCapability {
+			lacking++
 		}
+	}
+	if lacking < 4 {
+		t.Errorf("%d kinds of damage about names were skipped for want of a column of names, "+
+			"want the four this build carries out: %+v", lacking, skipped)
 	}
 }

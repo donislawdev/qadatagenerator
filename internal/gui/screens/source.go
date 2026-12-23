@@ -211,8 +211,8 @@ entities:
 `
 
 	// PolicyRecipe orders damage, which is the shape that makes the recipe
-	// screen say how much of an order this build carries out and write a
-	// manifest beside the data (DEC-252). Two kinds are named so that the plan
+	// screen say how many rows it would damage and write a manifest beside the
+	// data (DEC-252). Two kinds are named so that the plan
 	// is a list rather than one line, and every record is damaged so that the
 	// order is not a draw.
 	PolicyRecipe = `version: "0.1"

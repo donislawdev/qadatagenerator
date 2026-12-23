@@ -10,14 +10,15 @@ package dataset
 // both, and a copy is a copy that parts company the first time a form is
 // added, which adding the SQL form would have been. Both read this one.
 const (
-	FormCSV  = "csv"
-	FormJSON = "json"
-	FormSQL  = "sql"
+	FormCSV   = "csv"
+	FormJSON  = "json"
+	FormJSONL = "jsonl"
+	FormSQL   = "sql"
 )
 
 // Forms are the names a recipe may give output.format, in the order a person is
 // shown them.
-func Forms() []string { return []string{FormCSV, FormJSON, FormSQL} }
+func Forms() []string { return []string{FormCSV, FormJSON, FormJSONL, FormSQL} }
 
 // The databases the SQL form writes for, as a recipe names them under
 // output.dialect (DEC-341).

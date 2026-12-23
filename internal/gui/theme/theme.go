@@ -395,8 +395,8 @@ const InspectCommandValues = 10
 // of a PESEL, and the card scrolls for more.
 const InspectDetailLines = 8
 
-// UnansweredRunsShown is how many runs of rows the card of the records nobody
-// answered for names for one table before it counts the rest (DEC-350).
+// UnansweredRunsShown is how many runs of rows nobody answered for the card
+// names for one table before it counts the rest (DEC-350).
 //
 // Far more than the five of the command line, because the card scrolls and a
 // line of the command line does not. Not more than this, because a list longer

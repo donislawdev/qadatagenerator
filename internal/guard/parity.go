@@ -92,6 +92,16 @@ var WindowReach = map[string]Claim{
 			"application answered, with what could not be settled and what could not be seen",
 		Test: "TestTheSecondStateShowsWhatTheApplicationDidWithEveryJudgedRow",
 	},
+	"verify --junit": {
+		Screen: "the button beside the response once one is compared, which saves the result as JUnit XML " +
+			"or as the JSON verify prints, by the ending of the name chosen",
+		Test: "TestTheResultOfAComparisonIsSavedInTheFormItsNameAsksFor",
+	},
+	"verify --overwrite": {
+		Screen: "the chooser of the system, which asks before a file that is there is replaced and answers " +
+			"with a path only once the person agreed",
+		Test: "TestAResultThatWasNotSavedSaysWhy",
+	},
 	"corrupt": {
 		Screen: "the Take and corrupt screen: a file chosen or dropped, what it holds, what a run " +
 			"would do, and the button that does it",

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipeyaml"
@@ -160,9 +161,17 @@ func sayWhatWouldBeWritten(out *streams, built recipe.Recipe, prepared produce.P
 	if err != nil {
 		return fail(out, err)
 	}
+	described, err := catalogyaml.Load()
+	if err != nil {
+		return fail(out, err)
+	}
+	planned, err := prepared.Damage(described)
+	if err != nil {
+		return fail(out, err)
+	}
 	writePlan(out, prepared.Plan(), built.Unchecked, settings.Overrides, flags, true)
-	for _, line := range plannedDamage(built) {
-		out.note(line)
+	if built.Policy.Asks() {
+		sayPlannedDamage(out, planned, built.Policy, built.Seed, raiseRecipeRows)
 	}
 	for _, line := range unusedForm(built, settings) {
 		out.note(line)
@@ -324,7 +333,7 @@ func usableFormat(built recipe.Recipe, applied []produce.Override) error {
 		asked[moved.Setting] = "the command line asks for "
 	}
 	switch built.Output.Format {
-	case "", formatCSV, formatJSON:
+	case "", formatCSV, formatJSON, formatJSONL:
 	case formatSQL:
 		if built.Output.Dialect == "" {
 			return fault.New(fault.Config, "the "+formatSQL+" form writes statements for one "+

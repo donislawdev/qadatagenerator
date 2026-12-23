@@ -26,7 +26,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/about"
@@ -294,9 +294,10 @@ func assemble(text i18n.Catalogue, window fyne.Window, clipboard parts.Clipboard
 	// One Open folder button for both screens that write, so it looks and
 	// answers alike on both (DEC-336).
 	folders := outward.NewFolders(text, newFileManager(desktop), work.Read, refused)
-	browser := manifestview.New(text, window, manifestview.Readers{
+	browser := manifestview.New(text, window, manifestview.Files{
 		Manifest: manifestjson.Load,
-		Response: responsejson.Load,
+		Response: responsefile.Load,
+		Save:     store.Replace,
 	}, work.Read, clipboard)
 	// The catalog of damage is data compiled into this binary, so a failure to
 	// read it means the binary itself is not what it was built as. There is

@@ -1,7 +1,9 @@
-package responsejson
+package responsefile
 
 import (
+	"encoding/csv"
 	"encoding/json"
+	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/version"
 )
@@ -32,4 +34,22 @@ func Example(entity string) []string {
 		`  {` + named + `"row": 1, "verdict": "rejected", "code": "ERR_CHECKSUM"},`,
 		`  {` + named + `"row": 2, "verdict": "accepted"}]}`,
 	}
+}
+
+// ExampleTable is two rows of a table of results, the other spelling of a
+// response, with the HTTP status that can stand in place of a verdict. It is
+// written through the encoder and lives here for the reasons Example does.
+func ExampleTable(entity string) []string {
+	header, rows := []string{columnRow, columnStatus}, [][]string{{"1", "422"}, {"2", "201"}}
+	if entity != "" {
+		header = append([]string{columnEntity}, header...)
+		for at := range rows {
+			rows[at] = append([]string{entity}, rows[at]...)
+		}
+	}
+	var b strings.Builder
+	table := csv.NewWriter(&b)
+	// A builder takes everything it is given, so there is no error to carry.
+	_ = table.WriteAll(append([][]string{header}, rows...))
+	return strings.Split(strings.TrimSuffix(b.String(), "\n"), "\n")
 }

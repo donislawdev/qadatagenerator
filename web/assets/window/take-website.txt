@@ -41,11 +41,11 @@ Records chosen for damage
 50 of 1000
 Defects ordered
 50
-DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED
+KINDS OF DAMAGE POSSIBLE HERE
 Field format (L2)
-6 of 10
+1 of 10
 Value meaning (L3)
-5 of 9
+3 of 9
 Valid but unusual values (REV)
 5 of 8
 Unicode characters (UNI)
@@ -53,8 +53,9 @@ Unicode characters (UNI)
 FILES THIS WOULD WRITE
 customers.corrupted.csv and
 expectation-manifest.json in .
-A real run writes one manifest entry for every
-ordered defect, applied or not.
+Only damage that is possible here is ordered. The
+manifest names the rest, each kind with the
+reason.
 What this file holds
 customers
 1000 records · 6 columns

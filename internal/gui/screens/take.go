@@ -76,6 +76,14 @@ func takeStatesOfTheSettings() []State {
 			Share:       "0%",
 		},
 		{
+			Name: "take-none-possible",
+			Purpose: "a kind of damage nothing in the file can carry, so the plan says to choose " +
+				"another kind rather than to raise the share",
+			Screen:      screenTake,
+			NeedsSource: true,
+			Layers:      []string{"L1"},
+		},
+		{
 			Name: "take-long-folder",
 			Purpose: "four kinds of damage, a share that chooses no record and a long folder, so the " +
 				"plan is taller than its column and scrolls while the panel keeps its title (DEC-346)",

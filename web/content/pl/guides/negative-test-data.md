@@ -1,5 +1,5 @@
 ---
-translatedFrom: 3ffbb2db8101685baebf24e04622771b1c4eebc1
+translatedFrom: a9c75fa89611b7e6889e85ed0a3d205aa4ce3c2c
 title: Dane negatywne
 seoTitle: "Negatywne dane testowe z oczekiwanym wynikiem dla każdej"
 description: "Złe dane to połowa testu. Wygeneruj wartości, które aplikacja powinna odrzucić, poprawne, które powinna przyjąć, i oczekiwany wynik każdej, w jednym przebiegu."
@@ -33,7 +33,7 @@ Przepis niżej opisuje tabelę klientów: imię i nazwisko wymagane i z najdłu�
 
 {{< example "damage" >}}
 
-Części zamówionych uszkodzeń ta wersja jeszcze nie wykonuje. Manifest wymienia każde z nich z powodem, więc przebieg, który zmienił mniej, niż prosi przepis, mówi o tym.
+Nie każdy rodzaj uszkodzenia z tych grup jest tu możliwy: część wymaga kolumny, której ta tabela nie ma, a części program jeszcze nie umie zrobić. Wiersze dostają tylko te uszkodzenia, które są możliwe, a manifest wymienia resztę, każde z powodem.
 
 ## Włącz to do testu
 

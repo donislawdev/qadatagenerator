@@ -7,11 +7,11 @@ package i18n
 // A mutator identifier, a column name and a seed are data. They read the same
 // in every language and they are what somebody pastes into a report, so
 // translating them would change what the screen is showing. An expectation, a
-// confidence and a reason damage could not be applied are the opposite: three,
-// two and six closed sets, each one a phrase this project writes for a person
-// to read. Registers below turn each of those sets into keys, and a test closes
-// them against the domain in both directions, so a seventh reason cannot reach
-// a screen as an empty space.
+// confidence and a reason damage could not be applied are the opposite: closed
+// sets, each member a phrase this project writes for a person to read.
+// Registers below turn each of those sets into keys, and a test closes them
+// against the domain in both directions, so a new reason cannot reach a screen
+// as an empty space.
 const (
 	ManifestOpen         Key = "manifest.open"
 	ManifestOpenResponse Key = "manifest.open-response"
@@ -92,13 +92,19 @@ const (
 
 	// What the card under the table holds when it is about neither an entry,
 	// the run nor the limits (DEC-350), each under a heading of its own: why a
-	// file could not be read, which records the response never answered for,
-	// and what a response file holds. A failure used to be read out under the
-	// heading of a chosen entry (UX-GUI-022), and the rows nobody answered for
-	// were on no screen at all (UX-GUI-008).
-	ManifestHeadingUnread       Key = "manifest.heading.unread"
-	ManifestUnreadableResponse  Key = "manifest.unreadable-response"
-	ManifestHeadingUnanswered   Key = "manifest.heading.unanswered"
+	// file could not be read, what is wrong with the response as a whole
+	// (DEC-397), and what a response file holds. A failure used to be read out
+	// under the heading of a chosen entry (UX-GUI-022).
+	ManifestHeadingUnread      Key = "manifest.heading.unread"
+	ManifestUnreadableResponse Key = "manifest.unreadable-response"
+	ManifestHeadingWhole       Key = "manifest.heading.whole"
+	// The words after a number of records in the band beside the file, for the
+	// findings about the whole response.
+	ManifestFactsUndamaged Key = "manifest.facts.undamaged-rejected"
+	ManifestFactsNoVerdict Key = "manifest.facts.no-verdict"
+	// Which records the response never answered for, which were on no screen
+	// at all until DEC-350 (UX-GUI-008).
+	ManifestUnansweredTitle     Key = "manifest.unanswered.title"
 	ManifestUnansweredSaid      Key = "manifest.unanswered.said"
 	ManifestUnansweredUncounted Key = "manifest.unanswered.uncounted"
 	ManifestPlaceRows           Key = "manifest.place.rows"
@@ -111,8 +117,15 @@ const (
 	ManifestFormatAbout   Key = "manifest.format.about"
 	ManifestFormatIntro   Key = "manifest.format.intro"
 	ManifestFormatAfter   Key = "manifest.format.after"
+	ManifestFormatTable   Key = "manifest.format.table"
 	ManifestFormatTables  Key = "manifest.format.tables"
 	ManifestFormatSpec    Key = "manifest.format.spec"
+	// Saving the result of the comparison to a file: the button, what it says
+	// once the file is there, and why there is none (DEC-397).
+	ManifestSave     Key = "manifest.save"
+	ManifestSaved    Key = "manifest.saved"
+	ManifestNotSaved Key = "manifest.not-saved"
+	ManifestSaveOver Key = "manifest.save.over"
 	// Which entries the table lists, chosen over it (DEC-350, UX-GUI-008), and
 	// what the table says in place of rows when a choice lists none. Finding
 	// the entries that disagree among thousands was scrolling by hand.
@@ -143,6 +156,14 @@ const (
 	ManifestCountApplied    Key = "manifest.count.applied"
 	ManifestCountNotApplied Key = "manifest.count.not-applied"
 
+	// The kinds of damage the run was asked for and put in no record (DEC-397):
+	// how many, after a number in the band beside the file, and in the card
+	// about the run the heading over the list of them and what it is.
+	ManifestFactsSkippedKind  Key = "manifest.facts.skipped-kind"
+	ManifestFactsSkippedKinds Key = "manifest.facts.skipped-kinds"
+	ManifestSkippedTitle      Key = "manifest.skipped.title"
+	ManifestSkippedSaid       Key = "manifest.skipped.said"
+
 	ManifestEntryApplied    Key = "manifest.entry.applied"
 	ManifestEntryNotApplied Key = "manifest.entry.not-applied"
 	ManifestEntryBefore     Key = "manifest.entry.before"
@@ -154,6 +175,7 @@ const (
 	// wide and the sentence stands in the card under the table.
 	ManifestAnswerAccepted   Key = "manifest.answer.accepted"
 	ManifestAnswerRejected   Key = "manifest.answer.rejected"
+	ManifestAnswerErrored    Key = "manifest.answer.errored"
 	ManifestAnswerNone       Key = "manifest.answer.none"
 	ManifestAnswerNotSettled Key = "manifest.answer.not-settled"
 
@@ -184,16 +206,21 @@ const (
 	ManifestFailureRunLacksCapability  Key = "manifest.failure.run-lacks-capability"
 	ManifestFailureFieldTypeNotCovered Key = "manifest.failure.field-type-not-covered"
 	ManifestFailureSchemeNotCovered    Key = "manifest.failure.scheme-not-covered"
+	ManifestFailureExcludedByPolicy    Key = "manifest.failure.excluded-by-policy"
 	ManifestFailureDeclinedByMutator   Key = "manifest.failure.declined-by-mutator"
 
 	VerifyNoAnswer        Key = "verify.no-answer"
 	VerifyVerdictAccepted Key = "verify.verdict.accepted"
 	VerifyVerdictRejected Key = "verify.verdict.rejected"
+	VerifyVerdictErrored  Key = "verify.verdict.errored"
 
 	VerifyKindHole        Key = "verify.kind.hole"
 	VerifyKindOverzealous Key = "verify.kind.overzealous"
 	VerifyKindSilent      Key = "verify.kind.silent"
 	VerifyKindMissing     Key = "verify.kind.missing"
+	VerifyKindBlind       Key = "verify.kind.blind"
+	VerifyKindRefused     Key = "verify.kind.refused"
+	VerifyKindErrored     Key = "verify.kind.errored"
 )
 
 // manifestKeys is every key of this file. Keys, beside the keys of the other
@@ -214,10 +241,12 @@ var manifestKeys = []Key{
 	ManifestDetailHard, ManifestDetailSoft, ManifestDetailNotApplied, ManifestDetailBecause,
 	ManifestCommandResponse, ManifestCommandExample,
 	ManifestHeadingUnread, ManifestUnreadableResponse,
-	ManifestHeadingUnanswered, ManifestUnansweredSaid, ManifestUnansweredUncounted,
+	ManifestHeadingWhole, ManifestFactsUndamaged, ManifestFactsNoVerdict,
+	ManifestUnansweredTitle, ManifestUnansweredSaid, ManifestUnansweredUncounted,
 	ManifestPlaceRows, ManifestListAnd, ManifestListMore,
 	ManifestHeadingFormat, ManifestFormatAbout, ManifestFormatIntro, ManifestFormatAfter,
-	ManifestFormatTables, ManifestFormatSpec,
+	ManifestFormatTable, ManifestFormatTables, ManifestFormatSpec,
+	ManifestSave, ManifestSaved, ManifestNotSaved, ManifestSaveOver,
 	ManifestFilterLabel, ManifestFilterAll, ManifestFilterProblemsFirst, ManifestFilterDisagree,
 	ManifestFilterNotSettled, ManifestFilterNotApplied, ManifestFilterNoneDisagree,
 	ManifestFilterNoneNotSettled, ManifestFilterNoneNotApplied, ManifestFilterNoneAfter,
@@ -225,10 +254,11 @@ var manifestKeys = []Key{
 	ManifestRunSpec, ManifestRunRecipe, ManifestRunPolicy, ManifestRunTag,
 	ManifestRunSource, ManifestRunRowsTotal, ManifestRunRowsMutated,
 	ManifestCountRequested, ManifestCountApplied, ManifestCountNotApplied,
+	ManifestFactsSkippedKind, ManifestFactsSkippedKinds, ManifestSkippedTitle, ManifestSkippedSaid,
 	ManifestEntryApplied, ManifestEntryNotApplied,
 	ManifestEntryBefore, ManifestEntryAfter,
-	ManifestAnswerAccepted, ManifestAnswerRejected, ManifestAnswerNone,
-	ManifestAnswerNotSettled,
+	ManifestAnswerAccepted, ManifestAnswerRejected, ManifestAnswerErrored,
+	ManifestAnswerNone, ManifestAnswerNotSettled,
 	ManifestColumnMutator, ManifestColumnPlace, ManifestColumnExpect,
 	ManifestColumnStatus,
 	ManifestPlaceWholeFile, ManifestPlaceRow, ManifestPlaceByte,
@@ -238,9 +268,11 @@ var manifestKeys = []Key{
 	ManifestLegendMark,
 	ManifestFailureUndescribed, ManifestFailureUnimplemented,
 	ManifestFailureRunLacksCapability, ManifestFailureFieldTypeNotCovered,
-	ManifestFailureSchemeNotCovered, ManifestFailureDeclinedByMutator,
+	ManifestFailureSchemeNotCovered, ManifestFailureExcludedByPolicy,
+	ManifestFailureDeclinedByMutator,
 
 	VerifyNoAnswer,
-	VerifyVerdictAccepted, VerifyVerdictRejected,
+	VerifyVerdictAccepted, VerifyVerdictRejected, VerifyVerdictErrored,
 	VerifyKindHole, VerifyKindOverzealous, VerifyKindSilent, VerifyKindMissing,
+	VerifyKindBlind, VerifyKindRefused, VerifyKindErrored,
 }

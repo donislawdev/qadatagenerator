@@ -1,12 +1,15 @@
-package responsejson_test
+package responsefile_test
 
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
+	"github.com/donislawdev/qadatagenerator/internal/domain/response"
+	"github.com/donislawdev/qadatagenerator/internal/version"
 )
 
 func written(t *testing.T, content string) string {
@@ -22,7 +25,7 @@ const sound = `{"spec_version":"0.1","dataset":{"rows_total":2},
  "rows":[{"row":1,"verdict":"rejected","code":"E1"},{"row":2,"verdict":"accepted"}]}`
 
 func TestASoundRecordIsRead(t *testing.T) {
-	record, err := responsejson.Load(written(t, sound))
+	record, err := responsefile.Load(written(t, sound))
 	if err != nil {
 		t.Fatalf("a sound record was refused: %v", err)
 	}
@@ -39,7 +42,7 @@ func TestASoundRecordIsRead(t *testing.T) {
 // until 2026-11-03, so the refusal could not tell them apart and took both
 // (B-338).
 func TestAnEmptyListOfRowsIsReadAndNoListIsRefused(t *testing.T) {
-	record, err := responsejson.Load(written(t, `{"spec_version":"0.2","rows":[]}`))
+	record, err := responsefile.Load(written(t, `{"spec_version":"0.2","rows":[]}`))
 	if err != nil {
 		t.Fatalf("a record saying the application reacted to nothing was refused: %v", err)
 	}
@@ -51,7 +54,7 @@ func TestAnEmptyListOfRowsIsReadAndNoListIsRefused(t *testing.T) {
 		{"written as null", `{"spec_version":"0.2","rows":null}`},
 	} {
 		t.Run(given.what, func(t *testing.T) {
-			_, err := responsejson.Load(written(t, given.content))
+			_, err := responsefile.Load(written(t, given.content))
 			if err == nil {
 				t.Fatalf("a record whose list of rows is %s was read", given.what)
 			}
@@ -66,7 +69,7 @@ func TestAnEmptyListOfRowsIsReadAndNoListIsRefused(t *testing.T) {
 // under two entities is two rows of a dataset of two tables rather than one
 // row answered twice.
 func TestAnEntityIsReadWithItsRow(t *testing.T) {
-	record, err := responsejson.Load(written(t, `{"spec_version":"0.2","rows":[
+	record, err := responsefile.Load(written(t, `{"spec_version":"0.2","rows":[
 	  {"entity":"customer","row":1,"verdict":"accepted"},
 	  {"entity":"order","row":1,"verdict":"rejected"}]}`))
 	if err != nil {
@@ -88,13 +91,13 @@ func TestAnUnknownMemberIsRefusedOrSkippedByTheVersion(t *testing.T) {
 		read    bool
 		says    string
 	}{
-		{"the version this build speaks", "0.2", false, "member names"},
+		{"the version this build speaks", version.Response, false, "member names"},
 		{"an earlier version", "0.1", false, "member names"},
-		{"a later minor version", "0.3", true, ""},
+		{"a later minor version", "0.9", true, ""},
 		{"a later major version", "1.0", false, "this build speaks"},
 	} {
 		t.Run(given.what, func(t *testing.T) {
-			record, err := responsejson.Load(written(t, `{"spec_version":"`+given.version+
+			record, err := responsefile.Load(written(t, `{"spec_version":"`+given.version+
 				`","rows":[{"row":1,"verdict":"accepted","confidence":"high"}],"producer":"x"}`))
 			switch {
 			case given.read && err != nil:
@@ -117,7 +120,7 @@ func TestAnUnknownMemberIsRefusedOrSkippedByTheVersion(t *testing.T) {
 // exactly the silence this format exists to prevent, so the reader keeps them
 // apart and the model carries both.
 func TestLookingAndFindingNothingIsNotTheSameAsNotLooking(t *testing.T) {
-	record, err := responsejson.Load(written(t,
+	record, err := responsefile.Load(written(t,
 		`{"spec_version":"0.1","rows":[
 		  {"row":1,"verdict":"accepted","stored":{},"warnings":[]},
 		  {"row":2,"verdict":"accepted"}]}`))
@@ -139,6 +142,27 @@ func TestLookingAndFindingNothingIsNotTheSameAsNotLooking(t *testing.T) {
 	}
 	if _, known := silent.Marked(); known {
 		t.Error("a row with no warnings member was treated as an answer about marking")
+	}
+}
+
+// A test that copies what an interface over HTTP answered writes numbers as
+// numbers and true as true, and every one of them says what is held.
+func TestAStoredValueIsReadInWhateverTypeItCame(t *testing.T) {
+	record, err := responsefile.Load(written(t, `{"spec_version":"0.3","rows":[{"row":1,"verdict":"accepted",
+	  "code":201,"stored":{"name":"Ann","age":42,"price":10.5,"big":12345678901234567890,"active":true,"note":null}}]}`))
+	if err != nil {
+		t.Fatalf("a record with a number in it was refused: %v", err)
+	}
+	row := record.Rows[0]
+	want := map[string]response.Held{
+		"name": {Text: "Ann"}, "age": {Text: "42", Number: true}, "price": {Text: "10.5", Number: true},
+		"big": {Text: "12345678901234567890", Number: true}, "active": {Text: "true"}, "note": {},
+	}
+	if row.Code != "201" || !reflect.DeepEqual(row.Stored, want) {
+		t.Errorf("the code came back as %q and the values as %+v", row.Code, row.Stored)
+	}
+	if changed, known := row.Changed("price", "10.50"); changed || !known {
+		t.Errorf("a price answered as 10.5 came back changed=%v known=%v against 10.50", changed, known)
 	}
 }
 
@@ -173,10 +197,13 @@ func TestARecordThatCannotBeComparedIsRefusedWithAReason(t *testing.T) {
 		{"two documents in one file",
 			`{"spec_version":"0.1","rows":[{"row":1,"verdict":"accepted"}]}{"spec_version":"0.1"}`,
 			"more than one"},
+		{"a stored value with others inside it",
+			`{"spec_version":"0.3","rows":[{"row":1,"verdict":"accepted","stored":{"address":{"city":"Rome"}}}]}`,
+			"with a dot, as in address.city"},
 		{"not a document at all", `nonsense`, "response record"},
 	} {
 		t.Run(given.what, func(t *testing.T) {
-			_, err := responsejson.Load(written(t, given.content))
+			_, err := responsefile.Load(written(t, given.content))
 			if err == nil {
 				t.Fatalf("%s was accepted", given.what)
 			}
@@ -192,7 +219,7 @@ func TestARecordThatCannotBeComparedIsRefusedWithAReason(t *testing.T) {
 // again after fixing what it named, and a reader stopping at the first fault
 // turns one mistake into as many runs as there are mistakes.
 func TestEveryFaultInARecordIsNamedAtOnce(t *testing.T) {
-	_, err := responsejson.Load(written(t,
+	_, err := responsefile.Load(written(t,
 		`{"rows":[{"row":0,"verdict":"maybe"},{"row":0,"verdict":"accepted"}]}`))
 	if err == nil {
 		t.Fatal("a record with three faults was accepted")
@@ -209,10 +236,10 @@ func TestEveryFaultInARecordIsNamedAtOnce(t *testing.T) {
 func TestARecordLargerThanTheLimitIsRefused(t *testing.T) {
 	var wide strings.Builder
 	wide.WriteString(`{"spec_version":"0.1","rows":[{"row":1,"verdict":"accepted","message":"`)
-	wide.WriteString(strings.Repeat("x", responsejson.MaxSize))
+	wide.WriteString(strings.Repeat("x", responsefile.MaxSize))
 	wide.WriteString(`"}]}`)
 
-	_, err := responsejson.Load(written(t, wide.String()))
+	_, err := responsefile.Load(written(t, wide.String()))
 	if err == nil {
 		t.Fatal("a record past the limit was read")
 	}
@@ -221,27 +248,34 @@ func TestARecordLargerThanTheLimitIsRefused(t *testing.T) {
 	}
 }
 
-// The record both surfaces show is one this reader takes, for one table and for
-// a table named with a quote in it, with the entity on every row when there is
-// one. The canary is the example with a verdict the format does not know,
-// which has to be refused, so that a reader taking anything cannot pass this.
-func TestTheExampleIsARecordThisReaderTakes(t *testing.T) {
-	canary := strings.Replace(strings.Join(responsejson.Example(""), "\n"), `"accepted"`, `"approved"`, 1)
-	if _, err := responsejson.Load(written(t, canary)); err == nil {
-		t.Fatal("the canary, a verdict the format does not know, was read, so this test cannot fail")
-	}
-	for _, entity := range []string{"", "customer", `order "B"`} {
-		record, err := responsejson.Load(written(t, strings.Join(responsejson.Example(entity), "\n")))
-		if err != nil {
-			t.Errorf("the example for %q is refused: %v", entity, err)
-			continue
+// Both spellings of a response the surfaces show are ones this reader takes, for
+// one table and for a table named with a quote in it, with the entity on every
+// row when there is one, and they say the same of both rows. The canaries are
+// the examples with an answer the format does not know, which have to be
+// refused, so that a reader taking anything cannot pass this.
+func TestTheExamplesAreResponsesThisReaderTakes(t *testing.T) {
+	for _, shown := range []struct {
+		what           string
+		lines          func(string) []string
+		right, planted string
+	}{
+		{"the record", responsefile.Example, `"accepted"`, `"approved"`},
+		{"the table", responsefile.ExampleTable, "201", "soon"},
+	} {
+		canary := strings.Replace(strings.Join(shown.lines(""), "\n"), shown.right, shown.planted, 1)
+		if _, err := responsefile.Load(written(t, canary)); err == nil {
+			t.Fatalf("the canary, %s with %s in it, was read, so this test cannot fail", shown.what, shown.planted)
 		}
-		if len(record.Rows) != 2 {
-			t.Errorf("the example for %q came back as %+v", entity, record)
-		}
-		for _, row := range record.Rows {
-			if row.Entity != entity {
-				t.Errorf("a row of the example for %q names %q", entity, row.Entity)
+		for _, entity := range []string{"", "customer", `order "B"`} {
+			record, err := responsefile.Load(written(t, strings.Join(shown.lines(entity), "\n")))
+			if err != nil || len(record.Rows) != 2 {
+				t.Errorf("%s for %q came back as %+v, refused with %v", shown.what, entity, record, err)
+				continue
+			}
+			for at, verdict := range []response.Verdict{response.Rejected, response.Accepted} {
+				if row := record.Rows[at]; row.Entity != entity || row.Number != at+1 || row.Verdict != verdict {
+					t.Errorf("%s for %q says %+v of row %d", shown.what, entity, row, at+1)
+				}
 			}
 		}
 	}
@@ -252,17 +286,17 @@ func TestTheExampleIsARecordThisReaderTakes(t *testing.T) {
 // is refused by the name of its encoding, where both used to be refused over an
 // invalid character nobody can see.
 func TestARecordSavedOnWindowsIsReadOrRefusedByItsEncoding(t *testing.T) {
-	record, err := responsejson.Load(written(t, "\xef\xbb\xbf"+sound))
+	record, err := responsefile.Load(written(t, "\xef\xbb\xbf"+sound))
 	if err != nil || len(record.Rows) != 2 {
 		t.Errorf("a record with a byte order mark came back as %+v, %v", record, err)
 	}
-	_, err = responsejson.Load(written(t, "\xff\xfe{\x00}\x00"))
+	_, err = responsefile.Load(written(t, "\xff\xfe{\x00}\x00"))
 	if err == nil || !strings.Contains(err.Error(), "UTF-16 little endian") {
 		t.Errorf("a record in UTF-16 was answered with %v, which does not name the encoding", err)
 	}
 	// Read before this with a replacement character in place of each letter, so
 	// a value the application kept was reported as changed.
-	_, err = responsejson.Load(written(t, sound+"\n\"\xb3\""))
+	_, err = responsefile.Load(written(t, sound+"\n\"\xb3\""))
 	if err == nil || !strings.Contains(err.Error(), "not valid UTF-8") {
 		t.Errorf("a record in Windows-1250 was answered with %v, which does not say it is not UTF-8", err)
 	}

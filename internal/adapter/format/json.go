@@ -21,6 +21,14 @@ import (
 // the other formats, so this writer reads it rather than adding a second way of
 // saying the same thing.
 //
+// # The same objects one to a line
+//
+// The jsonl form is these objects with no array around them, each on a line of
+// its own, which is what bulk imports and tools reading a stream take
+// (DEC-397). Lines of two tables in one file would not say which table each is
+// of, so there every table that belongs to no other gets a file, with the
+// records that belong to each of its own inside it.
+//
 // # Why the bytes are written here rather than marshalled
 //
 // The order of keys has to be the order of the recipe, and the standard library
@@ -33,7 +41,11 @@ import (
 type JSON struct {
 	files Files
 	rec   recipe.Recipe
-	keys  keys
+	// values says which columns hold numbers.
+	values generate.Values
+	keys   keys
+	// lines says every record is a line of its own, the jsonl form.
+	lines bool
 	// tables are the tables held for the tree, which cannot be written before
 	// the last child has arrived. A file per entity holds none of them.
 	tables []*jsonTable
@@ -61,7 +73,12 @@ var _ generate.Writer = (*JSON)(nil)
 type jsonTable struct {
 	entity  recipe.Entity
 	planned dataset.Table
-	column  string
+	// members are the fields as they stand in the object of a record.
+	members []*member
+	// column names the parent of a record, numbered says it does so with a
+	// number, and it is empty for a table that belongs to no other.
+	column   string
+	numbered bool
 	// rows are the records of a table held for the tree.
 	rows []dataset.Record
 	// children are the tables that belong to this one, and family says which
@@ -75,58 +92,47 @@ type jsonTable struct {
 	written int
 }
 
-// NewJSON returns a writer for the object form.
-func NewJSON(files Files, rec recipe.Recipe, stop generate.Halt) (*JSON, error) {
+// NewJSON returns a writer for the object forms, json and jsonl.
+//
+// values is where the run takes its values from, asked which columns hold
+// numbers. stop is what may end the run while the tree is written.
+func NewJSON(files Files, rec recipe.Recipe, values generate.Values, stop generate.Halt) (*JSON, error) {
 	if err := usableEncoding(rec.Output.Encoding); err != nil {
 		return nil, err
 	}
-	if err := NestingCollision(rec); err != nil {
+	if values == nil {
+		return nil, fault.New(fault.Runtime, "the "+rec.Output.Format+" form was given nothing to tell "+
+			"numbers from text by")
+	}
+	if err := JSONFits(rec); err != nil {
 		return nil, err
 	}
-	return &JSON{files: files, rec: rec, keys: newKeys(rec), stop: stop}, nil
+	return &JSON{files: files, rec: rec, values: values, keys: newKeys(rec), stop: stop,
+		lines: rec.Output.Format == NameJSONL}, nil
 }
 
-// NestingCollision refuses a recipe whose tree would give one object two
-// members of the same name.
-//
-// # Why only the tree, and why this direction
-//
-// In one file the children of a record are written inside it, under the name
-// of their entity, after its own fields. A parent with a field named after a
-// child entity therefore got the field and then the array under one name, and
-// the run ended with success. Found by an outside review on 2026-10-22. What a
-// reader does with two members of one name is up to the reader, which is why
-// it is refused rather than renamed. The other direction, a child with a field
-// named after its parent, is ParentColumnCollision and holds in every form. A
-// file per entity writes no tree, so nothing collides there.
-//
-// It is exported so that validate can ask the question the writer asks, and the
-// two cannot answer differently about one recipe.
-func NestingCollision(rec recipe.Recipe) error {
-	if rec.Output.Format != NameJSON || rec.Output.FilePerEntity {
-		return nil
-	}
-	for _, parent := range rec.Entities {
-		for _, child := range rec.Entities {
-			if len(child.Parents) == 0 || child.Parents[0].Entity != parent.Name {
-				continue
-			}
-			for _, field := range parent.Fields {
-				if field.Name != child.Name {
-					continue
-				}
-				return fault.New(fault.Config, "entities."+parent.Name+".fields."+field.Name+
-					": the field has the name of the entity "+child.Name+", whose records are "+
-					"written inside each "+parent.Name+" under that name, so one object would "+
-					"hold two members called "+field.Name).
-					DoInstead("rename the field, or set output.file_per_entity to write each table to its own file")
-			}
-		}
-	}
-	return nil
+// alone reports whether a table is written to a file of its own as its rows
+// arrive. In lines that is also a table with nothing above or below it, since
+// nothing has to be waited for.
+func (w *JSON) alone(table *jsonTable) bool {
+	return w.rec.Output.FilePerEntity ||
+		w.lines && table.planned.Parent == "" && !w.keys.parents[table.planned.Entity]
 }
 
-// Begin starts a table, and opens its file when each table goes to its own.
+// open creates a file of this form.
+func (w *JSON) open(name string) (document, error) {
+	extension := ".json"
+	if w.lines {
+		extension = ".jsonl"
+	}
+	file, err := w.files.Create(name + extension)
+	if err != nil {
+		return document{}, err
+	}
+	return newDocument(file, w.lines), nil
+}
+
+// Begin starts a table, and opens its file when it goes to one of its own.
 func (w *JSON) Begin(planned dataset.Table) error {
 	entity, known := w.rec.Entity(planned.Entity)
 	if !known {
@@ -137,17 +143,25 @@ func (w *JSON) Begin(planned dataset.Table) error {
 		return err
 	}
 	table := &jsonTable{entity: entity, planned: planned, column: column}
+	// The recipe was asked about two fields in one place before a writer was
+	// made (JSONFits), and the columns of a table are the fields of its entity.
+	table.members, _ = membersOf(planned.Columns)
+	typed(table.members, numbersIn(entity, w.values))
+	if parent, belongs := w.rec.Entity(planned.Parent); belongs {
+		table.numbered = parentNumbers(parent, w.values)
+	}
 	w.current = table
-	if !w.rec.Output.FilePerEntity {
+	if !w.alone(table) {
 		w.tables = append(w.tables, table)
 		return nil
 	}
-	file, err := w.files.Create(planned.Entity + ".json")
+	table.into, err = w.open(planned.Entity)
 	if err != nil {
 		return err
 	}
-	table.into = newDocument(file)
-	table.into.write("[\n")
+	if !w.lines {
+		table.into.write("[")
+	}
 	return nil
 }
 
@@ -166,15 +180,19 @@ func (w *JSON) Begin(planned dataset.Table) error {
 func (w *JSON) Write(record dataset.Record) error {
 	table := w.current
 	w.keys.record(table.entity, table.planned, record.Values)
-	if !w.rec.Output.FilePerEntity {
+	if !w.alone(table) {
 		table.rows = append(table.rows, record)
 		return nil
 	}
-	if table.written > 0 {
-		table.into.write(",\n")
+	if w.lines {
+		w.writeLine(table.into, table, record, nil)
+		return nil
 	}
-	table.into.write("  ")
-	w.writeRecord(table.into, table, record, "  ", nil)
+	if table.written > 0 {
+		table.into.write(",")
+	}
+	table.into.line(1)
+	w.writeRecord(table.into, table, record, 1, nil)
 	table.written++
 	return nil
 }
@@ -184,29 +202,32 @@ func (w *JSON) Write(record dataset.Record) error {
 // The halt is not asked here, because in this shape the record is written at
 // the moment it is produced, and the run asks before every one of them.
 func (w *JSON) End(dataset.Table) error {
-	if !w.rec.Output.FilePerEntity {
+	table := w.current
+	if !w.alone(table) {
 		return nil
 	}
-	table := w.current
-	if table.written > 0 {
-		table.into.write("\n")
+	if !w.lines {
+		table.into.line(0)
+		table.into.write("]\n")
 	}
-	table.into.write("]\n")
 	return table.into.close()
 }
 
-// Finish writes the tree when the whole dataset goes to one file.
+// Finish writes the tables that were held: the tree in its one file, or a file
+// of lines for each table that belongs to no other.
 func (w *JSON) Finish() error {
 	if w.rec.Output.FilePerEntity {
 		return nil
 	}
-	file, err := w.files.Create("dataset.json")
+	w.relate()
+	if w.lines {
+		return w.finishLines()
+	}
+	into, err := w.open("dataset")
 	if err != nil {
 		return err
 	}
-	w.relate()
-	into := newDocument(file)
-	into.write("{\n")
+	into.write("{")
 	roots := 0
 	for _, table := range w.tables {
 		if table.planned.Parent != "" {
@@ -216,19 +237,51 @@ func (w *JSON) Finish() error {
 			break
 		}
 		if roots > 0 {
-			into.write(",\n")
+			into.write(",")
 		}
-		into.write("  " + quoteJSON(table.planned.Entity) + ": ")
-		w.writeNested(into, table, wholeOf(table), "  ")
+		into.line(1)
+		into.key(quoteJSON(table.planned.Entity))
+		w.writeNested(into, table, wholeOf(table), 1)
 		roots++
 	}
-	into.write("\n}\n")
+	into.line(0)
+	into.write("}\n")
 	// The stop that interrupted the walk comes first, and the bytes are only
 	// asked for when nothing interrupted it.
 	if w.ended != nil {
 		return w.ended
 	}
 	return into.close()
+}
+
+// finishLines writes the held tables that belong to no other, each to a file
+// of its own.
+func (w *JSON) finishLines() error {
+	for _, table := range w.tables {
+		if table.planned.Parent != "" {
+			continue
+		}
+		into, err := w.open(table.planned.Entity)
+		if err != nil {
+			return err
+		}
+		for at, record := range table.rows {
+			if w.halted() {
+				break
+			}
+			w.writeLine(into, table, record, gather(table.children, at))
+		}
+		// Asked after the walk and not only inside it, because a stop among the
+		// children of the last record leaves its line short and no record after
+		// it to notice. The file stays open for the store to close and remove.
+		if w.ended != nil {
+			return w.ended
+		}
+		if err := into.close(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // relate works out, once for the whole tree, which tables belong to which and
@@ -345,22 +398,20 @@ func wholeOf(table *jsonTable) []placed {
 // The rows are passed in rather than read from the table, because a table
 // appears once as a whole and once per parent as a subset of itself, and the
 // writer has no business changing what the table holds in order to say which.
-func (w *JSON) writeNested(into document, table *jsonTable, rows []placed, indent string) {
-	into.write("[\n")
+func (w *JSON) writeNested(into document, table *jsonTable, rows []placed, depth int) {
+	into.write("[")
 	for index, row := range rows {
 		if w.halted() {
 			return
 		}
 		if index > 0 {
-			into.write(",\n")
+			into.write(",")
 		}
-		into.write(indent + "  ")
-		w.writeRecord(into, table, row.record, indent+"  ", gather(table.children, row.at))
+		into.line(depth + 1)
+		w.writeRecord(into, table, row.record, depth+1, gather(table.children, row.at))
 	}
-	if len(rows) > 0 {
-		into.write("\n")
-	}
-	into.write(indent + "]")
+	into.line(depth)
+	into.write("]")
 }
 
 // nested is the children of one record, grouped by the entity they belong to.
@@ -385,33 +436,46 @@ func gather(children []*jsonTable, parent int) []nested {
 	return gathered
 }
 
-// writeRecord writes one object.
-func (w *JSON) writeRecord(into document, table *jsonTable, record dataset.Record,
-	indent string, children []nested) {
-	into.write("{")
-	for index, column := range table.planned.Columns {
-		if index > 0 {
-			into.write(",")
-		}
-		into.write("\n" + indent + "  " + quoteJSON(column) + ": " +
-			quoteJSON(valueAt(record, index)))
-	}
-	if table.column != "" {
-		into.write(",\n" + indent + "  " + quoteJSON(table.column) + ": " +
-			quoteJSON(w.keys.of(table.planned.Parent, record.Parent)))
-	}
-	for _, child := range children {
-		into.write(",\n" + indent + "  " + quoteJSON(child.entity) + ": ")
-		w.writeNested(into, child.table, child.rows, indent+"  ")
-	}
-	into.write("\n" + indent + "}")
+// writeLine writes one record as a line of its own.
+func (w *JSON) writeLine(into document, table *jsonTable, record dataset.Record, children []nested) {
+	w.writeRecord(into, table, record, 0, children)
+	into.write("\n")
 }
 
-func valueAt(record dataset.Record, index int) string {
-	if index >= len(record.Values) {
-		return ""
+// writeRecord writes one object: its fields, what names its parent, and the
+// records that belong to it.
+func (w *JSON) writeRecord(into document, table *jsonTable, record dataset.Record,
+	depth int, children []nested) {
+	into.write("{")
+	into.members(table.members, record, depth+1)
+	followed := len(table.members) > 0
+	next := func(name string) {
+		if followed {
+			into.write(",")
+		}
+		followed = true
+		into.line(depth + 1)
+		into.key(quoteJSON(name))
 	}
-	return record.Values[index]
+	if table.column != "" {
+		next(table.column)
+		into.write(w.parentOf(table, record))
+	}
+	for _, child := range children {
+		next(child.entity)
+		w.writeNested(into, child.table, child.rows, depth+1)
+	}
+	into.line(depth)
+	into.write("}")
+}
+
+// parentOf writes what names the parent of a record, or null for a record that
+// belongs to none of the rows the parent table holds.
+func (w *JSON) parentOf(table *jsonTable, record dataset.Record) string {
+	if !w.keys.holds(table.planned.Parent, record.Parent) {
+		return null
+	}
+	return jsonValue(w.keys.of(table.planned.Parent, record.Parent), table.numbered)
 }
 
 // document is where the bytes of one file go on their way to a disk.
@@ -445,16 +509,60 @@ func valueAt(record dataset.Record, index int) string {
 type document struct {
 	to   *bufio.Writer
 	file WriteCloser
+	// packed leaves out every line break and space that only makes the file
+	// easier to read, so a record is one line.
+	packed bool
 }
 
 // newDocument wraps a file in the same buffer the other writer of this package
 // uses, of the same size, because two buffer sizes would be two answers to a
 // question neither form is asking.
-func newDocument(file WriteCloser) document {
-	return document{to: bufio.NewWriter(file), file: file}
+func newDocument(file WriteCloser, packed bool) document {
+	return document{to: bufio.NewWriter(file), file: file, packed: packed}
 }
 
 func (d document) write(text string) { _, _ = d.to.WriteString(text) }
+
+// line starts a new line, indented by how deep in the document it stands.
+func (d document) line(depth int) {
+	if d.packed {
+		return
+	}
+	d.write("\n")
+	for range depth {
+		d.write("  ")
+	}
+}
+
+// key writes the name of a member, already quoted, and what parts it from its
+// value.
+func (d document) key(quoted string) {
+	d.write(quoted)
+	if d.packed {
+		d.write(":")
+		return
+	}
+	d.write(": ")
+}
+
+// members writes the members of an object, objects among them included.
+func (d document) members(members []*member, record dataset.Record, depth int) {
+	for index, one := range members {
+		if index > 0 {
+			d.write(",")
+		}
+		d.line(depth)
+		d.key(one.quoted)
+		if len(one.inside) == 0 {
+			d.write(one.valueOf(record))
+			continue
+		}
+		d.write("{")
+		d.members(one.inside, record, depth+1)
+		d.line(depth)
+		d.write("}")
+	}
+}
 
 func (d document) close() error { return finish(d.to, d.file) }
 
@@ -499,8 +607,9 @@ func writeSymbol(into *strings.Builder, symbol rune) {
 	case symbol == utf8.RuneError:
 		// A byte that is not valid UTF-8 arrives here as the replacement
 		// character. Writing it as an escape keeps the file readable rather
-		// than carrying a byte no reader can interpret.
-		into.WriteString(`�`)
+		// than carrying a byte no reader can interpret. In two pieces, because an
+		// editor that reads escapes turned the whole one into the character.
+		into.WriteString(`\u` + "fffd")
 	default:
 		into.WriteRune(symbol)
 	}

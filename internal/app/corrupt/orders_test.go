@@ -8,6 +8,9 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
+	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
+	"github.com/donislawdev/qadatagenerator/internal/domain/mutator"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
@@ -54,11 +57,36 @@ func selectorFor(t *testing.T, policy recipe.Policy, described catalog.Catalog,
 func selectorWith(t *testing.T, policy recipe.Policy, described catalog.Catalog,
 	view recipe.SchemaView, carried corrupt.Providers) *corrupt.Selector {
 	t.Helper()
-	made, err := corrupt.NewSelector(policy, described, view, carried, seed.New("orders"))
+	made, err := newSelector(policy, described, view, carried, "orders", manyRows)
 	if err != nil {
 		t.Fatalf("the selector refused this policy: %v", err)
 	}
-	return &made
+	return made
+}
+
+// manyRows is more rows than any test below walks, for the ones that are not
+// about the size of a table.
+const manyRows = 5000
+
+// newSelector is a selector over tables of so many rows each, in a build that
+// implements every entry of the catalog and in a run that is able to do
+// everything a run can be. What a table can carry then follows from its columns
+// and its size alone.
+func newSelector(policy recipe.Policy, described catalog.Catalog, view recipe.SchemaView,
+	carried corrupt.Providers, from string, rows int) (*corrupt.Selector, error) {
+	if carried == nil {
+		carried = noSchemes{}
+	}
+	done := registry{}
+	for _, entry := range described.Entries() {
+		done[entry.ID] = stated{entry.ID, mutator.Done("damaged")}
+	}
+	var tables []dataset.Table
+	for _, entity := range view.EntityNames() {
+		tables = append(tables, dataset.Table{Entity: entity, Rows: rows})
+	}
+	return corrupt.NewSelector(policy, view, corrupt.New(described, done, carried,
+		capability.NewSet(capability.All()...), seed.New(from)), tables)
 }
 
 // Every described kind of damage gets an order before any of them repeats.
@@ -74,7 +102,7 @@ func TestEveryKindOfDamageIsOrderedBeforeAnyRepeats(t *testing.T) {
 
 	seen := map[catalog.ID]int{}
 	for row := 0; row < 4; row++ {
-		for _, order := range selector.Orders("customer", row, 4) {
+		for _, order := range selector.Orders("customer", row) {
 			seen[order.Mutator]++
 		}
 	}
@@ -123,7 +151,7 @@ func TestAFewRowsTouchAsManyLayersAsThereAreRows(t *testing.T) {
 	var walked []string
 	seen := map[catalog.ID]bool{}
 	for row := 0; row < rows; row++ {
-		orders := selector.Orders("customer", row, rows)
+		orders := selector.Orders("customer", row)
 		if len(orders) != 1 {
 			t.Fatalf("row %d carries %d orders, want one", row, len(orders))
 		}
@@ -168,11 +196,11 @@ func TestTheWalkStartsWhereTheSeedSays(t *testing.T) {
 	described, layers, _ := realLayers(t)
 	policy := recipe.Policy{Layers: layers, Rows: "100%"}
 	firstOf := func(name string) catalog.ID {
-		made, err := corrupt.NewSelector(policy, described, aView("name"), nil, seed.New(name))
+		made, err := newSelector(policy, described, aView("name"), nil, name, 10)
 		if err != nil {
 			t.Fatalf("the selector refused this policy: %v", err)
 		}
-		return made.Orders("customer", 0, 10)[0].Mutator
+		return made.Orders("customer", 0)[0].Mutator
 	}
 	// Two selectors built from one seed, so the comparison is between runs.
 	first, again := firstOf("one seed"), firstOf("one seed")
@@ -215,7 +243,7 @@ func TestTheSameSeedChoosesTheSameRows(t *testing.T) {
 func chosenRows(selector *corrupt.Selector, rows int) []int {
 	var chosen []int
 	for row := 0; row < rows; row++ {
-		if len(selector.Orders("customer", row, rows)) > 0 {
+		if len(selector.Orders("customer", row)) > 0 {
 			chosen = append(chosen, row)
 		}
 	}
@@ -244,7 +272,7 @@ func TestAnExcludedColumnIsNeverAimedAt(t *testing.T) {
 	}, described, aView("name", "pesel", "city"))
 
 	for row := 0; row < 20; row++ {
-		for _, order := range selector.Orders("customer", row, 20) {
+		for _, order := range selector.Orders("customer", row) {
 			if order.Field == "pesel" {
 				t.Fatalf("row %d aimed damage at an excluded column", row)
 			}
@@ -266,7 +294,7 @@ func TestAnExclusionThatEmptiesAnyEntityIsRefused(t *testing.T) {
 	described := aCatalog(t, "L2.a.one")
 	policy := recipe.Policy{Layers: []string{"L2"}, Rows: "100%", ExcludeFields: []string{"drop"}}
 
-	_, err := corrupt.NewSelector(policy, described, twoEntities(), nil, seed.New("orders"))
+	_, err := newSelector(policy, described, twoEntities(), nil, "orders", 10)
 	if err == nil {
 		t.Fatal("an exclusion emptying the second entity was accepted")
 	}
@@ -369,7 +397,7 @@ func TestDamageMeantForOneSchemeLandsOnThatScheme(t *testing.T) {
 
 	seen := 0
 	for row := 0; row < 20; row++ {
-		for _, order := range selector.Orders("customer", row, 20) {
+		for _, order := range selector.Orders("customer", row) {
 			seen++
 			if order.Field != "pesel" {
 				t.Fatalf("%s was aimed at %q, and only pesel follows the scheme it covers",
@@ -424,7 +452,7 @@ func TestDamageNeedingACheckDigitLandsOnASchemeThatHasOne(t *testing.T) {
 
 	seen := 0
 	for row := 0; row < 20; row++ {
-		for _, order := range selector.Orders("customer", row, 20) {
+		for _, order := range selector.Orders("customer", row) {
 			seen++
 			if order.Field != "pesel" {
 				t.Fatalf("%s was aimed at %q, and only the scheme of pesel has a check digit",
@@ -452,14 +480,14 @@ func (textBeforeAScheme) FieldsOf(string) []recipe.FieldInfo {
 }
 
 // 🔴 Damage that asks the scheme of a column, and that no column of the dataset
-// can take, is still recorded against the column nearest to taking it: one
+// can take, is skipped with a reason naming the column nearest to taking it: one
 // that has a scheme, rather than the first column of a matching type.
 //
 // The entry covers text as well as identifiers, as L3.range.unassigned does
 // since currency codes are text (DEC-375). Without this, a dataset of names and
-// a social security number had that damage pinned to a column of names, and the
-// manifest pointed somebody at a name for damage that is about numbering.
-func TestDamageNoColumnCanTakeLandsOnAColumnWithAScheme(t *testing.T) {
+// a social security number had that damage explained by a column of names, and
+// the manifest pointed somebody at a name for damage that is about numbering.
+func TestDamageNoColumnCanTakeNamesAColumnWithAScheme(t *testing.T) {
 	described, problems := catalog.New("0.1", "draft", []catalog.Entry{{
 		ID: "L3.range.unassigned", Layer: "L3", Summary: "damage",
 		AppliesTo: catalog.AppliesTo{
@@ -476,18 +504,25 @@ func TestDamageNoColumnCanTakeLandsOnAColumnWithAScheme(t *testing.T) {
 	selector := selectorWith(t, recipe.Policy{Layers: []string{"L3"}, Rows: "100%"},
 		described, textBeforeAScheme{}, declaresOnly{})
 
-	seen := 0
-	for row := 0; row < 20; row++ {
-		for _, order := range selector.Orders("customer", row, 20) {
-			seen++
-			if order.Field != "ssn" {
-				t.Fatalf("%s was recorded against %q, where ssn is the one column with a scheme",
-					order.Mutator, order.Field)
-			}
-		}
+	onlySkipped(t, selector, manifest.SchemeNotCovered, `"ssn"`)
+}
+
+// onlySkipped requires the one kind of damage of a run to be skipped, with a
+// reason of that kind naming that column, and ordered in no row.
+func onlySkipped(t *testing.T, selector *corrupt.Selector, kind manifest.FailureKind, named string) {
+	t.Helper()
+	skipped := selector.Skipped()
+	if len(skipped) != 1 {
+		t.Fatalf("%d kinds of damage were skipped, want the one there is: %+v", len(skipped), skipped)
 	}
-	if seen == 0 {
-		t.Fatal("no order was produced, so nothing above was checked")
+	if skipped[0].FailureKind != kind || !strings.Contains(skipped[0].FailureReason, named) {
+		t.Errorf("the damage was skipped as %s because %q, want %s with %s named",
+			skipped[0].FailureKind, skipped[0].FailureReason, kind, named)
+	}
+	for row := range 20 {
+		if orders := selector.Orders("customer", row); len(orders) > 0 {
+			t.Fatalf("row %d was ordered damage that was skipped: %+v", row, orders)
+		}
 	}
 }
 
@@ -505,7 +540,7 @@ func TestOneKindOfDamageSpreadsOverEveryColumnItCovers(t *testing.T) {
 
 	var landed []string
 	for row := 0; row < 40; row++ {
-		for _, order := range selector.Orders("customer", row, 40) {
+		for _, order := range selector.Orders("customer", row) {
 			landed = append(landed, order.Field)
 		}
 	}
@@ -527,7 +562,7 @@ func TestAnOrderCarriesEveryOtherCoveredColumnOnce(t *testing.T) {
 	}, aCatalog(t, "L2.a.one"), aView("name", "city", "street", "note"))
 
 	for row := 0; row < 20; row++ {
-		for _, order := range selector.Orders("customer", row, 20) {
+		for _, order := range selector.Orders("customer", row) {
 			places := append([]string{order.Field}, order.Instead...)
 			if missed := columnsMissed([]string{"name", "city", "street"}, places); len(missed) > 0 ||
 				len(places) != 3 {
@@ -552,24 +587,17 @@ func columnsMissed(columns, landed []string) []string {
 	return missed
 }
 
-// 🔴 When no column follows the scheme, the order points at one of the right
-// type anyway, so that the refusal names the difference that is real.
+// 🔴 When no column follows the scheme, the reason names one of the right type
+// and the scheme it does follow, which is the difference that is real.
 //
-// Pointing at the text column instead would have the manifest say the type is
-// wrong, in a dataset that carries a column of exactly the right type. That
-// sentence would send whoever reads it looking for the wrong thing.
-func TestWithNoColumnOfThatSchemeTheOrderStillNamesAnIdentifier(t *testing.T) {
+// Naming a text column instead would have the manifest say the type is wrong,
+// in a dataset that carries a column of exactly the right type. That sentence
+// would send whoever reads it looking for the wrong thing.
+func TestWithNoColumnOfThatSchemeTheReasonNamesAnIdentifier(t *testing.T) {
 	selector := selectorFor(t, recipe.Policy{Layers: []string{"L3"}, Rows: "100%"},
 		schemeCatalog(t, "iban", "L3.checksum.off_by_one"), identifiersView())
 
-	orders := selector.Orders("customer", 0, 20)
-	if len(orders) == 0 {
-		t.Fatal("no order was produced at all, which would be damage going missing")
-	}
-	if orders[0].Field != "ssn" && orders[0].Field != "pesel" {
-		t.Errorf("the order names %q, which is not a column of the type this damage covers",
-			orders[0].Field)
-	}
+	onlySkipped(t, selector, manifest.SchemeNotCovered, `"ssn", holds US.ssn`)
 }
 
 // limitedView is a schema with two text columns, one of which declares a
@@ -620,12 +648,18 @@ func TestDamageNeedingSomethingOfTheColumnLandsWhereItIs(t *testing.T) {
 	selector := selectorFor(t, recipe.Policy{Layers: []string{"L2"}, Rows: "100%"},
 		needsLimit, limitedView{})
 
-	for row := 0; row < 20; row++ {
-		for _, order := range selector.Orders("customer", row, 20) {
+	const rows = 20
+	aimed := 0
+	for row := range rows {
+		for _, order := range selector.Orders("customer", row) {
+			aimed++
 			if order.Field != "last_name" {
 				t.Fatalf("row %d aimed damage about a maximum length at %q", row, order.Field)
 			}
 		}
+	}
+	if aimed != rows {
+		t.Fatalf("%d rows were ordered damage %d times, so this says little about where it lands", rows, aimed)
 	}
 }
 
@@ -634,9 +668,10 @@ func TestDamageNeedingSomethingOfTheColumnLandsWhereItIs(t *testing.T) {
 // alike in a recipe, and only the arithmetic tells them apart.
 func TestAPolicyThatExcludesEverythingIsRefused(t *testing.T) {
 	described := aCatalog(t, "L2.a.one")
-	_, err := corrupt.NewSelector(recipe.Policy{
+	_, err := newSelector(recipe.Policy{
 		Layers: []string{"L2"}, Rows: "100%", ExcludeFields: []string{"name", "city"},
-	}, described, aView("name", "city"), nil, seed.New("s"))
+	}, described, aView("name", "city"), nil, "s", 10)
+
 	if err == nil {
 		t.Fatal("a policy excluding every column was accepted")
 	}
@@ -658,7 +693,7 @@ func TestPerRowDecidesHowMuchOneRowCarries(t *testing.T) {
 		selector := selectorFor(t, recipe.Policy{
 			Layers: []string{"L2"}, Rows: "100%", PerRow: each.perRow,
 		}, described, view)
-		if got := len(selector.Orders("customer", 0, 10)); got != each.want {
+		if got := len(selector.Orders("customer", 0)); got != each.want {
 			t.Errorf("per_row %s put %d defects on a row, want %d", each.perRow, got, each.want)
 		}
 	}

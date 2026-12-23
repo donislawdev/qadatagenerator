@@ -1,29 +1,29 @@
 {
-  "spec_version": "0.2",
+  "spec_version": "0.3",
   "defects": [
-    {"id":"bank-2-L3.date.future_birthdate","location":{"entity":"bank","row":2,"field":"routing_number"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"bank-7-L3.national_id.impossible_date","location":{"entity":"bank","row":7,"field":"routing_number"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"bank-11-L3.range.unassigned","location":{"entity":"bank","row":11,"field":"routing_number"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"041861664","value_after":"131861668","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
-    {"id":"bank-18-L3.sentinel.placeholder_value","location":{"entity":"bank","row":18,"field":"routing_number"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"bank-24-L3.checksum.lost_precision","location":{"entity":"bank","row":24,"field":"routing_number"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"the field holds US.aba values and this damage applies to card","failure_kind":"scheme_not_covered"},
+    {"id":"bank-2-L3.checksum.transposed_digits","location":{"entity":"bank","row":2,"field":"routing_number"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"033594499","value_after":"033954499","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"bank-7-L3.range.unassigned","location":{"entity":"bank","row":7,"field":"routing_number"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"035652902","value_after":"135652909","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
+    {"id":"bank-11-L3.checksum.off_by_one","location":{"entity":"bank","row":11,"field":"routing_number"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"041861664","value_after":"041861665","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"bank-18-L3.checksum.transposed_digits","location":{"entity":"bank","row":18,"field":"routing_number"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"026306270","value_after":"206306270","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"bank-24-L3.range.unassigned","location":{"entity":"bank","row":24,"field":"routing_number"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"022647975","value_after":"132647975","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
     {"id":"bank-28-L3.checksum.off_by_one","location":{"entity":"bank","row":28,"field":"routing_number"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"019579632","value_after":"019579633","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
     {"id":"bank-31-L3.checksum.transposed_digits","location":{"entity":"bank","row":31,"field":"routing_number"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"075531533","value_after":"075513533","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
-    {"id":"bank-40-L3.currency.wrong_scale","location":{"entity":"bank","row":40,"field":"routing_number"},"mutator":"L3.currency.wrong_scale","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes an amount with more or fewer decimal places than the currency has.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"bank-43-L3.date.expired","location":{"entity":"bank","row":43,"field":"routing_number"},"mutator":"L3.date.expired","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Moves the expiry date of a payment card into a year that has passed.","failure_reason":"this damage needs a column known to hold the expiry date of a payment card, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"bank-50-L3.date.future_birthdate","location":{"entity":"bank","row":50,"field":"routing_number"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"bank-51-L3.national_id.impossible_date","location":{"entity":"bank","row":51,"field":"routing_number"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"bank-60-L3.range.unassigned","location":{"entity":"bank","row":60,"field":"routing_number"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"039010867","value_after":"139010864","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
-    {"id":"bank-62-L3.sentinel.placeholder_value","location":{"entity":"bank","row":62,"field":"routing_number"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"bank-69-L3.checksum.lost_precision","location":{"entity":"bank","row":69,"field":"routing_number"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"the field holds US.aba values and this damage applies to card","failure_kind":"scheme_not_covered"},
+    {"id":"bank-40-L3.range.unassigned","location":{"entity":"bank","row":40,"field":"routing_number"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"083278846","value_after":"133278848","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
+    {"id":"bank-43-L3.checksum.off_by_one","location":{"entity":"bank","row":43,"field":"routing_number"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"047588145","value_after":"047588146","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"bank-50-L3.checksum.transposed_digits","location":{"entity":"bank","row":50,"field":"routing_number"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"109630753","value_after":"109603753","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"bank-51-L3.range.unassigned","location":{"entity":"bank","row":51,"field":"routing_number"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"058579965","value_after":"138579966","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
+    {"id":"bank-60-L3.checksum.off_by_one","location":{"entity":"bank","row":60,"field":"routing_number"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"039010867","value_after":"039010868","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"bank-62-L3.checksum.transposed_digits","location":{"entity":"bank","row":62,"field":"routing_number"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"022868181","value_after":"022688181","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"bank-69-L3.range.unassigned","location":{"entity":"bank","row":69,"field":"routing_number"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"047382370","value_after":"137382374","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
     {"id":"bank-72-L3.checksum.off_by_one","location":{"entity":"bank","row":72,"field":"routing_number"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"046994413","value_after":"046994414","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
     {"id":"bank-77-L3.checksum.transposed_digits","location":{"entity":"bank","row":77,"field":"routing_number"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"060505914","value_after":"600505914","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
-    {"id":"bank-84-L3.currency.wrong_scale","location":{"entity":"bank","row":84,"field":"routing_number"},"mutator":"L3.currency.wrong_scale","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes an amount with more or fewer decimal places than the currency has.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"bank-88-L3.date.expired","location":{"entity":"bank","row":88,"field":"routing_number"},"mutator":"L3.date.expired","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Moves the expiry date of a payment card into a year that has passed.","failure_reason":"this damage needs a column known to hold the expiry date of a payment card, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"bank-91-L3.date.future_birthdate","location":{"entity":"bank","row":91,"field":"routing_number"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"bank-100-L3.national_id.impossible_date","location":{"entity":"bank","row":100,"field":"routing_number"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"}
+    {"id":"bank-84-L3.range.unassigned","location":{"entity":"bank","row":84,"field":"routing_number"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"035930242","value_after":"135930249","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."},
+    {"id":"bank-88-L3.checksum.off_by_one","location":{"entity":"bank","row":88,"field":"routing_number"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"019360618","value_after":"019360619","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"bank-91-L3.checksum.transposed_digits","location":{"entity":"bank","row":91,"field":"routing_number"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"126591956","value_after":"126519956","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"bank-100-L3.range.unassigned","location":{"entity":"bank","row":100,"field":"routing_number"},"mutator":"L3.range.unassigned","layer":"L3","applied":true,"value_before":"021045374","value_after":"131045374","expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign."}
   ],
   "run": {
-    "generated_at": "2026-12-21T22:04:54Z",
+    "generated_at": "2026-12-23T16:00:11Z",
     "seed": "routing-number",
     "locale": "en-US",
     "catalog_version": "0.1",
@@ -34,8 +34,46 @@
         "rows_total": 100
       }
     ],
-    "rows_mutated": 6,
+    "rows_mutated": 20,
     "defects_requested": 20,
-    "defects_applied": 6
+    "defects_applied": 20,
+    "skipped": [
+      {
+        "mutator": "L3.checksum.lost_precision",
+        "layer": "L3",
+        "failure_kind": "scheme_not_covered",
+        "failure_reason": "the nearest column of this data, \"routing_number\", holds US.aba values, and this damage applies to card"
+      },
+      {
+        "mutator": "L3.currency.wrong_scale",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.date.expired",
+        "layer": "L3",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs a column known to hold the expiry date of a payment card, which this run does not have"
+      },
+      {
+        "mutator": "L3.date.future_birthdate",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.national_id.impossible_date",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.sentinel.placeholder_value",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      }
+    ]
   }
 }

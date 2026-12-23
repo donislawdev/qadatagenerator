@@ -150,9 +150,9 @@ func TestADatasetOfNoRowsAnsweredByNoneReadsAsAgreed(t *testing.T) {
 	}
 	comparison := compared(t, promised, response.Record{SpecVersion: "0.2", HasRows: true})
 	screen := Build(i18n.English, promised, &comparison)
-	if !screen.Agreed || screen.NeverAnswered != 0 || screen.Compared != 0 || len(screen.Rows) != 0 {
-		t.Errorf("nothing to answer for reads as agreed %v, %d never answered, %d compared, %d rows",
-			screen.Agreed, screen.NeverAnswered, screen.Compared, len(screen.Rows))
+	if !screen.Agreed || len(screen.Whole) != 0 || screen.Compared != 0 || len(screen.Rows) != 0 {
+		t.Errorf("nothing to answer for reads as agreed %v, problems %+v, %d compared, %d rows",
+			screen.Agreed, screen.Whole, screen.Compared, len(screen.Rows))
 	}
 }
 
@@ -515,7 +515,7 @@ func TestTheSecondStateCarriesWhatItCouldNotSettleAndCouldNotSee(t *testing.T) {
 	if len(screen.Limits) == 0 {
 		t.Error("the screen states no limit against a record that carries neither stored values nor warnings")
 	}
-	if screen.NeverAnswered == 0 && !screen.Agreed && screen.Disagreed == 0 {
+	if len(screen.Whole) == 0 && !screen.Agreed && screen.Disagreed == 0 {
 		t.Error("the second state says nothing about the run as a whole")
 	}
 }
@@ -541,9 +541,9 @@ func TestAFindingAboutTheWholeDatasetIsNotHungOnOneRow(t *testing.T) {
 	}
 	// Said as a count for the band beside the file since DEC-251, and the
 	// count is the comparison's own rather than a second subtraction.
-	if screen.NeverAnswered == 0 || screen.NeverAnswered != comparison.Report.NeverReacted {
+	if count, _ := neverAnswered(screen); count == 0 || count != comparison.Report.NeverReacted {
 		t.Errorf("the screen counts %d records never answered where the comparison counted %d",
-			screen.NeverAnswered, comparison.Report.NeverReacted)
+			count, comparison.Report.NeverReacted)
 	}
 	if screen.Agreed {
 		t.Error("the screen says nothing disagreed beside records nobody answered")
@@ -616,7 +616,7 @@ func TestTheFirstStateClaimsNothingAboutAnyApplication(t *testing.T) {
 		t.Errorf("a manifest shown on its own carries %q and %q about an application",
 			screen.Rows[0].Answer.Text, screen.Rows[0].Finding.Text)
 	}
-	if screen.NeverAnswered != 0 || screen.Agreed || len(screen.Unsettled) != 0 || len(screen.Limits) != 0 {
+	if len(screen.Whole) != 0 || screen.Agreed || len(screen.Unsettled) != 0 || len(screen.Limits) != 0 {
 		t.Error("a manifest shown on its own carries the sections that belong to a comparison")
 	}
 	if screen.Compared != 0 || screen.Disagreed != 0 {

@@ -140,7 +140,7 @@ func (w *Writer) Write(record dataset.Record) error {
 	w.row++
 	clear(w.changed)
 	damaged := false
-	for _, order := range w.selector.Orders(w.table.Entity, row, w.table.Rows) {
+	for _, order := range w.selector.Orders(w.table.Entity, row) {
 		entry := w.apply(order, record, row)
 		if refused := w.entries.Add(entry); refused != nil {
 			return refused
@@ -202,33 +202,32 @@ func (w *Writer) End(table dataset.Table) error { return w.next.End(table) }
 // Finish closes the underlying writer.
 func (w *Writer) Finish() error { return w.next.Finish() }
 
-// Requested, Applied and RowsMutated are what the envelope needs.
-//
-// They are counted here rather than gathered from the manifest afterwards,
-// because the entries are already on disk by then and reading them back to
-// count would be this tool parsing its own output.
 // ByKind says how much of the ordered damage did not happen, one line per kind,
 // in a fixed order.
+func (w *Writer) ByKind() []string { return Because(w.refusals) }
+
+// Because says why damage did not happen, one line per kind with how many it
+// holds for, in a fixed order.
+//
+// It serves both the defects a run ordered and could not apply and the kinds of
+// damage it skipped, so each sentence reads after "4 because" whichever of the
+// two are counted, and it names nothing only one mode has, such as a recipe.
 //
 // Sorted rather than left to map iteration, because these lines reach a person
 // and two runs of one seed have to read the same way. The sentences are written
 // here rather than taken from the manifest, because the manifest says what
 // happened to one defect and this says what happened to a run.
-func (w *Writer) ByKind() []string {
+func Because(counts map[manifest.FailureKind]int) []string {
 	said := map[manifest.FailureKind]string{
-		manifest.Unimplemented: "this build has no implementation of them yet",
-		// 🔴 This said "which follows from the recipe" until 2026-08-11, and it
-		// was true of every run that existed when it was written. The verb that
-		// damages somebody else's file has no recipe, so the clause became a
-		// sentence pointing at a thing the reader does not have. What replaced
-		// it is true in both modes and points at where the answer is either way.
-		manifest.RunLacksCapability:  "this run lacks something they need, and the manifest says what for each one",
-		manifest.FieldTypeNotCovered: "the dataset has no column of the kind they apply to",
-		manifest.SchemeNotCovered:    "no column follows a numbering scheme they apply to",
+		manifest.Unimplemented:       "this build describes them and does not carry them out yet",
+		manifest.RunLacksCapability:  "this data, or the format it is written in, lacks something they need",
+		manifest.FieldTypeNotCovered: "no column of this data is of a type they apply to",
+		manifest.SchemeNotCovered:    "no column of this data follows a numbering scheme they apply to",
+		manifest.ExcludedByPolicy:    "the only columns they could go in are ones to be left alone",
 		manifest.DeclinedByMutator:   "the values in those rows did not suit them",
 		manifest.Undescribed:         "nothing in the catalog describes them, which is a fault in this tool",
 	}
-	kinds := slices.Sorted(maps.Keys(w.refusals))
+	kinds := slices.Sorted(maps.Keys(counts))
 
 	lines := make([]string, 0, len(kinds))
 	for _, kind := range kinds {
@@ -239,11 +238,16 @@ func (w *Writer) ByKind() []string {
 			// this whole package exists to prevent, one level up.
 			explained = string(kind)
 		}
-		lines = append(lines, fmt.Sprintf("  %d because %s", w.refusals[kind], explained))
+		lines = append(lines, fmt.Sprintf("  %d because %s", counts[kind], explained))
 	}
 	return lines
 }
 
+// Requested, Applied and RowsMutated are what the envelope needs.
+//
+// They are counted here rather than gathered from the manifest afterwards,
+// because the entries are already on disk by then and reading them back to
+// count would be this tool parsing its own output.
 func (w *Writer) Requested() int   { return w.requested }
 func (w *Writer) Applied() int     { return w.applied }
 func (w *Writer) RowsMutated() int { return w.rowsMutated }

@@ -289,6 +289,7 @@ const (
 	RecipeValueCountedInGraphemes     Key = "recipe.value.counted_in.graphemes"
 	RecipeValueFormatCSV              Key = "recipe.value.format.csv"
 	RecipeValueFormatJSON             Key = "recipe.value.format.json"
+	RecipeValueFormatJSONL            Key = "recipe.value.format.jsonl"
 	RecipeValueFormatSQL              Key = "recipe.value.format.sql"
 	RecipeValueDialectPostgreSQL      Key = "recipe.value.dialect.postgresql"
 	RecipeValueDialectMySQL           Key = "recipe.value.dialect.mysql"
@@ -407,6 +408,14 @@ const (
 	// RecipeResultNone is what a run with a policy says when the policy chose
 	// no row, in the words of this screen (DEC-345).
 	RecipeResultNone Key = "recipe.result.none"
+	// What a run would do with the dataset of the recipe, counted from the
+	// draws the run makes: the rows it chooses, and why nothing would be damaged
+	// when that is none. The words of this screen for what the take screen says
+	// about a file, because a recipe has rows and a policy.
+	RecipePlanDataset    Key = "recipe.plan.dataset"
+	RecipePlanChosen     Key = "recipe.plan.chosen"
+	RecipePlanNoRows     Key = "recipe.plan.no-rows"
+	RecipePlanNoneChosen Key = "recipe.plan.none-chosen"
 	// What the card says about the damage a recipe orders (DEC-252): that the
 	// rows of the sample are the rows before it, and that an extra form of the
 	// manifest has nothing to export when the recipe orders none.
@@ -485,7 +494,7 @@ var windowKeys = []Key{
 	RecipeValueVersion, RecipeValueTypeInteger, RecipeValueTypeDecimal, RecipeValueTypeUUID,
 	RecipeValueTypeDate, RecipeValueTypeTime, RecipeValueTypeDateTime,
 	RecipeValueCountedInCharacters, RecipeValueCountedInBytes, RecipeValueCountedInGraphemes,
-	RecipeValueFormatCSV, RecipeValueFormatJSON, RecipeValueFormatSQL,
+	RecipeValueFormatCSV, RecipeValueFormatJSON, RecipeValueFormatJSONL, RecipeValueFormatSQL,
 	RecipeValueDialectPostgreSQL, RecipeValueDialectMySQL, RecipeValueDialectSQLServer,
 	RecipeValueDialectSQLite, RecipeValueDialectOracle,
 	RecipeValueConsistencyMatches, RecipeValueConsistencyDerivedFrom,
@@ -506,6 +515,7 @@ var windowKeys = []Key{
 	RunWritten, RunWrittenCount,
 	RecipeResultWritten, RecipeResultRows, RecipeIn, RecipeRunStopped, RecipeRunFailed,
 	RecipeResultNone,
+	RecipePlanDataset, RecipePlanChosen, RecipePlanNoRows, RecipePlanNoneChosen,
 	RecipeSampleBeforeDamage, RecipeFormUnused,
 }
 

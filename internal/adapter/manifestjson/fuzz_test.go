@@ -66,9 +66,11 @@ func aManifest(change func(*manifest.Run, []manifest.Defect)) (manifest.Manifest
 		Inference: &manifest.Inference{Method: "values-validated", ColumnsTotal: 2,
 			Columns:     []manifest.InferredColumn{{Field: "pesel", Type: "identifier", Scheme: "PL.pesel", Basis: "every value"}},
 			Relations:   []manifest.InferredRelation{{Field: "pesel", With: "sex", Kind: "gender", Basis: "every record"}},
-			NotInferred: []string{"maximum length"}}}
+			NotInferred: []string{"maximum length"}},
+		Skipped: []manifest.Skipped{{Mutator: "L4.order.dates_reversed", Layer: catalog.Business,
+			FailureKind: manifest.Unimplemented, FailureReason: "this build does not carry it out"}}}
 	change(&run, defects)
-	return manifest.New("0.2", run, defects)
+	return manifest.New("0.3", run, defects)
 }
 
 // 🔴 A manifest this build reads is one it can write, and nothing in it is lost
@@ -86,7 +88,8 @@ func FuzzAManifestReadIsAManifestWritten(f *testing.F) {
 	if err != nil {
 		f.Fatal(err)
 	}
-	for _, seed := range [][]byte{written, bytes.Replace(written, []byte(`"0.2"`), []byte(`"0.9"`), 1),
+	for _, seed := range [][]byte{written, bytes.Replace(written, []byte(`"0.3"`), []byte(`"0.9"`), 1),
+		bytes.Replace(written, []byte(`"0.3"`), []byte(`"0.2"`), 1),
 		[]byte("{}"), []byte("[]"), []byte("null"), {}, []byte("\xef\xbb\xbf{}"), []byte("\xff\xfe{"), []byte(`{"spec_version":"0.1"}`),
 		[]byte(`{"rows":[{"verdict":"accepted"}]}`), []byte(`{"spec_version":"0.2","defects":[{}],"run":{}}`)} {
 		f.Add(seed)
@@ -130,6 +133,8 @@ func TestTheComparisonOfTwoManifestsSeesWhatWasLost(t *testing.T) {
 		"an offset of nought": func(_ *manifest.Run, d []manifest.Defect) { d[2].Location.HasByteOffset = false },
 		"an empty value":      func(_ *manifest.Run, d []manifest.Defect) { d[0].HasValueAfter = false },
 		"a reason":            func(_ *manifest.Run, d []manifest.Defect) { d[1].FailureReason = "another" },
+		"skipped damage":      func(r *manifest.Run, _ []manifest.Defect) { r.Skipped = nil },
+		"why it was skipped":  func(r *manifest.Run, _ []manifest.Defect) { r.Skipped[0].FailureReason = "x" },
 		"a second record":     func(_ *manifest.Run, d []manifest.Defect) { d[4].Location.Related[0].Row = 3 },
 	} {
 		if changed, _ := aManifest(change); len(lost(whole, changed)) == 0 {

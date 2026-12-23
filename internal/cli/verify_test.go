@@ -3,11 +3,13 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/responsejson"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
+	"github.com/donislawdev/qadatagenerator/internal/app/verify"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 )
@@ -144,6 +146,72 @@ func TestAnEmptyListOfRowsEndsAsWhatItSays(t *testing.T) {
 	}
 }
 
+// The table a loop in a shell leaves behind is a response record as well, and
+// what it says about the whole file reaches the code the run ends with.
+//
+// 🔴 The first case is the run this was built for (B-496): one damaged row
+// rejected, as the manifest says it should be, by an application that answers
+// 401 to everything.
+func TestATableOfResultsIsComparedLikeARecord(t *testing.T) {
+	for _, given := range []struct {
+		what     string
+		response string
+		want     int
+		says     []string
+	}{
+		{"an expired token", "row,status\n1,401\n", 4,
+			[]string{prefixError + "answered without taking or rejecting the record. Row 1 got 401. The application did not let"}},
+		{"a rejection", "row,status\n1,422\n", 0,
+			[]string{"for every entry compared", "Send undamaged records as well"}},
+		{"a value taken", "row,status\n1,201\n", 4, []string{"row 1, pesel: accepted although it should have been rejected"}},
+		{"columns nobody reads", "row,status,time,pesel\n1,422,9,44051401358\n", 0,
+			[]string{"the response record carries time and pesel, which this comparison does not read"}},
+		{"no such table", "pesel,email\n1,2\n", 3, []string{"names no column called row", "try: "}},
+	} {
+		t.Run(given.what, func(t *testing.T) {
+			into := t.TempDir()
+			got := run(commandVerify, manifestFor(t, into, catalog.Rejection, catalog.Hard),
+				responseFor(t, into, given.response))
+			if got.code != given.want {
+				t.Errorf("%s ended with %d, want %d: %q", given.what, got.code, given.want, got.log)
+			}
+			for _, words := range given.says {
+				if !strings.Contains(got.log, words) {
+					t.Errorf("%s should say %q and said %q", given.what, words, got.log)
+				}
+			}
+		})
+	}
+}
+
+// What could not be settled for one reason is one line however many rows it is
+// about, and a run that left something open does not claim every entry.
+func TestAReasonRepeatedOnManyRowsIsOneLine(t *testing.T) {
+	into := t.TempDir()
+	path := filepath.Join(into, "manifest.json")
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := manifestjson.New(file, "0.2")
+	for _, row := range []int{1, 2, 4} {
+		writer.Add(manifest.Defect{ID: "d" + strconv.Itoa(row), Mutator: "L2.format.wrong_mask", Layer: "L2",
+			Location: manifest.Location{Entity: "customer", Row: row, Field: "phone"}, Applied: true,
+			ValueAfter: "x", HasValueAfter: true, Expectation: catalog.Warning, Confidence: catalog.Hard, Rationale: "a mask"})
+	}
+	if err := writer.Finish(manifest.Run{GeneratedAt: "2026-12-23T00:00:00Z", Seed: "s", Locale: "pl-PL", CatalogVersion: "0.1",
+		RowsTotal: 4, RowsMutated: 3, Entities: []manifest.Entity{{Name: "customer", Rows: 4}}}, 4, 3); err != nil {
+		t.Fatal(err)
+	}
+	_ = file.Close()
+	got := run(commandVerify, path, responseFor(t, into, "row,status\n1,201\n2,201\n3,201\n4,201\n"))
+	if got.code != 0 || strings.Count(got.log, "expected a mark") != 1 ||
+		!strings.Contains(got.log, "rows 1-2 and 4: the manifest expected a mark") ||
+		!strings.Contains(got.log, "for every entry that could be settled") {
+		t.Errorf("three entries open for one reason ended with %d: %q", got.code, got.log)
+	}
+}
+
 // The detail of a finding is a sentence of its own, and a sentence begins with
 // a capital.
 //
@@ -160,7 +228,7 @@ func TestTheDetailOfAFindingBeginsItsOwnSentence(t *testing.T) {
 	}
 
 	// A finding without a detail keeps its kind and gains no stray full stop.
-	if said := followedBy("kind", ""); said != "kind" {
+	if said := (verify.Finding{Kind: "kind"}).Said(); said != "kind" {
 		t.Errorf("a finding without a detail reads %q, want %q", said, "kind")
 	}
 }
@@ -345,9 +413,9 @@ func TestADocumentFromANewerMinorVersionIsReadAndSaidSo(t *testing.T) {
 	// A response record of a newer minor version may carry members this build
 	// has never heard of, and they are skipped rather than refused (DEC-266).
 	got = run(commandVerify, manifestFor(t, into, catalog.Rejection, catalog.Hard),
-		responseFor(t, into, `{"spec_version":"0.3","producer":"ci",`+
+		responseFor(t, into, `{"spec_version":"0.9","producer":"ci",`+
 			`"rows":[{"row":1,"verdict":"rejected","code":"E1","latency_ms":12}]}`))
-	if got.code != 0 || !strings.Contains(got.log, "the response record is written to version 0.3") {
+	if got.code != 0 || !strings.Contains(got.log, "the response record is written to version 0.9") {
 		t.Errorf("a response record of a newer minor version ended with %d: %q", got.code, got.log)
 	}
 }
@@ -490,7 +558,7 @@ func TestTheResponseInTheHelpOfVerifyIsOneVerifyReads(t *testing.T) {
 		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 			t.Fatalf("cannot write the example this test reads: %v", err)
 		}
-		_, err := responsejson.Load(path)
+		_, err := responsefile.Load(path)
 		return err
 	}
 	if err := read(strings.Replace(example, `"accepted"`, `"approved"`, 1)); err == nil {

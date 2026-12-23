@@ -22,7 +22,7 @@ import (
 // whoever adds the ability adds the capability in the same commit.
 func CapabilitiesOf(format string) []capability.Name {
 	switch format {
-	case NameJSON:
+	case NameJSON, NameJSONL:
 		return []capability.Name{capability.FormatJSON}
 	case NameSQL:
 		// The SQL form brings nothing an entry of the catalog asks for. Damage
@@ -44,7 +44,8 @@ func CapabilitiesOf(format string) []capability.Name {
 // user asks for one of these writers, and a second spelling is a copy that
 // parts company the first time a form is added.
 const (
-	NameCSV  = dataset.FormCSV
-	NameJSON = dataset.FormJSON
-	NameSQL  = dataset.FormSQL
+	NameCSV   = dataset.FormCSV
+	NameJSON  = dataset.FormJSON
+	NameJSONL = dataset.FormJSONL
+	NameSQL   = dataset.FormSQL
 )

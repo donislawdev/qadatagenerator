@@ -605,7 +605,7 @@ func fail(out *streams, err error) int {
 // where the run wants to put a file. The reader was told which file to delete
 // on one line and to go and check their permissions on the next.
 func nextMoveFor(err error, kind fault.Kind, verb string) string {
-	if taken := takenMove(err); taken != "" {
+	if taken := takenMove(err, verb); taken != "" {
 		return taken
 	}
 	if own := fault.InsteadOf(err); own != "" {

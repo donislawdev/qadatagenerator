@@ -92,6 +92,46 @@ func TestTheEntitiesAreWrittenWholeOrNotAtAll(t *testing.T) {
 	}
 }
 
+// Damage the run skipped reaches the file with its reason, a run that skipped
+// nothing writes an empty list rather than none, and an envelope calling damage
+// skipped that an entry was ordered for is refused before the document closes.
+func TestTheSkippedDamageIsWrittenEvenWhenThereIsNone(t *testing.T) {
+	skipped := manifest.Skipped{Mutator: "L4.order.dates_reversed", Layer: "L4",
+		FailureKind: manifest.Unimplemented, FailureReason: "this build does not carry it out"}
+	for what, given := range map[string]struct {
+		skipped []manifest.Skipped
+		writes  string
+	}{
+		"nothing": {nil, `"skipped":[]`},
+		"one kind": {[]manifest.Skipped{skipped}, `"skipped":[{"mutator":"L4.order.dates_reversed","layer":"L4",` +
+			`"failure_kind":"unimplemented","failure_reason":"this build does not carry it out"}]`},
+	} {
+		var buffer, compact bytes.Buffer
+		writer := manifestjson.New(&buffer, "0.3")
+		writer.Add(anEntry("one"))
+		envelope := anEnvelope()
+		envelope.Skipped = given.skipped
+		if err := writer.Finish(envelope, 1, 1); err != nil {
+			t.Fatalf("%s skipped: %v", what, err)
+		}
+		if err := json.Compact(&compact, buffer.Bytes()); err != nil {
+			t.Fatalf("the manifest does not parse: %v\n%s", err, buffer.String())
+		}
+		if !strings.Contains(compact.String(), given.writes) {
+			t.Errorf("a run that skipped %s should write %s:\n%s", what, given.writes, compact.String())
+		}
+	}
+
+	writer := manifestjson.New(&bytes.Buffer{}, "0.3")
+	writer.Add(anEntry("one"))
+	envelope := anEnvelope()
+	skipped.Mutator, skipped.Layer = anEntry("one").Mutator, anEntry("one").Layer
+	envelope.Skipped = []manifest.Skipped{skipped}
+	if err := writer.Finish(envelope, 1, 1); err == nil || !strings.Contains(err.Error(), "was skipped, and an entry") {
+		t.Errorf("an envelope calling ordered damage skipped closed with %v", err)
+	}
+}
+
 // The document parses, and it is the shape the specification describes.
 func TestTheDocumentIsReadableBySomebodyElsesParser(t *testing.T) {
 	var buffer bytes.Buffer

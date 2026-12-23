@@ -583,6 +583,12 @@ func (v *View) clean() []fyne.CanvasObject {
 	return append(blocks, paint.Hairline(palette.LineQuiet))
 }
 
+// choiceWords is what this screen calls the dataset its recipe makes.
+var choiceWords = damageparts.ChoiceWords{
+	Data: i18n.RecipePlanDataset, Chosen: i18n.RecipePlanChosen,
+	None: i18n.RecipePlanNoRows, NoneChosen: []i18n.Key{i18n.RecipePlanNoneChosen},
+}
+
 // damageOrdered says what the policy of the recipe will do before anything is
 // written, or that an extra form of the manifest has nothing to export.
 //
@@ -605,15 +611,17 @@ func (v *View) damageOrdered() []fyne.CanvasObject {
 		}
 		return []fyne.CanvasObject{v.formUnused()}
 	}
-	layers := make([]string, 0, len(v.verdict.answer.Planned.ByLayer))
-	for _, layer := range v.verdict.answer.Planned.ByLayer {
+	planned := v.verdict.answer.Planned
+	layers := make([]string, 0, len(planned.ByLayer))
+	for _, layer := range planned.ByLayer {
 		layers = append(layers, layer.Layer)
 	}
 	// The two sentences stand together under the plan, because they are one
-	// answer about what the run writes: an entry for every order, into files
-	// that carry the damage the rows below do not show.
+	// answer about what the run writes: which damage it orders, into files that
+	// carry the damage the rows below do not show.
 	return []fyne.CanvasObject{paint.Column(palette.NameStepRelated,
-		damageparts.PlanRows(v.text, v.verdict.answer.Planned, damageparts.NameWidth(v.text, layers)),
+		damageparts.Choice(v.text, planned, choiceWords),
+		damageparts.PlanRows(v.text, planned, damageparts.NameWidth(v.text, layers)),
 		paint.Column(palette.NameStepTight,
 			paint.Paragraph(v.text.T(i18n.TakePlanEveryOrder)),
 			paint.Paragraph(v.text.T(i18n.RecipeSampleBeforeDamage))))}

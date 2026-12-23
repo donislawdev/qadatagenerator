@@ -27,8 +27,11 @@ type Markdown struct {
 	to      *bufio.Writer
 	err     error
 	written int
-	skipped int
-	widths  [4]int
+	// unapplied counts entries that did not happen, and skipped the kinds of
+	// damage that were ordered in no row.
+	unapplied int
+	skipped   int
+	widths    [4]int
 }
 
 // NewMarkdown starts the document and writes what is known before the first
@@ -60,11 +63,17 @@ func (m *Markdown) Add(defect manifest.Defect) error {
 		return m.err
 	}
 	if !defect.Applied {
-		m.skipped++
+		m.unapplied++
 		return nil
 	}
 	m.written++
 	m.writeRow(cellsOf(defect))
+	return m.err
+}
+
+// Skip counts one kind of damage nothing in the data could carry.
+func (m *Markdown) Skip(manifest.Skipped) error {
+	m.skipped++
 	return m.err
 }
 
@@ -75,13 +84,18 @@ func (m *Markdown) Finish() error {
 	}
 	if m.written == 0 {
 		m.write("\nNo damage was applied in this run, so this table has no rows.\n")
-		m.write(fmt.Sprintf("%d were ordered and none of them happened. "+
-			"The canonical manifest beside this file carries the reason for each.\n", m.skipped))
-		return flushed(m.to, &m.err, FileFor(FormMarkdown))
+		if m.unapplied > 0 {
+			m.write(fmt.Sprintf("%d were ordered and none of them happened. "+
+				"The canonical manifest beside this file carries the reason for each.\n", m.unapplied))
+		}
+	} else {
+		m.write(fmt.Sprintf("\n%d applied, %d ordered and not applied. "+
+			"The canonical manifest beside this file carries the reason for each.\n",
+			m.written, m.unapplied))
 	}
-	m.write(fmt.Sprintf("\n%d applied, %d ordered and not applied. "+
-		"The canonical manifest beside this file carries the reason for each.\n",
-		m.written, m.skipped))
+	if said := skippedKinds(m.skipped); said != "" {
+		m.write("\n" + said + "\n")
+	}
 	return flushed(m.to, &m.err, FileFor(FormMarkdown))
 }
 

@@ -1,5 +1,5 @@
 ---
-translatedFrom: 7e59d38bb3582b65cfa90a21548d888880b86cdf
+translatedFrom: 7332739192bccc369fbfb2c23864f8536e07ac81
 title: Popsuj plik, który już masz
 seoTitle: "Popsuj plik CSV, który już masz"
 description: "Uruchom qadg corrupt na pliku CSV. Program ustala, co zawiera każda kolumna, mówi dlaczego, psuje kopię i zapisuje, co aplikacja ma zrobić z każdą wartością."
@@ -20,11 +20,11 @@ Nic w zwykłym pliku CSV nie mówi, co zawiera kolumna, więc `qadg corrupt` pat
 
 Kody bezpieczeństwa i daty ważności kart program rozpoznaje po nagłówku, bo same wartości mogłyby być czymkolwiek. Jeśli plik ma dokładnie jedną kolumnę z numerami kart, a obok niej kolumnę o nazwie `cvc`, `cvv`, `kod_cvc`, `expiry`, `expiry_date`, `valid_thru` albo `data_ważności`, program psuje te wartości jak dane karty. Pod każdym innym nagłówkiem traktuje je jak zwykły tekst.
 
-Uszkodzenie, które wymaga rodzaju kolumny, jakiego twój plik nie ma, trafia do manifestu jako niezastosowane, z powodem.
+Uszkodzenie, które wymaga czegoś, czego twój plik nie ma, na przykład kolumny z datami, jest pomijane. Manifest wymienia każdy pominięty rodzaj uszkodzenia, z powodem.
 
 ## Wybierz, co popsuć
 
-`--layers` jest wymagane, więc to zawsze ty wybierasz, co atakować. [Co psuje](/docs/damage/) wymienia każdą grupę i każdy rodzaj uszkodzenia w niej. `--rows` ustala udział wierszy do popsucia, domyślnie 5%.
+`--layers` jest wymagane, więc to zawsze ty wybierasz, co atakować. [Co psuje](/docs/damage/) wymienia każdą grupę i każdy rodzaj uszkodzenia w niej. `--rows` ustala udział wierszy do popsucia, domyślnie 5%. Te wiersze dostają tylko takie uszkodzenia, które da się zrobić w twoich kolumnach.
 
 `--dry-run` pokazuje, co program ustalił, ile wierszy by popsuł i jak, i niczego nie zapisuje. W małym pliku mały udział może nie wylosować żadnego wiersza i wtedy mówi o tym zarówno przebieg próbny, jak i prawdziwy.
 

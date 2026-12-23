@@ -106,7 +106,8 @@ func TestARecipeWithAPolicyProducesAManifestBesideTheData(t *testing.T) {
 	}
 }
 
-// 🔴 Every kind of damage the catalog describes gets an entry, including the
+// 🔴 Every kind of damage the catalog describes is in the manifest once, either
+// ordered in the rows or among the skipped ones with the reason, including the
 // ones this build cannot carry out.
 //
 // This is the sentence the whole step was built to make true. A build that
@@ -121,7 +122,6 @@ func TestEveryDescribedKindOfDamageReachesTheManifest(t *testing.T) {
 	document, _, _ := readManifest(t, policyRecipe(t))
 
 	named := map[string]bool{}
-	unapplied := 0
 	for _, raw := range document["defects"].([]any) {
 		entry := raw.(map[string]any)
 		named[entry["mutator"].(string)] = true
@@ -129,16 +129,28 @@ func TestEveryDescribedKindOfDamageReachesTheManifest(t *testing.T) {
 			if reason, _ := entry["failure_reason"].(string); reason == "" {
 				t.Fatalf("%v was not applied and does not say why", entry["id"])
 			}
-			unapplied++
+		}
+	}
+	ordered := len(named)
+	skipped := document["run"].(map[string]any)["skipped"].([]any)
+	for _, raw := range skipped {
+		entry := raw.(map[string]any)
+		name := entry["mutator"].(string)
+		if named[name] {
+			t.Errorf("%s was ordered in a row and is named as skipped", name)
+		}
+		named[name] = true
+		if reason, _ := entry["failure_reason"].(string); reason == "" {
+			t.Errorf("%s was skipped and the manifest does not say why", name)
 		}
 	}
 	// The recipe names every layer the catalog carries entries in, and damages
-	// every row, so each described kind has a turn before any repeats.
+	// every row, so each kind that can happen has a turn before any repeats.
 	if len(named) != described.Len() {
 		t.Errorf("%d kinds of damage reached the manifest, and the catalog describes %d", len(named), described.Len())
 	}
-	if unapplied == 0 {
-		t.Error("nothing was refused, which cannot be true while one mutator is implemented")
+	if ordered == 0 || len(skipped) == 0 {
+		t.Errorf("%d kinds were ordered and %d skipped, so one half of this says nothing", ordered, len(skipped))
 	}
 }
 

@@ -117,6 +117,15 @@ func TestAColumnStandingForTheEncodedGenderIsTiedToIt(t *testing.T) {
 	if len(rules[0].With) != 2 {
 		t.Errorf("the rule ties pesel to %v, want both neighbours", rules[0].With)
 	}
+	// And the identifier names each of them by what it encodes, which is what
+	// damage putting the two out of step asks. The columns beside it name
+	// nothing, because neither encodes anything.
+	for name, want := range map[string][2]string{"pesel": {"born", "sex"}, "sex": {}, "born": {}} {
+		if field := fieldNamed(t, shape, name); [2]string{field.BirthDateIn, field.GenderIn} != want {
+			t.Errorf("%s names %q as its birth date and %q as its gender, want %q",
+				name, field.BirthDateIn, field.GenderIn, want)
+		}
+	}
 }
 
 // 🔴 The other direction, and it is the whole value of the threshold.

@@ -12,6 +12,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
+	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
 // threeEntries is the screen with a manifest of three entries open, in a
@@ -19,7 +20,7 @@ import (
 // last two land on one row, because the shared envelope says two rows changed.
 func threeEntries(t *testing.T) (*View, fyne.Window) {
 	t.Helper()
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
+	view := New(i18n.English, nil, Files{}, background.ReadHere, nil)
 	view.Open(built(t,
 		applied("d1", 1, catalog.Rejection, catalog.Hard),
 		applied("d2", 2, catalog.Rejection, catalog.Hard),
@@ -230,9 +231,9 @@ func TestOpeningAResponseDoesNotMakeTheWindowTaller(t *testing.T) {
 	alone := view.Content().MinSize().Height
 
 	view.Compare(partlyAnswered(), "")
-	if len(view.screen.Limits) == 0 || view.screen.NeverAnswered == 0 {
-		t.Fatalf("the response this test is built on leaves nothing to say: %d limits, %d never answered",
-			len(view.screen.Limits), view.screen.NeverAnswered)
+	if len(view.screen.Limits) == 0 || len(view.screen.Whole) == 0 {
+		t.Fatalf("the response this test is built on leaves nothing to say: %d limits, %d problems",
+			len(view.screen.Limits), len(view.screen.Whole))
 	}
 	if compared := view.Content().MinSize().Height; compared > alone {
 		t.Errorf("a response makes the screen ask for %.0f units of height where the manifest alone asked for %.0f",
@@ -242,6 +243,35 @@ func TestOpeningAResponseDoesNotMakeTheWindowTaller(t *testing.T) {
 	if limited := view.Content().MinSize().Height; limited > alone {
 		t.Errorf("the limits in the card make the screen ask for %.0f units of height where the manifest alone asked for %.0f",
 			limited, alone)
+	}
+}
+
+// Whatever the card holds, its heading fits a window of the size it opens at.
+//
+// The heading holds a title and a button for each thing the card can hold
+// beside it, and a fourth button put all of them over the title on the render
+// of 2026-12-23. The canary at the end is a button as wide as that one was.
+func TestTheHeadingOfTheCardFitsTheWindow(t *testing.T) {
+	view, window := threeEntries(t)
+	defer window.Close()
+	view.Compare(partlyAnswered(), "")
+	room := palette.StartWidth - palette.SidebarWidth
+	for _, card := range []struct {
+		name string
+		show func()
+	}{
+		{"an entry", func() {}}, {"the problems", view.ShowWhole},
+		{"the limits", view.ShowLimits}, {"the run", view.ShowRun}, {"the format", view.ShowFormat},
+	} {
+		card.show()
+		if asked := view.Content().MinSize().Width; asked > room {
+			t.Errorf("with %s in the card the screen asks for %.0f units of width and has %.0f", card.name, asked, room)
+		}
+	}
+	about := view.head.about
+	about.SetText(about.Text + " " + i18n.English.T(i18n.ManifestHeadingLimits))
+	if asked := view.Content().MinSize().Width; asked <= room {
+		t.Errorf("a heading with one button too many still fits: %.0f units in %.0f", asked, room)
 	}
 }
 
@@ -256,18 +286,19 @@ func TestTheLimitsTakeThePlaceOfTheEntryAndComeBack(t *testing.T) {
 	view.Compare(partlyAnswered(), "")
 
 	count := " (" + strconv.Itoa(len(view.screen.Limits)) + ")"
-	if want := i18n.English.T(i18n.ManifestHeadingLimits) + count; view.head.limits.Text != want {
-		t.Errorf("the button leading to the limits says %q, want %q", view.head.limits.Text, want)
+	limits := view.head.compared[cardLimits]
+	if want := i18n.English.T(i18n.ManifestHeadingLimits) + count; limits.Text != want {
+		t.Errorf("the button leading to the limits says %q, want %q", limits.Text, want)
 	}
-	view.head.limits.Tapped(&fyne.PointEvent{})
+	limits.Tapped(&fyne.PointEvent{})
 	if view.showing != cardLimits || !saying(view.detailBox, view.screen.Limits[0].Text) {
 		t.Fatalf("the button left the card showing %d and saying %q", view.showing, texts(view.detailBox))
 	}
-	if view.head.limits.Text != i18n.English.T(i18n.ManifestShowEntry) {
-		t.Errorf("while the card holds the limits its button says %q", view.head.limits.Text)
+	if limits.Text != i18n.English.T(i18n.ManifestShowEntry) {
+		t.Errorf("while the card holds the limits its button says %q", limits.Text)
 	}
 
-	view.head.limits.Tapped(&fyne.PointEvent{})
+	limits.Tapped(&fyne.PointEvent{})
 	if view.showing != cardEntry || !saying(view.detailBox, "entry 1 of 3") {
 		t.Errorf("the second press left the card showing %d and saying %q", view.showing, texts(view.detailBox))
 	}
@@ -282,9 +313,9 @@ func TestTheLimitsTakeThePlaceOfTheEntryAndComeBack(t *testing.T) {
 	// reading out, and the button leading to them goes with them.
 	view.ShowLimits()
 	view.Open(view.promised, "")
-	if view.showing == cardLimits || standsIn(view.head.box, view.head.limits) {
+	if view.showing == cardLimits || standsIn(view.head.box, limits) {
 		t.Errorf("after another manifest was opened the card shows %d, button to the limits in the heading %v",
-			view.showing, standsIn(view.head.box, view.head.limits))
+			view.showing, standsIn(view.head.box, limits))
 	}
 }
 
@@ -295,7 +326,7 @@ func TestTheBandSaysWhatTheComparisonFoundAboutTheWholeFile(t *testing.T) {
 	view, window := threeEntries(t)
 	defer window.Close()
 	view.Compare(partlyAnswered(), "")
-	missing := strconv.Itoa(view.screen.NeverAnswered) + " " + i18n.English.T(i18n.ManifestFactsNeverAnswered)
+	missing := "2 " + i18n.English.T(i18n.ManifestFactsNeverAnswered)
 	if !saying(view.responseFacts, missing) {
 		t.Errorf("the band says %q where it should count %q", texts(view.responseFacts), missing)
 	}
@@ -316,8 +347,8 @@ func TestTheBandSaysWhatTheComparisonFoundAboutTheWholeFile(t *testing.T) {
 	}
 	view.Compare(all, "")
 	if !view.screen.Agreed {
-		t.Fatalf("a response agreeing everywhere was not taken as agreeing: %d never answered, band %q",
-			view.screen.NeverAnswered, texts(view.responseFacts))
+		t.Fatalf("a response agreeing everywhere was not taken as agreeing: problems %+v, band %q",
+			view.screen.Whole, texts(view.responseFacts))
 	}
 	if !saying(view.responseFacts, i18n.English.T(i18n.ManifestFactsAgreed)) ||
 		saying(view.responseFacts, i18n.English.T(i18n.ManifestFactsNeverAnswered)) {

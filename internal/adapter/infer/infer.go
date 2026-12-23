@@ -179,6 +179,7 @@ func From(table dataset.Table, samples []dataset.Sample, schemes []provider.Prov
 			relationsOf(finding.Field, carriers[finding.Scheme], around, byName)...)
 	}
 	built.rules = rulesOf(built.relations)
+	built.encodedBeside()
 	return built, nil
 }
 

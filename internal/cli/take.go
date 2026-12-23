@@ -2,15 +2,12 @@ package cli
 
 import (
 	"flag"
-	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/infer"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
-	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/take"
@@ -342,12 +339,6 @@ func describeFinding(finding infer.Finding) string {
 
 // sayWhatWouldHappen is the dry run: it says what the policy asks for and
 // writes nothing.
-//
-// It reports what is certain rather than estimating. How many rows a share
-// comes to is a draw from the seed, and the draws made here are the ones the
-// run makes, so the rows and the defects it states are the run's own (DEC-345).
-// How many of those defects reach the data is not stated, because only running
-// the damage can say.
 func sayWhatWouldHappen(out *streams, opened *take.Opened, own *takeFlags,
 	described catalog.Catalog) error {
 	settings := own.settings()
@@ -355,47 +346,8 @@ func sayWhatWouldHappen(out *streams, opened *take.Opened, own *takeFlags,
 	if err != nil {
 		return err
 	}
-	sayWhatWouldBeChosen(out, planned.Expected, settings)
-	out.note(noteDryRunPolicy + kindsOfDamage(planned.Ordered) + " in " + *own.layers +
-		", and this build implements " + counted(planned.Implemented, "kind") + " of them. " +
-		noteDryRunEveryOrder)
-	// One line per layer, because the sums above say that something is missing
-	// and not what. The split is the mode's, so the window says the same thing
-	// in its own words (DEC-245).
-	for _, layer := range planned.ByLayer {
-		out.note(noteDryRunLayer + layer.Layer + ": " + counted(layer.Ordered, "kind") +
-			", of which this build implements " + strconv.Itoa(layer.Implemented))
-	}
+	sayPlannedDamage(out, planned.Planned, settings.Policy(), settings.Seed, raiseCorruptRows)
 	out.note(noteDryRunWrites + fault.Listed(planned.Writes) + " in " + planned.Out)
 	sayWhatIsInTheWay(out, planned.Out, planned.Writes, settings.Overwrite)
 	return nil
-}
-
-// sayWhatWouldBeChosen says how many rows of this file a real run damages and
-// how many defects it orders there, and why when that is none.
-func sayWhatWouldBeChosen(out *streams, expected corrupt.Expected, settings take.Settings) {
-	share := settings.Rows
-	if share == "" {
-		share = corrupt.DefaultShare()
-	}
-	out.note(fmt.Sprintf(noteDryRunChosen, settings.Seed, share,
-		strconv.Itoa(expected.Chosen), counted(expected.Rows, "row"), counted(expected.Defects, "defect")))
-	switch {
-	case expected.Rows == 0:
-		out.warn(warnNoRows)
-	case expected.Chosen == 0:
-		out.warn(warnNoneChosen)
-	}
-	if expected.Unpartnered > 0 {
-		out.warn(fmt.Sprintf(warnUnpartnered, counted(expected.Unpartnered, "defect")))
-	}
-}
-
-// sayNothingDamaged warns when a finished run ordered nothing at all and
-// nothing explains it already, which is a run that ended with success and left
-// the data as it was. raise names where the share is set for this verb.
-func sayNothingDamaged(out *streams, counts damage.Counts, raise string) {
-	if counts.Requested == 0 && counts.Unpartnered == 0 {
-		out.warn(fmt.Sprintf(warnNothingDamaged, raise))
-	}
 }

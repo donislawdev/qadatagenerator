@@ -2,6 +2,7 @@ package take
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -38,14 +39,14 @@ func TestADirectoryIsCountedFromTheFolderOfTheSource(t *testing.T) {
 	}
 }
 
-// The plan of a run says, for each layer that was named, how much of it this
-// build carries out, and the two sums are the sums of those rows.
+// The plan of a run says, for each layer that was named, how much of it can be
+// done to this file, and the two sums are the sums of those rows.
 //
 // # Why a row per layer and not only the sums
 //
 // Two sums say that something is missing and not what. Somebody who ordered
-// two layers and reads six of sixteen cannot tell which of the two this build
-// has barely begun on, and that is the question the manifest exists to answer
+// two layers and reads six of sixteen cannot tell which of the two their file
+// can barely carry, and that is the question the manifest exists to answer
 // about a run before anybody runs it (DEC-245).
 //
 // The order is the order the layers were named, because the screen draws the
@@ -68,20 +69,24 @@ func TestThePlanSplitsWhatItWouldDoByLayerInTheOrderTheLayersWereNamed(t *testin
 	if len(planned.ByLayer) != 2 || planned.ByLayer[0].Layer != "L3" || planned.ByLayer[1].Layer != "L2" {
 		t.Fatalf("the plan splits into %v, want the two layers in the order they were named", planned.ByLayer)
 	}
-	ordered, implemented := 0, 0
+	ordered, possible := 0, 0
 	for _, layer := range planned.ByLayer {
 		if layer.Ordered <= 0 {
 			t.Errorf("layer %s: the catalog describes no damage in it, so it is not a layer anybody can name", layer.Layer)
 		}
-		if layer.Implemented < 0 || layer.Implemented > layer.Ordered {
-			t.Errorf("layer %s: %d carried out of %d ordered", layer.Layer, layer.Implemented, layer.Ordered)
+		if layer.Possible < 0 || layer.Possible > layer.Ordered {
+			t.Errorf("layer %s: %d possible of %d ordered", layer.Layer, layer.Possible, layer.Ordered)
 		}
 		ordered += layer.Ordered
-		implemented += layer.Implemented
+		possible += layer.Possible
 	}
-	if ordered != planned.Ordered || implemented != planned.Implemented {
+	if ordered != planned.Ordered || possible != planned.Possible {
 		t.Errorf("the rows sum to %d of %d, and the plan says %d of %d",
-			implemented, ordered, planned.Implemented, planned.Ordered)
+			possible, ordered, planned.Possible, planned.Ordered)
+	}
+	if len(planned.Skipped) != planned.Ordered-planned.Possible || len(planned.Skipped) == 0 {
+		t.Errorf("%d kinds are named as skipped, and %d of %d are possible, so the rest go without a word",
+			len(planned.Skipped), planned.Possible, planned.Ordered)
 	}
 }
 
@@ -109,7 +114,9 @@ func TestThePlanCountsWhatTheRunThenOrders(t *testing.T) {
 		{"100%", "", opening.Seed}, {"40%", "any", "another"},
 	} {
 		settings := usable()
-		settings.Layers = []string{"L2", "L5"}
+		// Damage of the first layer suits any text, and nothing of the second can
+		// be done to this file, so a run orders some and skips some.
+		settings.Layers = []string{"UNI", "L5"}
 		settings.Rows, settings.PerRow, settings.Seed = each.rows, each.perRow, each.seed
 		settings.Out = filepath.Join(dir, each.rows+each.perRow+each.seed)
 		planned, err := opened.Plan(settings, described)
@@ -121,9 +128,9 @@ func TestThePlanCountsWhatTheRunThenOrders(t *testing.T) {
 			t.Fatalf("%+v: the run did not finish: %v", each, err)
 		}
 		if planned.Expected.Defects != result.Counts.Requested ||
-			planned.Expected.Unpartnered != result.Counts.Unpartnered {
-			t.Errorf("%+v: the plan said %+v, and the run ordered %d with %d never ordered",
-				each, planned.Expected, result.Counts.Requested, result.Counts.Unpartnered)
+			!slices.Equal(planned.Skipped, result.Counts.Skipped) {
+			t.Errorf("%+v: the plan said %+v and skipped %d kinds, and the run ordered %d and skipped %d",
+				each, planned.Expected, len(planned.Skipped), result.Counts.Requested, len(result.Counts.Skipped))
 		}
 		if planned.Expected.Rows != sourceRows {
 			t.Errorf("%+v: the plan counts %d records of a file holding %d", each, planned.Expected.Rows, sourceRows)

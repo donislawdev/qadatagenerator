@@ -70,7 +70,15 @@ func browserStatesOfTheCard() []State {
 			Screen:        screenManifest,
 			NeedsManifest: true,
 			NeedsResponse: true,
-			Unanswered:    true,
+			Problems:      true,
+		},
+		{
+			Name:          "browser-locked-out",
+			Purpose:       "a response from an application that let nobody in, and what is wrong with it as a whole in the card",
+			Screen:        screenManifest,
+			NeedsManifest: true,
+			LockedOut:     true,
+			Problems:      true,
 		},
 		{
 			Name:          "browser-format",

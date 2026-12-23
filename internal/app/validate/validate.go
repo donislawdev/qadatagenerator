@@ -277,7 +277,7 @@ func whatThePolicyWillNotDo(rec recipe.Recipe, described Catalog) []recipe.Unche
 				notes = append(notes, recipe.Unchecked{
 					Where:  "policy.layers",
 					What:   fmt.Sprintf("%s in %s", kindsOfDamage(waiting), named),
-					Reason: "described in the catalog and not implemented in this build yet, so the manifest will record every one as not applied",
+					Reason: "described in the catalog and not carried out by this build yet, so a run skips them and the manifest names each one",
 				})
 			}
 		}

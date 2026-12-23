@@ -1,5 +1,5 @@
 ---
-translatedFrom: 23e8b85af462674fc94133068d92ea59b5b762a2
+translatedFrom: b96d993f58780c4cbb4ef4248e08a8e73bff98e8
 title: Okno
 seoTitle: "Okno programu: cztery ekrany"
 description: "Quick value, Recipe, Damage a file i Check results: co robi każdy ekran okna i które polecenie robi to samo."
@@ -23,7 +23,7 @@ Każda linia przepisu ma numer, liczony tak samo, jak liczy linie `qadg validate
 W trakcie pisania lista przy kursorze pokazuje, co można w tym miejscu wpisać: klucze pasujące do tego miejsca przepisu, a po kluczu takim jak `generator` albo `type` wartości, które przyjmuje, każdą z opisem. Pisanie zawęża listę. Strzałki wybierają, Enter albo Tab wpisuje wybraną pozycję, a Esc zamyka listę. Ctrl+Spacja otwiera ją w dowolnej chwili.
 
 {{< window name="recipe-website" alt="Ekran Recipe sprawdzający przepis shop.yaml, z plikami, które zapisałby przebieg, i pierwszymi wierszami klientów" >}}
-Przepis z [Pierwszych kroków](/docs/getting-started/), wklejony do okna. Okno sprawdza go w trakcie pisania, wypisuje pliki, które zapisałby przebieg, mówi, jaką część zamówionych uszkodzeń ta wersja wykonuje, i pokazuje pierwsze wiersze, zanim cokolwiek zostanie zapisane.
+Przepis z [Pierwszych kroków](/docs/getting-started/), wklejony do okna. Okno sprawdza go w trakcie pisania, wypisuje pliki, które zapisałby przebieg, mówi, ile wierszy zostałoby popsutych i ile rodzajów uszkodzeń jest możliwych w tych danych, i pokazuje pierwsze wiersze, zanim cokolwiek zostanie zapisane.
 {{< /window >}}
 
 ## Damage a file
@@ -38,8 +38,8 @@ Otwórz plik CSV, zobacz, co zawiera każda kolumna i dlaczego, wybierz, co pops
 
 Otwórz manifest, przejdź przez każde zamówione uszkodzenie i porównaj je z tym, co zrobiła twoja aplikacja. Ekran robi to samo co `qadg verify`.
 
-{{< window name="browser-website" alt="Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 49" >}}
-Manifest tamtego przebiegu obok tego, co aplikacja zrobiła z każdym wierszem. Wiersz 49 to numer karty z dwiema zamienionymi cyframi, który aplikacja przyjęła, choć powinna go odrzucić. Wpisy oznaczone `not built yet` to rodzaje uszkodzeń, które ta wersja opisuje, ale jeszcze ich nie wykonuje.
+{{< window name="browser-website" alt="Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 167" >}}
+Manifest tamtego przebiegu obok tego, co aplikacja zrobiła z każdym wierszem. Wiersz 167 to numer karty z dwiema zamienionymi cyframi, który aplikacja przyjęła, choć powinna go odrzucić. Wpis oznaczony `the damage declined` to taki, którego wartość nie pasowała do uszkodzenia, a karta pod tabelą mówi dlaczego.
 {{< /window >}}
 
 ## About

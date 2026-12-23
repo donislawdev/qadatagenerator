@@ -81,31 +81,19 @@ type Screen struct {
 	// Run is the envelope, and Counts is how much of what was ordered happened.
 	Run    []Field
 	Counts []Field
-	// NeverAnswered is how many records of the dataset the response answers
-	// for none of, and Agreed that the comparison found nothing at all. Both
-	// are about the file as a whole rather than about one row, and both are
-	// said in the band beside the file, in a few words (DEC-251).
+	// Skipped is every kind of damage the run put in no record, the name of the
+	// damage and the reason the run gives, in the order of the manifest.
+	Skipped []Field
+	// Whole is what the comparison found about the response as a whole rather
+	// than about one row, the finding that matters most first, and Agreed that
+	// it found nothing at all. The band beside the file has room for the first
+	// finding in a few words (DEC-251), and the card holds all of them.
 	//
-	// 🔴 Facts rather than the sentences they were until 2026-09-24. The
-	// sentences stood in a strip over the table, and the strip made the window
-	// taller by what it held the moment a response was opened (B-299). The
-	// band has a slot of fixed height beside the file, and a count fits in it
-	// where a sentence did not.
-	//
-	// 🔴 What this assumes, and what breaks it: verify reports exactly one
-	// kind of finding that names no row, the shortfall of addShortfall, and
-	// its number arrives as Report.NeverReacted. A second kind of finding about
-	// the whole file would reach nothing here - the strip used to show any
-	// finding without a row, and a count shows only the one it counts. The day
-	// verify gains one, it needs a place on this screen in the same change.
-	NeverAnswered int
-	Agreed        bool
-	// Unanswered is which records those are, one line per table, for the
-	// card a button in its heading opens (DEC-350, UX-GUI-008). An undamaged
-	// record nobody answered for was on no screen before. Empty while
-	// NeverAnswered is not for a manifest of 0.1 over several tables, which
-	// can count those records and cannot name them.
-	Unanswered []Line
+	// 🔴 Not in a strip over the table, where such sentences stood until
+	// 2026-09-24: the strip made the window taller by what it held the moment
+	// a response was opened (B-299).
+	Whole  []Whole
+	Agreed bool
 	// Rows is one entry of the manifest each, in the order damage was
 	// attempted, which is deterministic for one seed.
 	Rows []Row
@@ -129,6 +117,9 @@ type Screen struct {
 	Disagreed int
 	Unsettled []Line
 	Limits    []Line
+	// report is the comparison all of these were built from, kept because
+	// saving the result writes it rather than the phrases (save.go).
+	report verify.Report
 }
 
 // Build turns a manifest, and optionally a comparison, into what the screen
@@ -139,18 +130,19 @@ type Screen struct {
 // run, before any application has seen the data.
 func Build(text i18n.Catalogue, promised manifest.Manifest, comparison *Comparison) Screen {
 	screen := Screen{
-		Run:    runFields(text, promised),
-		Counts: countFields(text, promised),
-		Rows:   rowsOf(text, promised, comparison),
+		Run:     runFields(text, promised),
+		Counts:  countFields(text, promised),
+		Skipped: skippedFields(promised),
+		Rows:    rowsOf(text, promised, comparison),
 	}
 	if comparison != nil {
-		screen.NeverAnswered = comparison.Report.NeverReacted
-		screen.Unanswered = unansweredLines(text, comparison.Report)
 		screen.Agreed = len(comparison.Report.Findings) == 0
+		screen.Whole = wholeOf(text, comparison.Report)
 		screen.Compared = comparison.Report.Compared
 		screen.Disagreed = screen.Counted(Disagrees)
 		screen.Unsettled = unsettledOf(comparison.Report)
 		screen.Limits = limitLines(comparison.Report)
+		screen.report = comparison.Report
 	}
 	return screen
 }
@@ -191,6 +183,17 @@ func runFields(text i18n.Catalogue, promised manifest.Manifest) []Field {
 	return append(fields,
 		Field{text.T(i18n.ManifestRunRowsTotal), strconv.Itoa(run.RowsTotal)},
 		Field{text.T(i18n.ManifestRunRowsMutated), strconv.Itoa(run.RowsMutated)})
+}
+
+// skippedFields is the damage the run put in no record, beside the reason it
+// gives. Both are the run's own words, so neither is a key.
+func skippedFields(promised manifest.Manifest) []Field {
+	skipped := promised.Run().Skipped
+	fields := make([]Field, 0, len(skipped))
+	for _, one := range skipped {
+		fields = append(fields, Field{string(one.Mutator), one.FailureReason})
+	}
+	return fields
 }
 
 // countFields is how much of what was ordered happened.
@@ -274,30 +277,6 @@ func placeOfUnsettled(several bool, open verify.Unsettled) string {
 		return open.Entity + separator + place
 	}
 	return place
-}
-
-// unansweredLines names the records nobody answered for, one line per table,
-// with the table first when the dataset has several.
-//
-// The table name is data and stands as written, so the line begins with it
-// rather than with a capital the rule for a sentence would put on it.
-func unansweredLines(text i18n.Catalogue, report verify.Report) []Line {
-	words := verify.Words{
-		Row: text.T(i18n.ManifestPlaceRow), Rows: text.T(i18n.ManifestPlaceRows),
-		And: text.T(i18n.ManifestListAnd), More: text.T(i18n.ManifestListMore),
-	}
-	several := len(report.Entities) > 1
-	lines := make([]Line, 0, len(report.Unanswered))
-	for _, table := range report.Unanswered {
-		said := verify.Said(table.Spans, palette.UnansweredRunsShown, words)
-		if several {
-			said = table.Entity + separator + said
-		} else {
-			said = sentence(said)
-		}
-		lines = append(lines, Line{Text: said, Color: palette.StateDanger})
-	}
-	return lines
 }
 
 func limitLines(report verify.Report) []Line {

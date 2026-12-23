@@ -1,6 +1,8 @@
 package manifestview
 
 import (
+	"slices"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
@@ -17,8 +19,9 @@ import (
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
-// Readers are the two documents this screen shows, as functions rather than as
-// a dependency on any particular format.
+// Files is how the two documents this screen shows are read and how the result
+// of comparing them is written, as functions rather than as a dependency on any
+// particular format or disk.
 //
 // # Why they are handed in
 //
@@ -27,9 +30,11 @@ import (
 // needs, including a failure. A screen that opened its own files could only
 // ever be checked against files that exist on a disk somewhere, and the states
 // worth checking are exactly the ones nobody wants to keep on a disk.
-type Readers struct {
+type Files struct {
 	Manifest func(path string) (manifest.Manifest, error)
 	Response func(path string) (response.Record, error)
+	// Save puts a file in its place whole, or leaves what was there.
+	Save func(path string, contents []byte) error
 }
 
 // View is the manifest browser and what it currently holds.
@@ -59,7 +64,10 @@ type View struct {
 	// picker asks for the manifest and the response over the window, or with
 	// no window does not ask at all.
 	picker pick.Picker
-	read   Readers
+	files  Files
+	// asking holds what the screen says over the window when the result could
+	// not be saved (save.go).
+	asking parts.Asking
 	// reads is the reading of either of them (reading.go).
 	reads reads
 
@@ -99,8 +107,10 @@ type View struct {
 
 	// The band at the foot: the terminal line, the button that copies it and
 	// says for a moment that it did, and the note saying which part of the line
-	// is an example.
+	// is an example. save stands beside that button once a response is compared,
+	// and puts the result in a file (save.go).
 	commandBar *parts.CommandLine
+	save       *parts.Button
 
 	// What is on the screen: the manifest, the response beside it, and the
 	// names of the files they came from, which are empty for a document that
@@ -144,10 +154,11 @@ type View struct {
 // The window is what a file chooser has to appear over, the place of work is
 // where a document is read, and the clipboard is where the terminal line goes,
 // or nothing for a screen built to be rendered rather than shown.
-func New(text i18n.Catalogue, window fyne.Window, read Readers, load background.Read,
+func New(text i18n.Catalogue, window fyne.Window, files Files, load background.Read,
 	clipboard parts.Clipboard) *View {
 	view := &View{
-		text: text, picker: pick.On(text, window), read: read, reads: reads{load: load},
+		text: text, picker: pick.On(text, window), files: files, asking: parts.AskingOver(window),
+		reads:         reads{load: load},
 		manifestFacts: container.NewStack(), responseFacts: container.NewStack(),
 		tally: container.NewStack(), entriesBox: container.NewStack(),
 		detailBox: container.NewStack(),
@@ -235,12 +246,7 @@ func (v *View) showManifest(promised manifest.Manifest, screen Screen, path stri
 	v.promised, v.hasPromise, v.manifestPath = promised, true, path
 	v.hasResponse, v.responsePath, v.answered = false, "", 0
 	v.screen = screen
-	// A new manifest has no comparison, so a card reading out the limits of
-	// the last one, or the records it never answered for, would be reading
-	// out a comparison that is no longer open.
-	if v.showing == cardLimits || v.showing == cardUnanswered {
-		v.showing = cardEntry
-	}
+	v.leaveNothing()
 	v.respond.Enable()
 	v.forgetSelection()
 	v.entries = nil
@@ -306,14 +312,7 @@ func (v *View) showCompared(actual response.Record, screen Screen, err error, pa
 	}
 	v.screen = screen
 	v.hasResponse, v.responsePath, v.answered = true, path, len(actual.Rows)
-	// A response that carries everything leaves nothing the comparison could
-	// not see, and the button that led to the limits is gone with them.
-	if v.showing == cardLimits && len(v.screen.Limits) == 0 {
-		v.showing = cardEntry
-	}
-	if v.showing == cardUnanswered && v.screen.NeverAnswered == 0 {
-		v.showing = cardEntry
-	}
+	v.leaveNothing()
 	// A comparison changes what needs attention, so a choice other than
 	// every entry can list other entries, in another order, after it.
 	before := v.listing
@@ -321,6 +320,16 @@ func (v *View) showCompared(actual response.Record, screen Screen, err error, pa
 	v.refit(before)
 	v.draw()
 	return true
+}
+
+// leaveNothing takes the card back to the entry when it holds something of a
+// comparison that the screen now has none of: a new manifest has no comparison
+// at all, and a response that carries everything leaves nothing the comparison
+// could not see. The button that led there is gone with it.
+func (v *View) leaveNothing() {
+	if slices.Contains(aboutComparison, v.showing) && v.screen.has(v.showing) == 0 {
+		v.showing = cardEntry
+	}
 }
 
 // draw puts on the screen everything that depends on its state.

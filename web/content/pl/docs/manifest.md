@@ -1,5 +1,5 @@
 ---
-translatedFrom: 9ab6d6101259bff35f1ad8d5d80ea18b8f9a70d5
+translatedFrom: b1e2f1bcb670e2c1a1e8e3b97c97716aa0d07179
 title: Manifest
 seoTitle: "Manifest: odpowiedź dla każdej popsutej wartości"
 description: "Plik zapisywany obok popsutych danych: gdzie jest każde uszkodzenie, wartość przed i po, co ma zrobić aplikacja, oraz jego postacie Gherkin, CSV i Markdown."
@@ -8,7 +8,7 @@ lead: "Każdy przebieg, który psuje dane, zapisuje obok nich `expectation-manif
 
 ## Co mówi wpis
 
-Każda popsuta wartość dostaje wpis: gdzie jest, według tabeli, wiersza i kolumny, jakie to było uszkodzenie, wartość przed i po, co twoja aplikacja powinna zrobić i jak pewna jest ta odpowiedź. Uszkodzenie, które nie pasowało do twoich danych, też jest na liście, z powodem, więc cichy przebieg nigdy nie wygląda jak czysty.
+Każda popsuta wartość dostaje wpis: gdzie jest, według tabeli, wiersza i kolumny, jakie to było uszkodzenie, wartość przed i po, co twoja aplikacja powinna zrobić i jak pewna jest ta odpowiedź. Zamówione uszkodzenie, którego nie udało się zrobić, też jest w manifeście, z powodem. Jeśli nic w twoich danych nie mogło go przyjąć, jest wymienione raz, a jeśli nie pasowała tylko jedna wartość, ma wpis przy jej wierszu.
 
 Kilka wpisów z przebiegu z [Pierwszych kroków](/docs/getting-started/):
 
@@ -21,7 +21,7 @@ Kilka wpisów z przebiegu z [Pierwszych kroków](/docs/getting-started/):
 Postacią kanoniczną jest `expectation-manifest.json`. `--manifest gherkin`, `csv` albo `markdown` zapisuje obok niego te same wpisy w drugiej postaci:
 
 - **Gherkin.** Tabela `Examples` z jednym wierszem na każde zastosowane uszkodzenie, do uruchomienia w scenariuszu.
-- **CSV.** Każde zamówione uszkodzenie, z kolumną, która mówi, czy zostało zastosowane, a jeśli nie, to dlaczego.
+- **CSV.** Wszystko, co zostało zamówione, z kolumną, która mówi, czy uszkodzenie zostało zastosowane, a jeśli nie, to dlaczego.
 - **Markdown.** Zastosowane uszkodzenia jako tabela, do przeglądu albo do pull requesta.
 
 ## Ten sam seed, ten sam manifest

@@ -18,6 +18,7 @@ package response
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -27,16 +28,36 @@ import (
 
 // Verdict is what the application did with one row.
 //
-// Two values and no third. "Did not react" is not a verdict, because an
-// application that never saw a row has nothing to say about it: that case is
-// carried by the row being absent, which is what a receiver silently dropping
-// everything past a limit actually produces.
+// "Did not react" is not a verdict, because an application that never saw a row
+// has nothing to say about it: that case is carried by the row being absent,
+// which is what a receiver silently dropping everything past a limit actually
+// produces.
+//
+// # Why there is a third value
+//
+// An application can answer a request without judging the record in it: it is
+// not signed in, there is nothing at that address, it failed. Written down as
+// a rejection, such an answer passes for validation that works, and a run
+// behind an expired token ended as a full agreement (B-496). Left out, the row
+// reads as one the application never saw. Neither is what happened.
 type Verdict string
 
 const (
 	Accepted Verdict = "accepted"
 	Rejected Verdict = "rejected"
+	// Errored is an answer that is neither, from version 0.3 of the format.
+	Errored Verdict = "error"
 )
+
+// NoAnswer is the code of a request nothing came back from, which is how curl
+// writes the status of one.
+const NoAnswer = "000"
+
+// verdicts is the closed set written out for a refusal.
+var verdicts = []string{string(Accepted), string(Rejected), string(Errored)}
+
+// known reports whether this is a verdict of the format.
+func (v Verdict) known() bool { return slices.Contains(verdicts, string(v)) }
 
 // Row is what happened to one record.
 type Row struct {
@@ -58,7 +79,7 @@ type Row struct {
 	// different answers and the difference is the whole reason this member
 	// exists. A producer that read nothing back has not told us the row is
 	// unchanged, and treating silence as agreement is what this file is for.
-	Stored    map[string]string
+	Stored    map[string]Held
 	HasStored bool
 	// Warnings and HasWarnings are the same pair for anything the application
 	// said without refusing the row.
@@ -86,6 +107,11 @@ type Record struct {
 	// DEC-271).
 	Rows    []Row
 	HasRows bool
+	// Unread is what the producer wrote that this build does not read, by name.
+	// A table of results often carries more than the answers, the dataset itself
+	// for one, and passing over a column without a word would leave its producer
+	// believing it was compared.
+	Unread []string
 }
 
 // Problems is everything wrong with a record, all of it at once.
@@ -193,13 +219,10 @@ func (row Row) problems(seen map[Place]bool, grouped fault.Grouped, unnumbered m
 	default:
 		seen[row.Place()] = true
 	}
-	if row.Verdict != Accepted && row.Verdict != Rejected {
-		verdict := fault.Reason{
-			One: fmt.Sprintf("%shas the verdict %q, and the two a row can have are %q and %q",
-				of, row.Verdict, Accepted, Rejected),
-			Many: fmt.Sprintf("%shave the verdict %q, and the two a row can have are %q and %q",
-				of, row.Verdict, Accepted, Rejected),
-		}
+	if !row.Verdict.known() {
+		claimed := fmt.Sprintf("the verdict %q, and a row can have one of %s",
+			fault.Shorten(string(row.Verdict)), fault.Listed(verdicts))
+		verdict := fault.Reason{One: of + "has " + claimed, Many: of + "have " + claimed}
 		// A row below one has no number for the group to lead with, so its
 		// sentence has to stand on its own words.
 		if row.Number < 1 {
@@ -234,5 +257,5 @@ func (row Row) Changed(field, sent string) (changed bool, known bool) {
 	if !mentioned {
 		return false, false
 	}
-	return held != sent, true
+	return !held.is(sent), true
 }

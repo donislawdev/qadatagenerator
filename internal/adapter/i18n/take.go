@@ -108,10 +108,11 @@ const (
 	TakePerRowExactlyOne Key = "take.per-row.exactly-one"
 	TakePerRowAny        Key = "take.per-row.any"
 
-	// TakePlanCarried heads the rows saying, for each kind ordered, how much
-	// of it this build carries out, and TakePlanOf is the word between the two
-	// figures of a row: 3 of 9. Two sums stood here until 2026-09-15 and said
-	// that something was missing without saying what (DEC-245).
+	// TakePlanCarried heads the rows saying, for each layer named, how many of
+	// its kinds of damage this data can carry, and TakePlanOf is the word
+	// between the two figures of a row: 3 of 9. Two sums stood here until
+	// 2026-09-15 and said that something was missing without saying what
+	// (DEC-245).
 	TakePlanCarried    Key = "take.plan.carried"
 	TakePlanOf         Key = "take.plan.of"
 	TakePlanWrites     Key = "take.plan.writes"
@@ -128,6 +129,10 @@ const (
 	TakePlanNoneChosen Key = "take.plan.none-chosen"
 	TakeNoneDo         Key = "take.none.do"
 	TakeResultNone     Key = "take.result.none"
+	// Nothing asked for can happen on this data, before a run and after one, in
+	// the words of both screens that order damage (DEC-397).
+	TakePlanNonePossible   Key = "take.plan.none-possible"
+	TakeResultNonePossible Key = "take.result.none-possible"
 
 	// The words of a run: the one that starts it, the one that ends it early,
 	// and what a person is told while it is going on.
@@ -136,21 +141,21 @@ const (
 	TakeRunning     Key = "take.running"
 	TakeRunStopping Key = "take.running.stopping"
 
-	TakeResultWritten        Key = "take.result.written"
-	TakeResultIn             Key = "take.result.in"
-	TakeResultOrdered        Key = "take.result.ordered"
-	TakeResultApplied        Key = "take.result.applied"
-	TakeResultMissing        Key = "take.result.missing"
-	TakeResultMissingWhy     Key = "take.result.missing.why"
-	TakeResultUnpartnered    Key = "take.result.unpartnered"
-	TakeResultUnpartneredWhy Key = "take.result.unpartnered.why"
-	TakeFileMoreColumns      Key = "take.file.more.columns"
-	TakeResultOversized      Key = "take.result.oversized"
-	TakeResultOversizedWhy   Key = "take.result.oversized.why"
-	TakeResultStopped        Key = "take.result.stopped"
-	TakeResultStoppedWhy     Key = "take.result.stopped.why"
-	TakeResultFailed         Key = "take.result.failed"
-	TakeResultFailedWhy      Key = "take.result.failed.why"
+	TakeResultWritten      Key = "take.result.written"
+	TakeResultIn           Key = "take.result.in"
+	TakeResultOrdered      Key = "take.result.ordered"
+	TakeResultApplied      Key = "take.result.applied"
+	TakeResultMissing      Key = "take.result.missing"
+	TakeResultMissingWhy   Key = "take.result.missing.why"
+	TakeResultSkipped      Key = "take.result.skipped"
+	TakeResultSkippedWhy   Key = "take.result.skipped.why"
+	TakeFileMoreColumns    Key = "take.file.more.columns"
+	TakeResultOversized    Key = "take.result.oversized"
+	TakeResultOversizedWhy Key = "take.result.oversized.why"
+	TakeResultStopped      Key = "take.result.stopped"
+	TakeResultStoppedWhy   Key = "take.result.stopped.why"
+	TakeResultFailed       Key = "take.result.failed"
+	TakeResultFailedWhy    Key = "take.result.failed.why"
 
 	TakeRefusalAllowed Key = "take.refusal.allowed"
 	TakeRefusalInstead Key = "take.refusal.instead"
@@ -217,11 +222,11 @@ var takeKeys = []Key{
 	TakePlanCarried, TakePlanOf, TakePlanWrites, TakePlanWritesTo,
 	TakePlanEveryOrder,
 	TakePlanFile, TakePlanChosen, TakePlanNoRecords, TakePlanNoneChosen,
-	TakeNoneDo, TakeResultNone,
+	TakeNoneDo, TakeResultNone, TakePlanNonePossible, TakeResultNonePossible,
 	TakeRun, TakeStop, TakeRunning, TakeRunStopping,
 	TakeResultWritten, TakeResultIn, TakeResultOrdered, TakeResultApplied,
 	TakeResultMissing, TakeResultMissingWhy,
-	TakeResultUnpartnered, TakeResultUnpartneredWhy,
+	TakeResultSkipped, TakeResultSkippedWhy,
 	TakeFileMoreColumns,
 	TakeResultOversized, TakeResultOversizedWhy,
 	TakeResultStopped, TakeResultStoppedWhy,

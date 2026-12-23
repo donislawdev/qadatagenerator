@@ -123,14 +123,19 @@ type Sample struct {
 // before anybody could stop it, and is handed the same stop anyway, so that one
 // question has one answer everywhere it is asked.
 func Preview(rec recipe.Recipe, values generate.Values, rows int, stop generate.Halt) (Sample, error) {
-	if rows < 1 {
-		rows = DefaultRows
-	}
 	plan, err := planOf(rec, values, stop)
 	if err != nil {
 		return Sample{}, err
 	}
+	return sampleOf(plan, rec, values, rows, stop)
+}
 
+// sampleOf writes the first rows of a plan into memory and reads them back.
+func sampleOf(plan generate.Plan, rec recipe.Recipe, values generate.Values, rows int,
+	stop generate.Halt) (Sample, error) {
+	if rows < 1 {
+		rows = DefaultRows
+	}
 	held := newHeld()
 	writer, err := format.For(held, rec, values, stop)
 	if err != nil {

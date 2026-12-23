@@ -135,7 +135,7 @@ window:
       text: Open a manifest, go through every ordered defect, and compare it with what your application did.
       command: "`qadg verify`"
       shot: browser-website
-      alt: The Check results screen comparing a manifest with what an application did, with row 49 read out in full
+      alt: The Check results screen comparing a manifest with what an application did, with row 167 read out in full
   link:
     text: The window
     page: /docs/window

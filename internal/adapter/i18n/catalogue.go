@@ -79,6 +79,7 @@ const (
 	CatalogueThreeAnswers Key = "catalogue.variant.three.answers"
 	CatalogueOneAnswer    Key = "catalogue.variant.one.answer"
 	CatalogueWithSentence Key = "catalogue.variant.with.sentence"
+	CatalogueTwoButtons   Key = "catalogue.variant.two.buttons"
 )
 
 // catalogueKeys is every key the catalogue of controls may ask for.
@@ -95,7 +96,7 @@ var catalogueKeys = []Key{
 	CatalogueLongLabel, CatalogueNothing, CatalogueChosen, CatalogueLongValue, CatalogueOff,
 	CatalogueOn, CatalogueUnbanded, CatalogueBanded, CatalogueEmpty, CatalogueHinted, CatalogueNoted, CatalogueRefused,
 	CatalogueExtreme, CatalogueLines, CatalogueMarkedLine, CatalogueRows, CatalogueClosed, CatalogueOpened,
-	CatalogueOverflowed, CatalogueThreeAnswers, CatalogueOneAnswer, CatalogueWithSentence,
+	CatalogueOverflowed, CatalogueThreeAnswers, CatalogueOneAnswer, CatalogueWithSentence, CatalogueTwoButtons,
 }
 
 // Keys is every key the window may ask for, the screens and the catalogue of

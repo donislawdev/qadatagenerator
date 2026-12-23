@@ -7,13 +7,13 @@
 */ -}}
 {{- $defects := (.manifest | transform.Unmarshal).defects }}
 {{- $applied := where $defects "applied" true }}
-{{- $counts := dict "Count" (len $defects) "Applied" (len $applied) "Refused" (sub (len $defects) (len $applied)) }}
+{{- $counts := dict "Count" (len $defects) "Applied" (len $applied) }}
 {{- if not $applied }}
 <p>{{ T "example_damage_none" $counts }}</p>
 {{- else if eq (len $applied) (len $defects) }}
 <p>{{ T "example_damage_all" $counts }}</p>
 {{- else }}
-<p>{{ T "example_damage_some" $counts }}</p>
+<p>{{ T "example_damage_some" $counts }} {{ T "example_damage_refused" (dict "Count" (sub (len $defects) (len $applied))) }}</p>
 {{- end }}
 {{- /* A list rather than a table, as on the page of damage: six columns
        with an identifier in one of them pushed the answer out of sight. */}}

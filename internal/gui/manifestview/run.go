@@ -45,7 +45,34 @@ func (v *View) runBlocks() []fyne.CanvasObject {
 		fields, counts = waiting.Run, waiting.Counts
 		blocks = append(blocks, paint.Paragraph(v.text.T(i18n.ManifestRunWait)))
 	}
-	return append(blocks, v.envelope(append(append([]Field{}, fields...), counts...)))
+	blocks = append(blocks, v.envelope(append(append([]Field{}, fields...), counts...)))
+	if v.hasPromise && len(v.screen.Skipped) > 0 {
+		blocks = append(blocks, v.skippedBlocks()...)
+	}
+	return blocks
+}
+
+// skippedBlocks is the damage the run was asked for and put in no record: what
+// it is, then each kind with the reason the run gives.
+//
+// Under the envelope rather than in the table, because the table is about
+// records and none of these reached one. How many there are stands in the band
+// beside the file, so that somebody who never opens this card still learns that
+// the table is not all of what was asked for.
+//
+// The reason follows the name of the damage after a colon, the way the command
+// line writes it, because it begins in lower case and may begin with the name
+// of a column (failureOf says why a capital would be wrong).
+func (v *View) skippedBlocks() []fyne.CanvasObject {
+	blocks := []fyne.CanvasObject{
+		paint.Hairline(palette.LineQuiet),
+		paint.Strong(v.text.T(i18n.ManifestSkippedTitle), palette.TypeBody, palette.TextPrimary),
+		paint.Paragraph(v.text.T(i18n.ManifestSkippedSaid)),
+	}
+	for _, one := range v.screen.Skipped {
+		blocks = append(blocks, paint.Paragraph(one.Label+": "+one.Value))
+	}
+	return blocks
 }
 
 // envelope lays the pairs out in as many columns as the theme says, label and

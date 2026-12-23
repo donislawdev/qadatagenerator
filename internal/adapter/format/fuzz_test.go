@@ -11,8 +11,6 @@ import (
 	"unicode/utf16"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
-	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
-	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
@@ -39,23 +37,7 @@ func asText(value string) string {
 // of the file.
 func oneValueWith(t *testing.T, rec recipe.Recipe, value string) string {
 	t.Helper()
-	files := newHeld()
-	writer, err := format.For(files, rec, values.New(rec.Locale, rec.Seed), generate.NeverStops{})
-	if err != nil {
-		t.Fatalf("the writer was refused: %v", err)
-	}
-	planned := dataset.Table{Entity: "t", Columns: []string{"v"}, Rows: 1}
-	steps := []func() error{
-		func() error { return writer.Begin(planned) },
-		func() error { return writer.Write(dataset.Record{Values: []string{value}, Parent: dataset.NoParent}) },
-		func() error { return writer.End(planned) },
-		writer.Finish,
-	}
-	for at, step := range steps {
-		if err := step(); err != nil {
-			t.Fatalf("step %d of writing %q failed: %v", at, value, err)
-		}
-	}
+	files := writtenBy(t, rec, oneColumn(value))
 	if len(files.written) != 1 {
 		t.Fatalf("one table became the files %v", names(files))
 	}

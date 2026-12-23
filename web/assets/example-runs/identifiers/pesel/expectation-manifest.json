@@ -1,29 +1,29 @@
 {
-  "spec_version": "0.2",
+  "spec_version": "0.3",
   "defects": [
-    {"id":"person-3-L3.date.future_birthdate","location":{"entity":"person","row":3,"field":"birth_date"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-7-L3.national_id.impossible_date","location":{"entity":"person","row":7,"field":"pesel"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-13-L4.order.dates_reversed","location":{"entity":"person","row":13,"field":"birth_date"},"mutator":"L4.order.dates_reversed","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Puts two dates in an order the process does not allow, such as a shipment before its order.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-20-L3.range.unassigned","location":{"entity":"person","row":20,"field":"pesel"},"mutator":"L3.range.unassigned","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Uses an identifier from a range the issuing authority does not assign.","failure_reason":"this damage needs an identifier with a block nobody is assigned (such as an ABA routing number), which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"person-21-L4.range.discount_over_100","location":{"entity":"person","row":21,"field":"gender"},"mutator":"L4.range.discount_over_100","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a discount above one hundred percent, which turns a sale into a payout.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-27-L3.sentinel.placeholder_value","location":{"entity":"person","row":27,"field":"gender"},"mutator":"L3.sentinel.placeholder_value","layer":"L3","applied":false,"expectation":"warning","confidence":"soft","rationale":"Replaces a real value with a placeholder that passes every format check and carries no meaning.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-31-L4.sum.invoice_total_mismatch","location":{"entity":"person","row":31,"field":"gender"},"mutator":"L4.sum.invoice_total_mismatch","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Leaves a total that does not match the sum of the lines it should equal.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-36-L3.checksum.lost_precision","location":{"entity":"person","row":36,"field":"pesel"},"mutator":"L3.checksum.lost_precision","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Turns every digit after the fifteenth into a zero, which is what a spreadsheet does to a long identifier it reads as a number.","failure_reason":"the field holds PL.pesel values and this damage applies to card","failure_kind":"scheme_not_covered"},
-    {"id":"person-42-L4.coherence.declared_rule","location":{"entity":"person","row":42,"field":"gender"},"mutator":"L4.coherence.declared_rule","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Breaks a consistency rule the recipe declares, whichever pair of fields that rule binds together.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-46-L3.checksum.off_by_one","location":{"entity":"person","row":46,"field":"pesel"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"68032464902","value_after":"68032464903","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
-    {"id":"person-53-L4.coherence.national_id_vs_birthdate","location":{"entity":"person","row":53,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"99080634267","value_after":"04280634267","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."},
-    {"id":"person-57-L3.checksum.transposed_digits","location":{"entity":"person","row":57,"field":"pesel"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"53041506840","value_after":"53041560840","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
-    {"id":"person-63-L4.coherence.national_id_vs_gender","location":{"entity":"person","row":63,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_gender","layer":"L4","applied":true,"value_before":"35101213813","value_after":"35101213806","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different gender than the gender field beside it."},
-    {"id":"person-69-L3.currency.wrong_scale","location":{"entity":"person","row":69,"field":"gender"},"mutator":"L3.currency.wrong_scale","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Writes an amount with more or fewer decimal places than the currency has.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-71-L4.coherence.postal_vs_city","location":{"entity":"person","row":71,"field":"gender"},"mutator":"L4.coherence.postal_vs_city","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Puts a real postal code next to a place it does not belong to.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-78-L3.date.expired","location":{"entity":"person","row":78,"field":"gender"},"mutator":"L3.date.expired","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Moves the expiry date of a payment card into a year that has passed.","failure_reason":"this damage needs a column known to hold the expiry date of a payment card, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"person-84-L4.coherence.security_code_vs_card","location":{"entity":"person","row":84,"field":"gender"},"mutator":"L4.coherence.security_code_vs_card","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Gives the security code of a payment card, called CVC or CVV, a length the card in the same record does not use.","failure_reason":"this damage needs a column known to hold the security code of the payment card in the same row, which this run does not have","failure_kind":"run_lacks_capability"},
-    {"id":"person-86-L3.date.future_birthdate","location":{"entity":"person","row":86,"field":"birth_date"},"mutator":"L3.date.future_birthdate","layer":"L3","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Sets a birth date in the future.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-92-L3.national_id.impossible_date","location":{"entity":"person","row":92,"field":"pesel"},"mutator":"L3.national_id.impossible_date","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Builds a national identifier that encodes a date which does not exist.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"},
-    {"id":"person-100-L4.order.dates_reversed","location":{"entity":"person","row":100,"field":"birth_date"},"mutator":"L4.order.dates_reversed","layer":"L4","applied":false,"expectation":"rejection","confidence":"soft","rationale":"Puts two dates in an order the process does not allow, such as a shipment before its order.","failure_reason":"this build carries no implementation of this damage, only its description","failure_kind":"unimplemented"}
+    {"id":"person-3-L3.checksum.transposed_digits","location":{"entity":"person","row":3,"field":"pesel"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"41100999906","value_after":"41109099906","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"person-7-L4.coherence.national_id_vs_gender","location":{"entity":"person","row":7,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_gender","layer":"L4","applied":true,"value_before":"43020894303","value_after":"43020894310","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different gender than the gender field beside it."},
+    {"id":"person-13-L3.checksum.off_by_one","location":{"entity":"person","row":13,"field":"pesel"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"57050300932","value_after":"57050300933","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"person-20-L4.coherence.national_id_vs_birthdate","location":{"entity":"person","row":20,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"38013001170","value_after":"43013001174","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."},
+    {"id":"person-21-L3.checksum.transposed_digits","location":{"entity":"person","row":21,"field":"pesel"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"06271047409","value_after":"06271044709","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"person-27-L4.coherence.national_id_vs_gender","location":{"entity":"person","row":27,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_gender","layer":"L4","applied":true,"value_before":"53022192200","value_after":"53022192217","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different gender than the gender field beside it."},
+    {"id":"person-31-L3.checksum.off_by_one","location":{"entity":"person","row":31,"field":"pesel"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"95061315987","value_after":"95061315988","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"person-36-L4.coherence.national_id_vs_birthdate","location":{"entity":"person","row":36,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"54120339762","value_after":"59120339767","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."},
+    {"id":"person-42-L3.checksum.transposed_digits","location":{"entity":"person","row":42,"field":"pesel"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":false,"expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake.","failure_reason":"swapping the digits at positions 1 and 2 leaves a value PL.pesel still accepts, so a test given this row would find nothing to reject","failure_kind":"declined_by_mutator"},
+    {"id":"person-46-L4.coherence.national_id_vs_gender","location":{"entity":"person","row":46,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_gender","layer":"L4","applied":true,"value_before":"68032464902","value_after":"68032464919","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different gender than the gender field beside it."},
+    {"id":"person-53-L3.checksum.off_by_one","location":{"entity":"person","row":53,"field":"pesel"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"99080634267","value_after":"99080634268","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"person-57-L4.coherence.national_id_vs_birthdate","location":{"entity":"person","row":57,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"53041506840","value_after":"58041506845","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."},
+    {"id":"person-63-L3.checksum.transposed_digits","location":{"entity":"person","row":63,"field":"pesel"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"35101213813","value_after":"35110213813","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"person-69-L4.coherence.national_id_vs_gender","location":{"entity":"person","row":69,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_gender","layer":"L4","applied":true,"value_before":"66100623390","value_after":"66100623383","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different gender than the gender field beside it."},
+    {"id":"person-71-L3.checksum.off_by_one","location":{"entity":"person","row":71,"field":"pesel"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"41112162781","value_after":"41112162782","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"person-78-L4.coherence.national_id_vs_birthdate","location":{"entity":"person","row":78,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"42080424464","value_after":"47080424469","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."},
+    {"id":"person-84-L3.checksum.transposed_digits","location":{"entity":"person","row":84,"field":"pesel"},"mutator":"L3.checksum.transposed_digits","layer":"L3","applied":true,"value_before":"61122648921","value_after":"61122684921","expectation":"rejection","confidence":"hard","rationale":"Swaps two adjacent digits, which is the most common human typing mistake."},
+    {"id":"person-86-L4.coherence.national_id_vs_gender","location":{"entity":"person","row":86,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_gender","layer":"L4","applied":true,"value_before":"69072886794","value_after":"69072886787","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different gender than the gender field beside it."},
+    {"id":"person-92-L3.checksum.off_by_one","location":{"entity":"person","row":92,"field":"pesel"},"mutator":"L3.checksum.off_by_one","layer":"L3","applied":true,"value_before":"91110658908","value_after":"91110658909","expectation":"rejection","confidence":"hard","rationale":"Changes one digit so the format stays valid and the check digit no longer matches."},
+    {"id":"person-100-L4.coherence.national_id_vs_birthdate","location":{"entity":"person","row":100,"field":"pesel"},"mutator":"L4.coherence.national_id_vs_birthdate","layer":"L4","applied":true,"value_before":"74012102627","value_after":"79012102622","expectation":"rejection","confidence":"soft","rationale":"Leaves a valid national identifier that encodes a different birth date than the birth date field beside it."}
   ],
   "run": {
-    "generated_at": "2026-12-21T22:04:54Z",
+    "generated_at": "2026-12-23T16:00:10Z",
     "seed": "pesel",
     "locale": "pl-PL",
     "catalog_version": "0.1",
@@ -34,8 +34,88 @@
         "rows_total": 100
       }
     ],
-    "rows_mutated": 4,
+    "rows_mutated": 19,
     "defects_requested": 20,
-    "defects_applied": 4
+    "defects_applied": 19,
+    "skipped": [
+      {
+        "mutator": "L3.checksum.lost_precision",
+        "layer": "L3",
+        "failure_kind": "scheme_not_covered",
+        "failure_reason": "the nearest column of this data, \"pesel\", holds PL.pesel values, and this damage applies to card"
+      },
+      {
+        "mutator": "L3.currency.wrong_scale",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.date.expired",
+        "layer": "L3",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs a column known to hold the expiry date of a payment card, which this run does not have"
+      },
+      {
+        "mutator": "L3.date.future_birthdate",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.national_id.impossible_date",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L3.range.unassigned",
+        "layer": "L3",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs an identifier with a block nobody is assigned (such as an ABA routing number), which this run does not have"
+      },
+      {
+        "mutator": "L3.sentinel.placeholder_value",
+        "layer": "L3",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L4.coherence.declared_rule",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L4.coherence.postal_vs_city",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L4.coherence.security_code_vs_card",
+        "layer": "L4",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs a column known to hold the security code of the payment card in the same row, which this run does not have"
+      },
+      {
+        "mutator": "L4.order.dates_reversed",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L4.range.discount_over_100",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L4.sum.invoice_total_mismatch",
+        "layer": "L4",
+        "failure_kind": "unimplemented",
+        "failure_reason": "this build carries no implementation of this damage, only its description"
+      }
+    ]
   }
 }

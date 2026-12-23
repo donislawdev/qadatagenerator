@@ -111,16 +111,17 @@ const (
 	// a wrong invocation, while --help worked.
 	commandHelp = "help"
 
-	// The names of the two shapes this build writes. They are the values of the
-	// format key of a recipe as well as of the flag, so they are one pair of
+	// The names of the forms this build writes. They are the values of the
+	// format key of a recipe as well as of the flag, so they are one set of
 	// constants rather than two.
 	//
 	// Taken from the package that implements the writers rather than spelled
 	// again here. A name is how a user asks for one of them, and two copies of
 	// it part company the first time a format is added.
-	formatCSV  = format.NameCSV
-	formatJSON = format.NameJSON
-	formatSQL  = format.NameSQL
+	formatCSV   = format.NameCSV
+	formatJSON  = format.NameJSON
+	formatJSONL = format.NameJSONL
+	formatSQL   = format.NameSQL
 
 	problemQuickUnknownGenerator    = "no generator called "
 	problemQuickUnknownGeneratorWhy = "the value asked for is not one this build can produce"
@@ -210,12 +211,31 @@ const (
 	problemVerifyArgumentsAllowed = "two paths, the manifest first and the response record second"
 	problemVerifyArgumentsDo      = "qadg verify expectation-manifest.json response.json"
 
+	problemVerifyJUnitName        = "--junit was given without the name of a file"
+	problemVerifyJUnitNameWhy     = "the report has to be written somewhere, and an empty name is nowhere"
+	problemVerifyJUnitNameAllowed = "a path to a file, such as verify.xml"
+
+	problemVerifyJUnitOver        = "--junit names a file this command reads"
+	problemVerifyJUnitOverWhy     = "writing the report there would replace the manifest or the response record"
+	problemVerifyJUnitOverAllowed = "a file other than the two being compared"
+
+	problemVerifyOverwrite        = "--overwrite was given without --junit"
+	problemVerifyOverwriteWhy     = "verify writes no other file, so there is nothing to write over"
+	problemVerifyOverwriteAllowed = "--overwrite together with --junit"
+
+	problemVerifyJUnitDo = "qadg verify --junit verify.xml expectation-manifest.json response.json"
+
+	noteVerifyJUnit = "wrote the JUnit report to "
+
 	noteVerifyCompared = "compared "
 	noteVerifyEntries  = " entries against what the application did"
 	noteVerifyOneEntry = " entry against what the application did"
 	noteVerifyAgreed   = "the application did what the manifest said it should, for every entry compared"
 	noteVerifySoft     = " rest on rules belonging to your application rather than to the data, so they are reported and do not fail the run"
+	noteVerifyOneSoft  = "1 disagreement rests on rules belonging to your application rather than to the data, so it is reported and does not fail the run"
 	noteVerifyLimit    = "not settled here: "
+
+	noteVerifyAgreedWhereSettled = "the application did what the manifest said it should, for every entry that could be settled"
 
 	problemCorruptArguments        = "corrupt takes one file"
 	problemCorruptArgumentsWhy     = "it reads a file of records and writes those records back with damage in them"
@@ -297,7 +317,7 @@ const (
 	// relations came off that list, the copy went on saying they were not read
 	// and nothing could have caught it. It now points at the list instead of
 	// repeating it.
-	noteNotInferred = "what this mode does not read out of a file is listed in the manifest, and damage needing any of it is recorded as not applied with the reason"
+	noteNotInferred = "what this mode does not read out of a file is listed in the manifest, and damage needing any of it is skipped and listed there with the reason"
 	// 🔴 Everything a run changes without being asked to belongs here rather
 	// than in the manifest, where every entry is something somebody ordered.
 	// The blank line half was measured while writing the test: a line with
@@ -314,10 +334,16 @@ const (
 	noteRestWorkedOut            = " worked out the same way and not named here. "
 	noteRestInManifest           = "The manifest names every one."
 	noteRestInManifestOfARealRun = "Run this without --dry-run and the manifest names every one."
-	noteDryRunPolicy             = "the policy draws on "
-	noteDryRunLayer              = "in "
 	noteDryRunWrites             = "a real run would write "
-	noteDryRunEveryOrder         = "A real run writes one manifest entry per ordered defect, applied or not"
+	// What a policy asks for and how much of it this build can do to this data,
+	// first as a sum and then for each layer. The first takes the kinds, the
+	// layers and how many are possible.
+	noteDryRunPolicy = "the policy asks for %s in %s, of which %d can be done to this data"
+	noteDryRunLayer  = "in %s: %s, of which %d can be done to this data"
+	// The kinds that cannot be done, before a run and after one, each followed
+	// by a line for every reason.
+	noteDryRunSkipped = "%s would be skipped and take no rows, and the manifest of a real run names each one with the reason"
+	noteSkipped       = "%d of the %s asked for were skipped, and the manifest names each one with the reason"
 	// What a dry run counts in the file before anything is written: the share,
 	// the rows it chooses and the defects a real run orders in them. It is a
 	// count rather than an estimate, worked out from the draws the run makes
@@ -325,19 +351,21 @@ const (
 	noteDryRunChosen = "with seed %s, a share of %s chooses %s of %s for damage, and a real run would order %s"
 	// What a dry run says when it would order nothing, before a real run does
 	// it and ends with success.
-	warnNoRows      = "this file holds no rows, so there is nothing to damage"
-	warnNoneChosen  = "at this share the random pick takes none of these rows, so the damaged copy would be the same as the file. Raise --rows, up to 100% for every row, or try another --seed"
-	warnUnpartnered = "%s about the integrity of the set would not be ordered, because a table of one row has no second record for such a defect to span"
+	warnNoRows            = "there are no rows, so there is nothing to damage"
+	warnNoneChosen        = "at this share the random pick takes none of the rows, so nothing would be damaged. Raise %s, up to 100%% for every row, or try another seed"
+	warnNoneCanHappenHere = "none of the %s in %s can be done to this data, so nothing would be damaged. The manifest of a real run names each one with the reason"
 	// What a dry run says about files a real run would find in its directory,
 	// with and without --overwrite. Each takes the list of paths, and both are
 	// worded so that one file and several read the same (B-444).
 	warnInTheWay         = "a real run would find %s already there and stop without writing anything, unless you add --overwrite"
 	noteInTheWayReplaced = "with --overwrite, a real run would replace what is already there: %s"
-	// warnNothingDamaged is what a finished run says when its policy ordered
-	// nothing at all. It takes where the share is set, which differs by verb.
-	warnNothingDamaged = "the random pick took none of the rows, so nothing was damaged. Raise %s, up to 100%% for every row, or try another seed"
-	raiseCorruptRows   = "--rows"
-	raiseRecipeRows    = "rows in the policy of the recipe"
+	// What a finished run says when it ordered nothing at all: the share took no
+	// row, or no damage asked for can be done to this data. The first takes
+	// where the share is set, which differs by verb.
+	warnNothingDamaged  = "the random pick took none of the rows, so nothing was damaged. Raise %s, up to 100%% for every row, or try another seed"
+	warnNoneCouldHappen = "nothing was damaged, because none of the damage asked for can be done to this data. The manifest names each kind with the reason"
+	raiseCorruptRows    = "--rows"
+	raiseRecipeRows     = "rows in the policy of the recipe"
 
 	// noteFormUnused is said when an extra form of the manifest was asked for
 	// and the recipe orders no damage, so there is no manifest to export. It
@@ -392,8 +420,9 @@ const (
 	// A file of the run is already where it goes. The writer's own move speaks
 	// of allowing replacing, which is a tick box in the window and a flag here,
 	// so this surface names the flags (B-444).
-	doAboutTaken  = "delete it, choose another directory with --out, or add --overwrite to replace it"
-	doAboutConfig = "qadg validate <recipe> reports every problem the recipe has at once"
+	doAboutTaken       = "delete it, choose another directory with --out, or add --overwrite to replace it"
+	doAboutTakenReport = "delete it, name another file with --junit, or add --overwrite to replace it"
+	doAboutConfig      = "qadg validate <recipe> reports every problem the recipe has at once"
 	// The same answer for the verb that is already that command. Telling a
 	// reader who has just run validate to run validate is a fourth part that
 	// costs a line and gives nothing, which is what the one above it does for
@@ -569,6 +598,12 @@ const (
 	problemJSONUnsupportedWhy     = "--version and --license print machine readable output, and the other reports are prose"
 	problemJSONUnsupportedAllowed = "--json with --version, or --json with --license"
 	problemJSONUnsupportedDo      = "drop --json to get the readable form"
+
+	// problemVerbJSON refuses the flag after a verb that only has prose. Until
+	// 2026-12-23 it was taken and nothing changed, so a script got text where
+	// it had asked for a document (B-499).
+	problemVerbJSON    = "--json was given, but %s has no machine readable form"
+	problemVerbJSONWhy = "printing the readable form anyway would hand a program text it cannot read"
 
 	// problemJSONTwoReports refuses two machine readable reports in one run.
 	//

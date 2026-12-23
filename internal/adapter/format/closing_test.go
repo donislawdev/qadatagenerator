@@ -170,10 +170,17 @@ func lonelyTable(form string) recipe.Recipe {
 // 8.7 MB in use in the first and 3.5 MB in the second on the commit before, and
 // between half a kilobyte and eleven after. The ceiling is half a megabyte.
 func TestAWriterThatStreamsKeepsNothingOfTheRowsItWrote(t *testing.T) {
-	for _, form := range []string{"csv", "json"} {
-		if held := heldAfter(t, lonelyTable(form), 100_000); held > 512<<10 {
-			t.Errorf("%s: a hundred thousand rows written into nowhere left %d bytes in use",
-				form, held)
+	for _, form := range []string{format.NameCSV, format.NameJSON, format.NameJSONL} {
+		for _, perEntity := range []bool{true, false} {
+			if form == format.NameJSON && !perEntity {
+				continue // the tree, which holds every row until the last one came
+			}
+			rec := lonelyTable(form)
+			rec.Output.FilePerEntity = perEntity
+			if held := heldAfter(t, rec, 100_000); held > 512<<10 {
+				t.Errorf("%s, a file per entity %v: a hundred thousand rows written into nowhere left %d bytes in use",
+					form, perEntity, held)
+			}
 		}
 	}
 }

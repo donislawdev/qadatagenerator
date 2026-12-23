@@ -95,7 +95,7 @@ func TestEveryColumnOfTheEntriesTableFitsWhatItCanHold(t *testing.T) {
 // all against a real manifest. What each part says is checked next door,
 // against the model, which is where those questions can be asked precisely.
 func TestTheScreenDrawsInEveryState(t *testing.T) {
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
+	view := New(i18n.English, nil, Files{}, background.ReadHere, nil)
 	if view.Content() == nil {
 		t.Fatal("the screen builds nothing at all")
 	}
@@ -127,9 +127,10 @@ func TestTheScreenDrawsInEveryState(t *testing.T) {
 		t.Error("the first state draws no table")
 	}
 	never := i18n.English.T(i18n.ManifestFactsNeverAnswered)
-	if saying(view.responseFacts, never) || standsIn(view.head.box, view.head.limits) {
+	limits := view.head.compared[cardLimits]
+	if saying(view.responseFacts, never) || standsIn(view.head.box, limits) {
 		t.Errorf("the first state says what belongs to a comparison: band %q, button to the limits %v",
-			texts(view.responseFacts), standsIn(view.head.box, view.head.limits))
+			texts(view.responseFacts), standsIn(view.head.box, limits))
 	}
 
 	actual := response.Record{SpecVersion: "0.1", Rows: []response.Row{{Number: 1, Verdict: response.Accepted}}}
@@ -145,7 +146,7 @@ func TestTheScreenDrawsInEveryState(t *testing.T) {
 	if !saying(view.responseFacts, "1 "+never) {
 		t.Errorf("one of two records was never answered and the band says %q", texts(view.responseFacts))
 	}
-	if !standsIn(view.head.box, view.head.limits) {
+	if !standsIn(view.head.box, limits) {
 		t.Errorf("the second state leads nowhere to what the comparison could not see, heading %q",
 			texts(view.head.box))
 	}
@@ -175,7 +176,7 @@ func standsIn(tree, object fyne.CanvasObject) bool {
 // A column nobody defined is headed with nothing rather than taking the view
 // down, which is the same bargain the row makes about its cells.
 func TestAColumnWithNoHeadingIsEmptyRatherThanFatal(t *testing.T) {
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
+	view := New(i18n.English, nil, Files{}, background.ReadHere, nil)
 	for _, absent := range []int{-1, len(columns)} {
 		if got := view.columnName(absent); got != "" {
 			t.Errorf("column %d is headed %q", absent, got)
@@ -190,7 +191,7 @@ func TestAColumnWithNoHeadingIsEmptyRatherThanFatal(t *testing.T) {
 // an error message would tell a person something went wrong when they were the
 // one who decided nothing should.
 func TestACancelledChooserChangesNothingAndAFailedOneSaysSo(t *testing.T) {
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
+	view := New(i18n.English, nil, Files{}, background.ReadHere, nil)
 	before := view.detailBox.Objects[0]
 
 	if view.picked("", nil, theManifest) {
@@ -217,12 +218,12 @@ func TestACancelledChooserChangesNothingAndAFailedOneSaysSo(t *testing.T) {
 // control for the second state unavailable, because there is nothing to compare
 // a response against.
 func TestADocumentThatCannotBeReadLeavesTheScreenSayingWhy(t *testing.T) {
-	view := New(i18n.English, nil, Readers{
+	view := New(i18n.English, nil, Files{
 		Manifest: func(string) (manifest.Manifest, error) {
 			return manifest.Manifest{}, errors.New("this is not a manifest")
 		},
 	}, background.ReadHere, nil)
-	promised, err := view.read.Manifest("whatever")
+	promised, err := view.files.Manifest("whatever")
 	if err == nil {
 		t.Fatal("the reader handed in for this test did not fail, so the test checks nothing")
 	}
@@ -241,7 +242,7 @@ func TestADocumentThatCannotBeReadLeavesTheScreenSayingWhy(t *testing.T) {
 // probe photographed a screen no person can reach by opening a manifest, and
 // the picture was wrong in a way that reads as correct.
 func TestOpeningAManifestFromOutsideReachesTheSameStateAsTheChooser(t *testing.T) {
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
+	view := New(i18n.English, nil, Files{}, background.ReadHere, nil)
 	if !view.respond.Disabled() {
 		t.Fatal("the response button is available before there is a manifest to judge against")
 	}
@@ -285,7 +286,7 @@ func TestOpeningAManifestFromOutsideReachesTheSameStateAsTheChooser(t *testing.T
 // The comparison has nothing to say without a manifest, and a screen showing it
 // would be saying it anyway.
 func TestAResponseRecordWithNoManifestIsRefused(t *testing.T) {
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, nil)
+	view := New(i18n.English, nil, Files{}, background.ReadHere, nil)
 	actual := response.Record{SpecVersion: "0.1", Rows: []response.Row{{Number: 1, Verdict: response.Accepted}}}
 	if view.Compare(actual, "") {
 		t.Error("a record was compared against a manifest that is not there")
@@ -308,7 +309,7 @@ func TestAResponseRecordWithNoManifestIsRefused(t *testing.T) {
 // every name in the line is one this screen was really handed.
 func TestTheTerminalLineNamesBothFilesOrSaysWhichIsAnExample(t *testing.T) {
 	copied := ""
-	view := New(i18n.English, nil, Readers{}, background.ReadHere, clipboardOf(&copied))
+	view := New(i18n.English, nil, Files{}, background.ReadHere, clipboardOf(&copied))
 	if view.commandBar.OnScreen().Visible() {
 		t.Error("the terminal line is offered before there is a manifest to name in it")
 	}

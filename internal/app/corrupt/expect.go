@@ -1,29 +1,20 @@
 package corrupt
 
-import (
-	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
-	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
-	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
-)
-
-// Expected is what a run of a policy over one table will order, worked out
-// before the run by the rules the run follows.
+// Expected is what a run will order over the whole dataset, worked out before
+// the run by the rules the run follows.
 type Expected struct {
-	// Rows is how many rows the table holds.
+	// Rows is how many rows the dataset holds, over all its tables.
 	Rows int
-	// Chosen is how many of them the share chooses for damage.
+	// Chosen is how many of them will be ordered damage.
 	Chosen int
 	// Defects is how many defects the run orders in them, which is the number a
 	// finished run reports as ordered. How many of them reach the data is known
 	// only by running, because damage can decline the value it is given.
 	Defects int
-	// Unpartnered is how many defects about the integrity of a set cannot be
-	// ordered, counted the way Selector.Unpartnered counts them.
-	Unpartnered int
 }
 
-// Expect works out what a run of a policy will order in a table of the entity
-// holding rows rows, without running it.
+// Expected works out what the run will order, without running it and without
+// moving the walks.
 //
 // # Why this is a count and not an estimate
 //
@@ -35,31 +26,22 @@ type Expected struct {
 // spread says how many without being asked about every row (DEC-362), so a
 // table of millions costs a screen nothing.
 //
-// The walk over the entries and the number each row is given are the
-// selector's own rules, through the same functions, so this and Orders cannot
-// disagree about which damage a chosen row receives.
-func Expect(policy recipe.Policy, described catalog.Catalog, source seed.Source, entity string,
-	rows int) (Expected, error) {
-	portion, err := shareOf(policy.Rows)
-	if err != nil {
-		return Expected{}, err
-	}
-	expected := Expected{Rows: rows}
-	entries := entriesOf(policy, described)
-	if len(entries) == 0 {
-		return expected, nil
-	}
-	expected.Chosen = int(portion.over(source, entity).Within(int64(rows)))
-	start := startOf(source, entries)
-	each := min(perRowOf(policy), len(entries))
-	for taken := range expected.Chosen {
-		for i := range each {
-			if spans(entries[(start+taken+i)%len(entries)].Layer, rows) {
-				expected.Defects++
-			} else {
-				expected.Unpartnered++
-			}
+// It is asked of the selector the run would use, so this and Orders cannot
+// disagree about which damage a table can carry.
+//
+// A table that can carry none of the damage has no chosen rows, because nothing
+// happens in them.
+func (s *Selector) Expected() Expected {
+	var expected Expected
+	for _, entity := range s.order {
+		at := s.walks[entity]
+		expected.Rows += at.rows
+		if len(at.kinds) == 0 {
+			continue
 		}
+		chosen := int(s.share.over(s.source, entity).Within(int64(at.rows)))
+		expected.Chosen += chosen
+		expected.Defects += chosen * s.perRow(at)
 	}
-	return expected, nil
+	return expected
 }

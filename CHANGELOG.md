@@ -16,20 +16,74 @@ repository once they are released.
   now filled with random values. It used to stay empty, and `qadg validate` said
   so. If a test of yours relies on the empty column, write `empty: 100%` beside
   the type.
-- With a `policy` that has `L2` in it, the same recipe and seed can damage a few
-  more values than 0.4.0 did. Where the manifest listed `L2.date.wrong_format`
-  as not applied, a date is now written in another format. Every other damaged
-  value is the same. If a test of yours counts the damaged values, read the new
-  manifest and update that test.
-- For programs that read the published damage catalog: `L2.date.impossible` now
-  applies to times of day as well, and `L2.date.wrong_format` requires
-  `schema.calendar-date` in place of `date.arithmetic`. `schema.calendar-date`
-  now also means knowing the format a column writes its dates in, because
-  `03/04/2026` is a day in March or a day in April and nothing in the value says
-  which.
+- The share of rows to damage is spent only on damage that is possible in your
+  data. Before, rows were also given to kinds of damage your data could not
+  carry or this version does not build yet, and those rows stayed clean: 10% of
+  a file of 200 rows could leave 3 damaged rows. Now almost every chosen row is
+  damaged. This is true of `qadg generate` with a `policy`, `qadg corrupt` and
+  the window.
+  - The same recipe or file and seed damage other values than 0.4.0 did. The
+    data itself is the same. If a test of yours counts the damaged values or
+    names rows, read the new manifest and update that test.
+  - The manifest is now version 0.3. A kind of damage that nothing in your data
+    could carry is listed once, with the reason, in a new list called `skipped`
+    under `run`. It used to be an entry under `defects` for each row it was
+    given. `failure_kind` can now also be `excluded_by_policy`. `qadg verify` and
+    the window still read manifests written by earlier versions.
+  - The CSV form of the manifest lists skipped damage with an empty row and
+    column.
+- `qadg verify` ends with exit code 4 in two cases where it used to end with 0:
+  - Your application rejected every row, also those with no damage in them. That
+    is what an expired token looks like, and it proves nothing about validation.
+  - A row got no answer: it is missing from the response file, or its verdict is
+    the new `error`.
+- `format: json` writes values with their types. If your test compares the files
+  or reads every value as text, update it:
+  - A column of numbers holds `42` and not `"42"`. That is a column of
+    `type: integer`, `type: decimal` or of Unix timestamps. Digits that name
+    something, such as a ZIP code or a card number, are still text.
+  - A cell left empty by `empty` is `null` and not `""`.
+  - A dot in the name of a field opens an object, so `address.city` is written
+    as `"address": {"city": ...}`. Two fields that would need the same place are
+    refused.
+- `--json` with `qadg corrupt`, `quick`, `inspect` or `help` is refused with exit
+  code 2. They have no JSON output, and used to ignore the flag and leave
+  standard output empty.
+- For programs that read the published damage catalog:
+  - `L2.date.impossible` now applies to times of day as well, and
+    `L2.date.wrong_format` requires `schema.calendar-date` in place of
+    `date.arithmetic`. `schema.calendar-date` now also means knowing the format a
+    column writes its dates in, because `03/04/2026` is a day in March or a day
+    in April and nothing in the value says which.
+  - `L4.coherence.national_id_vs_birthdate` requires `schema.encoded-birth-date`
+    and `L4.coherence.national_id_vs_gender` requires `schema.encoded-gender`, in
+    place of `schema.field-relations`. Both are about the identifier of the
+    column the damage lands on.
 
 ### Added
 
+- `format: jsonl` writes one JSON object to a line, which is what bulk imports
+  and tools that read a stream take.
+- `qadg verify --json` prints the comparison as one JSON document, and
+  `qadg verify --junit report.xml` writes it as a JUnit report, with one test for
+  each damaged value. GitLab, Jenkins and most other CI systems show such a file
+  as test results. A file that is already there is left alone unless you add
+  `--overwrite`.
+- Save the result on the Check results screen writes the same JSON or JUnit file.
+- What your application did can be written down as a CSV file of row numbers and
+  HTTP statuses, `row,status`. A status from 200 to 299 is read as accepted, 400,
+  413, 415 and 422 as rejected, and any other as `error`.
+- The response file has a third verdict, `error`, for an application that neither
+  accepted nor rejected the row, as when the test was not signed in. `code` can
+  be a number, and the values under `stored` can be numbers, `true`, `false` or
+  `null`. This is version 0.3 of the response format, and files written to
+  earlier versions are still read.
+- `qadg verify` names the rows without damage that your application rejected. On
+  their own they do not fail the run.
+- `qadg generate --dry-run` and the Recipe screen say how many rows would be
+  damaged and in how many places, as `qadg corrupt --dry-run` already did.
+- The Check results screen lists the kinds of damage a run skipped, each with the
+  reason, under About this run.
 - Dates and times: the generators `date`, `time` and `datetime` in a recipe,
   with `qadg quick` and on the Quick value screen.
   - Choose how they are written with `date_format`, `time_format` and
@@ -69,6 +123,16 @@ repository once they are released.
 - In a list with a search field, Enter picks the entry named exactly what you
   typed, then one that begins with it. It used to pick the first entry with the
   typed text anywhere in it, so `date` picked `birth_date`.
+
+### Fixed
+
+- `qadg verify` no longer reports your application for a correct answer when one
+  row carries two damages, one to reject and one to accept. Rejecting such a row
+  settles the first, and the second is listed as not settled.
+- An identifier that disagrees with the birth date or the gender beside it is now
+  made only in a column whose identifier really follows that date or gender. A
+  second identifier in the same table, such as a badge number, could be changed
+  instead.
 
 ## [0.4.0] - 2026-12-23
 

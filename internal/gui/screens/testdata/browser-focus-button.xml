@@ -320,14 +320,22 @@
 													<container pos="12,0" size="794x34">
 														<rectangle size="794x34"/>
 														<container size="794x34">
-															<spacer size="794x8"/>
-															<container pos="0,8" size="794x16">
-																<container size="794x16">
-																	<text bold size="158x16">expectation-manifest.json</text>
-																	<text color="disabled" pos="166,0" size="253x16">· 6 entries · seed policy-walkthrough · pl-PL</text>
+															<spacer size="794x4"/>
+															<container pos="0,4" size="794x24">
+																<container size="794x24">
+																	<container size="158x24">
+																		<spacer size="158x4"/>
+																		<text bold pos="0,4" size="158x16">expectation-manifest.json</text>
+																		<spacer pos="0,20" size="158x4"/>
+																	</container>
+																	<widget pos="158,0" size="636x24" type="*widget.Label">
+																		<widget size="636x24" type="*widget.RichText">
+																			<text color="disabled" pos="4,4" size="419x16">· 6 entries · 2 skipped kinds of damage · seed policy-walkthrough · pl-PL</text>
+																		</widget>
+																	</widget>
 																</container>
 															</container>
-															<spacer pos="0,25" size="794x8"/>
+															<spacer pos="0,29" size="794x4"/>
 														</container>
 													</container>
 												</container>
@@ -392,7 +400,7 @@
 																		<spacer size="642x4"/>
 																		<widget pos="0,4" size="642x24" type="*widget.Label">
 																			<widget size="642x24" type="*widget.RichText">
-																				<text color="disabled" pos="4,4" size="282x16">A JSON file your own test writes about each row.</text>
+																				<text color="disabled" pos="4,4" size="323x16">A JSON or CSV file your own test writes about each row.</text>
 																			</widget>
 																		</widget>
 																		<spacer pos="0,29" size="642x4"/>
@@ -607,28 +615,28 @@
 																<text color="disabled" pos="4,4" size="43x16">applied</text>
 															</widget>
 															<widget pos="0,99" size="510x24" type="*widget.RichText">
-																<text pos="4,4" size="110x16">L2.date.impossible</text>
+																<text pos="4,4" size="173x16">UNI.normalization.nfc_vs_nfd</text>
 															</widget>
 															<widget pos="510,99" size="184x24" type="*widget.RichText">
-																<text color="disabled" pos="4,4" size="166x16">customer   row 5   birth_date</text>
+																<text color="disabled" pos="4,4" size="167x16">customer   row 5   last_name</text>
 															</widget>
 															<widget pos="694,99" size="216x24" type="*widget.RichText">
-																<text pos="4,4" size="108x16">should be rejected</text>
+																<text pos="4,4" size="113x16">should be accepted</text>
 															</widget>
 															<widget pos="910,99" size="148x24" type="*widget.RichText">
-																<text color="warning" pos="4,4" size="69x16">not built yet</text>
+																<text color="warning" pos="4,4" size="122x16">the damage declined</text>
 															</widget>
 															<widget pos="0,124" size="510x24" type="*widget.RichText">
-																<text pos="4,4" size="174x16">L3.sentinel.placeholder_value</text>
+																<text pos="4,4" size="156x16">UNI.case.turkish_dotless_i</text>
 															</widget>
 															<widget pos="510,124" size="184x24" type="*widget.RichText">
-																<text color="disabled" pos="4,4" size="126x16">customer   row 6   ssn</text>
+																<text color="disabled" pos="4,4" size="167x16">customer   row 6   last_name</text>
 															</widget>
 															<widget pos="694,124" size="216x24" type="*widget.RichText">
 																<text pos="4,4" size="124x16">~ should be accepted</text>
 															</widget>
 															<widget pos="910,124" size="148x24" type="*widget.RichText">
-																<text color="warning" pos="4,4" size="69x16">not built yet</text>
+																<text color="warning" pos="4,4" size="122x16">the damage declined</text>
 															</widget>
 														</widget>
 													</widget>
@@ -738,32 +746,34 @@
 										</container>
 										<container pos="912,0" size="145x34">
 											<spacer size="145x0"/>
-											<widget size="145x34" type="*parts.Button">
-												<container size="145x34">
+											<container size="145x34">
+												<widget size="145x34" type="*parts.Button">
 													<container size="145x34">
-														<rectangle size="145x34"/>
 														<container size="145x34">
 															<rectangle size="145x34"/>
 															<container size="145x34">
-																<container pos="16,4" size="113x26">
-																	<container pos="0,4" size="113x16">
-																		<container size="15x16">
-																			<spacer size="15x0"/>
-																			<image fillMode="contain" rsc="copy-acb4bd-15.svg" size="15x15"/>
-																			<spacer pos="0,15" size="15x0"/>
-																		</container>
-																		<container pos="23,0" size="90x16">
-																			<spacer size="90x0"/>
-																			<text color="disabled" size="90x16">Copy command</text>
-																			<spacer pos="0,16" size="90x0"/>
+																<rectangle size="145x34"/>
+																<container size="145x34">
+																	<container pos="16,4" size="113x26">
+																		<container pos="0,4" size="113x16">
+																			<container size="15x16">
+																				<spacer size="15x0"/>
+																				<image fillMode="contain" rsc="copy-acb4bd-15.svg" size="15x15"/>
+																				<spacer pos="0,15" size="15x0"/>
+																			</container>
+																			<container pos="23,0" size="90x16">
+																				<spacer size="90x0"/>
+																				<text color="disabled" size="90x16">Copy command</text>
+																				<spacer pos="0,16" size="90x0"/>
+																			</container>
 																		</container>
 																	</container>
 																</container>
 															</container>
 														</container>
 													</container>
-												</container>
-											</widget>
+												</widget>
+											</container>
 											<spacer pos="0,34" size="145x0"/>
 										</container>
 									</container>

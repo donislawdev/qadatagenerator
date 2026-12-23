@@ -1,6 +1,7 @@
 package mutators_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -76,13 +77,10 @@ func TestTheCatalogExampleIsWhatTheGenderMutatorProduces(t *testing.T) {
 // be declared where the engine can read it before calling.
 func TestGenderCoherenceDamageRequiresARelationToDisagreeWith(t *testing.T) {
 	entry := entryOf(t, nationalIDVsGender)
-	for _, needed := range entry.Requires {
-		if needed == capability.SchemaFieldRelations {
-			return
-		}
+	if !slices.Contains(entry.Requires, capability.SchemaEncodedGender) {
+		t.Errorf("the entry requires %v, so a recipe with no gender column would get this "+
+			"applied and be told its rows are incoherent", entry.Requires)
 	}
-	t.Errorf("the entry requires %v, so a recipe with no gender column would get this "+
-		"applied and be told its rows are incoherent", entry.Requires)
 }
 
 // A column whose scheme cannot say anything about gender is refused in words

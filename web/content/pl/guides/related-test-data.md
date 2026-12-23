@@ -1,5 +1,5 @@
 ---
-translatedFrom: aec2933010d377b37cb4ad463f339d1344b9d2cc
+translatedFrom: 522d8bc31e412effe99b6d78b2105b05ed6a5090
 title: Powiązane tabele
 seoTitle: "Dane testowe dla powiązanych tabel, z pasującymi kluczami"
 description: "Wygeneruj klientów i ich zamówienia w jednym przebiegu: każdy wiersz dziecka wskazuje istniejącego rodzica, a każdy rodzic ma tyle dzieci, ile zamówisz."
@@ -37,7 +37,7 @@ Tabela dziecka może podać własne `count`. Relacja decyduje wtedy tylko o tym,
 
 ## W JSON
 
-Z `format: json` każde zamówienie stoi wewnątrz swojego klienta, a każda pozycja wewnątrz swojego zamówienia, w jednym pliku, i każde dziecko nadal wskazuje rodzica we własnym polu. [Sklep w trzech tabelach](/examples/orders/) to podobny sklep w JSON.
+Z `format: json` każde zamówienie stoi wewnątrz swojego klienta, a każda pozycja wewnątrz swojego zamówienia, w jednym pliku, i każde dziecko nadal wskazuje rodzica we własnym polu. Z `format: jsonl` każdy klient to jedna linia pliku `customer.jsonl`, razem ze swoimi zamówieniami. [Sklep w trzech tabelach](/examples/orders/) to podobny sklep w JSON.
 
 ## Czego ta wersja jeszcze nie robi
 

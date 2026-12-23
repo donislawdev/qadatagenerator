@@ -10,6 +10,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
+	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/version"
@@ -36,20 +37,17 @@ import (
 // file its real name covers it too. A run stopped part way therefore leaves
 // neither a dataset nor a manifest, rather than a manifest describing records
 // nobody will find.
-func withDamage(rec recipe.Recipe, source values.Source, writer generate.Writer,
-	files *store.Set, exportForm string) (generate.Writer, *damage.Run, error) {
-	if !rec.Policy.Asks() {
+func (p Prepared) withDamage(writer generate.Writer, files *store.Set,
+	exportForm string) (generate.Writer, *damage.Run, error) {
+	if !p.rec.Policy.Asks() {
 		return writer, nil, nil
 	}
 	described, err := catalogyaml.Load()
 	if err != nil {
 		return nil, nil, err
 	}
-	schema := values.SchemaOf(rec, source)
 	run, err := damage.Start(damage.Ask{
-		Files: files, Next: writer, Described: described, Schema: schema,
-		Policy: rec.Policy, Seed: rec.Seed, Can: canDo(rec, source, schema),
-		Schemes: source, Form: exportForm, WidestRows: widestCount(rec),
+		Job: p.job(described), Files: files, Next: writer, Form: exportForm,
 	})
 	if err != nil {
 		return nil, nil, err
@@ -57,17 +55,23 @@ func withDamage(rec recipe.Recipe, source values.Source, writer generate.Writer,
 	return run.Writer(), run, nil
 }
 
-// widestCount is the largest number of rows any one entity will have.
-//
-// It sizes the row column of an export and nothing else. A recipe can describe
-// several entities and the manifest numbers rows within each, so the widest of
-// them is the widest number that can appear.
-func widestCount(rec recipe.Recipe) int {
-	widest := 1
-	for _, entity := range rec.Entities {
-		widest = max(widest, entity.Count)
+// Damage says what the policy of the recipe would do to the data this plan
+// makes, and does none of it. A recipe that orders no damage plans none.
+func (p Prepared) Damage(described catalog.Catalog) (damage.Planned, error) {
+	if !p.rec.Policy.Asks() {
+		return damage.Planned{}, nil
 	}
-	return widest
+	return damage.PlanOf(p.job(described))
+}
+
+// job is the damage the policy of the recipe orders in the tables of the plan.
+func (p Prepared) job(described catalog.Catalog) damage.Job {
+	schema := values.SchemaOf(p.rec, p.source)
+	return damage.Job{
+		Described: described, Schema: schema, Tables: p.plan.Entities,
+		Policy: p.rec.Policy, Seed: p.rec.Seed, Can: canDo(p.rec, p.source, schema),
+		Schemes: p.source,
+	}
 }
 
 // canDo gathers what this run is able to do, from every supplier taking part.
@@ -85,7 +89,7 @@ func canDo(rec recipe.Recipe, source values.Source, schema recipe.SchemaView) ca
 	names = append(names, recipe.CapabilitiesOf(schema)...)
 	names = append(names, values.CapabilitiesOf(rec, source)...)
 	// What the damage carries with it, the engine's and the corpus's share, is
-	// added by damage.Start for every mode at once.
+	// added by the damage package for every mode at once.
 	return capability.NewSet(names...)
 }
 

@@ -125,6 +125,12 @@ func Prepare(rec recipe.Recipe, source values.Source, stop generate.Halt) (Prepa
 // Plan is what the run will follow, with what it will not do written into it.
 func (p Prepared) Plan() generate.Plan { return p.plan }
 
+// Preview produces the first rows of every table of the plan made already, the
+// way the function of that name does for a recipe with no plan yet.
+func (p Prepared) Preview(rows int, stop generate.Halt) (Sample, error) {
+	return sampleOf(p.plan, p.rec, p.source, rows, stop)
+}
+
 // Files names every file a run with these settings would leave behind, and
 // writes none of them.
 //
@@ -204,7 +210,7 @@ func (p Prepared) Write(settings Settings, stop generate.Halt, at time.Time) (Wr
 	// A recipe with a policy has its damage done on the way to the disk, and
 	// the manifest joins this same set of files. The first pillar is untouched
 	// by this: a recipe without a policy gets the writer it always got.
-	writer, broken, err := withDamage(rec, source, writer, set, settings.Manifest)
+	writer, broken, err := p.withDamage(writer, set, settings.Manifest)
 	if err != nil {
 		return Written{}, err
 	}

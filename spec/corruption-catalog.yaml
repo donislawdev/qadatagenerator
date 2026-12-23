@@ -889,7 +889,7 @@ mutators:
     requires:
       - identifier.check-digit
       - identifier.encodes-date
-      - schema.field-relations
+      - schema.encoded-birth-date
     example:
       before: "08282298762"
       after: "13282298766"
@@ -915,7 +915,7 @@ mutators:
     requires:
       - identifier.check-digit
       - identifier.encodes-gender
-      - schema.field-relations
+      - schema.encoded-gender
     example:
       before: "85011412345"
       after: "85011412352"
@@ -1737,6 +1737,18 @@ capabilities:
     description: >-
       Know which field holds the security code of a payment card, and which
       field of the same record holds the number of that card.
+
+  schema.encoded-birth-date:
+    supplied_by: schema
+    description: >-
+      Know which identifiers encode the birth date held by another field of the
+      same record.
+
+  schema.encoded-gender:
+    supplied_by: schema
+    description: >-
+      Know which identifiers encode the gender held by another field of the same
+      record.
 
   date.arithmetic:
     supplied_by: provider

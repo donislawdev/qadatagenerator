@@ -1,6 +1,10 @@
 package screens
 
-import "fyne.io/fyne/v2"
+import (
+	"slices"
+
+	"fyne.io/fyne/v2"
+)
 
 // Website is the window as the project website shows it, one state for each
 // screen a person works on, drawn from what the README shows.
@@ -53,13 +57,13 @@ func Website(recipe string) []State {
 			NeedsManifest: true,
 			NeedsResponse: true,
 			// Into the table, which with a response open is the stop after the
-			// chooser over it, then down to the third entry, which is row 49:
+			// chooser over it, then down to the ninth entry, which is row 167:
 			// the card number with two digits swapped that the application took.
 			// One stop short lands on the chooser, and the keys open its list
 			// over the table.
 			Keyboard: Keyboard{
 				Tabs: 10,
-				Keys: []fyne.KeyName{fyne.KeyDown, fyne.KeyDown},
+				Keys: slices.Repeat([]fyne.KeyName{fyne.KeyDown}, 8),
 			},
 		},
 	}

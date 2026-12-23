@@ -6,7 +6,9 @@
 # the number of rows comes from the relations rather than from a count. Each
 # child also carries the key of its parent. Plans, statuses and quantities come
 # from lists, totals and prices are decimal numbers, and about seven coupons in
-# ten are left empty.
+# ten are left empty, which JSON writes as null. The quantities say they are of
+# type integer, so they are written as numbers. Without a type they would be
+# text.
 #
 #   qadg generate orders.yaml
 #
@@ -45,7 +47,7 @@ entities:
     fields:
       line_id:  { type: integer, unique: true }
       isbn:     { generator: isbn }
-      quantity: { values: ["1", "2", "3", "4", "5"] }
+      quantity: { type: integer, values: ["1", "2", "3", "4", "5"] }
       price:    { type: decimal }
 output:
   format: json
