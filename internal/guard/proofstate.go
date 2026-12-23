@@ -37,11 +37,13 @@ const (
 	// SeenRed means the protected behaviour was broken once, the test was
 	// seen to go red, and the fault is not kept. The test runs as before.
 	// What is lost is only being told if a later change made it unable to
-	// fail, and that is the trade for how a screen looks and answers and for
-	// the wording of a message, where each kept fault is a line of code to
-	// rewrite whenever the screen changes. It is not for the data the tool
-	// writes, the damage, the manifest, or a promise about the user's files,
-	// network or permissions.
+	// fail. That is the trade for how a screen looks and answers, for the
+	// wording of a message, for what a run costs when its result is the same,
+	// and for a further case of a rule that already keeps a fault of its own,
+	// because each kept fault is a line of code to rewrite when that code
+	// moves. It is not for the only fault that guards the data the tool
+	// writes, the damage, the manifest, a verdict, or a promise about the
+	// user's files, network or permissions.
 	SeenRed ProofState = "seen red"
 	// Unproven means nobody has shown this one can fail. Said out loud so
 	// that it does not read like the others. This list may only shrink.

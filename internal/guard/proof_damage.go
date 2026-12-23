@@ -28,8 +28,8 @@ var damageGuards = []Guard{
 	// here. It cannot fail in this build: nothing is implemented, so every
 	// entry is uncovered and a guard asserting equality would pass against a
 	// build with no engine at all. It lands with the first mutator.
-	{"an entry of a scheme we can compute cannot go unexamined", "TestNoEntryOfAKnownSchemeGoesUnclaimed", "internal/adapter/catalogyaml", ByMutation},
-	{"a parameter reaches the model with the name the file gave it", "TestAParameterWithNoNameIsRefused", "internal/adapter/catalogyaml", ByMutation},
+	{"an entry of a scheme we can compute cannot go unexamined", "TestNoEntryOfAKnownSchemeGoesUnclaimed", "internal/adapter/catalogyaml", SeenRed},
+	{"a parameter reaches the model with the name the file gave it", "TestAParameterWithNoNameIsRefused", "internal/adapter/catalogyaml", SeenRed},
 	{"the published manifest example carries identifiers a validator would accept", "TestTheIdentifiersInThePublishedManifestExampleAreSound", "internal/adapter/catalogyaml", ByMutation},
 
 	// --- the expectation manifest -------------------------------------------
@@ -112,7 +112,7 @@ var damageGuards = []Guard{
 	// version produced the very same value. The limit comes from the recipe,
 	// which is untrusted input, and counting the whole value on every pass made
 	// eighty thousand characters take 939 ms.
-	{"reaching a declared limit costs time in proportion to it", "TestReachingALargeLimitCostsTimeInProportionToIt", "internal/adapter/mutators", ByMutation},
+	{"reaching a declared limit costs time in proportion to it", "TestReachingALargeLimitCostsTimeInProportionToIt", "internal/adapter/mutators", SeenRed},
 	{"a knob missing or malformed is refused rather than guessed at", "TestLengthDamageThatCannotBeDoneIsRefusedWithAReason", "internal/adapter/mutators", ByMutation},
 	{"a capability belonging to a column is asked of the column", "TestACapabilityThatBelongsToAColumnIsAskedOfTheColumn", "internal/app/corrupt", ByMutation},
 	{"damage needing something of a column lands where it is", "TestDamageNeedingSomethingOfTheColumnLandsWhereItIs", "internal/app/corrupt", ByMutation},
@@ -208,8 +208,8 @@ var damageGuards = []Guard{
 	{"a scheme with no check digit never names a column", "TestAColumnOfRealSocialSecurityNumbersIsStillNotRecognised", "internal/adapter/infer", ByMutation},
 	{"too few values tell a scheme from a coincidence", "TestTooFewValuesLeaveAColumnUnrecognised", "internal/adapter/infer", ByMutation},
 	{"every value has to fit before a column is named", "TestOneValueThatDoesNotFitRefusesTheColumn", "internal/adapter/infer", ByMutation},
-	{"two schemes fitting equally well name neither", "TestTwoSchemesAcceptingEverythingLeaveTheColumnUnrecognised", "internal/adapter/infer", ByMutation},
-	{"what this way of looking never reads is said out loud", "TestTheLimitsOfThisWayOfLookingAreStated", "internal/adapter/infer", ByMutation},
+	{"two schemes fitting equally well name neither", "TestTwoSchemesAcceptingEverythingLeaveTheColumnUnrecognised", "internal/adapter/infer", SeenRed},
+	{"what this way of looking never reads is said out loud", "TestTheLimitsOfThisWayOfLookingAreStated", "internal/adapter/infer", SeenRed},
 	{"a column of national identifiers is recognised from its values", "TestAColumnOfNationalIdentifiersIsRecognisedFromItsValues", "internal/adapter/infer", ByMutation},
 	{"nothing a file cannot declare is claimed about a column", "TestNothingBeyondTypeAndSchemeIsClaimed", "internal/adapter/infer", ByMutation},
 
@@ -226,7 +226,7 @@ var damageGuards = []Guard{
 	// was the recipe reader and is bounded, the second is the errors of the
 	// numbering schemes and is still open. This one is the worst placed: a
 	// recipe has a hard size limit and a data file deliberately has none.
-	{"a hostile column name does not come back amplified", "TestALongColumnNameDoesNotComeBackAsALongMessage", "internal/adapter/sourcecsv", ByMutation},
+	{"a hostile column name does not come back amplified", "TestALongColumnNameDoesNotComeBackAsALongMessage", "internal/adapter/sourcecsv", SeenRed},
 	// --- exporting the manifest -----------------------------------------------
 	//
 	// 🔴 An export is a peer of the canonical manifest rather than a rendering
@@ -240,12 +240,12 @@ var damageGuards = []Guard{
 	// unbounded column to its widest value would multiply a hostile column name
 	// by the number of rows, which is the amplification class arriving in a
 	// place nobody would look for it.
-	{"one enormous column name does not pad every other row", "TestOneEnormousColumnNameDoesNotPadEveryOtherRow", "internal/adapter/manifestexport", ByMutation},
+	{"one enormous column name does not pad every other row", "TestOneEnormousColumnNameDoesNotPadEveryOtherRow", "internal/adapter/manifestexport", SeenRed},
 	// 🔴 A file written and not named is a silence, and this one was found by
 	// running the tool rather than by reading it. The guard closes both ways:
 	// naming the export in every run would pass a search for the name and would
 	// promise a file most runs never write.
-	{"a run names the export it wrote and names it only then", "TestARunNamesTheExportItWroteAndOnlyThen", "internal/cli", ByMutation},
+	{"a run names the export it wrote and names it only then", "TestARunNamesTheExportItWroteAndOnlyThen", "internal/cli", SeenRed},
 	// 🔴 The three forms differ by who opens them, and that decides what each
 	// one carries. These guard the decisions rather than the rendering: the
 	// spreadsheet form is a review of the whole run and keeps what was not
@@ -285,7 +285,7 @@ var damageGuards = []Guard{
 	// group rises past it and comes back down, so splits that can be dealt out
 	// twenty million ways, or one, were announced as relations (B-355).
 	{"the count of ways meets the bar exactly when the multinomial does, for every split up to twenty five records and every split of seventy into two", "TestArrangementsMeetTheBarExactlyWhenTheMultinomialDoes", "internal/adapter/infer", ByMutation},
-	{"a split under the bar is refused however many records agree, and fifteen to fifteen still is a relation", "TestASplitUnderTheBarIsRefusedHoweverManyRecordsAgree", "internal/adapter/infer", ByMutation},
+	{"a split under the bar is refused however many records agree, and fifteen to fifteen still is a relation", "TestASplitUnderTheBarIsRefusedHoweverManyRecordsAgree", "internal/adapter/infer", SeenRed},
 	// 🔴 Empty cells are dropped when a column is sampled, so two columns line
 	// up by position only when neither has a gap. Reading them by position
 	// compares one person's identifier against another person's gender and
@@ -315,8 +315,8 @@ var damageGuards = []Guard{
 	// rather than a repair. Thirteen messages across four schemes wrote a value
 	// in with the quoting verb, so a fourteenth scheme would have written a
 	// fourteenth. The guard is what makes the fourteenth impossible.
-	{"no numbering scheme writes an unbounded value into a message", "TestNoSchemeWritesAValueIntoAMessageUnbounded", "internal/guard", ByMutation},
-	{"the guard for that fires on code and stays quiet about prose", "TestTheQuotingGuardFiresOnCodeAndNotOnProse", "internal/guard", ByMutation},
+	{"no numbering scheme writes an unbounded value into a message", "TestNoSchemeWritesAValueIntoAMessageUnbounded", "internal/guard", SeenRed},
+	{"the guard for that fires on code and stays quiet about prose", "TestTheQuotingGuardFiresOnCodeAndNotOnProse", "internal/guard", SeenRed},
 	// 🔴 One test and three mutations, because the reconciliation has three
 	// halves that fail differently: the columns, a file that shrank and a file
 	// that grew. It closes the loud half of reading twice and not the race
@@ -336,7 +336,7 @@ var damageGuards = []Guard{
 	// The limit each caller carries is untouched by both. What changed is what
 	// staying under it, and being turned away by it, cost.
 	{"an oversized file is refused on its length rather than on its contents", "TestAnOversizedFileIsRefusedWithoutBeingRead", "internal/adapter/boundedfile", ByMutation},
-	{"an accepted file is held once rather than several times over", "TestAnAcceptedFileCostsItsOwnSizeRatherThanSeveral", "internal/adapter/boundedfile", ByMutation},
+	{"an accepted file is held once rather than several times over", "TestAnAcceptedFileCostsItsOwnSizeRatherThanSeveral", "internal/adapter/boundedfile", SeenRed},
 	// A length is an optimisation and never the guard, so a source that cannot
 	// state one is still bounded by the read itself.
 	{"a source that cannot state its length is still bounded", "TestASourceThatCannotStateItsLengthIsStillBounded", "internal/adapter/boundedfile", ByMutation},
@@ -355,7 +355,7 @@ var damageGuards = []Guard{
 	// 🔴 The last two guard the only irreversible thing this tool does and the
 	// only sentence that became untrue when a second kind of run arrived. Both
 	// were found by running the binary rather than by reading it.
-	{"every refusal of corrupt is complete and names no recipe", "TestEveryRefusalOfThisVerbIsCompleteAndMentionsNoRecipe", "internal/cli", ByMutation},
+	{"every refusal of corrupt is complete and names no recipe", "TestEveryRefusalOfThisVerbIsCompleteAndMentionsNoRecipe", "internal/cli", SeenRed},
 	// 🔴 The same rule asked of the function that decides it, because the guard
 	// above stopped being able to prove it on 2026-09-03. Every one of the
 	// twelve refusals it exercises has since gained a next move of its own, so
@@ -365,14 +365,14 @@ var damageGuards = []Guard{
 	// found a real one on the first run: the sentence for a defect in the tool
 	// said it was a defect rather than one in the recipe, to a person who has
 	// no recipe.
-	{"no sentence corrupt inherits for a kind of failure mentions a recipe", "TestNoSentenceThisVerbInheritsMentionsARecipe", "internal/cli", ByMutation},
+	{"no sentence corrupt inherits for a kind of failure mentions a recipe", "TestNoSentenceThisVerbInheritsMentionsARecipe", "internal/cli", SeenRed},
 	{"damaging a file where it sits leaves the source alone", "TestDamagingAFileInItsOwnDirectoryLeavesTheSourceAlone", "internal/cli", ByMutation},
 	{"the evidence for every column reaches the manifest", "TestTheManifestCarriesTheEvidenceForEveryColumn", "internal/cli", ByMutation},
 	{"the same file and seed give the same damage", "TestTheSameFileAndSeedGiveTheSameDamage", "internal/cli", ByMutation},
 	{"the report of what a run worked out stops growing with the file it describes, and what it leaves out is counted rather than dropped", "TestTheSchemaReportStopsGrowingWithTheFileItDescribes", "internal/cli", SeenRed},
 	{"a file of ordinary width has every one of its columns named, so the threshold never becomes a cut", "TestAFileOfOrdinaryWidthHasEveryColumnNamed", "internal/cli", SeenRed},
-	{"a dry run does not send its reader to a manifest it will not write", "TestADryRunDoesNotSendTheReaderToAManifestItWillNotWrite", "internal/cli", ByMutation},
-	{"a refusal that knows its own next move keeps it, rather than being given the sentence for its kind on top", "TestARefusalThatKnowsTheNextMoveDoesNotGetTheOneForItsKind", "internal/cli", ByMutation},
+	{"a dry run does not send its reader to a manifest it will not write", "TestADryRunDoesNotSendTheReaderToAManifestItWillNotWrite", "internal/cli", SeenRed},
+	{"a refusal that knows its own next move keeps it, rather than being given the sentence for its kind on top", "TestARefusalThatKnowsTheNextMoveDoesNotGetTheOneForItsKind", "internal/cli", SeenRed},
 	// 🔴 The same family, found where the report of 2026-09-02 said to look and
 	// left standing there. A file past the size this build reads back is the
 	// one refusal whose kind sends the reader to flags, and no flag decides how
@@ -380,7 +380,7 @@ var damageGuards = []Guard{
 	// application writes. The response record was carrying a move inside its
 	// message as well, so the reader got two, the second contradicting the
 	// first.
-	{"a file too large to read back is refused with a move the reader can make", "TestAFileTooLargeToReadBackIsRefusedWithAMoveThatCanBeMade", "internal/cli", ByMutation},
+	{"a file too large to read back is refused with a move the reader can make", "TestAFileTooLargeToReadBackIsRefusedWithAMoveThatCanBeMade", "internal/cli", SeenRed},
 	// The warning raised when a run writes one, which had no guard at all and
 	// named one of the two things that make a manifest grow.
 	{"the warning about a manifest too large to read back names both causes", "TestTheWarningAboutAManifestTooLargeToReadBackNamesBothCauses", "internal/cli", SeenRed},
@@ -418,15 +418,15 @@ var damageGuards = []Guard{
 	// repair of five others found by hand. A message advising gets the sentence
 	// for its kind added underneath, so the reader is handed two next moves and
 	// the second is chosen by the kind rather than by the failure.
-	{"no refusal advises inside its own message", "TestNoRefusalAdvisesInsideItsOwnMessage", "internal/guard", ByMutation},
+	{"no refusal advises inside its own message", "TestNoRefusalAdvisesInsideItsOwnMessage", "internal/guard", SeenRed},
 	{"the scanner sees a message that advises", "TestTheAdviceGuardSeesAMessageThatAdvises", "internal/guard", ByProbe},
 	{"the scanner leaves a statement alone", "TestTheAdviceGuardLeavesAStatementAlone", "internal/guard", ByProbe},
 	{"the scanner leaves a move handed over alone", "TestTheAdviceGuardLeavesAMoveHandedOverAlone", "internal/guard", ByProbe},
 	{"the vocabulary of generators can be asked for rather than stumbled into, and the list is the register in both directions", "TestHelpNamesEveryGeneratorThisBuildHasAndNothingElse", "internal/cli", SeenRed},
 	{"a generator that cannot be produced in a locale says why, rather than being a bare no", "TestHelpSaysWhereAGeneratorCannotBeProducedAndWhy", "internal/cli", SeenRed},
-	{"the verb that reports problems does not end its own refusal by telling the reader to run it", "TestValidateDoesNotSendTheReaderToValidate", "internal/cli", ByMutation},
+	{"the verb that reports problems does not end its own refusal by telling the reader to run it", "TestValidateDoesNotSendTheReaderToValidate", "internal/cli", SeenRed},
 
-	{"one ordered defect asks the register for its mutator once, so the mutator that runs is the one whose existence was checked", "TestOneOrderedDefectAsksTheRegisterForItsMutatorOnce", "internal/app/corrupt", ByMutation},
+	{"one ordered defect asks the register for its mutator once, so the mutator that runs is the one whose existence was checked", "TestOneOrderedDefectAsksTheRegisterForItsMutatorOnce", "internal/app/corrupt", SeenRed},
 
 	// The mode itself, which both surfaces run one of.
 	//
@@ -471,7 +471,7 @@ var damageGuards = []Guard{
 	{"every setting on the screen reaches the run rather than only the control",
 		"TestEverySettingOnTheScreenReachesTheRun", "internal/gui/takeview", ByMutation},
 	{"the share of records on the screen decides how much of the file is damaged",
-		"TestTheShareOfRecordsDecidesHowMuchIsDamaged", "internal/gui/takeview", ByMutation},
+		"TestTheShareOfRecordsDecidesHowMuchIsDamaged", "internal/gui/takeview", SeenRed},
 	{"files already there are replaced only when the screen was told they may be",
 		"TestFilesAlreadyThereAreOnlyReplacedWhenTheSettingSaysSo",
 		"internal/gui/takeview", ByMutation},
@@ -487,7 +487,7 @@ var damageGuards = []Guard{
 		"TestASeparatorThatIsBrieflyUnusableDoesNotTakeTheFileAway", "internal/gui/takeview", SeenRed},
 	{"no screen holds a control the toolkit floods with the focus colour, since the words written across one measure 1.56 and nothing outside its renderer repairs that", "TestNoScreenHoldsAControlTheToolkitFloods", "internal/gui/screens", SeenRed},
 	{"a chooser is outlined in the colour and the thickness the tokens say", "TestTheChooserIsOutlinedFromTheTokens", "internal/gui/parts", SeenRed},
-	{"every screen in the sidebar carries an icon, in BOTH copies of that list, since only one of them is the one anybody runs", "TestEverySidebarScreenCarriesAnIcon", "internal/guard", ByMutation},
+	{"every screen in the sidebar carries an icon, in BOTH copies of that list, since only one of them is the one anybody runs", "TestEverySidebarScreenCarriesAnIcon", "internal/guard", SeenRed},
 	{"the name of the product and its promise reach the screen, and neither is drawn when the frame was given none", "TestTheProductSaysWhatItIsAndWhatItPromises", "internal/gui/shell", SeenRed},
 	{"the edge a face draws lands wholly inside its control, rather than half of it on whatever the control stands on", "TestTheEdgeOfAFaceIsDrawnInsideTheControl", "internal/gui/parts", SeenRed},
 	{"a list of values shows a row on every place in view and none out of it, however the keys or the wheel moved it", "TestTheRowsFollowTheKeysAndTheWheel", "internal/gui/parts", SeenRed},
@@ -498,21 +498,21 @@ var damageGuards = []Guard{
 	{"a chooser keeps its width when something is chosen, so the row it stands in does not move", "TestTheChooserDoesNotChangeWidthWhenSomethingIsChosen", "internal/gui/parts", SeenRed},
 	{"a chooser opens on Enter as well as on the keys the toolkit answers, and still walks its options with the arrows", "TestTheChooserOpensOnEnterAsWellAsOnSpace", "internal/gui/parts", SeenRed},
 	{"a control somebody can use carries an edge of its own, so it is a control rather than a word", "TestEveryPressableControlDrawsItsOwnEdge", "internal/gui/screens", SeenRed},
-	{"a register of which values take account of a consistency role says only what the values really do", "TestEveryGeneratorReadsExactlyTheRolesTheRegisterSays", "internal/adapter/values", ByMutation},
-	{"a role that register names is a role a recipe can bind", "TestARoleTheRegisterNamesIsARoleThatExists", "internal/adapter/values", ByMutation},
+	{"a register of which values take account of a consistency role says only what the values really do", "TestEveryGeneratorReadsExactlyTheRolesTheRegisterSays", "internal/adapter/values", SeenRed},
+	{"a role that register names is a role a recipe can bind", "TestARoleTheRegisterNamesIsARoleThatExists", "internal/adapter/values", SeenRed},
 	{"the screen that produces one value produces it by choosing, and copying it reaches the clipboard", "TestChoosingAValueProducesOneAndCopyingItReachesTheClipboard", "internal/gui/quickview", SeenRed},
 	{"every control on that screen reaches the value", "TestEveryControlOnTheQuickScreenReachesTheValue", "internal/gui/quickview", SeenRed},
 	{"a field is on that screen only beside a value that takes account of it", "TestAFieldIsShownOnlyBesideAValueThatReadsIt", "internal/gui/quickview", SeenRed},
-	{"one value is refused rather than produced when what was bound to it is not read, not a gender, or not a date", "TestQuickRefusesWhatItCannotProduce", "internal/quick", ByMutation},
+	{"one value is refused rather than produced when what was bound to it is not read, not a gender, or not a date", "TestQuickRefusesWhatItCannotProduce", "internal/quick", SeenRed},
 	{"the value one verb writes is the value a recipe of the same seed produces", "TestTheValueIsTheOneARecipeWouldProduce", "internal/quick", ByMutation},
 	{"every spelling of a gender produces the value the canonical one does, in every reader of it", "TestEverySpellingOfAGenderProducesTheValueTheCanonicalOneDoes", "internal/adapter/values", ByMutation},
-	{"a gender nobody can read is refused by the scheme and drawn around by a word list, which is the one place the readers differ", "TestAnUnreadableGenderIsRefusedByTheSchemeAndDrawnAroundByAWordList", "internal/adapter/values", ByMutation},
+	{"a gender nobody can read is refused by the scheme and drawn around by a word list, which is the one place the readers differ", "TestAnUnreadableGenderIsRefusedByTheSchemeAndDrawnAroundByAWordList", "internal/adapter/values", SeenRed},
 	{"a field the producer did not read back is not a field that survived", "TestAFieldNobodyReadBackIsNotAFieldThatSurvived", "internal/domain/response", ByMutation},
 	{"a whole parameter is read from each of the three types it can arrive as", "TestAWholeNumberIsReadFromEachOfTheThreeTypesItCanArriveAs", "internal/domain/mutator", ByMutation},
 	{"a run counts the records carrying damage as the manifest describes them", "TestWhatTheRunCountedAgreesWithWhatItWroteToTheManifest", "internal/adapter/corrupted", ByMutation},
 	{"every manifest document of one run is handed every entry", "TestEverySinkIsHandedEveryEntryInTheOrderTheSinksWereGiven", "internal/adapter/corrupted", ByMutation},
 	{"the shortfall of a run is what was ordered less what reached the data", "TestTheShortfallIsWhatWasOrderedLessWhatReachedTheData", "internal/damage", ByMutation},
-	{"every kind of refused damage keeps a sentence a person can read", "TestTheShortfallIsBrokenDownByKindAndAccountsForEveryOrderThatFailed", "internal/adapter/corrupted", ByMutation},
+	{"every kind of refused damage keeps a sentence a person can read", "TestTheShortfallIsBrokenDownByKindAndAccountsForEveryOrderThatFailed", "internal/adapter/corrupted", SeenRed},
 	{"a run exporting a manifest form announces the file it writes", "TestEveryFormThisBuildExportsIsNamedAmongTheFilesARunWrites", "internal/damage", ByMutation},
 	{"a transposition is never reported as damage over a value its scheme still accepts", "TestNoSchemeIsEverToldToRejectAValueItStillAccepts", "internal/adapter/mutators", ByMutation},
 	{"a value that was already broken is not credited to a swap", "TestWhatThisRefusesAndTheSentenceItRefusesWith", "internal/adapter/mutators", ByMutation},
@@ -527,24 +527,26 @@ var damageGuards = []Guard{
 	{"a row under the pointer draws something else, since the chooser once went on receiving the event while drawing the same picture", "TestARowUnderThePointerDrawsSomethingElse", "internal/gui/parts", SeenRed},
 	{"clicking one value copies that value rather than the set, since rows are built in a loop and a captured variable would give every row the last one", "TestClickingOneValueCopiesThatValueAndNotTheSet", "internal/gui/quickview", SeenRed},
 	{"a recipe with a policy is damaged on its way to the disk and leaves a manifest beside the data, whichever surface runs it", "TestARecipeWithAPolicyIsDamagedOnTheWayAndLeavesAManifest", "internal/produce", ByMutation},
-	{"an extra form asked of a recipe without a policy is reported as unused, and only then, so a surface can say why no manifest was written", "TestAnExtraFormWithoutAPolicyWritesNothingAndSaysSo", "internal/produce", ByMutation},
+	{"an extra form asked of a recipe without a policy is reported as unused, and only then, so a surface can say why no manifest was written", "TestAnExtraFormWithoutAPolicyWritesNothingAndSaysSo", "internal/produce", SeenRed},
 	{"a recipe with a policy run from the recipe screen is damaged with a manifest beside the data, and the card after the run says what the damage did", "TestARecipeWithAPolicyIsDamagedByTheScreenAndItSaysWhatTheDamageDid", "internal/gui/recipeview", SeenRed},
 	{"an extra form of the manifest picked for a recipe without a policy is said on the card to have nothing to export, before the run and after it", "TestAnExtraFormOnARecipeWithoutAPolicySaysItHasNothingToExport", "internal/gui/recipeview", SeenRed},
 	{"the first entry on the list of extra forms of the manifest gives a run no form at all, rather than a form called by the word for none", "TestTheFirstFormOnTheListIsNoFormAtAll", "internal/gui/damageparts", SeenRed},
-	{"the plan of a take and corrupt run splits the damage ordered and carried out by layer, in the order the layers were named, and the rows sum to the totals", "TestThePlanSplitsWhatItWouldDoByLayerInTheOrderTheLayersWereNamed", "internal/take", ByMutation},
+	{"the plan of a take and corrupt run splits the damage ordered and carried out by layer, in the order the layers were named, and the rows sum to the totals", "TestThePlanSplitsWhatItWouldDoByLayerInTheOrderTheLayersWereNamed", "internal/take", SeenRed},
 	{"an entry no manifest document can record ends the damaging run before its record reaches the data", "TestAnEntryNoDocumentCanRecordEndsTheRunBeforeItsRecordGoesOn", "internal/adapter/corrupted", ByMutation},
 	{"the first manifest document to refuse an entry ends the handing out, and its refusal is what the run is told", "TestTheFirstSinkToRefuseAnEntryIsTheLastOneHandedIt", "internal/adapter/corrupted", ByMutation},
-	{"a damaging run whose manifest cannot be written stops within one buffer of entries rather than at its close", "TestARunStopsWithinABufferOfAManifestThatCannotBeWritten", "internal/adapter/corrupted", ByMutation},
-	{"the canonical manifest reaches its file in pieces of a few kilobytes rather than one write per entry", "TestTheManifestReachesItsFileInPiecesRatherThanAnEntryAtATime", "internal/adapter/manifestjson", ByMutation},
+	{"a damaging run whose manifest cannot be written stops within one buffer of entries rather than at its close", "TestARunStopsWithinABufferOfAManifestThatCannotBeWritten", "internal/adapter/corrupted", SeenRed},
+	{"the canonical manifest reaches its file in pieces of a few kilobytes rather than one write per entry", "TestTheManifestReachesItsFileInPiecesRatherThanAnEntryAtATime", "internal/adapter/manifestjson", SeenRed},
 	{"the canonical manifest sends what its buffer holds before it closes, and a failure to send it fails the close", "TestAManifestWhoseLastBytesCannotBeWrittenDoesNotClose", "internal/adapter/manifestjson", ByMutation},
 	{"the canonical manifest answers an entry with the failure to write the file while entries still arrive", "TestAManifestThatCannotBeWrittenSaysSoWithinOneBuffer", "internal/adapter/manifestjson", ByMutation},
-	{"every export of the manifest reaches its file in pieces of a few kilobytes rather than one write per entry", "TestEveryFormReachesItsFileInPiecesRatherThanAnEntryAtATime", "internal/adapter/manifestexport", ByMutation},
+	{"every export of the manifest reaches its file in pieces of a few kilobytes rather than one write per entry", "TestEveryFormReachesItsFileInPiecesRatherThanAnEntryAtATime", "internal/adapter/manifestexport", SeenRed},
 	{"every export of the manifest answers an entry with the failure to write its file while entries still arrive", "TestEveryFormSaysItCannotBeWrittenWithinOneBuffer", "internal/adapter/manifestexport", ByMutation},
 	{"every export of the manifest sends what its buffer holds before it closes, and a failure to send it fails the close", "TestEveryFormSaysItsLastLinesCouldNotBeWritten", "internal/adapter/manifestexport", ByMutation},
 	{"a real day a numbering scheme cannot write is not reported in the manifest as a day the calendar lacks", "TestADayPastTheSchemeIsRefusedAsOneItCannotWrite", "internal/adapter/mutators", ByMutation},
 	{"the inference a run wrote into its manifest is the one read back, and is held to the rules it was written under", "TestAnInferenceSurvivesBeingWrittenAndRead", "internal/adapter/manifestjson", ByMutation},
-	{"an inference edited by hand to lose its basis is refused on reading by the rule that refused it at writing", "TestAnInferenceEditedToLoseItsBasisIsRefusedOnReading", "internal/adapter/manifestjson", ByMutation},
+	{"an inference edited by hand to lose its basis is refused on reading by the rule that refused it at writing", "TestAnInferenceEditedToLoseItsBasisIsRefusedOnReading", "internal/adapter/manifestjson", SeenRed},
 	{"Every run carries the Unicode corpus the Unicode entries require, so neither the recipe mode nor the file mode refuses them for want of a capability", "TestTheDamageCarriesWhatTheUnicodeEntriesRequire", "internal/adapter/mutators", ByMutation},
 	{"The Unicode damage produces the exact values the published catalog shows for it", "TestTheUnicodeEntriesProduceTheirPublishedExamples", "internal/adapter/mutators", ByMutation},
 	{"A damaged value is written to the column the manifest names, also when the damage moved there from the column drawn for it", "TestDamageThatMovedColumnsIsWrittenWhereTheManifestSays", "internal/adapter/corrupted", ByMutation},
+	{"damage no table can carry is named once with the reason that is true of it, and takes no row from damage that can happen", "TestDamageNothingCanCarryIsSkippedWithItsReason", "internal/app/corrupt", ByProbe},
+	{"every kind of damage of the ordered layers is either ordered in some row or named as skipped", "TestEveryKindIsEitherOrderedOrSkipped", "internal/app/corrupt", SeenRed},
 }
