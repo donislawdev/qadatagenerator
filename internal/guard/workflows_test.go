@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -16,7 +17,7 @@ import (
 
 // # What this defends (DEC-385)
 //
-// Four habits of a workflow that nothing asks for. Each one left out changes
+// Five habits of a workflow that nothing asks for. Each one left out changes
 // nothing that anybody sees, until the day it matters:
 //
 //   - A checkout leaves the token of the job in .git/config for a later step to
@@ -28,6 +29,10 @@ import (
 //   - A test of the whole tree with no -timeout is stopped by Go after ten
 //     minutes in one package, with a page of goroutines that names whichever
 //     test happened to be running.
+//   - A job that installs Go by itself shares one copy of what was compiled with
+//     every other job on its system, and the first to finish writes it. It is
+//     green either way, and four minutes slower on Windows when the copy is of
+//     no use to it (DEC-399).
 //
 // Adapted on 2026-12-22 from the workflow guards of Testing Files Generator, a
 // project of the same owner under the same licence.
@@ -45,13 +50,22 @@ func TestEveryWorkflowKeepsItsHabits(t *testing.T) {
 		{"\npermissions:\n  contents: read\n", "\npermissions: write-all\n", "gives every job write-all"},
 		{"go test -count=1 -timeout 20m ", "go test -count=1 ", "job coverage tests the whole tree without -timeout"},
 		{"      - uses: actions/checkout@", "      - {}\n      # moved\n      - 'uses': actions/checkout@", "the two readings of its checkouts disagree"},
+		{"      - uses: ./.github/actions/set-up-go\n", "      - uses: actions/setup-go@v7\n", "job lint installs Go by itself"},
 	} {
 		requireFinding(t, checkHabits(ciWorkflow, planted(t, ciWorkflow, ci, fault.old, fault.replacement)), fault.want)
 	}
 	requireFinding(t, checkHabits(ciWorkflow, "jobs: ["), "cannot be read")
 	requireFinding(t, checkHabits(ciWorkflow, "permissions: {}\n"), "has no job")
-	hurried := planted(t, testAction, actions[testAction], "go test -count=1 -timeout 20m ./...", "go test -count=1 ./...")
-	requireFinding(t, checkActionHabits(testAction, hurried), "tests the whole tree without -timeout")
+	for _, fault := range []struct{ rel, old, replacement, want string }{
+		{testAction, "go test -count=1 -timeout 20m ./...", "go test -count=1 ./...", "tests the whole tree without -timeout"},
+		{testAction, "uses: ./.github/actions/set-up-go\n", "uses: actions/setup-go@v7\n", "installs Go by itself"},
+		{goAction, "        cache: false\n", "", "keeps the copy every job of a system shares"},
+		{goAction, "github.ref == 'refs/heads/main'", "github.ref != ''", "keeps a copy of a run that is not on main"},
+		{goAction, "uses: actions/cache/restore@", "uses: actions/cache@", "keeps a copy of a run that is not on main"},
+	} {
+		broken := planted(t, fault.rel, actions[fault.rel], fault.old, fault.replacement)
+		requireFinding(t, checkActionHabits(fault.rel, broken), fault.want)
+	}
 	requireFinding(t, checkActionHabits(testAction, "runs: ["), "cannot be read")
 	requireFinding(t, checkActionHabits(testAction, "runs: {}\n"), "has no step")
 
@@ -79,20 +93,31 @@ func ownActions(t *testing.T, root string) map[string]string {
 		rel := actionsDir + "/" + folder.Name() + "/action.yml"
 		out[rel] = readRepoFile(t, root, rel)
 	}
-	if _, ok := out[testAction]; !ok {
-		t.Fatalf("the actions read do not include %s, so this proves nothing about it", testAction)
+	for _, needed := range []string{testAction, goAction} {
+		if _, ok := out[needed]; !ok {
+			t.Fatalf("the actions read do not include %s, so this proves nothing about it", needed)
+		}
 	}
 	return out
 }
 
-// checkActionHabits asks an action of ours the one habit of a workflow it can
+// goAction is the one place that installs Go, and that keeps what was compiled.
+const goAction = actionsDir + "/set-up-go/action.yml"
+
+// installsGo says whether a step sets Go up with the action goAction wraps.
+func installsGo(uses string) bool { return strings.HasPrefix(uses, "actions/setup-go@") }
+
+// checkActionHabits asks an action of ours the habits of a workflow it can
 // break. The token, the limit and the permissions belong to the job that uses
 // it.
 func checkActionHabits(rel, body string) []string {
 	var action struct {
 		Runs struct {
 			Steps []struct {
-				Run string `yaml:"run"`
+				If   string         `yaml:"if"`
+				Uses string         `yaml:"uses"`
+				Run  string         `yaml:"run"`
+				With map[string]any `yaml:"with"`
 			} `yaml:"steps"`
 		} `yaml:"runs"`
 	}
@@ -106,6 +131,16 @@ func checkActionHabits(rel, body string) []string {
 	for _, step := range action.Runs.Steps {
 		if untimedTest(step.Run) {
 			problems = append(problems, rel+": tests the whole tree without -timeout")
+		}
+		if installsGo(step.Uses) && rel != goAction {
+			problems = append(problems, rel+": installs Go by itself. Write uses: ./"+path.Dir(goAction))
+		}
+		if installsGo(step.Uses) && step.With["cache"] != false {
+			problems = append(problems, rel+": keeps the copy every job of a system shares. Write cache: false")
+		}
+		// Reading a copy is a different action, actions/cache/restore.
+		if strings.HasPrefix(step.Uses, "actions/cache@") && !strings.Contains(step.If, "github.ref == 'refs/heads/main'") {
+			problems = append(problems, rel+": keeps a copy of a run that is not on main")
 		}
 	}
 	return problems
@@ -230,6 +265,9 @@ func checkHabits(rel, body string) []string {
 			}
 			if untimedTest(step.Run) {
 				at("job %s tests the whole tree without -timeout", name)
+			}
+			if installsGo(step.Uses) {
+				at("job %s installs Go by itself. Write uses: ./%s", name, path.Dir(goAction))
 			}
 		}
 	}

@@ -10,7 +10,7 @@ compiler, the linters, the website generator, the software renderer that ships
 with the window and the tool that builds the installer. This reads them where
 they are written and asks each one's own registry what is newest:
 
-- Go, everywhere the workflows and go.mod name it, at go.dev
+- Go, everywhere the workflows, our own actions and go.mod name it, at go.dev
 - a tool fetched with go run or go install, and golangci-lint, at the Go module
   proxy
 - Hugo, and the renderer in .github/mesa-dist-win, at their GitHub releases
@@ -40,7 +40,8 @@ import time
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-WORKFLOWS = ".github/workflows/"
+# Where a step is written: in a workflow, or in an action of ours a workflow uses.
+STEPS = (".github/workflows/*.yml", ".github/actions/*/action.yml")
 RENDERER_PIN = ".github/mesa-dist-win"
 INSTALLER_SCRIPT = ".github/scripts/build_msi.py"
 
@@ -139,7 +140,7 @@ def read_pins(files):
 
     files is the text of every file that may name one, by path.
     """
-    flows = "\n".join(text for rel, text in sorted(files.items()) if rel.startswith(WORKFLOWS))
+    flows = "\n".join(text for rel, text in sorted(files.items()) if rel.endswith(".yml"))
     pins = {}
 
     go = re.findall(r"^\s*GOTOOLCHAIN:\s*go([\d.]+)", flows, re.M)
@@ -200,7 +201,7 @@ def ask(what, pinned, now):
 
 def tree():
     files = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
-             for p in (ROOT / WORKFLOWS).glob("*.yml")}
+             for steps in STEPS for p in ROOT.glob(steps)}
     for rel in ("go.mod", RENDERER_PIN, INSTALLER_SCRIPT):
         files[rel] = (ROOT / rel).read_text(encoding="utf-8")
     return files
