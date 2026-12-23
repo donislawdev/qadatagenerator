@@ -136,12 +136,16 @@ library_version() {
   esac
   defines="$(printf '#include <%s>\n' "$header" | "$cc" -E -dM -x c - 2>/dev/null)" ||
     die "$cc cannot compile against <$header>, so it is not a compiler with $library"
-  macro() { printf '%s\n' "$defines" | awk -v name="$1" '$1 == "#define" && $2 == name { print $3 }'; }
+  macro() {
+    local wanted="$1"
+    printf '%s\n' "$defines" | awk -v name="$wanted" '$1 == "#define" && $2 == name { print $3 }'
+  }
   local version
   version="$(macro "$major").$(macro "$minor")"
   [ -n "$bugfix" ] && version="$version.$(macro "$bugfix")"
   case "$version" in
     *[!0-9.]*|.*|*.|*..*) die "$cc answers $version as the version of $library from <$header>" ;;
+    *) ;;
   esac
   printf '%s\n' "$version"
 }
