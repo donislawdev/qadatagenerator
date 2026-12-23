@@ -408,11 +408,18 @@ func TestEverySettingOnTheScreenReachesTheRun(t *testing.T) {
 			t.Errorf("the extra form of the manifest was chosen and %s is not there: %v", name, err)
 		}
 	}
-	perRow := map[int]int{}
 	if len(record.Defects()) == 0 {
 		t.Error("the run ordered nothing, so what follows would hold whatever the screen handed it")
 	}
-	for _, defect := range record.Defects() {
+	onlyWhatWasTicked(t, record.Defects())
+}
+
+// onlyWhatWasTicked requires damage of the layers ticked on the screen, none of
+// it in the column left alone, and one defect to a record.
+func onlyWhatWasTicked(t *testing.T, ordered []manifest.Defect) {
+	t.Helper()
+	perRow := map[int]int{}
+	for _, defect := range ordered {
 		if defect.Layer != catalog.Layer(orderedLayers) && defect.Layer != catalog.Layer(otherLayer) {
 			t.Errorf("the run ordered damage of kind %q, which nobody ticked", defect.Layer)
 		}

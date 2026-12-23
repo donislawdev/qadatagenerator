@@ -115,13 +115,20 @@ func TestDamageNothingCanCarryIsSkippedWithItsReason(t *testing.T) {
 				!strings.Contains(skipped[0].FailureReason, each.says) {
 				t.Errorf("skipped %+v, want %s as %s saying %q", skipped[0], each.damage.ID, each.kind, each.says)
 			}
-			for row := range each.rows {
-				orders := selector.Orders("customer", row)
-				if len(orders) != 1 || orders[0].Mutator != happens.ID {
-					t.Errorf("row %d was ordered %+v, want the damage that can happen", row, orders)
-				}
-			}
+			everyRowIsOrdered(t, selector, each.rows, happens.ID)
 		})
+	}
+}
+
+// everyRowIsOrdered requires every record of the customer table to be ordered
+// the damage given and nothing beside it.
+func everyRowIsOrdered(t *testing.T, selector *corrupt.Selector, rows int, damage catalog.ID) {
+	t.Helper()
+	for row := range rows {
+		orders := selector.Orders("customer", row)
+		if len(orders) != 1 || orders[0].Mutator != damage {
+			t.Errorf("row %d was ordered %+v, want the damage that can happen", row, orders)
+		}
 	}
 }
 

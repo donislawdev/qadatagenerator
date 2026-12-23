@@ -57,12 +57,13 @@ type Clipboard interface{ SetContent(string) }
 // as one and is not mistaken for a sentence about it.
 const commandPrompt = "$"
 
-// NewCommandLine is the band before it has a line, which is hidden. copy and copied are the words
-// of the button before and after it copied, clipboard is where it puts the line,
-// or nil, and note is the sentence under the line or nil. beside are buttons
-// for what else a person takes away from the screen, standing before the one
-// that copies: the line gives up the width they need, since it moves sideways.
-func NewCommandLine(copy, copied string, clipboard Clipboard, note *canvas.Text, beside ...*Button) *CommandLine {
+// NewCommandLine is the band before it has a line, which is hidden. offer and
+// copied are the words of the button before and after it copied, clipboard is
+// where it puts the line, or nil, and note is the sentence under the line or
+// nil. beside are buttons for what else a person takes away from the screen,
+// standing before the one that copies: the line gives up the width they need,
+// since it moves sideways.
+func NewCommandLine(offer, copied string, clipboard Clipboard, note *canvas.Text, beside ...*Button) *CommandLine {
 	c := &CommandLine{Clipboard: clipboard, Note: note}
 	c.Line = widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Monospace: true})
 	c.Line.Wrapping = fyne.TextWrapOff
@@ -70,7 +71,7 @@ func NewCommandLine(copy, copied string, clipboard Clipboard, note *canvas.Text,
 	// taller than the line, and a line laid at its top stands off the middle of
 	// the mark and the button beside it.
 	c.scroll = NewSideScroll(paint.Middle(c.Line))
-	c.Copy = NewButton(copy, c.PutInClipboard)
+	c.Copy = NewButton(offer, c.PutInClipboard)
 	c.Copy.ShowIcon(paint.IconCopy)
 	c.Copy.Confirmed = copied
 	c.Confirm = c.Copy.Confirm

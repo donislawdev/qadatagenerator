@@ -247,7 +247,10 @@ func commandDocFor(name string) (commandDoc, bool) {
 // from the verbs rather than typed, because the help and the refusal both say
 // it and a verb gaining the form would otherwise have to be added to each.
 func jsonAnswers() string {
-	names := []string{"--version", "--license"}
+	var names []string
+	for _, report := range reportFlagDocs {
+		names = append(names, report.shown)
+	}
 	for _, doc := range commandDocs {
 		if doc.json {
 			names = append(names, doc.name)

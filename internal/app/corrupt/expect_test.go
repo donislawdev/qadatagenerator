@@ -158,11 +158,11 @@ func TestASmallShareOfASmallFileChoosesNothing(t *testing.T) {
 	described, _, _ := realLayers(t)
 	layers := []string{"L2", "L3"}
 	said := asked(t, described, recipe.Policy{Layers: layers, Rows: corrupt.DefaultShare()}, "0", 2).Expected()
-	if want := (corrupt.Expected{Rows: 2}); said != want {
+	if said != (corrupt.Expected{Rows: 2}) {
 		t.Errorf("five percent of two records with seed nought should choose none of two, and it said %+v", said)
 	}
 	every := asked(t, described, recipe.Policy{Layers: layers, Rows: "100%"}, "0", 2).Expected()
-	if want := (corrupt.Expected{Rows: 2, Chosen: 2, Defects: 2}); every != want {
+	if every != (corrupt.Expected{Rows: 2, Chosen: 2, Defects: 2}) {
 		t.Errorf("a hundred percent of two records should choose both and order two, and it said %+v", every)
 	}
 }

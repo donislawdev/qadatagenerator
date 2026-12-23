@@ -224,19 +224,9 @@ func TestEveryFormAgreesWithTheRunOnWhetherItPassed(t *testing.T) {
 
 // mismatch is the first count or name that does not hold, or nothing.
 func mismatch(read page, told script, promised manifest.Manifest, report verify.Report) string {
-	cases, names := 0, map[string]bool{}
-	for _, suite := range read.Suites {
-		if suite.Tests != len(suite.Cases) {
-			return fmt.Sprintf("the suite %s counts %d cases and holds %d", suite.Name, suite.Tests, len(suite.Cases))
-		}
-		for _, held := range suite.Cases {
-			cases++
-			if name := held.Class + "/" + held.Name; names[name] {
-				return "two cases are called " + name
-			} else {
-				names[name] = true
-			}
-		}
+	cases, problem := casesOf(read)
+	if problem != "" {
+		return problem
 	}
 	applied := 0
 	for _, defect := range promised.Defects() {
@@ -259,6 +249,25 @@ func mismatch(read page, told script, promised manifest.Manifest, report verify.
 	return ""
 }
 
+// casesOf is how many cases a page holds, with the first suite that counts
+// itself wrong or the first name two cases share.
+func casesOf(read page) (int, string) {
+	names := map[string]bool{}
+	for _, suite := range read.Suites {
+		if suite.Tests != len(suite.Cases) {
+			return 0, fmt.Sprintf("the suite %s counts %d cases and holds %d", suite.Name, suite.Tests, len(suite.Cases))
+		}
+		for _, held := range suite.Cases {
+			name := held.Class + "/" + held.Name
+			if names[name] {
+				return 0, "two cases are called " + name
+			}
+			names[name] = true
+		}
+	}
+	return len(names), ""
+}
+
 // drawn is a dataset with damage and an answer to it, both drawn at random.
 // Half of the answers are what the manifest expects, so that a good share of
 // the comparisons agree.
@@ -271,25 +280,9 @@ func drawn(t *testing.T, draw *rand.Rand) (manifest.Manifest, verify.Report) {
 	var rows []response.Row
 	for _, table := range tables {
 		for row := 1; row <= table.Rows; row++ {
-			refuse := false
-			for field := range draw.IntN(3) {
-				expectation := []catalog.Expectation{catalog.Rejection, catalog.Acceptance, catalog.Warning}[draw.IntN(3)]
-				defect := damage(len(defects), table.Name, row, fmt.Sprintf("field%d", field), offByOne,
-					expectation, []catalog.Confidence{catalog.Hard, catalog.Soft}[draw.IntN(2)])
-				if draw.IntN(5) == 0 {
-					defect.Applied, defect.HasValueAfter, defect.ValueAfter = false, false, ""
-					defect.FailureKind, defect.FailureReason = manifest.DeclinedByMutator, "the value is too short"
-				}
-				refuse = refuse || defect.Applied && expectation == catalog.Rejection
-				defects = append(defects, defect)
-			}
-			answer := response.Row{Entity: table.Name, Number: row, Verdict: response.Accepted}
-			switch {
-			case honest && refuse:
-				answer.Verdict = response.Rejected
-			case !honest:
-				answer.Verdict = []response.Verdict{response.Accepted, response.Rejected, response.Errored}[draw.IntN(3)]
-			}
+			carried := drawnDamage(draw, len(defects), table.Name, row)
+			defects = append(defects, carried...)
+			answer := response.Row{Entity: table.Name, Number: row, Verdict: drawnVerdict(draw, honest, carried)}
 			if honest || draw.IntN(6) > 0 {
 				rows = append(rows, answer)
 			}
@@ -297,6 +290,37 @@ func drawn(t *testing.T, draw *rand.Rand) (manifest.Manifest, verify.Report) {
 	}
 	promised := manifestOf(t, tables, defects...)
 	return promised, compared(t, promised, rows...)
+}
+
+// drawnDamage is up to two defects of one row, one in five of them not carried
+// out, numbered from the first given.
+func drawnDamage(draw *rand.Rand, first int, entity string, row int) []manifest.Defect {
+	var carried []manifest.Defect
+	for field := range draw.IntN(3) {
+		expectation := []catalog.Expectation{catalog.Rejection, catalog.Acceptance, catalog.Warning}[draw.IntN(3)]
+		defect := damage(first+field, entity, row, fmt.Sprintf("field%d", field), offByOne,
+			expectation, []catalog.Confidence{catalog.Hard, catalog.Soft}[draw.IntN(2)])
+		if draw.IntN(5) == 0 {
+			defect.Applied, defect.HasValueAfter, defect.ValueAfter = false, false, ""
+			defect.FailureKind, defect.FailureReason = manifest.DeclinedByMutator, "the value is too short"
+		}
+		carried = append(carried, defect)
+	}
+	return carried
+}
+
+// drawnVerdict is what the application did with a row: what the damage on it
+// asks for when the application is honest, and anything at all when it is not.
+func drawnVerdict(draw *rand.Rand, honest bool, carried []manifest.Defect) response.Verdict {
+	if !honest {
+		return []response.Verdict{response.Accepted, response.Rejected, response.Errored}[draw.IntN(3)]
+	}
+	for _, defect := range carried {
+		if defect.Applied && defect.Expectation == catalog.Rejection {
+			return response.Rejected
+		}
+	}
+	return response.Accepted
 }
 
 // Two entries that would share a name are told apart, because GitLab keeps the

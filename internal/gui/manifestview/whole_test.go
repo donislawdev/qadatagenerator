@@ -49,28 +49,34 @@ func TestAResponseWorthNothingAsAWholeIsSaidAndExplained(t *testing.T) {
 			view, window := threeEntries(t)
 			defer window.Close()
 			view.Compare(given.record, "")
-			button := view.head.compared[cardWhole]
-			if given.kind == "" {
-				if len(view.screen.Whole) != 0 || standsIn(view.head.box, button) {
-					t.Fatalf("an application that judged every row has %+v against it", view.screen.Whole)
-				}
-				return
-			}
-			if len(view.screen.Whole) != 1 || view.screen.Whole[0].Kind != given.kind {
-				t.Fatalf("the screen holds %+v, want one finding of kind %q", view.screen.Whole, given.kind)
-			}
-			if !saying(view.responseFacts, given.band) || saying(view.responseFacts, i18n.English.T(i18n.ManifestFactsAgreed)) {
-				t.Errorf("the band says %q and should say %q", texts(view.responseFacts), given.band)
-			}
-			button.Tapped(&fyne.PointEvent{})
-			if view.showing != cardWhole || !saying(view.detailBox, given.card) {
-				t.Errorf("the button left the card showing %d and saying %q", view.showing, texts(view.detailBox))
-			}
-			view.Open(view.promised, "")
-			if view.showing == cardWhole || standsIn(view.head.box, button) {
-				t.Errorf("another manifest left the card showing %d", view.showing)
+			if given.kind != "" {
+				saidOfTheWhole(t, view, given.kind, given.band, given.card)
+			} else if len(view.screen.Whole) != 0 || standsIn(view.head.box, view.head.compared[cardWhole]) {
+				t.Fatalf("an application that judged every row has %+v against it", view.screen.Whole)
 			}
 		})
+	}
+}
+
+// saidOfTheWhole requires one finding about the whole response: its words in
+// the band, its explanation in the card its button opens, and neither left once
+// another manifest is open.
+func saidOfTheWhole(t *testing.T, view *View, kind verify.Kind, band, card string) {
+	t.Helper()
+	if len(view.screen.Whole) != 1 || view.screen.Whole[0].Kind != kind {
+		t.Fatalf("the screen holds %+v, want one finding of kind %q", view.screen.Whole, kind)
+	}
+	if !saying(view.responseFacts, band) || saying(view.responseFacts, i18n.English.T(i18n.ManifestFactsAgreed)) {
+		t.Errorf("the band says %q and should say %q", texts(view.responseFacts), band)
+	}
+	button := view.head.compared[cardWhole]
+	button.Tapped(&fyne.PointEvent{})
+	if view.showing != cardWhole || !saying(view.detailBox, card) {
+		t.Errorf("the button left the card showing %d and saying %q", view.showing, texts(view.detailBox))
+	}
+	view.Open(view.promised, "")
+	if view.showing == cardWhole || standsIn(view.head.box, button) {
+		t.Errorf("another manifest left the card showing %d", view.showing)
 	}
 }
 

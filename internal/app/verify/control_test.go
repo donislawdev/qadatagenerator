@@ -63,22 +63,27 @@ func TestAnApplicationRejectingEverythingDoesNotAgreeWithTheManifest(t *testing.
 			if report.Failed() != given.failed {
 				t.Errorf("failed %t, want %t: %+v", report.Failed(), given.failed, report.Findings)
 			}
-			if given.kind == "" {
-				if len(report.Findings) != 0 {
-					t.Errorf("a clean run found %+v", report.Findings)
-				}
-				return
-			}
-			finding, one := only(report, given.kind)
-			if !one || len(report.Findings) != 1 || finding.Row != 0 {
-				t.Fatalf("want one finding of kind %q about the whole file, got %+v", given.kind, report.Findings)
-			}
-			for _, words := range given.says {
-				if !strings.Contains(finding.Detail, words) {
-					t.Errorf("the detail is %q and should say %q", finding.Detail, words)
-				}
+			if given.kind != "" {
+				saysOfTheWholeFile(t, report, given.kind, given.says)
+			} else if len(report.Findings) != 0 {
+				t.Errorf("a clean run found %+v", report.Findings)
 			}
 		})
+	}
+}
+
+// saysOfTheWholeFile requires one finding of the kind given and no other, about
+// no row in particular, in a sentence with the words given.
+func saysOfTheWholeFile(t *testing.T, report verify.Report, kind verify.Kind, says []string) {
+	t.Helper()
+	finding, one := only(report, kind)
+	if !one || len(report.Findings) != 1 || finding.Row != 0 {
+		t.Fatalf("want one finding of kind %q about the whole file, got %+v", kind, report.Findings)
+	}
+	for _, words := range says {
+		if !strings.Contains(finding.Detail, words) {
+			t.Errorf("the detail is %q and should say %q", finding.Detail, words)
+		}
 	}
 }
 

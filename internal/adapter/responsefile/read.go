@@ -127,7 +127,7 @@ func decode(raw []byte, path string) (response.Record, error) {
 	if err != nil {
 		return response.Record{}, err
 	}
-	return comparable(built, path)
+	return usable(built, path)
 }
 
 // textOf is the file as text in the one encoding this build reads, without the
@@ -151,9 +151,9 @@ func textOf(raw []byte, path string) ([]byte, error) {
 // different thing wrong with every row and naming each helps nobody.
 const mostProblems = 20
 
-// comparable is the record when the model takes it and this build speaks its
+// usable is the record when the model takes it and this build speaks its
 // version, and a refusal otherwise.
-func comparable(built response.Record, path string) (response.Record, error) {
+func usable(built response.Record, path string) (response.Record, error) {
 	if problems := built.Problems(); len(problems) > 0 {
 		if more := len(problems) - mostProblems; more > 0 {
 			problems = append(problems[:mostProblems:mostProblems],
