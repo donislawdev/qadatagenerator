@@ -140,10 +140,13 @@ func checkActionHabits(rel, body string) []string {
 			problems = append(problems, rel+": keeps the copy every job of a system shares. Write cache: false")
 		}
 		// Reading a copy is a different action, actions/cache/restore.
-		if strings.HasPrefix(step.Uses, "actions/cache@") && !strings.Contains(step.If, "github.ref == 'refs/heads/main'") {
+		if !strings.HasPrefix(step.Uses, "actions/cache@") {
+			continue
+		}
+		if !strings.Contains(step.If, "github.ref == 'refs/heads/main'") {
 			problems = append(problems, rel+": keeps a copy of a run that is not on main")
 		}
-		if folders := fmt.Sprint(step.With["path"]); strings.HasPrefix(step.Uses, "actions/cache@") && strings.Contains(folders, "steps.") {
+		if strings.Contains(fmt.Sprint(step.With["path"]), "steps.") {
 			problems = append(problems, rel+": saves nothing, because the outputs of a step are empty by the time it saves. Name the folders through env")
 		}
 	}
