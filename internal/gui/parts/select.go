@@ -369,7 +369,7 @@ func (s *Select) fit() {
 // size of the canvas, which then scrolls. A pure function so that every one
 // of those cases is a line in a test rather than a window somebody has to
 // shrink by hand.
-func place(room fyne.Size, at fyne.Position, chooser fyne.Size, wanted fyne.Size, least float32) (fyne.Position, fyne.Size) {
+func place(room fyne.Size, at fyne.Position, chooser, wanted fyne.Size, least float32) (fyne.Position, fyne.Size) {
 	gap := palette.StepOf(palette.NameStepHairline)
 	// A gap on each side of the panel, so that it never touches an edge of
 	// the canvas.

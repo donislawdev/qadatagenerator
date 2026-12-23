@@ -256,6 +256,13 @@ func allowedFileFindings(parsed *ast.File, fileSet *token.FileSet, name string, 
 	if allowance.Scheme != "" {
 		return findings
 	}
+	return append(findings, addressesFromCallers(parsed, fileSet, name)...)
+}
+
+// addressesFromCallers reports every exported function that could be handed an
+// address, once for each parameter that could carry one.
+func addressesFromCallers(parsed *ast.File, fileSet *token.FileSet, name string) []string {
+	var findings []string
 	for _, declared := range parsed.Decls {
 		function, ok := declared.(*ast.FuncDecl)
 		if !ok || !function.Name.IsExported() {

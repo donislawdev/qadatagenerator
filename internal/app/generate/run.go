@@ -277,7 +277,7 @@ func agreementFor(rule recipe.Rule, entity recipe.Entity, built map[string]strin
 		// would be drawn as if it agreed with nothing.
 		value, drawn := built[with]
 		if !drawn && bound[with] && readsValueOf(entity, values, subject.Generator, with) {
-			return provider.Agreement{}, fault.New(fault.Runtime, "entities."+entity.Name+": "+
+			return provider.Agreement{}, fault.New(fault.Runtime, recipe.EntityAt(entity.Name)+": "+
 				rule.Field+" was about to be drawn before "+with+", whose value it reads, so "+
 				"the rules of this table were not put in order")
 		}
@@ -386,7 +386,7 @@ func (t *tableRun) uniqueValue(field recipe.Field, request Request) (string, err
 // walkUnique takes the next free value of a known domain, from a place the
 // seed draws, once drawing has run out of luck.
 func (t *tableRun) walkUnique(field recipe.Field, request Request) (string, error) {
-	where := "entities." + t.entity.Name + ".fields." + field.Name
+	where := recipe.FieldAt(t.entity.Name, field.Name)
 	domain, known := t.domainOf(field, request)
 	if !known {
 		return "", fault.New(fault.Data, fmt.Sprintf(

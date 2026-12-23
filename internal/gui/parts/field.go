@@ -313,7 +313,7 @@ func field(entry *FieldEntry, shown fyne.CanvasObject) fyne.CanvasObject {
 // fieldWith is field with something standing before the text, inside the
 // edge: the magnifier of a search field, which is what tells a person the
 // field filters rather than takes a value.
-func fieldWith(entry *FieldEntry, shown fyne.CanvasObject, leading fyne.CanvasObject) fyne.CanvasObject {
+func fieldWith(entry *FieldEntry, shown, leading fyne.CanvasObject) fyne.CanvasObject {
 	if entry.dressed != nil {
 		return entry.dressed
 	}

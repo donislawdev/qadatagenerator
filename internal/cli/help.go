@@ -51,7 +51,7 @@ func helpInsteadOf(set *flag.FlagSet, arguments []string) string {
 		if set.Lookup(name) != nil {
 			continue
 		}
-		if near, close := nearestOf(name, helpSubjects()); close {
+		if near, found := nearestOf(name, helpSubjects()); found {
 			return problemHelpSubjectDo + " " + near
 		}
 		break
@@ -107,7 +107,7 @@ func answerHelp(out *streams, subjects []string) int {
 	refusal.allowed = strings.Join(helpSubjects(), ", ") + problemHelpSubjectAllow
 	refusal.instead = problemHelpSubjectDo
 	candidates := append(helpSubjects(), values.New("", "help").Names()...)
-	if near, close := nearestOf(subjects[0], candidates); close {
+	if near, found := nearestOf(subjects[0], candidates); found {
 		refusal.instead = problemHelpSubjectDo + " " + near
 	}
 	return usage(out, refusal)

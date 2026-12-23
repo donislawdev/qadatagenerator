@@ -138,7 +138,7 @@ func (r *reader) checkPrimaryKey(entity recipe.Entity, where string) {
 		at := where + ".primary_key"
 		if !fields[name] {
 			r.report(at, "the entity has no field "+name,
-				strings.Join(entity.FieldNames(), ", "), "check the spelling")
+				strings.Join(entity.FieldNames(), ", "), checkSpelling)
 			continue
 		}
 		if seen[name] {
@@ -168,7 +168,7 @@ func (r *reader) checkRules(entity recipe.Entity, wheres []string) {
 		for _, name := range append([]string{rule.Field}, rule.With...) {
 			if !fields[name] {
 				r.report(at, "the entity has no field "+name,
-					strings.Join(entity.FieldNames(), ", "), "check the spelling")
+					strings.Join(entity.FieldNames(), ", "), checkSpelling)
 			}
 		}
 	}
@@ -214,7 +214,7 @@ func (r *reader) checkReferences(built recipe.Recipe) {
 	}
 
 	for _, entity := range built.Entities {
-		where := "entities." + entity.Name
+		where := recipe.EntityAt(entity.Name)
 		fields := map[string]bool{}
 		for _, field := range entity.Fields {
 			fields[field.Name] = true
@@ -267,6 +267,6 @@ func (r *reader) checkParentField(built recipe.Recipe, at, parent, field string)
 	}
 	if _, ok := owner.Field(field); !ok {
 		r.report(at, parent+" has no field "+field,
-			strings.Join(owner.FieldNames(), ", "), "check the spelling")
+			strings.Join(owner.FieldNames(), ", "), checkSpelling)
 	}
 }

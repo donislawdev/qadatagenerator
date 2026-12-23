@@ -174,7 +174,7 @@ func PadLeft(step string, content fyne.CanvasObject) *fyne.Container {
 // A stack rather than a background property, because the toolkit has no such
 // property on a container. Every child of a stack is given the full size, which
 // is exactly what a ground wants.
-func On(ground fyne.CanvasObject, content fyne.CanvasObject) *fyne.Container {
+func On(ground, content fyne.CanvasObject) *fyne.Container {
 	return container.NewStack(ground, content)
 }
 

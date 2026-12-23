@@ -513,6 +513,13 @@ type SchemaView interface {
 // A recipe is one source of a schema view.
 var _ SchemaView = Recipe{}
 
+// EntityAt is where an entity stands in a recipe, written the way every message
+// names a place: the keys from the top, joined with dots.
+func EntityAt(entity string) string { return "entities." + entity }
+
+// FieldAt is where a field of an entity stands, written the same way.
+func FieldAt(entity, field string) string { return EntityAt(entity) + ".fields." + field }
+
 // EntityNames returns the entity names in the order they were written.
 func (r Recipe) EntityNames() []string {
 	names := make([]string, 0, len(r.Entities))

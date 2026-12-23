@@ -343,12 +343,12 @@ func parentsHaveOneKey(rec recipe.Recipe) error {
 		case 1:
 			continue
 		case 0:
-			return fault.New(fault.Config, "entities."+child.Name+" belongs to "+name+
+			return fault.New(fault.Config, recipe.EntityAt(child.Name)+" belongs to "+name+
 				", which declares no primary key, and a database has no row numbers for the "+
 				child.Name+" rows to point at instead").
 				DoInstead("give " + name + " a primary_key of the one field that identifies its rows")
 		default:
-			return fault.New(fault.Config, "entities."+child.Name+" belongs to "+name+
+			return fault.New(fault.Config, recipe.EntityAt(child.Name)+" belongs to "+name+
 				", whose primary key has "+strconv.Itoa(len(parent.PrimaryKey))+
 				" fields, and the column of "+child.Name+" that names its parent holds one value").
 				DoInstead("give " + name + " a primary_key of one field")
@@ -366,7 +366,7 @@ func parentsHaveOneKey(rec recipe.Recipe) error {
 func namesFit(rec recipe.Recipe, written dialect) error {
 	tables := map[string]string{}
 	for _, entity := range rec.Entities {
-		if err := nameFits(written, entity.Name, "entities."+entity.Name); err != nil {
+		if err := nameFits(written, entity.Name, recipe.EntityAt(entity.Name)); err != nil {
 			return err
 		}
 		if err := oneName(tables, written, entity.Name, "entities"); err != nil {
@@ -374,17 +374,17 @@ func namesFit(rec recipe.Recipe, written dialect) error {
 		}
 		columns := map[string]string{}
 		for _, field := range entity.Fields {
-			where := "entities." + entity.Name + ".fields." + field.Name
+			where := recipe.FieldAt(entity.Name, field.Name)
 			if err := nameFits(written, field.Name, where); err != nil {
 				return err
 			}
-			if err := oneName(columns, written, field.Name, "entities."+entity.Name+".fields"); err != nil {
+			if err := oneName(columns, written, field.Name, recipe.EntityAt(entity.Name)+".fields"); err != nil {
 				return err
 			}
 		}
 		if len(entity.Parents) > 0 {
 			if err := oneName(columns, written, entity.Parents[0].Entity,
-				"entities."+entity.Name+".fields"); err != nil {
+				recipe.EntityAt(entity.Name)+".fields"); err != nil {
 				return err
 			}
 		}

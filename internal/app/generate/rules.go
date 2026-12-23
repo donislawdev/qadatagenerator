@@ -128,7 +128,7 @@ func unsure(entity recipe.Entity, values Values) []Note {
 			if covered[role] || len(playing) < 2 {
 				continue
 			}
-			notes = append(notes, Note{"entities." + entity.Name + ".fields." + field.Name,
+			notes = append(notes, Note{recipe.FieldAt(entity.Name, field.Name),
 				field.Name + " could follow " + strings.Join(playing, " or ") +
 					", so it follows neither. Write which one under consistency, for example " +
 					field.Name + " matches: [" + playing[0] + "]"})
@@ -155,7 +155,7 @@ func overruled(entity recipe.Entity, values Values) []Note {
 				if !rolesOf(entity, values, []string{with})[role] {
 					continue
 				}
-				notes = append(notes, Note{"entities." + entity.Name + ".fields." + subject.Name + "." + given.Name,
+				notes = append(notes, Note{recipe.FieldAt(entity.Name, subject.Name) + "." + given.Name,
 					subject.Name + " follows " + with + " in the same row, so its " + given.Name +
 						" is used only in a row where " + with + " is empty"})
 			}
@@ -297,7 +297,7 @@ func inACircle(entity recipe.Entity, rules []recipe.Rule, placed []bool) error {
 			left = append(left, rule.Field)
 		}
 	}
-	return fault.New(fault.Config, "entities."+entity.Name+".consistency: the rules of "+
+	return fault.New(fault.Config, recipe.EntityAt(entity.Name)+".consistency: the rules of "+
 		strings.Join(left, ", ")+" wait on each other in a circle, so no row can draw "+
 		"them in any order").DoInstead("remove one of the rules that closes the circle")
 }

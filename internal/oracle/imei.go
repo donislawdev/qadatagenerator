@@ -144,7 +144,7 @@ func IMEIPublishedTotal(body string) (int, bool) {
 // sum is added to the plain sum of the even labelled ones. It returns how many
 // numbers step 1 produced as well, because the specification says how many
 // there should be.
-func imeiPublishedTotal(body string) (total int, doubled int) {
+func imeiPublishedTotal(body string) (total, doubled int) {
 	for index := 0; index < len(body); index++ {
 		label := len(body) - index
 		digit := int(body[index] - '0')
@@ -207,7 +207,7 @@ func imeiPublishedStepsStillSayWhatTheFoldDoes() bool {
 // imeiPublishedLengths reads the two element lengths out of the held sentences,
 // so the fourteen the check digit covers is taken from the source rather than
 // typed here as a number.
-func imeiPublishedLengths() (allocation int, serial int, ok bool) {
+func imeiPublishedLengths() (allocation, serial int, ok bool) {
 	first := imeiDigitRunsFollowing(imeiAllocationCodeAsPublished, "its length is ")
 	second := imeiDigitRunsFollowing(imeiSerialNumberAsPublished, "its length is ")
 	if len(first) != 1 || len(second) != 1 {
@@ -218,7 +218,7 @@ func imeiPublishedLengths() (allocation int, serial int, ok bool) {
 
 // imeiDigitRunsFollowing collects the numbers that follow each occurrence of a
 // marker in a sentence.
-func imeiDigitRunsFollowing(sentence string, marker string) []int {
+func imeiDigitRunsFollowing(sentence, marker string) []int {
 	lowered := strings.ToLower(sentence)
 	var found []int
 	for at := 0; ; {

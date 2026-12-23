@@ -170,7 +170,7 @@ func parentColumn(entity recipe.Entity, planned dataset.Table) (string, error) {
 	// test beside it calls this directly, so the guard is reachable even when
 	// the path is not.
 	if _, collides := entity.ParentColumnCollision(); collides {
-		return "", fault.New(fault.Config, "entities."+entity.Name+" has a field called "+
+		return "", fault.New(fault.Config, recipe.EntityAt(entity.Name)+" has a field called "+
 			planned.Parent+" and also belongs to an entity of that name, so the relation and "+
 			"the field would share a column").
 			DoInstead("rename the field")

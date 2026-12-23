@@ -484,7 +484,7 @@ func noticeSections(file, body string) (map[string]string, []string) {
 // standard library, a carried work the walk reached and a project the
 // reference lists came from, each with the version its section states, or
 // nothing where the section states none that this check reads.
-func checkNoticedModules(file string, sections map[string]string, modules, required map[string]string) []string {
+func checkNoticedModules(file string, sections, modules, required map[string]string) []string {
 	var problems []string
 	for path, version := range modules {
 		section, ok := sections[path]

@@ -72,36 +72,8 @@ func CheckPESEL(value string) []PESELFinding {
 		}
 	}
 
-	digit := func(position int) int { return int(value[position] - '0') }
-	number := func(from, to int) int {
-		total := 0
-		for position := from; position < to; position++ {
-			total = total*10 + digit(position)
-		}
-		return total
-	}
-
-	// The date. The century comes from the range the month falls into.
-	month := number(2, 4)
-	matched := -1
-	for index, span := range peselCenturies {
-		if month >= span.lowMonth && month <= span.highMonth {
-			matched = index
-			break
-		}
-	}
-	if matched < 0 {
-		findings = append(findings, PESELFinding("month field "+itoa(month)+" falls in no century range the scheme defines"))
-	} else {
-		span := peselCenturies[matched]
-		// The real month is the offset into the range that was quoted, not a
-		// number subtracted by arithmetic worked out here.
-		year := span.century + number(0, 2)
-		realMonth := month - span.lowMonth + 1
-		day := number(4, 6)
-		if !peselDateExists(year, realMonth, day) {
-			findings = append(findings, PESELFinding("the encoded date does not exist"))
-		}
+	if wrong := peselDateFinding(value); wrong != "" {
+		findings = append(findings, wrong)
 	}
 
 	// The check digit. Stated as a sum that has to come out to a round number,
@@ -109,13 +81,40 @@ func CheckPESEL(value string) []PESELFinding {
 	// step where a result of ten has to become nought.
 	total := 0
 	for position, weight := range strings.Split(peselWeights, "-") {
-		total += digit(position) * int(weight[0]-'0')
+		total += peselNumber(value[position:position+1]) * int(weight[0]-'0')
 	}
-	if (total+digit(10))%10 != 0 {
+	if (total+peselNumber(value[10:]))%10 != 0 {
 		findings = append(findings, "the check digit does not agree with the first ten digits")
 	}
 
 	return findings
+}
+
+// peselDateFinding is what is wrong with the date a value of eleven digits
+// encodes, or nothing. The century comes from the range the month falls into.
+func peselDateFinding(value string) PESELFinding {
+	month := peselNumber(value[2:4])
+	for _, span := range peselCenturies {
+		if month < span.lowMonth || month > span.highMonth {
+			continue
+		}
+		// The real month is the offset into the range that was quoted, not a
+		// number subtracted by arithmetic worked out here.
+		if !peselDateExists(span.century+peselNumber(value[:2]), month-span.lowMonth+1, peselNumber(value[4:6])) {
+			return "the encoded date does not exist"
+		}
+		return ""
+	}
+	return PESELFinding("month field " + itoa(month) + " falls in no century range the scheme defines")
+}
+
+// peselNumber reads digits as a number.
+func peselNumber(digits string) int {
+	total := 0
+	for _, digit := range digits {
+		total = total*10 + int(digit-'0')
+	}
+	return total
 }
 
 // peselDateExists is written from the calendar rather than from the standard

@@ -55,7 +55,7 @@ type Share struct {
 func (s Source) Share(c Coordinate, percent float64) Share {
 	share := Share{source: s, at: c}
 	switch {
-	case !(percent > 0):
+	case !(percent > 0): // rather than <= 0, so that not a number is no share either
 	case percent >= 100:
 		share.part = wholeShare
 	default:

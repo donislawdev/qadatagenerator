@@ -507,7 +507,7 @@ const defaultDigits = 6
 // one here would put an unowned format into people's data.
 func (s Source) fromType(req generate.Request) (string, error) {
 	if generator, filled := fillers[req.Type]; filled {
-		if bounded := req.MinValue != "" || req.MaxValue != ""; bounded {
+		if req.MinValue != "" || req.MaxValue != "" {
 			_, err := spanOf(req)
 			return "", fault.Wrap(fault.Config, err, req.At.Field).DoInstead(fault.InsteadOf(err))
 		}
@@ -684,7 +684,7 @@ type generator struct {
 // nameLists answers whether a locale carries the lists an email address draws
 // a name from when its row has none.
 func nameLists(locale string) (bool, string) {
-	if fine, why := fromLists("first-names-female", "first-names-male")(locale); !fine {
+	if fine, why := fromLists(femaleFirstNames, maleFirstNames)(locale); !fine {
 		return false, why
 	}
 	return surnameLists(locale)
@@ -710,11 +710,11 @@ func (s Source) firstNames(req generate.Request) (listing, error) {
 	// one declared rule, two answers.
 	switch bound, _ := req.Agrees.Value(provider.RoleGender); genderOf(bound) {
 	case provider.Female:
-		return s.entriesOf("first-names-female")
+		return s.entriesOf(femaleFirstNames)
 	case provider.Male:
-		return s.entriesOf("first-names-male")
+		return s.entriesOf(maleFirstNames)
 	default:
-		return s.entriesEither("first-names-female", "first-names-male")
+		return s.entriesEither(femaleFirstNames, maleFirstNames)
 	}
 }
 
@@ -756,13 +756,22 @@ func (s Source) lastNames(req generate.Request) (listing, error) {
 	}
 	switch given, _ := req.Agrees.Value(provider.RoleGender); genderOf(given) {
 	case provider.Male:
-		return s.entriesEither("last-names-male", "last-names-unisex")
+		return s.entriesEither(masculineSurnames, unisexSurnames)
 	case provider.Female:
 		return s.entriesDerived(feminineSurnames, feminineOf)
 	default:
 		return s.entriesDerived(neutralSurnames, neutralOf)
 	}
 }
+
+// The lists of names more than one place reads. Each is a file of the corpus,
+// and a name written wrong is found only when somebody draws from it.
+const (
+	femaleFirstNames  = "first-names-female"
+	maleFirstNames    = "first-names-male"
+	masculineSurnames = "last-names-male"
+	unisexSurnames    = "last-names-unisex"
+)
 
 // The names of the two surname lists built rather than read. They appear in a
 // message only when no entry is short enough for a column, which is where a
@@ -783,8 +792,8 @@ const (
 // form of a man. From the masculine list it takes the half that does not
 // inflect, Adamczyk or Wójcik, which belongs to a woman as much as to a man.
 func neutralOf(locale string) ([]string, bool) {
-	unisex, haveUnisex := corpus.Load(locale, "last-names-unisex")
-	masculine, haveMasculine := corpus.Load(locale, "last-names-male")
+	unisex, haveUnisex := corpus.Load(locale, unisexSurnames)
+	masculine, haveMasculine := corpus.Load(locale, masculineSurnames)
 	if !haveUnisex || !haveMasculine {
 		return nil, false
 	}
@@ -812,7 +821,7 @@ func neutralOf(locale string) ([]string, bool) {
 // the name changes.
 func feminineOf(locale string) ([]string, bool) {
 	entries, haveNeutral := neutralOf(locale)
-	masculine, haveMasculine := corpus.Load(locale, "last-names-male")
+	masculine, haveMasculine := corpus.Load(locale, masculineSurnames)
 	if !haveNeutral || !haveMasculine {
 		return nil, false
 	}
@@ -960,7 +969,7 @@ func surnameLists(locale string) (bool, string) {
 	if !strings.HasPrefix(locale, "pl") {
 		return fromLists("last-names")(locale)
 	}
-	return fromLists("last-names-male", "last-names-unisex")(locale)
+	return fromLists(masculineSurnames, unisexSurnames)(locale)
 }
 
 // CanProduce reports whether this build can fill a field with that generator in

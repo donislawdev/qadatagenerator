@@ -63,7 +63,7 @@ func CheckREGON(value string) []REGONFinding {
 	}
 
 	var findings []REGONFinding
-	if want := regonDigitForRemainder[total%11]; digits[8] != want {
+	if digits[8] != regonDigitForRemainder[total%11] {
 		findings = append(findings, "the check digit does not agree with the first eight digits")
 	}
 	return findings

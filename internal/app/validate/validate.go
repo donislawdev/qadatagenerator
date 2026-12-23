@@ -170,7 +170,7 @@ func unknownGenerators(rec recipe.Recipe, generators Generators) []recipe.Proble
 			if field.Generator == "" {
 				continue
 			}
-			where := "entities." + entity.Name + ".fields." + field.Name
+			where := recipe.FieldAt(entity.Name, field.Name)
 			if !generators.Known(field.Generator) {
 				found = append(found, recipe.Problem{
 					Where:   where,
@@ -220,7 +220,7 @@ func collidingParentColumns(rec recipe.Recipe) []recipe.Problem {
 			continue
 		}
 		found = append(found, recipe.Problem{
-			Where: "entities." + entity.Name + ".fields." + name,
+			Where: recipe.FieldAt(entity.Name, name),
 			What: "this entity belongs to " + strconv.Quote(name) + " and also has a field of " +
 				"that name, so the relation and the field would need the same column",
 			Hint: "rename the field. The column carrying the relation takes the name of the " +

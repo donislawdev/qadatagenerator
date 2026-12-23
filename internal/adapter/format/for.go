@@ -96,7 +96,7 @@ func FileCollision(rec recipe.Recipe) error {
 		}
 		for _, earlier := range rec.Entities[:at] {
 			if hasAFile(rec, earlier) && strings.EqualFold(earlier.Name, entity.Name) {
-				return fault.New(fault.Config, "entities."+entity.Name+": its file and the one of "+
+				return fault.New(fault.Config, recipe.EntityAt(entity.Name)+": its file and the one of "+
 					earlier.Name+" have names that differ only in the case of their letters, and "+
 					"Windows and macOS take the two for one file").
 					DoInstead("rename one of the two entities")

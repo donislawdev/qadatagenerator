@@ -214,7 +214,7 @@ func JSONFits(rec recipe.Recipe) error {
 // objectFits asks it of one entity.
 func objectFits(rec recipe.Recipe, entity recipe.Entity) error {
 	refused := func(field, why, instead string) error {
-		return fault.New(fault.Config, "entities."+entity.Name+".fields."+field+": the field "+why).
+		return fault.New(fault.Config, recipe.FieldAt(entity.Name, field)+": the field "+why).
 			DoInstead(instead)
 	}
 	for _, field := range entity.Fields {

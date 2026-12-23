@@ -204,7 +204,7 @@ func planEntity(entity recipe.Entity, done map[string]dataset.Table, source seed
 	// of a dataset the real run refuses to write, which is the same disagreement
 	// between the two phases that B-205 is about between the two verbs.
 	if name, collides := entity.ParentColumnCollision(); collides {
-		return dataset.Table{}, fault.New(fault.Config, "entities."+entity.Name+" has a field "+
+		return dataset.Table{}, fault.New(fault.Config, recipe.EntityAt(entity.Name)+" has a field "+
 			"called "+name+" and also belongs to an entity of that name, so the relation and "+
 			"the field would need the same column").
 			DoInstead("rename the field")
@@ -383,7 +383,7 @@ func drawnOrder(entity string, parents int, source seed.Source, stop Halt) ([]in
 // setting we simply do not read.
 func checkGenerators(entity recipe.Entity, values Values, locale string, plan *Plan) error {
 	for _, field := range entity.Fields {
-		where := "entities." + entity.Name + ".fields." + field.Name
+		where := recipe.FieldAt(entity.Name, field.Name)
 		switch {
 		case len(field.Values) > 0:
 			if err := checkListed(entity.Name, field, where, values); err != nil {
@@ -542,7 +542,7 @@ func checkKey(entity recipe.Entity, rows int, bound map[string]bool, values Valu
 func notesFor(entity recipe.Entity, values Values) []Note {
 	var notes []Note
 	for _, rule := range entity.Consistency {
-		where := "entities." + entity.Name + ".consistency." + rule.Field
+		where := recipe.EntityAt(entity.Name) + ".consistency." + rule.Field
 		subject, _ := entity.Field(rule.Field)
 		for _, with := range rule.With {
 			field, known := entity.Field(with)

@@ -30,7 +30,7 @@ func peselScheme(t *testing.T) provider.Provider {
 // A column agreeing one for one is agreeing whatever its values say, and a test
 // using "male" and "female" would pass just as well against an implementation
 // that recognised those two words and nothing else.
-func neighbours(t *testing.T, identifiers []string) (genders []string, dates []string) {
+func neighbours(t *testing.T, identifiers []string) (genders, dates []string) {
 	t.Helper()
 	scheme := peselScheme(t)
 	readsGender, ok := scheme.(provider.GenderEncoder)

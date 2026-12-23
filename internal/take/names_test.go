@@ -20,7 +20,7 @@ const namedRows = 60
 
 // peopleFile writes a file this tool did not make, under the headers given, with
 // the same row in every record.
-func peopleFile(t *testing.T, dir string, header, row string) string {
+func peopleFile(t *testing.T, dir, header, row string) string {
 	t.Helper()
 	lines := []string{header}
 	for range namedRows {
