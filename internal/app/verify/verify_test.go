@@ -379,6 +379,11 @@ func TestARowIsJudgedByTheAnswerAboutItsOwnTable(t *testing.T) {
 	if len(report.Findings) != 0 || report.Failed() {
 		t.Errorf("an application that did what both tables expected was reported as %v", report.Findings)
 	}
+	// The other table's refusal beside damage that calls for one leaves an entry
+	// unsettled rather than disagreeing, so nothing may be left open either.
+	if len(report.Unsettled) != 0 {
+		t.Errorf("both tables were answered and this was left open: %+v", report.Unsettled)
+	}
 	if len(report.Entities) != 2 {
 		t.Errorf("a dataset of two tables was reported as %v", report.Entities)
 	}
