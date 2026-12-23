@@ -134,8 +134,12 @@ type Shape struct {
 	// Digits is how many digits the whole part of the longest number has, for
 	// ShapeInteger and ShapeDecimal.
 	Digits int
-	// Places is how many digits follow the point, for ShapeDecimal.
+	// Places is how many digits follow the point, for ShapeDecimal, and how many
+	// digits of a second are written, for the kinds that hold a time.
 	Places int
+	// Lettered says a T stands between the day and the time of a ShapeDateTime,
+	// where a space does otherwise.
+	Lettered bool
 }
 
 // ShapeKind is the closed set of kinds of values a column can hold.
@@ -151,6 +155,15 @@ const (
 	ShapeDecimal ShapeKind = "decimal"
 	// ShapeDate is a day written as year-month-day.
 	ShapeDate ShapeKind = "date"
+	// ShapeTime is a time of day written as hours, minutes and maybe seconds,
+	// on a clock of 24 hours.
+	ShapeTime ShapeKind = "time"
+	// ShapeDateTime is a day and a time of day with its seconds, the two parted
+	// by a space or by a T, with no offset from UTC.
+	ShapeDateTime ShapeKind = "datetime"
+	// ShapeInstant is a day and a time of day parted by a T, with the offset
+	// from UTC after them.
+	ShapeInstant ShapeKind = "instant"
 	// ShapeUUID is a UUID written in its 36 characters.
 	ShapeUUID ShapeKind = "uuid"
 )

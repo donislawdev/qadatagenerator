@@ -699,7 +699,7 @@
 																				<rectangle size="115x16"/>
 																				<text bold size="115x16">Field format (L2)</text>
 																			</container>
-																			<text monospace pos="127,0" size="54x16">5 of 10</text>
+																			<text monospace pos="127,0" size="54x16">6 of 10</text>
 																		</container>
 																		<container pos="0,47" size="481x16">
 																			<container size="115x16">
@@ -791,7 +791,7 @@
 																	<container pos="0,18" size="481x58">
 																		<widget size="481x58" type="*widget.Label">
 																			<widget size="481x58" type="*widget.RichText">
-																				<text color="disabled" pos="4,4" size="414x16">policy.layers: 5 kinds of damage in L2 - described in the catalog and not</text>
+																				<text color="disabled" pos="4,4" size="414x16">policy.layers: 4 kinds of damage in L2 - described in the catalog and not</text>
 																				<text color="disabled" pos="4,20" size="428x16">implemented in this build yet, so the manifest will record every one as not</text>
 																				<text color="disabled" pos="4,37" size="43x16">applied</text>
 																			</widget>
@@ -825,7 +825,7 @@
 																								</container>
 																								<container pos="23,0" size="254x26">
 																									<spacer size="254x4"/>
-																									<text pos="0,4" size="254x16">What this build can generate, 30 generators</text>
+																									<text pos="0,4" size="254x16">What this build can generate, 33 generators</text>
 																									<spacer pos="0,21" size="254x4"/>
 																								</container>
 																							</container>

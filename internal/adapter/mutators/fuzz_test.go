@@ -3,6 +3,7 @@ package mutators_test
 import (
 	"fmt"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
@@ -56,6 +57,23 @@ func knobsOfEveryDamage(f *testing.F) map[catalog.ID]mutator.Parameters {
 	return knobs
 }
 
+// cellOf is the column a fuzzed cell stands in: one of a provider, one of none,
+// or one of dates in one format, which the damage to dates reads before it
+// changes any.
+func cellOf(schemes []provider.Provider, which, longest int) (recipe.FieldInfo, provider.Provider) {
+	field := recipe.FieldInfo{Name: "cell", Type: "string", MaxLength: longest, HasMaxLength: longest > 0}
+	at := which % (len(schemes) + len(columns))
+	if at >= len(schemes) {
+		dated := columns[at-len(schemes)]
+		field.Type, field.DateFormat = dated.kind, dated.format
+		return field, nil
+	}
+	if schemes[at] != nil {
+		field.Scheme = schemes[at].ID()
+	}
+	return field, schemes[at]
+}
+
 // 🔴 Whatever a cell holds, every damage of the register changes it and says
 // so, or leaves it and says why. The same request gets the same answer.
 //
@@ -76,15 +94,14 @@ func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
 			f.Add(value, value, "three", uint8(at), len(value))
 		}
 	}
+	for at, dated := range columns {
+		f.Add(time.Date(2026, 12, 31, 21, 5, 9, 0, time.UTC).Format(dated.layout), "", "dates", uint8(len(schemes)+at), 0)
+	}
 	for _, odd := range []string{"", " ", "0", "-1.5", "12/29", "123", "\x00", "\xff", "e\xcc\x81", "\xf0\x9f\x98\x80", "İı", "null"} {
 		f.Add(odd, odd, "", uint8(0), 1)
 	}
 	f.Fuzz(func(t *testing.T, value, beside, from string, scheme uint8, longest int) {
-		behind := schemes[int(scheme)%len(schemes)]
-		field := recipe.FieldInfo{Name: "cell", Type: "string", MaxLength: longest, HasMaxLength: longest > 0}
-		if behind != nil {
-			field.Scheme = behind.ID()
-		}
+		field, behind := cellOf(schemes, int(scheme), longest)
 		// The limit is written out by a damage to the length, so it is kept to
 		// what a column of a real table has.
 		if longest > 10000 {
@@ -96,7 +113,7 @@ func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
 				Provider: behind, Beside: mutator.Neighbour{Value: beside, Provider: behind}}
 			damage, _ := mutators.Lookup(id)
 			for _, found := range outcomeFaults(value, damage.Damage(target), damage.Damage(target)) {
-				t.Errorf("%s on %q of %s: %s", id, value, field.Scheme, found)
+				t.Errorf("%s on %q of %s%s: %s", id, value, field.Scheme, field.DateFormat, found)
 			}
 		}
 	})

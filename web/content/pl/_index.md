@@ -1,5 +1,5 @@
 ---
-translatedFrom: 99fb55ec6b6703fde8e6ebf3205198e4782d10ff
+translatedFrom: 996a5c1b3ddf7e12407faf9c557f1f03133fde52
 title: QA Data Generator
 seoTitle: "Generator danych testowych: dobre i złe dane z odpowiedzią"
 description: "Realistyczne dane testowe z przepisu YAML, potem celowo popsute. Przy każdej popsutej wartości to, co ma z nią zrobić aplikacja. Za darmo, offline, CLI i GUI."
@@ -55,6 +55,10 @@ good:
       title: Konta
       text: Adresy e-mail w domenach, które nie przyjmują poczty, hasła, które przyjmują typowe reguły haseł, i hashe bcrypt hasła z tego samego wiersza.
       examples: [email, password, bcrypt]
+    - shelf: dates
+      title: Daty i godziny
+      text: Daty, godziny i znaczniki czasu Unix, w wybranym formacie oraz z wybranych dni i godzin.
+      examples: [date, time, datetime]
     - shelf: commerce
       title: Handel
       text: Kody magazynowe SKU według wybranego wzoru.

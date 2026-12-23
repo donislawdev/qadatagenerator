@@ -84,6 +84,11 @@ func settingFieldGaps(register map[string]settingField) []string {
 			// has no width without a sample.
 			gaps = append(gaps, "the field of the setting "+name+" has no sample to be as wide as")
 		}
+		for offered := range words.explains {
+			if shape := settingShape(name); !slices.Contains(shape.Choices, offered) && !slices.Contains(shape.Suggested, offered) {
+				gaps = append(gaps, "the list of the setting "+name+" explains "+offered+", which it does not offer")
+			}
+		}
 		if joined := slices.Contains(quick.SettingsJoined(), name); held && joined != (words.together != "") {
 			gaps = append(gaps, "the setting "+name+" can be refused against another one, or has words for it, and not both")
 		}
@@ -137,9 +142,8 @@ func TestEveryChoiceOfAListIsWorded(t *testing.T) {
 	}
 }
 
-// The brand and the grouping are lists only beside a card. Choosing in them
-// draws the card numbers of that brand in those groups, and the line at the
-// foot carries each only while it is not the default (DEC-380).
+// The form of a country code is a list only beside a country code, and the line
+// at the foot carries it only while it is not the default.
 func TestTheFormOfACountryCodeIsChosenFromAList(t *testing.T) {
 	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")
@@ -164,6 +168,9 @@ func TestTheFormOfACountryCodeIsChosenFromAList(t *testing.T) {
 	}
 }
 
+// The brand and the grouping are lists only beside a card. Choosing in them
+// draws the card numbers of that brand in those groups, and the line at the
+// foot carries each only while it is not the default (DEC-380).
 func TestABrandAndAGroupingAreChosenOnlyBesideACard(t *testing.T) {
 	view := New(i18n.English, &heldClipboard{}, here)
 	view.UseSeed("for-the-test")

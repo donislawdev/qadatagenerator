@@ -221,7 +221,9 @@ The full catalog is larger. This is the set an implementation should support fir
 
 `L2.string.exceeds_maxlength` overshoots by exactly one character by default. That is the classic boundary and the most common place where a length check is written with an off by one error.
 
-`L2.date.impossible` also reaches a date written without a day, such as the expiry date of a payment card. There is no day to put out of its month, so the month goes to 13 or 00 instead.
+`L2.date.impossible` also reaches a date written without a day, such as the expiry date of a payment card. There is no day to put out of its month, so the month goes to 13 or 00 instead. A time of day has neither, so its hour goes to 25.
+
+Both date entries need to know how the field writes its dates. 03/04/2026 is a day in March or a day in April, and nothing in the value says which. So `L2.date.wrong_format` leaves a value alone when the other way of writing it is also a real date in the format of the field, because an application that takes it breaks no rule.
 
 `L2.identifier.too_short` leaves one character out, the last one unless the rest would still be a correct value. A payment card number has from ten digits to nineteen, so one digit fewer is not always too short, and a mutator has to check what is left before it promises a rejection.
 

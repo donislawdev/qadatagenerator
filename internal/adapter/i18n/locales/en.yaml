@@ -625,6 +625,9 @@ recipe.value.version: The version this program reads
 recipe.value.type.integer: A whole number from 0 to 999999
 recipe.value.type.decimal: A number with two decimal places, 0.00 to 999.99
 recipe.value.type.uuid: A random UUID of 36 characters, the same as generator uuid
+recipe.value.type.date: A date from 2020 to 2029, the same as generator date
+recipe.value.type.time: A time of day, the same as generator time
+recipe.value.type.datetime: A date and time from 2020 to 2029, the same as generator datetime
 recipe.value.counted_in.characters: Each character, the way Unicode counts them
 recipe.value.counted_in.bytes: Bytes of UTF-8, the way many databases count
 recipe.value.counted_in.graphemes: What a reader sees as one symbol
@@ -916,6 +919,43 @@ quick.label.code-format: Code format
 quick.code-format.alpha-2: PL (two letters)
 quick.code-format.alpha-3: POL (three letters)
 quick.code-format.numeric: 616 (three digits)
+quick.label.format: Format
+quick.note.format: Own format is last on the list
+quick.label.own-format: Own format
+quick.format.own: own format
+quick.format.own-means: opens a field to type it in
+quick.format.unix: seconds since 1970
+quick.format.unix-ms: milliseconds since 1970
+quick.format.http: date of an HTTP header
+quick.note.date-format: YYYY year, MM month, DD day
+quick.note.time-format: HH hour, mm minute, ss second
+quick.note.datetime-format: YYYY-MM-DD, HH:mm:ss, Z offset
+quick.refused.date-format: "A date format takes YYYY (year), MM in capitals (month), DD (day), MMMM (name of the month) and dddd (day of the week). It takes up to %d characters, and other words stand in single quotes."
+quick.refused.time-format: "A time format takes HH (hour), mm (minute), ss (second) and SSS (milliseconds), or hh with A for a clock of 12 hours. It takes up to %d characters, and other words stand in single quotes."
+quick.refused.datetime-format: "This format needs both a date, with YYYY, MM (month) or DD, and a time, with HH, mm (minute) or ss, and Z writes the offset from UTC. It takes up to %d characters, and other words stand in single quotes."
+quick.refused.format-names: This format writes the names of months or days, and this build has them in English and in Polish. Pick another locale, or write numbers, such as MM for the month.
+quick.label.first-date: First date
+quick.note.first-date: YYYY-MM-DD
+quick.refused.first-date: The first date is a day of the calendar written as YYYY-MM-DD, such as 2026-12-31. An empty field takes the date it shows.
+quick.label.last-date: Last date
+quick.note.last-date: First date or later
+quick.refused.last-date: The last date is a day of the calendar written as YYYY-MM-DD, such as 2026-12-31. An empty field takes the date it shows.
+quick.refused.dates: The first date is after the last date, so there is no date to draw. An empty field takes the date it shows.
+quick.label.dates: Days
+quick.dates.any: every day
+quick.dates.edge: edge days only
+quick.dates.edge-means: month starts and ends, 28 and 29 February, 19 and 20 January 2038, first and last date
+quick.label.first-time: First time
+quick.note.first-time: HH:mm or HH:mm:ss
+quick.refused.first-time: The first time is written as HH:mm or HH:mm:ss, from 00:00 to 23:59:59. An empty field takes the time it shows.
+quick.label.last-time: Last time
+quick.note.last-time: First time or later
+quick.refused.last-time: The last time is written as HH:mm or HH:mm:ss, from 00:00 to 23:59:59. An empty field takes the time it shows.
+quick.refused.times: The first time is after the last time. The hours stay within one day, so 22:00 to 06:00 is two sets, one from 22:00 to 23:59:59 and one from 00:00 to 06:00.
+quick.label.utc-offset: UTC offset
+quick.note.utc-offset: The hours stay as drawn
+quick.refused.utc-offset: The offset is written with its sign, such as +01:00, from -12:00 to +14:00. An empty field takes the offset it shows.
+quick.refused.offset-unwritten: This format does not write the offset from UTC. Pick a format with Z, or leave the offset empty.
 quick.refused.together: What these fields hold does not fit together for this value.
 quick.refused.setting: That value takes no setting of this name.
 quick.refused.setting-value: What that field holds cannot be used for this value.
@@ -923,6 +963,7 @@ quick.group.international: International
 quick.group.people: People
 quick.group.places: Places
 quick.group.accounts: Accounts
+quick.group.dates: Dates and times
 quick.group.commerce: Commerce
 country.PL: Poland
 country.US: United States
@@ -944,6 +985,8 @@ kind.card_expiry: Card expiry date
 kind.city: City or town
 kind.country_code: Country code (ISO 3166)
 kind.currency: Currency code (ISO 4217)
+kind.date: Date in any format
+kind.datetime: Date and time, or a Unix timestamp
 kind.ean: Product barcode number
 kind.email: Email address that reaches nobody
 kind.first_name: Given name
@@ -962,5 +1005,6 @@ kind.region: Province (voivodeship)
 kind.regon: Business register number
 kind.sku: Product stock code (SKU)
 kind.ssn: Social Security number
+kind.time: Time of day
 kind.uuid: Random unique ID (UUID)
 kind.vin: Vehicle ID number

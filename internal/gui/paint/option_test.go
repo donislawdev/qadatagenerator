@@ -46,6 +46,54 @@ func TestWordsCutToAWidthFitItAndStayWhole(t *testing.T) {
 	}
 }
 
+// The note of an option stands apart from the words before it in the widest row
+// of a panel too, which is the row the panel takes its width from. The list of
+// formats ran a date into the note beside it until 2026-12-23.
+func TestTheNoteOfAnOptionStandsApartInTheWidestRow(t *testing.T) {
+	test.NewTempApp(t)
+	const detail, note = "Thu, 31 Dec 2026 21:05:09 GMT", "date of an HTTP header"
+	face := paint.OptionFace(paint.OptionLook{Name: "http", Detail: detail, Note: note})
+	face.Resize(face.MinSize())
+	ends := func(words string) (from, to float32) {
+		for _, text := range laidOutTexts(face, fyne.NewPos(0, 0)) {
+			if text.words == words {
+				return text.at.X, text.at.X + text.width
+			}
+		}
+		t.Fatalf("the row does not show %q", words)
+		return 0, 0
+	}
+	_, detailEnds := ends(detail)
+	noteStarts, _ := ends(note)
+	if gap := noteStarts - detailEnds; gap < theme.StepOf(theme.NameStepSection) {
+		t.Errorf("the note starts %v after the words before it, and a section step is %v",
+			gap, theme.StepOf(theme.NameStepSection))
+	}
+}
+
+// laidOutText is a text as it was drawn: its words, its corner and how wide it is.
+type laidOutText struct {
+	words string
+	at    fyne.Position
+	width float32
+}
+
+// laidOutTexts are the texts of a drawing with where each of them ended up.
+func laidOutTexts(drawn fyne.CanvasObject, at fyne.Position) []laidOutText {
+	at = at.Add(drawn.Position())
+	switch held := drawn.(type) {
+	case *canvas.Text:
+		return []laidOutText{{words: held.Text, at: at, width: held.MinSize().Width}}
+	case *fyne.Container:
+		var found []laidOutText
+		for _, inside := range held.Objects {
+			found = append(found, laidOutTexts(inside, at)...)
+		}
+		return found
+	}
+	return nil
+}
+
 // A value in the face of values asks for its whole width, is cut with an
 // ellipsis where it is given less, and shows all of itself again when the room
 // comes back (DEC-368, a bcrypt hash longer than the column of values).

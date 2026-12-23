@@ -25,7 +25,7 @@ var placesOnTheDisk = map[string]bool{"--out": true}
 var placeholders = map[string]bool{"<char>": true, "<form>": true, "<generator>": true, "<how>": true,
 	"<list>": true, "<name>": true, "<number>": true, "<share>": true, "<text>": true, "<pattern>": true,
 	"<female|male>": true, "<YYYY-MM-DD>": true, "<brand>": true, "<format>": true, "<year>": true,
-	"<grouping>": true, "<digits>": true}
+	"<grouping>": true, "<digits>": true, "<which>": true, "<HH:mm>": true, "<offset>": true}
 
 // typed is one flag of one command that takes a value.
 type typed struct{ verb, flag string }

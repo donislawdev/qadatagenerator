@@ -92,11 +92,9 @@ func gatherField(field FieldInfo, found map[capability.Name]bool) {
 	gatherCardPart(field, found)
 }
 
-// The field types whose every value is a date, as the catalog names them.
-const (
-	typeDate     = "date"
-	typeDateTime = "datetime"
-)
+// heldByCalendar are the field types whose every value is a date, a time of day
+// or both, as the catalog names them.
+var heldByCalendar = map[string]bool{"date": true, "time": true, "datetime": true}
 
 // gatherCardPart records what a field supplies about a payment card, and
 // whether it holds dates, which the expiry of a card is one of.
@@ -111,7 +109,7 @@ func gatherCardPart(field FieldInfo, found map[capability.Name]bool) {
 	if field.CardPart == CardExpiryDate {
 		found[capability.SchemaCardExpiry] = true
 	}
-	if field.CardPart == CardExpiryDate || field.Type == typeDate || field.Type == typeDateTime {
+	if field.CardPart == CardExpiryDate || heldByCalendar[field.Type] {
 		found[capability.SchemaCalendarDate] = true
 	}
 }

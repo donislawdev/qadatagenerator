@@ -113,6 +113,35 @@ func TestTypingFiltersTheRowsAndTheFootCountsThem(t *testing.T) {
 	}
 }
 
+// TestEnterPicksTheKindNamedWhatWasTyped holds the shortest road to a kind: its
+// whole name and Enter. Another row with the word in it may stand above, as
+// birth_date stands above date.
+func TestEnterPicksTheKindNamedWhatWasTyped(t *testing.T) {
+	dated := []Choice{
+		{Value: "birth_date", Detail: "Date of birth", Group: "People"},
+		{Value: "datetime", Detail: "Date and time", Group: "Dates and times"},
+		{Value: "date", Detail: "Date in any format", Group: "Dates and times"},
+		{Value: "time", Detail: "Time of day", Group: "Dates and times"},
+	}
+	for written, want := range map[string]string{
+		"date": "date", "DATE ": "date", "time": "time",
+		"dat": "datetime", "ti": "time",
+		"birth": "birth_date", "of": "birth_date",
+	} {
+		chooser := NewSelect(nil, func(string) {})
+		chooser.SetChoices(dated, words())
+		window := test.NewWindow(chooser)
+		window.Resize(fyne.NewSize(900, 700))
+		chooser.Open()
+		typed(t, window, written)
+		press(t, window, fyne.KeyReturn)
+		if chooser.Selected != want {
+			t.Errorf("typing %q and Enter picked %q, want %q", written, chooser.Selected, want)
+		}
+		window.Close()
+	}
+}
+
 // TestAFilterThatMatchesNothingSaysSoAndEnterDoesNothing holds the empty state:
 // a list that quietly goes blank reads as a list that broke.
 func TestAFilterThatMatchesNothingSaysSoAndEnterDoesNothing(t *testing.T) {

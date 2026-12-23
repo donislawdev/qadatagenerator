@@ -18,7 +18,7 @@
     {
       "command": "qadg generate form-validation.yaml",
       "exit": 0,
-      "printed": "       signup: 100 rows, 5 columns\n       signup: last_name follows gender, though no rule says so\n1 table, 100 rows written\n20 defects ordered, 6 applied, manifest in expectation-manifest.json\n14 defects could not be applied, and the manifest carries the reason for each one\n  1 because the dataset has no column of the kind they apply to\n  1 because this run lacks something they need, and the manifest says what for each one\n  12 because this build has no implementation of them yet\n"
+      "printed": "       signup: 100 rows, 5 columns\n       signup: last_name follows gender, though no rule says so\n1 table, 100 rows written\n20 defects ordered, 7 applied, manifest in expectation-manifest.json\n13 defects could not be applied, and the manifest carries the reason for each one\n  1 because the dataset has no column of the kind they apply to\n  1 because this run lacks something they need, and the manifest says what for each one\n  11 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate imei.yaml",
@@ -43,7 +43,7 @@
     {
       "command": "qadg generate negative-test-data.yaml",
       "exit": 0,
-      "printed": "       customer: 100 rows, 4 columns\n1 table, 100 rows written\n40 defects ordered, 16 applied, manifest in expectation-manifest.json\n24 defects could not be applied, and the manifest carries the reason for each one\n  1 because the values in those rows did not suit them\n  1 because the dataset has no column of the kind they apply to\n  3 because this run lacks something they need, and the manifest says what for each one\n  19 because this build has no implementation of them yet\n"
+      "printed": "       customer: 100 rows, 4 columns\n1 table, 100 rows written\n40 defects ordered, 16 applied, manifest in expectation-manifest.json\n24 defects could not be applied, and the manifest carries the reason for each one\n  1 because the values in those rows did not suit them\n  1 because the dataset has no column of the kind they apply to\n  5 because this run lacks something they need, and the manifest says what for each one\n  17 because this build has no implementation of them yet\n"
     },
     {
       "command": "qadg generate nip.yaml",

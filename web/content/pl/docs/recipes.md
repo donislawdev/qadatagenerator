@@ -1,5 +1,5 @@
 ---
-translatedFrom: 99e967dc3affb049fbec324dee74e43250c67ac9
+translatedFrom: a95134267eb80c9338c13b0bdf5f909185bcc2f3
 title: Przepisy
 seoTitle: "Przepisy danych testowych w YAML: każdy klucz"
 description: "Opisz tabele, liczbę wierszy, relacje i reguły kolumn w jednym pliku YAML. Każdy klucz przepisu, co robi i jak validate zgłasza problem."
@@ -39,6 +39,18 @@ readmeTables:
         to: ["`year_digits`", "pole", "dla `generator: card_expiry` sposób zapisu roku: `2` jak w `03/31` albo `4` jak w `03/2031`. Bez tego klucza rok ma dwie cyfry. Przy każdym innym generatorze nie jest czytany, a `qadg validate` wymienia go jako niesprawdzony, z powodem"]
       - from: "`code_format` | field | for `generator: country_code`, how the code is written: `alpha-2` as in `PL`, `alpha-3` as in `POL`, or `numeric` as in `616`. Without it the code has two letters. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason"
         to: ["`code_format`", "pole", "dla `generator: country_code` sposób zapisu kodu: `alpha-2` jak w `PL`, `alpha-3` jak w `POL` albo `numeric` jak w `616`. Bez tego klucza kod ma dwie litery. Przy każdym innym generatorze nie jest czytany, a `qadg validate` wymienia go jako niesprawdzony, z powodem"]
+      - from: "`date_format`, `time_format` and `datetime_format` | field | for `generator: date`, `time` and `datetime`, how the value is written, such as `date_format: DD.MM.YYYY` for `31.12.2026` or `time_format: HH:mm` for `14:05`. `YYYY` is the year, `MM` the month, `MMMM` its name, `DD` the day, `dddd` the day of the week, `HH` the hour, `mm` the minutes, `ss` the seconds, `SSS` the milliseconds and `Z` the offset from UTC. `datetime_format` also takes `unix`, `unix_ms` and `http`. Put a format with a comma or a space in quotes. `qadg help date`, `qadg help time` and `qadg help datetime` list every letter. Without them a date is written as `2026-12-31`, a time as `14:05:00` and the two together with a space between them. Beside any other generator they are not read, and `qadg validate` lists them as not checked, with the reason"
+        to: ["`date_format`, `time_format` i `datetime_format`", "pole", "dla `generator: date`, `time` i `datetime` sposób zapisu wartości, na przykład `date_format: DD.MM.YYYY` dla `31.12.2026` albo `time_format: HH:mm` dla `14:05`. `YYYY` to rok, `MM` miesiąc, `MMMM` jego nazwa, `DD` dzień, `dddd` dzień tygodnia, `HH` godzina, `mm` minuty, `ss` sekundy, `SSS` milisekundy, a `Z` przesunięcie względem UTC. `datetime_format` przyjmuje też `unix`, `unix_ms` i `http`. Format z przecinkiem albo spacją ujmij w cudzysłów. `qadg help date`, `qadg help time` i `qadg help datetime` wymieniają wszystkie litery. Bez tych kluczy data ma postać `2026-12-31`, godzina `14:05:00`, a jedno i drugie razem dzieli spacja. Przy każdym innym generatorze nie są czytane, a `qadg validate` wymienia je jako niesprawdzone, z powodem"]
+      - from: "`first_date` and `last_date` | field | for `generator: date` and `datetime`, the days the values are drawn from, both included, such as `first_date: 2026-01-01`. Without them the days are 2020-01-01 and 2029-12-31, whatever the date is today. A first date after the last one is refused with its line. Beside any other generator they are not read, and `qadg validate` lists them as not checked, with the reason"
+        to: ["`first_date` i `last_date`", "pole", "dla `generator: date` i `datetime` dni, z których losowane są wartości, oba włącznie, na przykład `first_date: 2026-01-01`. Bez tych kluczy to 2020-01-01 i 2029-12-31, niezależnie od dzisiejszej daty. Pierwszy dzień późniejszy niż ostatni jest odrzucany wraz z numerem linii. Przy każdym innym generatorze nie są czytane, a `qadg validate` wymienia je jako niesprawdzone, z powodem"]
+      - from: "`dates` | field | for `generator: date` and `datetime`, which of those days are drawn: `any`, or `edge` for the ones programs often get wrong, such as the first and the last day of a month and 29 February. Without it every day is as likely as any other. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason"
+        to: ["`dates`", "pole", "dla `generator: date` i `datetime` to, które z tych dni są losowane: `any`, czyli dowolne, albo `edge`, czyli te, na których programy często się mylą, na przykład pierwszy i ostatni dzień miesiąca oraz 29 lutego. Bez tego klucza każdy dzień jest tak samo prawdopodobny. Przy każdym innym generatorze nie jest czytany, a `qadg validate` wymienia go jako niesprawdzony, z powodem"]
+      - from: "`first_time` and `last_time` | field | for `generator: time` and `datetime`, the times of day the values are drawn from, both included, such as `first_time: 08:00` and `last_time: 16:00`. Without them it is the whole day. A range stays within one day, so 22:00 to 06:00 is refused with its line. Beside any other generator they are not read, and `qadg validate` lists them as not checked, with the reason"
+        to: ["`first_time` i `last_time`", "pole", "dla `generator: time` i `datetime` godziny, z których losowane są wartości, obie włącznie, na przykład `first_time: 08:00` i `last_time: 16:00`. Bez tych kluczy to cała doba. Zakres mieści się w jednej dobie, więc od 22:00 do 06:00 jest odrzucany wraz z numerem linii. Przy każdym innym generatorze nie są czytane, a `qadg validate` wymienia je jako niesprawdzone, z powodem"]
+      - from: "`utc_offset` | field | for `generator: datetime`, the offset written where `datetime_format` has `Z`, such as `utc_offset: +01:00`. The time stays as drawn. Without it `Z` is written as the letter Z, which means UTC. With a format that has no `Z` it is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason"
+        to: ["`utc_offset`", "pole", "dla `generator: datetime` przesunięcie względem UTC zapisywane tam, gdzie `datetime_format` ma `Z`, na przykład `utc_offset: +01:00`. Godzina zostaje taka, jaka została wylosowana. Bez tego klucza `Z` jest zapisywane jako litera Z, która oznacza UTC. Przy formacie bez `Z` jest odrzucany wraz z numerem linii. Przy każdym innym generatorze nie jest czytany, a `qadg validate` wymienia go jako niesprawdzony, z powodem"]
+      - from: "`type: date`, `type: time` or `type: datetime` | field | a random date, time or both, the same as the generator of that name and with the same keys"
+        to: ["`type: date`, `type: time` albo `type: datetime`", "pole", "losowa data, godzina albo jedno i drugie, to samo co generator o tej nazwie i z tymi samymi kluczami"]
       - from: "`type: integer` or `type: decimal` | field | a random number: a whole number from 0 to 999999, or one with two decimal places from 0.00 to 999.99"
         to: ["`type: integer` albo `type: decimal`", "pole", "losowa liczba: całkowita od 0 do 999999 albo z dwoma miejscami po przecinku od 0.00 do 999.99"]
       - from: "`type: uuid` | field | a random UUID, the same as `generator: uuid`"
@@ -103,6 +115,20 @@ fields:
 ```
 
 Gdy pominiesz jedną z nich, ten koniec zostaje tam, gdzie był, więc samo `max_value: 10` daje liczby od 0 do 10. Granica liczby dziesiętnej ma najwyżej dwa miejsca po przecinku, a granica liczby całkowitej żadnego. Gdy obok stoi `max_length`, oba końce muszą się w nim zmieścić. `validate` mówi, która granica jest zła i dlaczego.
+
+## Daty i godziny
+
+`type: date`, `type: time` i `type: datetime` wypełniają kolumnę losowymi dniami, godzinami albo jednym i drugim razem. `date_format`, `time_format` i `datetime_format` mówią, jak je zapisać, `first_date` i `last_date`, z których dni je losować, a `first_time` i `last_time`, z których godzin:
+
+```yaml
+fields:
+  invoice_date: { type: date, date_format: DD.MM.YYYY, first_date: 2026-01-01, last_date: 2026-12-31 }
+  delivery:     { type: time, time_format: HH:mm, first_time: 08:00, last_time: 16:00 }
+  created_at:   { type: datetime, datetime_format: "YYYY-MM-DDTHH:mm:ssZ", utc_offset: +01:00 }
+  renewal:      { type: date, dates: edge }
+```
+
+[Generatory](/docs/generators/#daty-i-godziny) objaśniają każdą literę formatu i dni, które losuje `dates: edge`.
 
 ## Gdzie trafiają pliki
 
@@ -203,7 +229,13 @@ Typ każdej kolumny bierze się z przepisu:
 | `type: integer` | `integer`, `bigint` powyżej dziewięciu cyfr | `int`, `bigint` powyżej dziewięciu cyfr | `int`, `bigint` powyżej dziewięciu cyfr | `integer` | `number(10)`, `number(19)` powyżej dziewięciu cyfr |
 | `type: decimal` | `numeric(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `number(5,2)` |
 | data | `date` | `date` | `date` | `date` | `date` |
+| godzina | `time` | `time(0)` | `time(0)` | `time` | tekst |
+| data z godziną | `timestamp` | `datetime(0)` | `datetime2(0)` | `datetime` | `timestamp(0)` |
+| data z godziną i przesunięciem względem UTC | `timestamptz` | tekst | `datetimeoffset(0)` | `datetime` | tekst |
+| znacznik czasu Unix | `bigint` | `bigint` | `bigint` | `integer` | `number(19)` |
 | UUID | `uuid` | `varchar(36)` | `uniqueidentifier` | `varchar(36)` | `varchar2(36 char)` |
+
+Daty i godziny dostają te typy tylko w formatach, które baza czyta tak samo przy każdych ustawieniach: `YYYY-MM-DD`, `HH:mm`, `HH:mm:ss`, `YYYY-MM-DD HH:mm:ss` ze spacją albo `T` pośrodku oraz `YYYY-MM-DDTHH:mm:ssZ`. W każdym innym formacie, na przykład `DD.MM.YYYY`, kolumna jest tekstem. Z `.SSS` po sekundach liczba w nawiasie wynosi 3, żeby milisekundy zostały zachowane. W Oracle data z godziną jest `timestamp` tylko wtedy, gdy jest zapisana ze spacją, a z `T` jest tekstem.
 
 Kolumna ułamków jest tak szeroka jak najszersza liczba, którą pole może mieć, czyli `999.99` bez `min_value` i `max_value`, i ma dwa miejsca po przecinku albo tyle, ile ma najdłuższa liczba na liście `values`.
 

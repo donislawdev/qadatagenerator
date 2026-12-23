@@ -74,7 +74,7 @@ var columnWords = map[Name]string{
 	SchemaRequiredFields:   "declared as required",
 	SchemaPersonName:       "known to hold people's names",
 	SchemaSurname:          "known to hold surnames",
-	SchemaCalendarDate:     "known to hold dates",
+	SchemaCalendarDate:     "known to hold dates or times",
 	SchemaCardExpiry:       "known to hold the expiry date of a payment card",
 	SchemaCardSecurityCode: "known to hold the security code of the payment card in the same row",
 	KeyUnique:              "declared as unique",

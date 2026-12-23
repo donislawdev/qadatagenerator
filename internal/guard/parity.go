@@ -191,6 +191,49 @@ var WindowReach = map[string]Claim{
 			"choices are the two forms a payment form uses, MM/YY and MM/YYYY",
 		Test: "TestTheYearsAndTheirDigitsReachAnExpiryDate",
 	},
+	"quick --date-format": {
+		Screen: "how a date is written, a list shown only beside the kind that takes it, where " +
+			"each format stands with an example and the last choice opens a field for one of " +
+			"your own",
+		Test: "TestAFormatPickedFromTheListWritesTheValues",
+	},
+	"quick --time-format": {
+		Screen: "how a time of day is written, the same list beside its own kind",
+		Test:   "TestEveryFormatIsShownWithAnExample",
+	},
+	"quick --datetime-format": {
+		Screen: "how a date with a time is written, the same list beside its own kind, with the " +
+			"Unix timestamps and the date of an HTTP header among the formats",
+		Test: "TestAFormatOfOnesOwnStartsFromTheOnePickedBefore",
+	},
+	"quick --first-date": {
+		Screen: "the first date, a field shown only beside a kind that takes one, with the " +
+			"default as its placeholder",
+		Test: "TestTheRangeOfADateReachesTheValues",
+	},
+	"quick --last-date": {
+		Screen: "the last date, a field beside the first one, marked when the two are in the " +
+			"wrong order",
+		Test: "TestTheRangeOfADateReachesTheValues",
+	},
+	"quick --dates": {
+		Screen: "which days of the range are drawn, a list of two that says what an edge day is",
+		Test:   "TestTheRangeOfADateReachesTheValues",
+	},
+	"quick --first-time": {
+		Screen: "the first time of day, a field shown only beside a kind that takes one, with " +
+			"the default as its placeholder",
+		Test: "TestTheRangeOfADateReachesTheValues",
+	},
+	"quick --last-time": {
+		Screen: "the last time of day, a field beside the first one, marked when the two are in " +
+			"the wrong order",
+		Test: "TestTheRangeOfADateReachesTheValues",
+	},
+	"quick --utc-offset": {
+		Screen: "the offset from UTC, a field shown only while the format has a place for it",
+		Test:   "TestTheLocaleAndTheOffsetComeWithAFormatThatWritesThem",
+	},
 	"corrupt --seed": {
 		Screen: "the seed, which the screen fills with the one the mode uses when nobody says",
 		Test:   "TestEverySettingOnTheScreenReachesTheRun",

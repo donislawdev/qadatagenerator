@@ -421,6 +421,13 @@ type FieldInfo struct {
 	// application takes there is its own decision. It is set the same two ways
 	// as NamePart.
 	Choice bool
+	// DateFormat is how the dates or times of the column are written, such as
+	// DD.MM.YYYY, empty when it holds none or nothing says how.
+	//
+	// The value alone cannot answer. 03/04/2026 is a day in March to one reader
+	// and a day in April to another, and damage has to know which of them it is
+	// before it can say that a date does not exist.
+	DateFormat string
 }
 
 // CardPart is something a record holds about a payment card besides its number.

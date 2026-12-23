@@ -9,6 +9,8 @@ package screens
 import (
 	"slices"
 
+	"fyne.io/fyne/v2"
+
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
@@ -17,6 +19,7 @@ func quickStatesOfASetting() []State {
 	return slices.Concat(
 		quickStatesOfASettingTyped(),
 		quickStatesOfASettingChosen(),
+		quickStatesOfADate(),
 		quickStatesOfASettingRefused(),
 	)
 }
@@ -81,6 +84,71 @@ func quickStatesOfASettingChosen() []State {
 			Screen: screenQuick,
 			Quick: Quick{Generator: "card_expiry", Seed: "for-the-picture",
 				Settings: map[string]string{quick.SettingLastYear: "2031", quick.SettingYearDigits: "4"}},
+		},
+	}
+}
+
+// quickStatesOfADate are the kinds whose settings stand in rows of their own
+// under the first one, which are a date, a time and the two together (DEC-396).
+func quickStatesOfADate() []State {
+	return []State{
+		{
+			Name: "quick-date",
+			Purpose: "dates in the default format: a row with the list of formats and a row with the " +
+				"first and the last date and which days, no locale because numbers are the same in all",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "date", Seed: "for-the-picture"},
+		},
+		{
+			Name: "quick-date-own-format",
+			Purpose: "Polish dates in a format typed by hand: the field with its letters under it " +
+				"after the list, then the locale, which appears because the format names a month",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "date", Seed: "for-the-picture", Locale: "pl-PL", HowMany: "5",
+				Settings: map[string]string{quick.SettingDateFormat: "dddd, D MMMM YYYY", quick.SettingDates: "edge"}},
+		},
+		{
+			// The most controls a kind has: ten beside Generate and the first row.
+			Name: "quick-datetime-everything",
+			Purpose: "a date with a time in a format typed by hand that names a month and writes the " +
+				"offset, so every control of the kind is on screen and both rows are as wide as they get",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "datetime", Seed: "for-the-picture", HowMany: "5",
+				Settings: map[string]string{quick.SettingDateTimeFormat: "D MMM YYYY HH:mm Z",
+					quick.SettingFirstTime: "08:00", quick.SettingLastTime: "16:00", quick.SettingUTCOffset: "+01:00"}},
+		},
+		{
+			Name: "quick-datetime-formats-open",
+			Purpose: "the list of formats of a date with a time open, each beside the same moment " +
+				"written by it, the three with a name saying what they are and a format of one's own last",
+			Screen: screenQuick,
+			Quick:  Quick{Generator: "datetime", Seed: "for-the-picture"},
+			// Stop 11 from tools/klawiatura: the format follows Generate.
+			Keyboard: Keyboard{Tabs: 11, Keys: []fyne.KeyName{fyne.KeyReturn}},
+		},
+		{
+			Name:    "quick-date-days-open",
+			Purpose: "the list of which days are drawn open, with what an edge day is beside the choice",
+			Screen:  screenQuick,
+			Quick:   Quick{Generator: "date", Seed: "for-the-picture"},
+			// Stop 14 from tools/klawiatura: the format and the two dates first.
+			Keyboard: Keyboard{Tabs: 14, Keys: []fyne.KeyName{fyne.KeyReturn}},
+		},
+		{
+			Name:    "quick-time",
+			Purpose: "times of day within office hours, with the list of formats and the two times",
+			Screen:  screenQuick,
+			Quick: Quick{Generator: "time", Seed: "for-the-picture",
+				Settings: map[string]string{quick.SettingTimeFormat: "HH:mm", quick.SettingFirstTime: "08:00",
+					quick.SettingLastTime: "16:00"}},
+		},
+		{
+			Name: "quick-date-format-refused",
+			Purpose: "a format with the minutes where the month should be, refused with the letters a " +
+				"format takes, its field marked and the values from before kept",
+			Screen: screenQuick,
+			Quick: Quick{Generator: "date", Seed: "for-the-picture",
+				Settings: map[string]string{quick.SettingDateFormat: "YYYY-mm-DD"}},
 		},
 	}
 }

@@ -43,7 +43,7 @@ Defects ordered
 50
 DEFECTS THIS BUILD CAN MAKE, OF THOSE DESCRIBED
 Field format (L2)
-5 of 10
+6 of 10
 Value meaning (L3)
 5 of 9
 Valid but unusual values (REV)

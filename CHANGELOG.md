@@ -10,6 +10,66 @@ repository once they are released.
 
 ## [Unreleased]
 
+### BREAKING
+
+- A column described only as `type: date`, `type: time` or `type: datetime` is
+  now filled with random values. It used to stay empty, and `qadg validate` said
+  so. If a test of yours relies on the empty column, write `empty: 100%` beside
+  the type.
+- With a `policy` that has `L2` in it, the same recipe and seed can damage a few
+  more values than 0.4.0 did. Where the manifest listed `L2.date.wrong_format`
+  as not applied, a date is now written in another format. Every other damaged
+  value is the same. If a test of yours counts the damaged values, read the new
+  manifest and update that test.
+- For programs that read the published damage catalog: `L2.date.impossible` now
+  applies to times of day as well, and `L2.date.wrong_format` requires
+  `schema.calendar-date` in place of `date.arithmetic`. `schema.calendar-date`
+  now also means knowing the format a column writes its dates in, because
+  `03/04/2026` is a day in March or a day in April and nothing in the value says
+  which.
+
+### Added
+
+- Dates and times: the generators `date`, `time` and `datetime` in a recipe,
+  with `qadg quick` and on the Quick value screen.
+  - Choose how they are written with `date_format`, `time_format` and
+    `datetime_format`, such as `DD.MM.YYYY`, `hh:mm A` or
+    `YYYY-MM-DDTHH:mm:ssZ`. Names of months and days follow the locale, so
+    `D MMMM YYYY` gives `19 July 2023` in `en-US` and `19 lipca 2023` in
+    `pl-PL`. `datetime_format` also takes `unix`, `unix_ms` and `http`, the date
+    of an HTTP header.
+  - Choose the days and hours with `first_date`, `last_date`, `first_time` and
+    `last_time`. Without them the days run from 2020-01-01 to 2029-12-31 and
+    never depend on today, so the same seed gives the same dates next year.
+  - `dates: edge` draws only the days programs often get wrong: the first and
+    the last day of a month, 28 and 29 February, 19 and 20 January 2038, and
+    both ends of the range.
+  - `utc_offset: +01:00` writes that offset where the format has `Z`. Without it
+    `Z` is the letter Z, which means UTC.
+  - A format that cannot be read is refused with what to write instead. For
+    `YYYY-mm-DD` the answer is that `mm` is minutes and the month is `MM`.
+- On the Quick value screen the Format list shows every ready format with an
+  example, in the language of the chosen locale. Its last choice, own format,
+  opens a field that starts with the format picked before it.
+- `type: date`, `type: time` and `type: datetime` take the same keys as the
+  generators of those names.
+- `format: sql` with `create_tables: true` gives a column of times, or of dates
+  with times, a type of the chosen database, such as `time`, `timestamp` or
+  `datetime2(0)`, when the format is one that database reads. In any other
+  format the column is text. A Unix timestamp is a whole number.
+- A new kind of damage, `L2.date.wrong_format`: a date in another format than the
+  rest of its column, such as `03/04/2025` among dates like `2025-03-04`. An
+  application should refuse it. A value that would also be a real date in the
+  format of the column is left alone, and the manifest says so.
+- `L2.date.impossible` also damages times of day, such as `25:00`, and keeps the
+  format of the column, so `28.02.2025` becomes `30.02.2025`.
+
+### Changed
+
+- In a list with a search field, Enter picks the entry named exactly what you
+  typed, then one that begins with it. It used to pick the first entry with the
+  typed text anywhere in it, so `date` picked `birth_date`.
+
 ## [0.4.0] - 2026-12-23
 
 ### BREAKING

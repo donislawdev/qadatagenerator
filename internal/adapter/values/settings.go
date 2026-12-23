@@ -54,6 +54,25 @@ const (
 	// SettingCodeFormat is the form the code of a country is written in, such
 	// as alpha-3 for POL.
 	SettingCodeFormat = "code_format"
+	// SettingDateFormat, SettingTimeFormat and SettingDateTimeFormat are how a
+	// date, a time of day and the two together are written, such as DD.MM.YYYY
+	// (DEC-396). Each is a name of its own because each takes other formats.
+	SettingDateFormat     = "date_format"
+	SettingTimeFormat     = "time_format"
+	SettingDateTimeFormat = "datetime_format"
+	// SettingFirstDate and SettingLastDate are the days a date is drawn
+	// between, SettingFirstTime and SettingLastTime the times of a day, all
+	// included (DEC-396).
+	SettingFirstDate = "first_date"
+	SettingLastDate  = "last_date"
+	SettingFirstTime = "first_time"
+	SettingLastTime  = "last_time"
+	// SettingDates is which days of the range are drawn: any, or only the ones
+	// programs handling dates go wrong on (DEC-396).
+	SettingDates = "dates"
+	// SettingUTCOffset is the offset from UTC a time is written with, such as
+	// +01:00 (DEC-396).
+	SettingUTCOffset = "utc_offset"
 )
 
 // The kinds of value a setting takes (DEC-367).
@@ -101,6 +120,10 @@ type setting struct {
 	// them out and spec works them out from the bounds or the list.
 	longest int
 	takes   func(character rune) bool
+	// suggested are values of a text setting ready to pick, the fallback
+	// first, for a surface to offer beside a field for any other (DEC-396).
+	// Empty for a setting that has none to offer.
+	suggested []string
 	// least and most bound a whole number, both included.
 	least, most int
 	// choices are what a choice takes, in the order a surface offers them.
@@ -119,8 +142,10 @@ type joint struct {
 	names []string
 	// check answers with the setting to change and why, or with no error when
 	// the settings fit. It is asked about values that each passed their own
-	// check, so that nothing is refused twice for one reason.
-	check func(req generate.Request) (string, error)
+	// check, so that nothing is refused twice for one reason. The locale is
+	// there for a setting that fits one and not another, such as a format
+	// naming months in a language this build has no names in.
+	check func(locale string, req generate.Request) (string, error)
 }
 
 // Setting is one setting as a surface offers it: what kind of value it takes,
@@ -136,6 +161,10 @@ type Setting struct {
 	// Choices are what a choice takes, in the order to offer them. Empty for
 	// the other kinds.
 	Choices []string
+	// Suggested are values of a text ready to pick, the default first, beside
+	// which any other text the check takes may be written. Empty for a text
+	// with none to offer and for the other kinds.
+	Suggested []string
 	// Longest is the most characters a value has, and Takes says which
 	// characters a value may hold, so a field keeps out what the check would
 	// refuse.
@@ -184,7 +213,7 @@ func SettingNamed(name string) (Setting, bool) {
 // it, the command line or a pasted recipe, can be held to the same words.
 func (declared setting) spec() Setting {
 	offered := Setting{Name: declared.name, Kind: declared.kind, Default: declared.fallback,
-		Longest: declared.longest, Takes: declared.takes}
+		Suggested: slices.Clone(declared.suggested), Longest: declared.longest, Takes: declared.takes}
 	switch declared.kind {
 	case SettingWhole:
 		offered.Least, offered.Most = declared.least, declared.most
@@ -307,7 +336,25 @@ func (s Source) CheckTogether(generator string, given []recipe.Parameter) (strin
 	if rule == nil {
 		return "", nil
 	}
-	return rule.check(generate.Request{Generator: generator, Settings: given})
+	return rule.check(s.locale, generate.Request{Generator: generator, Settings: given})
+}
+
+// disordered refuses a first setting after its last one, which neither can see
+// alone. It names the setting to change: the last when it was given, and the
+// first when it alone was, because the other is then a default nobody wrote.
+func disordered(req generate.Request, first, last setting) (string, error) {
+	said := func(declared setting) string {
+		if value, given := req.Setting(declared.name); given {
+			return declared.name + " is " + value
+		}
+		return declared.name + " is " + declared.fallback + " when it is not given"
+	}
+	culprit := first.name
+	if _, given := req.Setting(last.name); given {
+		culprit = last.name
+	}
+	return culprit, fault.New(fault.Config, said(first)+" and "+said(last)+", so there is nothing to draw from").
+		DoInstead("write a " + first.name + " that is not after " + last.name)
 }
 
 // SettingsJoined names every setting a rule over several of them can refuse,

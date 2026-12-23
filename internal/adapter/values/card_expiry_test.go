@@ -101,7 +101,7 @@ func TestAnExpiryDateThatCannotBeDrawnIsRefused(t *testing.T) {
 		sentence string
 	}{
 		{"years out of order", expiryRequest(0, "first_year", "2035", "last_year", "2031"),
-			"first_year is 2035 and last_year is 2031, so there is no year to draw from"},
+			"first_year is 2035 and last_year is 2031, so there is nothing to draw from"},
 		{"a first year after the default last", expiryRequest(0, "first_year", "2045"),
 			"first_year is 2045 and last_year is 2039 when it is not given"},
 		{"a last year before the default first", expiryRequest(0, "last_year", "2020"),
@@ -170,14 +170,14 @@ func TestARuleOverSeveralSettingsHoldsForTheDefaults(t *testing.T) {
 				found = append(found, fmt.Sprintf("the rule of %s names %s, which it does not take", generator, name))
 			}
 		}
-		if culprit, err := rule.check(generate.Request{Generator: generator}); err != nil {
+		if culprit, err := rule.check("en-US", generate.Request{Generator: generator}); err != nil {
 			found = append(found, fmt.Sprintf("the defaults of %s are refused at %s: %v", generator, culprit, err))
 		}
 		return found
 	}
 	// The canary: a rule naming a setting nobody declares and refusing
 	// everything is found twice.
-	planted := joint{names: []string{"nobody"}, check: func(generate.Request) (string, error) {
+	planted := joint{names: []string{"nobody"}, check: func(string, generate.Request) (string, error) {
 		return "nobody", fmt.Errorf("refused")
 	}}
 	if found := problems("planted", nil, &planted); len(found) != 2 {

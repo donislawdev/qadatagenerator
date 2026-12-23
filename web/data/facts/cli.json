@@ -147,6 +147,26 @@
           "summary": "For bcrypt only. qadg help bcrypt says what it may be."
         },
         {
+          "name": "--date-format <format>",
+          "summary": "For date only. qadg help date says what it may be."
+        },
+        {
+          "name": "--dates <which>",
+          "summary": "For date and datetime only. qadg help <generator> says what it may be."
+        },
+        {
+          "name": "--datetime-format <format>",
+          "summary": "For datetime only. qadg help datetime says what it may be."
+        },
+        {
+          "name": "--first-date <YYYY-MM-DD>",
+          "summary": "For date and datetime only. qadg help <generator> says what it may be."
+        },
+        {
+          "name": "--first-time <HH:mm>",
+          "summary": "For datetime and time only. qadg help <generator> says what it may be."
+        },
+        {
           "name": "--first-year <year>",
           "summary": "For card_expiry only. qadg help card_expiry says what it may be."
         },
@@ -155,12 +175,28 @@
           "summary": "For card only. qadg help card says what it may be."
         },
         {
+          "name": "--last-date <YYYY-MM-DD>",
+          "summary": "For date and datetime only. qadg help <generator> says what it may be."
+        },
+        {
+          "name": "--last-time <HH:mm>",
+          "summary": "For datetime and time only. qadg help <generator> says what it may be."
+        },
+        {
           "name": "--last-year <year>",
           "summary": "For card_expiry only. qadg help card_expiry says what it may be."
         },
         {
           "name": "--pattern <pattern>",
           "summary": "For sku only. qadg help sku says what it may be."
+        },
+        {
+          "name": "--time-format <format>",
+          "summary": "For time only. qadg help time says what it may be."
+        },
+        {
+          "name": "--utc-offset <offset>",
+          "summary": "For datetime only. qadg help datetime says what it may be."
         },
         {
           "name": "--year-digits <digits>",
@@ -496,6 +532,129 @@
       "exampleValue": "CRC"
     },
     {
+      "name": "date",
+      "produces": "date",
+      "shelf": "dates",
+      "settings": [
+        {
+          "name": "date_format",
+          "kind": "text",
+          "default": "YYYY-MM-DD"
+        },
+        {
+          "name": "dates",
+          "kind": "choice",
+          "default": "any"
+        },
+        {
+          "name": "first_date",
+          "kind": "text",
+          "default": "2020-01-01"
+        },
+        {
+          "name": "last_date",
+          "kind": "text",
+          "default": "2029-12-31"
+        }
+      ],
+      "title": "Date in any format",
+      "flags": [
+        {
+          "name": "--date-format <format>",
+          "summary": "How a date is written: YYYY or YY is the year, MM or M the month, MMMM or MMM its name, DD or D the day, dddd or ddd the day of the week. Text goes between single quotes. DD.MM.YYYY gives 31.12.2026. Up to 64 characters, \"YYYY-MM-DD\" when not given. Ready ones: \"YYYY-MM-DD\", \"DD.MM.YYYY\", \"DD/MM/YYYY\", \"MM/DD/YYYY\", \"DD-MM-YYYY\", \"YYYYMMDD\", \"D MMMM YYYY\", \"MM/YYYY\", \"YYYY-MM\", \"YYYY\", \"MM\", \"DD\"."
+        },
+        {
+          "name": "--dates <which>",
+          "summary": "Which days of the range are drawn. With edge only the ones programs often get wrong: the first and the last day of a month, 28 and 29 February, 19 and 20 January 2038, and both ends of the range. The year 2038 needs a later --last-date. One of any, edge. When not given: any."
+        },
+        {
+          "name": "--first-date <YYYY-MM-DD>",
+          "summary": "The earliest day a date can be. It cannot be after --last-date. Up to 10 characters, \"2020-01-01\" when not given."
+        },
+        {
+          "name": "--last-date <YYYY-MM-DD>",
+          "summary": "The latest day a date can be. The dates never depend on today, so the same seed gives the same ones next year. Up to 10 characters, \"2029-12-31\" when not given."
+        }
+      ],
+      "example": "qadg quick date --seed example",
+      "exampleValue": "2023-07-19"
+    },
+    {
+      "name": "datetime",
+      "produces": "datetime",
+      "shelf": "dates",
+      "settings": [
+        {
+          "name": "dates",
+          "kind": "choice",
+          "default": "any"
+        },
+        {
+          "name": "datetime_format",
+          "kind": "text",
+          "default": "YYYY-MM-DD HH:mm:ss"
+        },
+        {
+          "name": "first_date",
+          "kind": "text",
+          "default": "2020-01-01"
+        },
+        {
+          "name": "first_time",
+          "kind": "text",
+          "default": "00:00:00"
+        },
+        {
+          "name": "last_date",
+          "kind": "text",
+          "default": "2029-12-31"
+        },
+        {
+          "name": "last_time",
+          "kind": "text",
+          "default": "23:59:59"
+        },
+        {
+          "name": "utc_offset",
+          "kind": "text",
+          "default": "+00:00"
+        }
+      ],
+      "title": "Date and time, or a Unix timestamp",
+      "flags": [
+        {
+          "name": "--dates <which>",
+          "summary": "Which days of the range are drawn. With edge only the ones programs often get wrong: the first and the last day of a month, 28 and 29 February, 19 and 20 January 2038, and both ends of the range. The year 2038 needs a later --last-date. One of any, edge. When not given: any."
+        },
+        {
+          "name": "--datetime-format <format>",
+          "summary": "How a date with a time is written, with the letters of --date-format and --time-format, and Z for the offset from UTC. unix counts the seconds since 1970, unix_ms the milliseconds, and http is the date of an HTTP header. Up to 64 characters, \"YYYY-MM-DD HH:mm:ss\" when not given. Ready ones: \"YYYY-MM-DD HH:mm:ss\", \"YYYY-MM-DDTHH:mm:ssZ\", \"YYYY-MM-DDTHH:mm:ss.SSSZ\", \"DD.MM.YYYY HH:mm\", \"MM/DD/YYYY hh:mm A\", \"D MMMM YYYY, HH:mm\", \"unix\", \"unix_ms\", \"http\"."
+        },
+        {
+          "name": "--first-date <YYYY-MM-DD>",
+          "summary": "The earliest day a date can be. It cannot be after --last-date. Up to 10 characters, \"2020-01-01\" when not given."
+        },
+        {
+          "name": "--first-time <HH:mm>",
+          "summary": "The earliest time of day, with seconds if you need them: 08:00 or 08:00:30. It cannot be after --last-time. Up to 8 characters, \"00:00:00\" when not given."
+        },
+        {
+          "name": "--last-date <YYYY-MM-DD>",
+          "summary": "The latest day a date can be. The dates never depend on today, so the same seed gives the same ones next year. Up to 10 characters, \"2029-12-31\" when not given."
+        },
+        {
+          "name": "--last-time <HH:mm>",
+          "summary": "The latest time of day, written the same way. A range stays within one day, so it cannot run past midnight. Up to 8 characters, \"23:59:59\" when not given."
+        },
+        {
+          "name": "--utc-offset <offset>",
+          "summary": "The offset written where the format has Z, such as +01:00. It does not move the time: 08:00 stays 08:00. Without it Z is written as the letter Z, which means UTC. Up to 6 characters, \"+00:00\" when not given."
+        }
+      ],
+      "example": "qadg quick datetime --seed example",
+      "exampleValue": "2021-08-23 19:14:20"
+    },
+    {
       "name": "ean",
       "produces": "identifier (ean)",
       "shelf": "international",
@@ -767,6 +926,45 @@
       "exampleValue": "666-56-7339"
     },
     {
+      "name": "time",
+      "produces": "time",
+      "shelf": "dates",
+      "settings": [
+        {
+          "name": "first_time",
+          "kind": "text",
+          "default": "00:00:00"
+        },
+        {
+          "name": "last_time",
+          "kind": "text",
+          "default": "23:59:59"
+        },
+        {
+          "name": "time_format",
+          "kind": "text",
+          "default": "HH:mm:ss"
+        }
+      ],
+      "title": "Time of day",
+      "flags": [
+        {
+          "name": "--first-time <HH:mm>",
+          "summary": "The earliest time of day, with seconds if you need them: 08:00 or 08:00:30. It cannot be after --last-time. Up to 8 characters, \"00:00:00\" when not given."
+        },
+        {
+          "name": "--last-time <HH:mm>",
+          "summary": "The latest time of day, written the same way. A range stays within one day, so it cannot run past midnight. Up to 8 characters, \"23:59:59\" when not given."
+        },
+        {
+          "name": "--time-format <format>",
+          "summary": "How a time is written: HH or H is the hour from 0 to 23, hh or h the hour from 1 to 12 with A for AM or PM, mm the minutes, ss the seconds, SSS the milliseconds. HH:mm gives 14:05. Up to 64 characters, \"HH:mm:ss\" when not given. Ready ones: \"HH:mm:ss\", \"HH:mm\", \"HH:mm:ss.SSS\", \"hh:mm A\", \"HH\"."
+        }
+      ],
+      "example": "qadg quick time --seed example",
+      "exampleValue": "22:00:27"
+    },
+    {
       "name": "uuid",
       "produces": "identifier (uuid)",
       "shelf": "international",
@@ -816,6 +1014,10 @@
       "heading": "Commerce"
     },
     {
+      "name": "dates",
+      "heading": "Dates and times"
+    },
+    {
       "name": "international",
       "heading": "International"
     },
@@ -832,11 +1034,20 @@
     {
       "id": "L2.date.impossible",
       "group": "L2",
-      "summary": "Writes a date that is correctly formatted and does not exist.",
+      "summary": "Writes a date or a time of day that is correctly formatted and does not exist.",
       "expectation": "rejection",
       "confidence": "hard",
       "before": "2025-02-28",
       "after": "2025-02-30"
+    },
+    {
+      "id": "L2.date.wrong_format",
+      "group": "L2",
+      "summary": "Writes a real date in a different format than the schema declares.",
+      "expectation": "rejection",
+      "confidence": "hard",
+      "before": "2025-03-04",
+      "after": "03/04/2025"
     },
     {
       "id": "L2.identifier.too_short",

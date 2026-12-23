@@ -90,6 +90,8 @@ const (
 	TypeString     = "string"
 	TypeIdentifier = "identifier"
 	TypeDate       = "date"
+	TypeTime       = "time"
+	TypeDateTime   = "datetime"
 	TypePostalCode = "postal_code"
 	TypeInteger    = "integer"
 	TypeDecimal    = "decimal"
@@ -103,7 +105,10 @@ type Source struct {
 	// fitted holds the entries of a word list that fit a limit on length, so
 	// that the list is measured once a run rather than once a value. It is
 	// shared by every copy of this source and empty in a zero one.
-	fitted *fittedLists
+	fitted *remembered[fitKey, []string]
+	// dates holds what the settings of each date field ask for, for the same
+	// reason: a format is read and a range counted once a run (date.go).
+	dates *remembered[datedKey, dated]
 }
 
 // Contract check, so that a mismatch fails to compile rather than at run time.
@@ -118,7 +123,8 @@ func New(locale, from string) Source {
 	if locale == "" {
 		locale = defaultLocale
 	}
-	return Source{locale: locale, seed: seed.New(from), fitted: &fittedLists{}}
+	return Source{locale: locale, seed: seed.New(from), fitted: &remembered[fitKey, []string]{},
+		dates: &remembered[datedKey, dated]{}}
 }
 
 // everywhere is a generator that reads the same roles in every locale.
@@ -348,7 +354,7 @@ func (s Source) Schemes() []provider.Provider {
 // remaining type is a decision about shape that belongs with the generator
 // owning it, and inventing an email or a money format here would put an unowned
 // format into somebody's data.
-var filledTypes = []string{TypeInteger, TypeDecimal, TypeUUID}
+var filledTypes = []string{TypeInteger, TypeDecimal, TypeUUID, TypeDate, TypeTime, TypeDateTime}
 
 // TypeUUID is a field described by type alone as a UUID, the way the example
 // of the recipe format writes a key (docs/04). It is not a word of the catalog:
@@ -367,7 +373,12 @@ const TypeUUID = "uuid"
 // would be two places for its shape to part company. Every answer about such a
 // field, what it produces, its scheme, its domain and its fit, is the answer
 // about the generator.
-var fillers = map[string]string{TypeUUID: UUID}
+//
+// A date, a time and the two together are filled the same way since 2026-12-23.
+// The settings of such a field are those of its generator, so type: date with a
+// date_format is written in it rather than in the format the generator falls
+// back to (recipeyaml.Settings).
+var fillers = map[string]string{TypeUUID: UUID, TypeDate: Date, TypeTime: Time, TypeDateTime: DateTime}
 
 // FillerOf names the generator that fills a field described by that type
 // alone, and whether one does. integer and decimal are filled by arithmetic of
@@ -375,6 +386,16 @@ var fillers = map[string]string{TypeUUID: UUID}
 func (s Source) FillerOf(kind string) (string, bool) {
 	generator, filled := fillers[kind]
 	return generator, filled
+}
+
+// filling names what draws the values of a request: the generator it names, the
+// one that fills its type, or nothing for a list and for a type no generator
+// fills.
+func filling(req generate.Request) string {
+	if req.Generator != "" || len(req.Values) > 0 {
+		return req.Generator
+	}
+	return fillers[req.Type]
 }
 
 // ProducesType reports whether this build can fill a field described by that

@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -164,6 +165,14 @@ func settingFlagDocsOf(generator string) []flagDoc {
 			what += " " + fmt.Sprintf(kindSettingChoice, strings.Join(declared.Choices, ", "), declared.Default)
 		case declared.Longest > 0:
 			what += " " + fmt.Sprintf(kindSettingText, declared.Longest, declared.Default)
+		}
+		if len(declared.Suggested) > 0 {
+			// Quoted one by one, because a format can hold a comma and a space.
+			ready := make([]string, len(declared.Suggested))
+			for i, offered := range declared.Suggested {
+				ready[i] = strconv.Quote(offered)
+			}
+			what += " " + fmt.Sprintf(kindSettingReady, strings.Join(ready, ", "))
 		}
 		flag := commandline.Setting(name)
 		docs = append(docs, flagDoc{flag + " " + doc.value, []string{flag}, what})

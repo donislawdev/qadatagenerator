@@ -138,6 +138,8 @@ func (costing) SettingsOf(generator string) []string {
 	return nil
 }
 
+func (costing) FillerOf(string) (string, bool) { return "", false }
+
 func (costing) CheckSetting(_, _, value string) error {
 	if value != "10" {
 		return fault.New(fault.Config, "cost is "+value+", and cost takes a whole number from 4 to 31")
@@ -247,6 +249,42 @@ entities:
 	}
 	if !read.Valid() {
 		t.Errorf("a setting nothing takes is a note, not a problem: %+v", read.Problems)
+	}
+}
+
+// A field described by its type alone hands its settings to the generator that
+// fills the type, so type: date takes the format generator: date does and
+// refuses what it refuses. A list of values is drawn from as written, so its
+// type fills nothing and its settings are not read.
+func TestATypeAGeneratorFillsTakesTheSettingsOfThatGenerator(t *testing.T) {
+	read := decode(t, `
+version: "0.1"
+entities:
+  order:
+    fields:
+      placed: { type: date, date_format: DD.MM.YYYY, first_date: 2026-01-01 }
+      packed: { type: time, time_format: YYYY }
+      sent: { type: datetime, first_date: 2030-01-01, last_date: 2026-01-01 }
+      key: { type: uuid, dates: edge }
+      due: { type: date, values: [2026-01-01], date_format: YYYY }
+`).ReadBy(generatorsOfThisBuild)
+	places := make([]string, len(read.Problems))
+	for i, problem := range read.Problems {
+		places[i] = problem.Where
+	}
+	if want := []string{"entities.order.fields.packed.time_format", "entities.order.fields.sent.last_date"}; !slices.Equal(places, want) {
+		t.Errorf("problems stand at %v rather than at %v", places, want)
+	}
+	for place, says := range map[string]string{
+		"entities.order.fields.key.dates":       "uuid takes no settings",
+		"entities.order.fields.due.date_format": "a field without a generator takes no settings",
+	} {
+		if reason, noted := noteAt(read, place); !noted || !strings.HasPrefix(reason, says) {
+			t.Errorf("%s is noted %v with %q, and should say %q", place, noted, reason, says)
+		}
+	}
+	if len(read.Unchecked) != 2 {
+		t.Errorf("settings the types take are reported as unchecked: %+v", read.Unchecked)
 	}
 }
 

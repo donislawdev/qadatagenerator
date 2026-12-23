@@ -66,7 +66,8 @@ func expiryOf(req generate.Request) (expiry, error) {
 	if err != nil {
 		return expiry{}, err
 	}
-	if _, err := expiryYearsInOrder(req); err != nil {
+	if first > last {
+		_, err := disordered(req, expiryFirstYear, expiryLastYear)
 		return expiry{}, err
 	}
 	digits, err := expiryYearDigits.valueIn(req)
@@ -88,28 +89,13 @@ func expiryYears(req generate.Request) (first, last int, err error) {
 	return first, last, nil
 }
 
-// expiryYearsInOrder refuses a first year after the last one, which neither
-// year can see alone. It names the setting to change: the last year when it was
-// given, and the first when it alone was, because the other is then a default
-// nobody wrote.
-func expiryYearsInOrder(req generate.Request) (string, error) {
+// expiryYearsInOrder refuses a first year after the last one.
+func expiryYearsInOrder(_ string, req generate.Request) (string, error) {
 	first, last, err := expiryYears(req)
 	if err != nil || first <= last {
 		return "", err
 	}
-	said := func(declared setting, year int) string {
-		if _, given := req.Setting(declared.name); given {
-			return fmt.Sprintf("%s is %d", declared.name, year)
-		}
-		return fmt.Sprintf("%s is %d when it is not given", declared.name, year)
-	}
-	culprit := SettingFirstYear
-	if _, given := req.Setting(SettingLastYear); given {
-		culprit = SettingLastYear
-	}
-	return culprit, fault.New(fault.Config, said(expiryFirstYear, first)+" and "+said(expiryLastYear, last)+
-		", so there is no year to draw from").
-		DoInstead("write a " + SettingFirstYear + " that is not after " + SettingLastYear)
+	return disordered(req, expiryFirstYear, expiryLastYear)
 }
 
 // at is the date at one place in the range, January of the first year first.

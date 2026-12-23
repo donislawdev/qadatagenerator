@@ -268,7 +268,10 @@ func (c sqlColumn) textual(written dialect) bool {
 		return true
 	case generate.ShapeUUID:
 		return !written.table.nativeUUID
-	case generate.ShapeInteger, generate.ShapeDecimal, generate.ShapeDate:
+	case generate.ShapeInteger, generate.ShapeDecimal, generate.ShapeDate,
+		// Digits and signs compare the same under every collation, so a time
+		// kept as text needs none either.
+		generate.ShapeTime, generate.ShapeDateTime, generate.ShapeInstant:
 		return false
 	}
 	return false
@@ -331,6 +334,15 @@ func decimalType(name string, shape generate.Shape) string {
 		strconv.Itoa(shape.Places) + ")"
 }
 
+// secondsType writes a type that holds a time with the digits of a second it
+// carries.
+//
+// They are always written, because the databases disagree about none: MySQL
+// rounds 13:05:09.987 to 13:05:10, and SQL Server keeps seven digits.
+func secondsType(name string, shape generate.Shape) string {
+	return name + "(" + strconv.Itoa(shape.Places) + ")"
+}
+
 // digitsOf is how many digits the type of a numeric column holds, nought for a
 // column of another kind.
 func digitsOf(c sqlColumn) int {
@@ -339,7 +351,8 @@ func digitsOf(c sqlColumn) int {
 		return c.shape.Digits
 	case generate.ShapeDecimal:
 		return c.shape.Digits + c.shape.Places
-	case generate.ShapeText, generate.ShapeDate, generate.ShapeUUID:
+	case generate.ShapeText, generate.ShapeDate, generate.ShapeTime, generate.ShapeDateTime,
+		generate.ShapeInstant, generate.ShapeUUID:
 		return 0
 	}
 	return 0
@@ -365,6 +378,12 @@ func postgresType(c sqlColumn) string {
 		return decimalType("numeric", c.shape)
 	case generate.ShapeDate:
 		return "date"
+	case generate.ShapeTime:
+		return "time"
+	case generate.ShapeDateTime:
+		return "timestamp"
+	case generate.ShapeInstant:
+		return "timestamptz"
 	case generate.ShapeUUID:
 		return "uuid"
 	case generate.ShapeText:
@@ -388,7 +407,13 @@ func mysqlType(c sqlColumn) string {
 		return decimalType("decimal", c.shape)
 	case generate.ShapeDate:
 		return "date"
-	case generate.ShapeText, generate.ShapeUUID:
+	case generate.ShapeTime:
+		return secondsType("time", c.shape)
+	case generate.ShapeDateTime:
+		return secondsType("datetime", c.shape)
+	// No type of MySQL reads the Z of a time in UTC, nor one of MariaDB any
+	// offset (measured on 2026-12-23).
+	case generate.ShapeText, generate.ShapeInstant, generate.ShapeUUID:
 	}
 	if length, inline := mysqlLength(c); inline {
 		return "varchar(" + strconv.Itoa(length) + ")"
@@ -439,9 +464,9 @@ func mysqlLength(c sqlColumn) (int, bool) {
 // length, a few for long text, which lives outside the row.
 func mysqlBytes(c sqlColumn) int {
 	switch c.shape.Kind {
-	case generate.ShapeInteger, generate.ShapeDecimal, generate.ShapeDate:
+	case generate.ShapeInteger, generate.ShapeDecimal, generate.ShapeDate, generate.ShapeTime, generate.ShapeDateTime:
 		return mysqlFixedBytes(c)
-	case generate.ShapeText, generate.ShapeUUID:
+	case generate.ShapeText, generate.ShapeInstant, generate.ShapeUUID:
 	}
 	length, inline := mysqlLength(c)
 	if !inline {
@@ -456,9 +481,9 @@ func mysqlBytes(c sqlColumn) int {
 // mysqlKeyBytes is what a column takes of an index of MySQL.
 func mysqlKeyBytes(c sqlColumn) int {
 	switch c.shape.Kind {
-	case generate.ShapeInteger, generate.ShapeDecimal, generate.ShapeDate:
+	case generate.ShapeInteger, generate.ShapeDecimal, generate.ShapeDate, generate.ShapeTime, generate.ShapeDateTime:
 		return mysqlFixedBytes(c)
-	case generate.ShapeText, generate.ShapeUUID:
+	case generate.ShapeText, generate.ShapeInstant, generate.ShapeUUID:
 	}
 	if length, inline := mysqlLength(c); inline {
 		return 4 * length
@@ -466,12 +491,17 @@ func mysqlKeyBytes(c sqlColumn) int {
 	return 4 * max(c.length, 1)
 }
 
-// mysqlFixedBytes is what a number or a date takes: four bytes for each nine
-// digits of a decimal and fewer for the rest, on each side of the point.
+// mysqlFixedBytes is what a number, a date or a time takes: four bytes for each
+// nine digits of a decimal and fewer for the rest, on each side of the point,
+// and a byte for each two digits of a second.
 func mysqlFixedBytes(c sqlColumn) int {
 	switch {
 	case c.shape.Kind == generate.ShapeDate:
 		return 3
+	case c.shape.Kind == generate.ShapeTime:
+		return 3 + (c.shape.Places+1)/2
+	case c.shape.Kind == generate.ShapeDateTime:
+		return 5 + (c.shape.Places+1)/2
 	case c.shape.Kind == generate.ShapeInteger && c.shape.Digits <= 9:
 		return 4
 	case c.shape.Kind == generate.ShapeInteger && c.shape.Digits <= 18:
@@ -555,6 +585,12 @@ func sqlServerType(c sqlColumn) string {
 		return decimalType("decimal", c.shape)
 	case generate.ShapeDate:
 		return "date"
+	case generate.ShapeTime:
+		return secondsType("time", c.shape)
+	case generate.ShapeDateTime:
+		return secondsType("datetime2", c.shape)
+	case generate.ShapeInstant:
+		return secondsType("datetimeoffset", c.shape)
 	case generate.ShapeUUID:
 		return "uniqueidentifier"
 	case generate.ShapeText:
@@ -596,6 +632,10 @@ func sqliteType(c sqlColumn) string {
 		return decimalType("decimal", c.shape)
 	case generate.ShapeDate:
 		return "date"
+	case generate.ShapeTime:
+		return "time"
+	case generate.ShapeDateTime, generate.ShapeInstant:
+		return "datetime"
 	case generate.ShapeUUID:
 		if c.limited {
 			return "varchar(" + textLength(c) + ")"

@@ -52,6 +52,7 @@ var registry = map[catalog.ID]mutator.Mutator{
 	checksumLostPrecisionID:    checksumLostPrecision{},
 	identifierGroupedID:        identifierGrouped{},
 	dateImpossibleID:           dateImpossible{},
+	dateWrongFormatID:          dateWrongFormat{},
 	dateExpiredID:              dateExpired{},
 	securityCodeVsCardID:       securityCodeVsCard{},
 }

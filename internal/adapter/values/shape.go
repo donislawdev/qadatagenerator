@@ -26,16 +26,42 @@ func (s Source) ShapeOf(req generate.Request) generate.Shape {
 	if req.Generator != "" {
 		kind = producers[req.Generator].fieldType
 	}
+	if format := s.DateFormatOf(req); counted(format) {
+		return generate.Shape{Kind: generate.ShapeInteger, Digits: momentKinds[filling(req)].digitsIn(s, req)}
+	} else if shape, stored := storedAs[format]; stored {
+		return shape
+	}
 	switch {
 	case req.Generator == UUID || req.Type == TypeUUID:
 		return generate.Shape{Kind: generate.ShapeUUID}
-	case kind == TypeDate:
-		return generate.Shape{Kind: generate.ShapeDate}
 	case kind == TypeInteger, kind == TypeDecimal:
 		return numberShape(req, kind)
 	}
 	return generate.Shape{Kind: generate.ShapeText}
 }
+
+// storedAs are the formats a database reads as the date or the time they are,
+// whatever its settings, by the format.
+//
+// Every other one is text, so the value in the table is the value in the file
+// and in the manifest. A database that takes 12/31/2026 only under American
+// settings, or reads 14 as fourteen seconds, would change it or refuse it
+// (measured on 2026-12-23 against the databases this build writes for).
+var storedAs = map[string]generate.Shape{
+	"YYYY-MM-DD":               {Kind: generate.ShapeDate},
+	"HH:mm":                    {Kind: generate.ShapeTime},
+	"HH:mm:ss":                 {Kind: generate.ShapeTime},
+	"HH:mm:ss.SSS":             {Kind: generate.ShapeTime, Places: millis},
+	"YYYY-MM-DD HH:mm:ss":      {Kind: generate.ShapeDateTime},
+	"YYYY-MM-DD HH:mm:ss.SSS":  {Kind: generate.ShapeDateTime, Places: millis},
+	"YYYY-MM-DDTHH:mm:ss":      {Kind: generate.ShapeDateTime, Lettered: true},
+	"YYYY-MM-DDTHH:mm:ss.SSS":  {Kind: generate.ShapeDateTime, Lettered: true, Places: millis},
+	"YYYY-MM-DDTHH:mm:ssZ":     {Kind: generate.ShapeInstant},
+	"YYYY-MM-DDTHH:mm:ss.SSSZ": {Kind: generate.ShapeInstant, Places: millis},
+}
+
+// millis is how many digits of a second a format with SSS writes.
+const millis = 3
 
 // numberShape is the shape of a field of whole numbers or decimals.
 func numberShape(req generate.Request, kind string) generate.Shape {

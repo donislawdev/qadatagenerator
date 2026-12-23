@@ -32,11 +32,15 @@ func (s Source) fromValues(req generate.Request) (string, error) {
 // often bound to a date and a gender, and counting it here would be a second
 // implementation of every scheme that nothing checks against the first.
 func (s Source) DomainOf(req generate.Request) (generate.Domain, bool) {
-	switch {
-	case len(req.Values) > 0:
+	if len(req.Values) > 0 {
 		return listDomain("values", fitting(req.Values, req)), true
-	case req.Generator == "":
+	}
+	req.Generator = filling(req)
+	if req.Generator == "" {
 		return typeDomain(req)
+	}
+	if kind, dated := momentKinds[req.Generator]; dated {
+		return kind.domain(s, req), true
 	}
 	known, found := producers[req.Generator]
 	switch {
