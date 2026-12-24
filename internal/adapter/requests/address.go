@@ -102,9 +102,9 @@ func onlyOne(rec recipe.Recipe, address string) (string, error) {
 	if len(roots) > 0 {
 		first = roots[0].Name
 	}
-	return "", fault.New(fault.Usage, "the address "+fault.Shorten(address)+" does not say whose records go there, and "+
+	return "", fault.New(fault.Usage, "the address "+fault.Shorten(repeatable(address))+" does not say whose records go there, and "+
 		"there is more than one entity to choose from: "+names(roots)).
-		DoInstead("write the entity in front of its address, such as " + first + "=" + address +
+		DoInstead("write the entity in front of its address, such as " + first + "=" + repeatable(address) +
 			", and give one for every entity to send")
 }
 
@@ -208,14 +208,22 @@ func server(address string) string {
 	return address
 }
 
-// shown is an address the way a refusal repeats it. What stands before an at sign
-// may be a password, also in an address too broken to say where its server is, and
-// a refusal goes into the log of a pipeline.
-func shown(address string) string {
-	if at := strings.LastIndex(address, "@"); at >= 0 {
-		return fault.Quoted("..." + address[at:])
+// shown is an address the way a refusal repeats it.
+func shown(address string) string { return fault.Quoted(repeatable(address)) }
+
+// repeatable is an address without what nobody else should read, because a refusal
+// goes into the log of a pipeline. What stands before an at sign may be a password,
+// also in an address too broken to say where its server is, and what stands after
+// the question mark goes whole when any of it looks like a secret.
+func repeatable(address string) string {
+	if (Address{URL: address}).SecretIn() != "" {
+		before, _, _ := strings.Cut(address, "?")
+		address = before + "?..."
 	}
-	return fault.Quoted(address)
+	if at := strings.LastIndex(address, "@"); at >= 0 {
+		return "..." + address[at:]
+	}
+	return address
 }
 
 // secretWords are what a part of an address is called when it opens a door.

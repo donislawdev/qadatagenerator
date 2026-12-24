@@ -79,11 +79,19 @@ func (j *jmeter) plan() string {
 		token = strings.ReplaceAll(jmeterToken, "@TOKEN@", TokenVariable)
 		aboutToken = "\n     The token is read from the environment variable " + TokenVariable + "."
 	}
-	return strings.NewReplacer("@TITLE@", inXML(j.title), "@ADDRESSES@", addresses.String(), "@LIST@", jmeterList,
+	return strings.NewReplacer("@TITLE@", inXML(unevaluated(j.title)), "@ADDRESSES@", addresses.String(), "@LIST@", jmeterList,
 		"@METHOD@", j.Method, "@AUTHORIZATION@", token, "@ABOUT@", aboutToken,
 		// Two hyphens end a comment, and the command has none.
 		"@RUN@", j.command()).Replace(jmeterPlan)
 }
+
+// unevaluated parts the two characters JMeter takes for the start of a function.
+//
+// JMeter carries out a function wherever one stands in a plan, and one of them
+// runs any code it is given. The title is the only text of a recipe that stands
+// in the plan itself. Everything else is read from the list, and what comes from
+// there is not looked at again.
+func unevaluated(title string) string { return strings.ReplaceAll(title, "${", "$ {") }
 
 // jmeterToken is the header with the token, read when the plan runs.
 const jmeterToken = `              <elementProp name="" elementType="Header">

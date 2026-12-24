@@ -93,6 +93,8 @@ func TestAnAddressNothingCanBeSentToIsRefused(t *testing.T) {
 		{"http://h/a\nb", `holds '\n'`}, {`http://h\o`, `holds '\\'`}, {"http://ann:hunter2@h/o", "user name or a password"},
 		{"ann:hunter2@h/o", "user name or a password"}, {"http://ann@h", "user name or a password"},
 		{"http:/ann:hunter2@h/o", `"...@h/o" does not begin with`}, {"http:/ann:hunter2@h/{", `"...@h/{" holds '{'`},
+		{"http://h/o?token=hunter2#top", `"http://h/o?..." has a part after #`},
+		{"http://h/o?mail=a@b&api_key=hunter2#x", "after #"}, {"h/o?key=hunter2", `"h/o?..." does not begin with`},
 	} {
 		_, err := askFor("order=" + c.written).For(shop())
 		if fault.KindOf(err) != fault.Usage || !strings.Contains(fault.Says(err), c.says) || fault.InsteadOf(err) == "" {

@@ -125,8 +125,12 @@ func asText(made request.Request) bool {
 }
 
 // longestName is how much of the name of a request the name of its file holds,
-// so that a path in it fits on Windows.
-const longestName = 80
+// so that a path in it fits on Windows. heaviestName is the same in bytes,
+// because Linux counts those and stops at 255 with everything around the name.
+const (
+	longestName  = 80
+	heaviestName = 200
+)
 
 // fileNamed is the file of a request without its extension. The report of a run
 // calls each request by it, so it says what the request is about.
@@ -142,6 +146,9 @@ func fileNamed(made request.Request) string {
 	}, made.Name()))
 	if len(kept) > longestName {
 		kept = kept[:longestName]
+	}
+	for len(string(kept)) > heaviestName {
+		kept = kept[:len(kept)-1]
 	}
 	return fmt.Sprintf("%05d %s", made.Number, strings.TrimRight(string(kept), " ."))
 }

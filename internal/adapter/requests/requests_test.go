@@ -311,6 +311,40 @@ func TestARecordIsSentAgainOnlyWhereItShowsSomething(t *testing.T) {
 	}
 }
 
+// JMeter carries out a function wherever it stands in a plan, and a recipe is a
+// file somebody else may have written.
+func TestTheNameOfARecipeIsNoFunctionOfJMeter(t *testing.T) {
+	rec := onlyOrders()
+	rec.Name = `orders ${__groovy(1+1)} $${__V(x)} ${`
+	settings := settled(t, rec, requests.Wanted{Tool: requests.JMeter, Addresses: []string{"http://h/o"}})
+	plan := fileOf(t, writeOut(t, rec, settings, nil), "requests.jmx")
+	if !strings.Contains(plan, `testname="orders $ {__groovy(1+1)} $$ {__V(x)} $ {"`) {
+		t.Errorf("the plan does not hold the name with its functions taken apart:\n%s", plan)
+	}
+}
+
+// Linux takes a name of 255 bytes, and a letter can be four of them.
+func TestTheFileOfARequestFitsItsName(t *testing.T) {
+	const heaviest = 255
+	entity := strings.Repeat("\U00020000", 60)
+	rec := oneTable(entity)
+	settings := settled(t, rec, requests.Wanted{Tool: requests.Bruno, Addresses: []string{"http://h/o"}})
+	unclosed := dataset.Record{Values: []string{"1", "a"}, Object: &dataset.Object{Body: dataset.BodyUnclosed}}
+	dir := writeOut(t, rec, settings, []harmed{{record: unclosed}})
+	entries, err := os.ReadDir(filepath.Join(dir, "requests-bruno"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 3 {
+		t.Errorf("the folder holds %d files, want the collection, the request and its body", len(entries))
+	}
+	for _, entry := range entries {
+		if len(entry.Name()) > heaviest {
+			t.Errorf("a file name is %d bytes long: %s", len(entry.Name()), entry.Name())
+		}
+	}
+}
+
 // The limit of a tool holds before a run, and during it for the records sent
 // again, whose number nobody knows before the damage is done.
 func TestARunTooLargeForAToolIsRefused(t *testing.T) {
