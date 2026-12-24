@@ -139,13 +139,7 @@ func TestEveryRequestHoldsWhatTheManifestSaysOfIt(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	harmed := map[string][]manifest.Defect{}
-	for _, defect := range read.Defects() {
-		if defect.Applied {
-			at := request.Rows{Entity: defect.Location.Entity, From: defect.Location.Row, To: defect.Location.Row}.String()
-			harmed[at] = append(harmed[at], defect)
-		}
-	}
+	harmed := harmedRecords(read)
 	seen, originals, order := map[string]int{}, 0, 0
 	for _, one := range sent {
 		if one.original {
@@ -160,19 +154,10 @@ func TestEveryRequestHoldsWhatTheManifestSaysOfIt(t *testing.T) {
 		if len(inside) == 0 && one.body != sound[order-1].body {
 			t.Errorf("%v has no damage and is\n%s\nrather than\n%s", one.records, one.body, sound[order-1].body)
 		}
-		outlook := manifest.Outlook{}
 		for _, defect := range inside {
-			outlook = outlook.With(defect)
 			seen[string(defect.Mutator)]++
-			if found := falseOf(t, defect, one); found != "" {
-				t.Errorf("%s of %+v, but %s:\n%s", defect.Mutator, defect.Location, found, one.body)
-			}
-			inFile := !strings.Contains(string(defect.Mutator), ".json.") && !strings.Contains(string(defect.Mutator), ".http.")
-			if inFile != (defect.OnlyIn == "") {
-				t.Errorf("%s says %q of where it is, and the data is comma separated", defect.Mutator, defect.OnlyIn)
-			}
 		}
-		holdsWhatPasses(t, one, request.Request{Outlook: outlook}.Want())
+		holdsItsDamage(t, one, inside)
 	}
 	if order != len(sound) || originals == 0 || originals != written.Originals {
 		t.Errorf("%d orders and %d originals were sent, of %d orders, and the run says %d originals", order, originals,
@@ -184,6 +169,37 @@ func TestEveryRequestHoldsWhatTheManifestSaysOfIt(t *testing.T) {
 			t.Errorf("%s happened in no request, so nothing here was asked about it: %v", id, seen)
 		}
 	}
+}
+
+// harmedRecords is the damage of a manifest that happened, by the record it is in.
+func harmedRecords(read manifest.Manifest) map[string][]manifest.Defect {
+	harmed := map[string][]manifest.Defect{}
+	for _, defect := range read.Defects() {
+		if defect.Applied {
+			at := request.Rows{Entity: defect.Location.Entity, From: defect.Location.Row, To: defect.Location.Row}.String()
+			harmed[at] = append(harmed[at], defect)
+		}
+	}
+	return harmed
+}
+
+// holdsItsDamage holds a request to every entry about it: the damage is there, the
+// entry says whether the data shows it too, and the answer it passes with is the
+// one all of them together call for.
+func holdsItsDamage(t *testing.T, one line, inside []manifest.Defect) {
+	t.Helper()
+	outlook := manifest.Outlook{}
+	for _, defect := range inside {
+		outlook = outlook.With(defect)
+		if found := falseOf(t, defect, one); found != "" {
+			t.Errorf("%s of %+v, but %s:\n%s", defect.Mutator, defect.Location, found, one.body)
+		}
+		inFile := !strings.Contains(string(defect.Mutator), ".json.") && !strings.Contains(string(defect.Mutator), ".http.")
+		if inFile != (defect.OnlyIn == "") {
+			t.Errorf("%s says %q of where it is, and the data is comma separated", defect.Mutator, defect.OnlyIn)
+		}
+	}
+	holdsWhatPasses(t, one, request.Request{Outlook: outlook}.Want())
 }
 
 // damageInside is the damage of every record a request carries.

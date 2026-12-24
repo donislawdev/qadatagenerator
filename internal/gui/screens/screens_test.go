@@ -79,6 +79,11 @@ func TestEveryScreenStillDrawsWhatItDrewBefore(t *testing.T) {
 	for _, state := range All() {
 		t.Run(state.Name, func(t *testing.T) {
 			drawn := render(t, data, state)
+			// Another system joins that path with another sign, and the tree would
+			// match only where it was written.
+			if strings.Contains(drawn, sampleFolder+string(filepath.Separator)) {
+				t.Errorf("%s shows a path below %s, which no two systems write alike", state.Name, sampleFolder)
+			}
 			stored := filepath.Join(trees, state.Name+".xml")
 			if *update {
 				// 🔴 Refused rather than allowed to write a weaker tree. A file

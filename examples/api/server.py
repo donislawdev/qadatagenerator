@@ -76,6 +76,11 @@ def problem_with(customer, fixed):
         return "id is not a whole number"
     if type(customer["newsletter"]) is not bool:
         return "newsletter is not true or false"
+    return problem_with_text(customer, fixed)
+
+
+def problem_with_text(customer, fixed):
+    """What is wrong with the fields that hold text, or None when nothing is."""
     checks = {
         "first_name": lambda value: name_problem(value, fixed),
         "last_name": lambda value: name_problem(value, fixed),

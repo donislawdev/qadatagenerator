@@ -107,7 +107,7 @@ func TestADeclaredTypeIsWhatTheColumnHolds(t *testing.T) {
 			t.Errorf("%s holds only what was declared, and %q was called something else", name, unlike)
 		}
 	}
-	if named := fieldOf(t, declared, "surname").NamePart; named == "" {
+	if fieldOf(t, declared, "surname").NamePart == "" {
 		t.Error("declaring a column of surnames as text made it forget they are surnames")
 	}
 	if said := findingFor(t, declared, "quantity"); said.Declared != "integer" || !strings.Contains(said.Basis, "declared") {

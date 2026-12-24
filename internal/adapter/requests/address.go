@@ -153,24 +153,24 @@ func usable(address string) error {
 			DoInstead("leave them out of the address, and send a token instead when the application takes one")
 	}
 	if bad, found := unwritable(address); found {
-		return fault.New(fault.Usage, "the address "+shown(address)+" holds "+strconv.QuoteRune(bad)+
+		return wrongAddress(address, "holds "+strconv.QuoteRune(bad)+
 			", which an address cannot hold as it is").
 			DoInstead("copy the address from the browser, which writes such a character as % and two digits")
 	}
 	if _, known := afterScheme(address); !known {
-		return fault.New(fault.Usage, "the address "+shown(address)+" does not begin with http:// or https://").
+		return wrongAddress(address, "does not begin with http:// or https://").
 			DoInstead("write the whole address, such as " + ExampleAddress)
 	}
 	if !reachable(server(address)) {
-		return fault.New(fault.Usage, "the address "+shown(address)+" does not name a server the requests could be "+
+		return wrongAddress(address, "does not name a server the requests could be "+
 			"sent to").DoInstead("begin with http:// or https:// and the server, such as " + ExampleAddress)
 	}
 	if halfWritten(address) {
-		return fault.New(fault.Usage, "the address "+shown(address)+" has a % without two digits after it, and "+
+		return wrongAddress(address, "has a % without two digits after it, and "+
 			"applications read such an address in different ways").DoInstead("write %25 for a percent sign itself")
 	}
 	if strings.Contains(address, "#") {
-		return fault.New(fault.Usage, "the address "+shown(address)+" has a part after #, which is never sent to a "+
+		return wrongAddress(address, "has a part after #, which is never sent to a "+
 			"server").DoInstead("leave out # and what follows it")
 	}
 	return nil
@@ -206,6 +206,11 @@ func server(address string) string {
 		return address[:end]
 	}
 	return address
+}
+
+// wrongAddress refuses an address for what stands after it in the sentence.
+func wrongAddress(address, what string) *fault.Error {
+	return fault.New(fault.Usage, "the address "+shown(address)+" "+what)
 }
 
 // shown is an address the way a refusal repeats it.

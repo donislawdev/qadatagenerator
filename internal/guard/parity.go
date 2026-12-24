@@ -51,6 +51,9 @@ type Claim struct {
 	Test string
 }
 
+// refusingStatuses is where three verbs ask for the same thing.
+const refusingStatuses = "the statuses that mean it refused one, a field beside the one above"
+
 // WindowReach is what a person can do in the window today.
 var WindowReach = map[string]Claim{
 	// Closed on 2026-09-08. The register waited for the window to PRODUCE the
@@ -340,7 +343,7 @@ var WindowReach = map[string]Claim{
 		Test:   "TestTheRequestsAskedForBesideARecipeAreTheOnesTheRunWrites",
 	},
 	"generate --reject": {
-		Screen: "the statuses that mean it refused one, a field beside the one above",
+		Screen: refusingStatuses,
 		Test:   "TestTheRequestsAskedForBesideARecipeAreTheOnesTheRunWrites",
 	},
 	"generate --auth": {
@@ -369,7 +372,7 @@ var WindowReach = map[string]Claim{
 		Test:   "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
 	},
 	"corrupt --reject": {
-		Screen: "the statuses that mean it refused one, a field beside the one above",
+		Screen: refusingStatuses,
 		Test:   "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
 	},
 	"corrupt --auth": {
@@ -392,7 +395,7 @@ var WindowReach = map[string]Claim{
 		Test: "TestAnotherMeaningOfAStatusComparesTheFileAgain",
 	},
 	"verify --reject": {
-		Screen: "the statuses that mean it refused one, a field beside the one above",
+		Screen: refusingStatuses,
 		Test:   "TestAnotherMeaningOfAStatusComparesTheFileAgain",
 	},
 	"inspect": {

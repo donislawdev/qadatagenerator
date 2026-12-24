@@ -133,7 +133,7 @@ func recipeStatesOfRequests() []State {
 				"scrolling over a card that asks for the address",
 			Screen: screenRecipe,
 			Recipe: RelatedRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 			Sends:  Sending{Tool: "postman"},
 		},
 		{
@@ -142,7 +142,7 @@ func recipeStatesOfRequests() []State {
 				"nothing is left out, because the other table goes inside it",
 			Screen: screenRecipe,
 			Recipe: RelatedRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 			Sends:  Sending{Tool: "k6", To: map[string]string{"customer": sampleAddress}, Originals: true},
 		},
 		{
@@ -151,7 +151,7 @@ func recipeStatesOfRequests() []State {
 				"with the button out of reach",
 			Screen: screenRecipe,
 			Recipe: PolicyRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 			Sends:  Sending{Tool: "curl", To: map[string]string{"customer": "localhost/customers"}},
 		},
 		{
@@ -160,8 +160,8 @@ func recipeStatesOfRequests() []State {
 				"so there is no file of answers to compare",
 			Screen: screenRecipe,
 			Recipe: PolicyRecipe,
-			Into:   "a-directory",
-			Sends:  Sending{Tool: "bruno", To: map[string]string{"customer": sampleAddress}},
+			Into:   sampleFolder,
+			Sends:  Sending{Tool: "postman", To: map[string]string{"customer": sampleAddress}},
 			Wrote:  RecipeRanDamaged,
 		},
 	}

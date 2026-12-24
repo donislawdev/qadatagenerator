@@ -179,12 +179,14 @@ func create(in creator, name string) (*file, error) {
 	return &file{Writer: bufio.NewWriterSize(under, 1<<16), under: under}, nil
 }
 
+const cannotWrite = "cannot write the requests"
+
 // put writes texts one after another. A failure stays with the buffer and comes
 // back from every later call.
 func (f *file) put(texts ...string) error {
 	for _, text := range texts {
 		if _, err := f.WriteString(text); err != nil {
-			return fault.Wrap(fault.IO, err, "cannot write the requests")
+			return fault.Wrap(fault.IO, err, cannotWrite)
 		}
 	}
 	return nil
@@ -192,10 +194,10 @@ func (f *file) put(texts ...string) error {
 
 func (f *file) close() error {
 	if err := f.Flush(); err != nil {
-		return fault.Wrap(fault.IO, err, "cannot write the requests")
+		return fault.Wrap(fault.IO, err, cannotWrite)
 	}
 	if err := f.under.Close(); err != nil {
-		return fault.Wrap(fault.IO, err, "cannot write the requests")
+		return fault.Wrap(fault.IO, err, cannotWrite)
 	}
 	return nil
 }

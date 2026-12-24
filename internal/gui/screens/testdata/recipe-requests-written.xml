@@ -627,7 +627,7 @@
 																							<container pos="12,4" size="78x26">
 																								<container size="51x26">
 																									<spacer size="51x4"/>
-																									<text pos="0,4" size="51x16">Bruno</text>
+																									<text pos="0,4" size="51x16">Postman</text>
 																									<spacer pos="0,21" size="51x4"/>
 																								</container>
 																								<container pos="51,0" size="27x26">
@@ -899,11 +899,11 @@
 												</container>
 												<container pos="0,100" size="513x236">
 													<widget size="513x236" type="*parts.KeyScroll">
-														<container size="513x666">
-															<container size="513x666">
-																<rectangle fillColor="menuBackground" radius="10" size="513x666"/>
-																<container size="513x666">
-																	<container pos="16,16" size="481x634">
+														<container size="513x683">
+															<container size="513x683">
+																<rectangle fillColor="menuBackground" radius="10" size="513x683"/>
+																<container size="513x683">
+																	<container pos="16,16" size="481x651">
 																		<container size="481x23">
 																			<container size="27x23">
 																				<container size="27x23">
@@ -915,8 +915,8 @@
 																		<container pos="0,39" size="481x41">
 																			<widget size="481x41" type="*widget.Label">
 																				<widget size="481x41" type="*widget.RichText">
-																					<text color="disabled" pos="4,4" size="457x16">customer.csv, requests-bruno/, expectation-manifest.json and run-note.json in</text>
-																					<text color="disabled" pos="4,20" size="64x16">a-directory</text>
+																					<text color="disabled" pos="4,4" size="464x16">customer.csv, requests.postman_collection.json, expectation-manifest.json and</text>
+																					<text color="disabled" pos="4,20" size="159x16">run-note.json in a-directory</text>
 																				</widget>
 																			</widget>
 																		</container>
@@ -1002,24 +1002,24 @@
 																				</widget>
 																			</container>
 																		</container>
-																		<container pos="0,413" size="481x220">
+																		<container pos="0,413" size="481x237">
 																			<text bold color="focus" size="481x14" textSize="11">HOW TO SEND THE REQUESTS</text>
 																			<container pos="0,22" size="481x24">
 																				<widget size="481x24" type="*widget.Label">
 																					<widget size="481x24" type="*widget.RichText">
-																						<text color="disabled" pos="4,4" size="122x16">3 requests for Bruno.</text>
+																						<text color="disabled" pos="4,4" size="139x16">3 requests for Postman.</text>
 																					</widget>
 																				</widget>
 																			</container>
 																			<container pos="0,55" size="481x24">
 																				<widget size="481x24" type="*widget.Label">
 																					<widget size="481x24" type="*widget.RichText">
-																						<text color="disabled" pos="4,4" size="407x16">Open a terminal in a-directory\requests-bruno and run this command.</text>
+																						<text color="disabled" pos="4,4" size="311x16">Open a terminal in a-directory and run this command.</text>
 																					</widget>
 																				</widget>
 																			</container>
 																			<widget pos="0,88" size="481x24" type="*widget.RichText">
-																				<text color="focus" monospace pos="4,4" size="54x16">bru run</text>
+																				<text color="focus" monospace pos="4,4" size="335x16">newman run requests.postman_collection.json</text>
 																			</widget>
 																			<container pos="0,121" size="481x34">
 																				<widget size="145x34" type="*parts.Button">
@@ -1055,14 +1055,15 @@
 																			<container pos="0,163" size="481x24">
 																				<widget size="481x24" type="*widget.Label">
 																					<widget size="481x24" type="*widget.RichText">
-																						<text color="disabled" pos="4,4" size="338x16">Bruno shows every answer that was not the expected one.</text>
+																						<text color="disabled" pos="4,4" size="354x16">Postman shows every answer that was not the expected one.</text>
 																					</widget>
 																				</widget>
 																			</container>
-																			<container pos="0,195" size="481x24">
-																				<widget size="481x24" type="*widget.Label">
-																					<widget size="481x24" type="*widget.RichText">
-																						<text color="disabled" pos="4,4" size="413x16">You can also open requests-bruno/ in Bruno and send them from there.</text>
+																			<container pos="0,195" size="481x41">
+																				<widget size="481x41" type="*widget.Label">
+																					<widget size="481x41" type="*widget.RichText">
+																						<text color="disabled" pos="4,4" size="463x16">You can also open requests.postman_collection.json in Postman and send them</text>
+																						<text color="disabled" pos="4,20" size="64x16">from there.</text>
 																					</widget>
 																				</widget>
 																			</container>
@@ -1075,8 +1076,8 @@
 															<linearGradient pos="0,-8" size="513x8"/>
 														</widget>
 														<widget pos="507,0" size="6x236" type="*widget.scrollBarArea">
-															<widget pos="3,0" size="3x83" type="*widget.scrollBar">
-																<rectangle fillColor="scrollbar" radius="3" size="3x83"/>
+															<widget pos="3,0" size="3x81" type="*widget.scrollBar">
+																<rectangle fillColor="scrollbar" radius="3" size="3x81"/>
 															</widget>
 														</widget>
 													</widget>
@@ -1100,7 +1101,7 @@
 													<spacer size="904x3"/>
 													<widget pos="0,3" size="904x24" type="*widget.Label">
 														<widget size="904x24" type="*widget.RichText">
-															<text monospace pos="4,4" size="795x16">qadg generate --out a-directory --requests bruno --url http://localhost:8080/contacts your-recipe.yaml</text>
+															<text monospace pos="4,4" size="810x16">qadg generate --out a-directory --requests postman --url http://localhost:8080/contacts your-recipe.yaml</text>
 														</widget>
 													</widget>
 													<spacer pos="0,28" size="904x3"/>

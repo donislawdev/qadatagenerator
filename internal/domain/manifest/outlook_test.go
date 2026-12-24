@@ -10,39 +10,39 @@ import (
 // TestAnOutlookIsWorkedOutFromAllTheDamage holds the rule for every pair of
 // entries, counted into one record or into two records sent together.
 func TestAnOutlookIsWorkedOutFromAllTheDamage(t *testing.T) {
-	expectations := []catalog.Expectation{catalog.Rejection, catalog.Acceptance, catalog.Warning}
-	sure := []catalog.Confidence{catalog.Hard, catalog.Soft}
-	pairs := 0
-	for _, one := range expectations {
-		for _, oneSure := range sure {
-			for _, two := range expectations {
-				for _, twoSure := range sure {
-					pairs++
-					first := manifest.Defect{Applied: true, Expectation: one, Confidence: oneSure}
-					second := manifest.Defect{Applied: true, Expectation: two, Confidence: twoSure}
-					rejects := one == catalog.Rejection || two == catalog.Rejection
-					certain := oneSure == catalog.Hard && (one == catalog.Rejection || !rejects) ||
-						twoSure == catalog.Hard && (two == catalog.Rejection || !rejects)
-					var none manifest.Outlook
-					inOne := none.With(first).With(second)
-					apart := none.With(second).And(none.With(first))
-					if inOne != apart {
-						t.Errorf("%s %s with %s %s differs between one record and two", oneSure, one, twoSure, two)
-					}
-					if !inOne.Damaged() || inOne.Rejects() != rejects || inOne.Certain() != certain {
-						t.Errorf("%s %s with %s %s: rejects %v, certain %v, want %v and %v", oneSure, one, twoSure, two,
-							inOne.Rejects(), inOne.Certain(), rejects, certain)
-					}
-				}
-			}
+	var entries []manifest.Defect
+	for _, expectation := range []catalog.Expectation{catalog.Rejection, catalog.Acceptance, catalog.Warning} {
+		for _, confidence := range []catalog.Confidence{catalog.Hard, catalog.Soft} {
+			entries = append(entries, manifest.Defect{Applied: true, Expectation: expectation, Confidence: confidence})
 		}
 	}
-	if pairs != 36 {
-		t.Fatalf("%d pairs were tried", pairs)
+	for _, first := range entries {
+		for _, second := range entries {
+			holdsForAPair(t, first, second)
+		}
 	}
 	var clean manifest.Outlook
 	if left := clean.With(manifest.Defect{Expectation: catalog.Rejection, Confidence: catalog.Hard}); left != clean ||
 		clean.Damaged() || clean.Rejects() || !clean.Certain() {
 		t.Errorf("damage that never happened gave %+v, and a good record is %+v", left, clean)
+	}
+}
+
+func holdsForAPair(t *testing.T, first, second manifest.Defect) {
+	t.Helper()
+	rejects := first.Expectation == catalog.Rejection || second.Expectation == catalog.Rejection
+	decides := func(one manifest.Defect) bool {
+		return one.Confidence == catalog.Hard && (one.Expectation == catalog.Rejection || !rejects)
+	}
+	certain := decides(first) || decides(second)
+	var none manifest.Outlook
+	inOne, apart := none.With(first).With(second), none.With(second).And(none.With(first))
+	if inOne != apart {
+		t.Errorf("%s %s with %s %s differs between one record and two", first.Confidence, first.Expectation,
+			second.Confidence, second.Expectation)
+	}
+	if !inOne.Damaged() || inOne.Rejects() != rejects || inOne.Certain() != certain {
+		t.Errorf("%s %s with %s %s: rejects %v, certain %v, want %v and %v", first.Confidence, first.Expectation,
+			second.Confidence, second.Expectation, inOne.Rejects(), inOne.Certain(), rejects, certain)
 	}
 }

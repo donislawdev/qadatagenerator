@@ -38,6 +38,9 @@ const (
 	sampleRecipeApplied = 2
 	sampleRecipeKinds   = 22
 	sampleRecipeSkipped = 13
+	sampleRecipeFile    = "customer.csv"
+	// sampleFolder is where the runs of the samples wrote, on every screen.
+	sampleFolder = "a-directory"
 )
 
 // recipeRunFor is the way to write for a state, which never writes.
@@ -47,7 +50,7 @@ func recipeRunFor(ran RecipeRun, sends Sending) recipeview.Write {
 	}
 	return func([]byte, produce.Settings, requests.Wanted, generate.Halt) (produce.Written, error) {
 		written := produce.Written{
-			Files:   produce.Writes([]string{"customer.csv"}, true, ""),
+			Files:   produce.Writes([]string{sampleRecipeFile}, true, ""),
 			Rows:    sampleRecipeRows,
 			Damaged: true,
 			Counts: damage.Counts{Requested: sampleRecipeOrdered, Applied: sampleRecipeApplied,
@@ -55,7 +58,7 @@ func recipeRunFor(ran RecipeRun, sends Sending) recipeview.Write {
 		}
 		if sends.Tool != "" {
 			written.Sends, written.Requests = sends.left(), sampleRecipeRows
-			written.Files = produce.Writes(append([]string{"customer.csv"}, written.Sends.Tool.Files...), true, "")
+			written.Files = produce.Writes(append([]string{sampleRecipeFile}, written.Sends.Tool.Files...), true, "")
 		}
 		return written, nil
 	}
@@ -177,7 +180,7 @@ func recipeStatesOfTheWriting() []State {
 				"one state where the button is not the thing saying what is missing",
 			Screen: screenRecipe,
 			Recipe: CleanRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 		},
 		{
 			Name: "recipe-taken",
@@ -186,8 +189,8 @@ func recipeStatesOfTheWriting() []State {
 				"allows replacing them (UX-GUI-014)",
 			Screen: screenRecipe,
 			Recipe: CleanRecipe,
-			Into:   "a-directory",
-			Taken:  []string{"customer.csv"},
+			Into:   sampleFolder,
+			Taken:  []string{sampleRecipeFile},
 		},
 		{
 			Name: "recipe-no-rows",
@@ -218,7 +221,7 @@ func recipeStatesOfTheDamage() []State {
 				"sentence saying the rows shown are the rows before the damage (DEC-252)",
 			Screen: screenRecipe,
 			Recipe: PolicyRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 			Form:   "csv",
 		},
 		{
@@ -227,7 +230,7 @@ func recipeStatesOfTheDamage() []State {
 				"which says that nothing will be exported rather than going grey",
 			Screen: screenRecipe,
 			Recipe: CleanRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 			Form:   "csv",
 		},
 		{
@@ -237,7 +240,7 @@ func recipeStatesOfTheDamage() []State {
 				"whoever compares two numbers",
 			Screen: screenRecipe,
 			Recipe: PolicyRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 			Wrote:  RecipeRanDamaged,
 		},
 	}
@@ -312,7 +315,7 @@ func recipeStatesOfTheKeyboardOnTheCards() []State {
 				"closes the second step under the editor, after every setting it uses",
 			Screen:   screenRecipe,
 			Recipe:   CleanRecipe,
-			Into:     "a-directory",
+			Into:     sampleFolder,
 			Keyboard: Keyboard{Tabs: 16},
 		},
 		{

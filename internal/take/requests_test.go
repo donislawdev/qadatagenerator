@@ -14,6 +14,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
+	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/request"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
@@ -150,24 +151,32 @@ func TestADamagedRecordOfAFileIsSentAgainAsItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	asText := 0
-	for _, defect := range read.Defects() {
-		if defect.Applied && defect.Mutator == "L2.json.number_as_text" {
-			asText++
-			var body map[string]any
-			named := "customers row " + strconv.Itoa(defect.Location.Row) + ":"
-			row := slices.IndexFunc(sent, func(one []string) bool { return strings.HasPrefix(one[0], named) })
-			if err := json.Unmarshal([]byte(sent[row][4]), &body); err != nil {
-				t.Fatal(err)
-			}
-			if _, text := body[defect.Location.Field].(string); !text {
-				t.Errorf("row %d should have %s as text and is %s", defect.Location.Row, defect.Location.Field, sent[row][4])
-			}
-		}
-	}
-	if asText == 0 {
+	if numbersSentAsText(t, read, sent) == 0 {
 		t.Error("no number was sent as text, so declaring one opened nothing")
 	}
+}
+
+// numbersSentAsText counts the numbers the manifest says went out in quotes, and
+// holds each of them to its request.
+func numbersSentAsText(t *testing.T, read manifest.Manifest, sent [][]string) int {
+	t.Helper()
+	found := 0
+	for _, defect := range read.Defects() {
+		if !defect.Applied || defect.Mutator != "L2.json.number_as_text" {
+			continue
+		}
+		found++
+		var body map[string]any
+		named := "customers row " + strconv.Itoa(defect.Location.Row) + ":"
+		row := slices.IndexFunc(sent, func(one []string) bool { return strings.HasPrefix(one[0], named) })
+		if err := json.Unmarshal([]byte(sent[row][4]), &body); err != nil {
+			t.Fatal(err)
+		}
+		if _, text := body[defect.Location.Field].(string); !text {
+			t.Errorf("row %d should have %s as text and is %s", defect.Location.Row, defect.Location.Field, sent[row][4])
+		}
+	}
+	return found
 }
 
 // Without anybody saying what the columns hold, damage that needs a number is not
@@ -193,7 +202,7 @@ func TestDamageToANumberWaitsForSomebodyToSayItIsOne(t *testing.T) {
 	if found := numbers(nil); found != 0 {
 		t.Errorf("%d numbers were damaged in a column nobody called one", found)
 	}
-	if found := numbers([]infer.Declared{{Field: "a", Type: "integer"}}); found == 0 {
+	if numbers([]infer.Declared{{Field: "a", Type: "integer"}}) == 0 {
 		t.Error("no number was damaged in a column somebody called one")
 	}
 }

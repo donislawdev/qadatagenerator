@@ -11,6 +11,9 @@ import (
 	"strings"
 )
 
+// exampleServer is where the examples in the product send their requests.
+const exampleServer = "http://localhost:8080/"
+
 // Addressed is one file allowed to name addresses of the web.
 type Addressed struct {
 	// Under are what its addresses may begin with. One ending in / allows
@@ -34,7 +37,7 @@ type Addressed struct {
 // and are not listed twice.
 var WebAddressesAllowed = map[string]Addressed{
 	"internal/adapter/requests/address.go": {
-		Under: []string{"http://", "https://", "http://localhost:8080/"},
+		Under: []string{"http://", "https://", exampleServer},
 		Why: "what an address given with --url begins with, and an example of one. The requests are files, and the " +
 			"tool that reads them is what sends anything",
 	},
@@ -43,11 +46,11 @@ var WebAddressesAllowed = map[string]Addressed{
 		Why:   "the name of the format a collection of Postman is in, which every collection carries and nobody opens",
 	},
 	"internal/gui/screens/requests.go": {
-		Under: []string{"http://localhost:8080/"},
+		Under: []string{exampleServer},
 		Why:   "the address typed into the pictures of the screens that ask for one",
 	},
 	"internal/cli/requests.go": {
-		Under: []string{"http://localhost:8080/"},
+		Under: []string{exampleServer},
 		Why:   "the example of an address in the help of --url",
 	},
 	"internal/cli/commands.go": {
