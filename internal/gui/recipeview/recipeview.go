@@ -434,9 +434,12 @@ func (v *View) settingChanged() {
 // Drawn first with the answer there is, so that a field that cannot be read is
 // marked and said at once, and the button does not go grey for the length of a
 // check on every letter of an address. Start refuses while a check goes on.
+//
+// The first check of a recipe is asked again as well, or its answer would say
+// nothing about requests the run then writes.
 func (v *View) requestsChanged() {
 	v.settingChanged()
-	if v.verdict.checked && v.editor.Text != "" {
+	if (v.verdict.checked || v.verdict.checking) && v.editor.Text != "" {
 		v.verdict.checking = true
 		v.judge(v.editor.Text)
 	}

@@ -6,7 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
+	"github.com/donislawdev/qadatagenerator/internal/app/generate"
+	"github.com/donislawdev/qadatagenerator/internal/gui/background"
+	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/screens"
 )
 
@@ -61,6 +66,28 @@ func TestATableRenamedInTheRecipeKeepsItsAddress(t *testing.T) {
 	wrote, err := os.ReadFile(filepath.Join(dir, "requests.curl"))
 	if err != nil || !strings.Contains(string(wrote), "http://localhost:9/people") {
 		t.Errorf("the requests do not go to the address: %v", err)
+	}
+}
+
+// 🔴 Requests asked for while a recipe is being checked for the first time are part
+// of the answer the screen ends with, and not only of the run.
+func TestRequestsAskedForDuringTheFirstCheckReachTheAnswer(t *testing.T) {
+	var held []func() func()
+	later := background.Work{Read: func(read func() func(), _ func(error) func()) { held = append(held, read) }}
+	var asked []string
+	view := recipeview.New(i18n.English, func(_ string, _ []byte, wanted requests.Wanted, _ generate.Halt) recipeview.Answer {
+		asked = append(asked, wanted.Tool)
+		return recipeview.Answer{Entities: []requestparts.Entity{{Name: "customer"}}}
+	}, nil, later, nowhere, nil)
+	view.Content()
+	view.SetRecipe("a recipe")
+	view.Sends().ChooseTool(requests.K6)
+	view.Sends().UseAddress("", "http://localhost:9/people")
+	for at := 0; at < len(held) && at < 9; at++ {
+		held[at]()()
+	}
+	if len(asked) == 0 || asked[len(asked)-1] != requests.K6 || view.Checking() {
+		t.Errorf("the checks were asked about %q, and the last has to be about %s", asked, requests.K6)
 	}
 }
 
