@@ -31,7 +31,9 @@ type Markdown struct {
 	// damage that were ordered in no row.
 	unapplied int
 	skipped   int
-	widths    [4]int
+	// requestsOnly counts the rows whose damage the dataset does not show.
+	requestsOnly int
+	widths       [4]int
 }
 
 // NewMarkdown starts the document and writes what is known before the first
@@ -66,6 +68,9 @@ func (m *Markdown) Add(defect manifest.Defect) error {
 		m.unapplied++
 		return nil
 	}
+	if defect.OnlyIn != "" {
+		m.requestsOnly++
+	}
 	m.written++
 	m.writeRow(cellsOf(defect))
 	return m.err
@@ -95,6 +100,11 @@ func (m *Markdown) Finish() error {
 	}
 	if said := skippedKinds(m.skipped); said != "" {
 		m.write("\n" + said + "\n")
+	}
+	if m.requestsOnly > 0 {
+		m.write(fmt.Sprintf("\nOf the rows above, %d are damaged only in the requests. In the "+
+			"dataset those records are whole. The canonical manifest marks them with only_in.\n",
+			m.requestsOnly))
 	}
 	return flushed(m.to, &m.err, FileFor(FormMarkdown))
 }

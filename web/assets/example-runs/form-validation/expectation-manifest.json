@@ -23,7 +23,7 @@
     {"id":"signup-99-L2.string.empty","location":{"entity":"signup","row":99,"field":"last_name"},"mutator":"L2.string.empty","layer":"L2","applied":true,"value_before":"Gordon","value_after":"","expectation":"rejection","confidence":"soft","rationale":"Replaces a text value with an empty string."}
   ],
   "run": {
-    "generated_at": "2026-12-23T16:00:10Z",
+    "generated_at": "2026-12-24T07:41:25Z",
     "seed": "form-validation",
     "locale": "pl-PL",
     "catalog_version": "0.1",
@@ -55,6 +55,48 @@
         "layer": "L2",
         "failure_kind": "unimplemented",
         "failure_reason": "this build carries no implementation of this damage, only its description"
+      },
+      {
+        "mutator": "L2.json.boolean_as_text",
+        "layer": "L2",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs output written as JSON and a column written in JSON as true or false, which this run does not have"
+      },
+      {
+        "mutator": "L2.json.list_for_value",
+        "layer": "L2",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs output written as JSON, which this run does not have"
+      },
+      {
+        "mutator": "L2.json.missing_key",
+        "layer": "L2",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs output written as JSON, which this run does not have"
+      },
+      {
+        "mutator": "L2.json.null_value",
+        "layer": "L2",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs output written as JSON, which this run does not have"
+      },
+      {
+        "mutator": "L2.json.number_as_text",
+        "layer": "L2",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs output written as JSON and a column written in JSON as a number, which this run does not have"
+      },
+      {
+        "mutator": "L2.json.number_beyond_precision",
+        "layer": "L2",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs output written as JSON, a column written in JSON as a number and a column of numbers with no declared largest value, which this run does not have"
+      },
+      {
+        "mutator": "L2.json.unknown_key",
+        "layer": "L2",
+        "failure_kind": "run_lacks_capability",
+        "failure_reason": "this damage needs output written as JSON, which this run does not have"
       },
       {
         "mutator": "L2.number.comma_decimal_separator",

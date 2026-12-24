@@ -85,6 +85,6 @@ func (e *Entries) Of(defect manifest.Defect) Outcome {
 		return Outcome{Answer: answer, Answered: answered}
 	}
 	key := entryKey{entity: defect.Location.Entity, row: defect.Location.Row,
-		field: defect.Location.Field, mutator: defect.Mutator}
+		field: defect.Location.Named(), mutator: defect.Mutator}
 	return Outcome{Answer: answer, Answered: true, Finding: e.findings[key], Open: e.unsettled[key]}
 }

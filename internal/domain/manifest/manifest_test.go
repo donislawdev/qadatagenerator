@@ -262,11 +262,41 @@ func TestAnEntryThatDidNotHappenHasToSayWhy(t *testing.T) {
 // The other half of the same rule. Values on an entry that did not happen would
 // describe a change nobody made.
 func TestAnEntryThatDidNotHappenCannotCarryValues(t *testing.T) {
-	lying := refused()
-	lying.HasValueAfter = true
-	lying.ValueAfter = "1234563219"
-	_, problems := manifest.New("0.1", run(), []manifest.Defect{lying})
-	requireSays(t, problems, "describes a change nobody made")
+	for _, claim := range []func(*manifest.Defect){
+		func(d *manifest.Defect) { d.HasValueAfter, d.ValueAfter = true, "1234563219" },
+		func(d *manifest.Defect) { d.JSONAfter = "null" },
+		func(d *manifest.Defect) { d.OnlyIn = manifest.InRequests },
+	} {
+		lying := refused()
+		claim(&lying)
+		_, problems := manifest.New("0.1", run(), []manifest.Defect{lying})
+		requireSays(t, problems, "describes a change nobody made")
+	}
+}
+
+// Damage is in every output of a run or in its requests alone. Another word
+// there is a mistake in the document and not a third place to look.
+func TestDamageIsOnlyInAnOutputThisFormatNames(t *testing.T) {
+	entry := applied()
+	entry.OnlyIn = manifest.InRequests
+	if _, problems := manifest.New("0.3", run(), []manifest.Defect{entry}); len(problems) != 0 {
+		t.Errorf("damage only the requests carry was refused: %v", problems)
+	}
+	entry.OnlyIn = "request"
+	_, problems := manifest.New("0.3", run(), []manifest.Defect{entry})
+	requireSays(t, problems, `only_in is "request"`)
+}
+
+// A damaged value is named after its column, and after its key when no column
+// stands behind it.
+func TestAPlaceIsNamedAfterItsColumnOrItsKey(t *testing.T) {
+	for want, at := range map[string]manifest.Location{
+		"nip": {Entity: "customer", Row: 1, Field: "nip"}, "extra": {Row: 1, Path: "extra"}, "": {Row: 1},
+	} {
+		if got := at.Named(); got != want {
+			t.Errorf("%+v is called %q, want %q", at, got, want)
+		}
+	}
 }
 
 func TestAnEntryCannotBeAppliedAndFailedAtOnce(t *testing.T) {

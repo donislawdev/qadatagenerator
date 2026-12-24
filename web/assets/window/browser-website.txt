@@ -14,7 +14,7 @@ A manifest says what to expect from every record a run damaged. Add the answer y
 1
 Open manifest...
 expectation-manifest.json
-· 50 entries · 18 skipped kinds of damage · seed readme · en-US
+· 50 entries · 25 skipped kinds of damage · seed readme · en-US
 2
 Open application response...
 application-response.json

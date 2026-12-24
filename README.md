@@ -234,7 +234,7 @@ customers: 1000 rows, 6 columns, nothing declared what any of them holds
 customers.corrupted.csv and expectation-manifest.json written to .
 50 defects ordered, 45 applied, manifest in expectation-manifest.json
 ...
-18 of the 33 kinds of damage asked for were skipped, and the manifest names each one with the reason
+25 of the 40 kinds of damage asked for were skipped, and the manifest names each one with the reason
 ...
 ```
 
@@ -435,9 +435,12 @@ every generator from the program itself.
 Damage comes in groups. The window shows the name, `--layers` and `layers:` take the code.
 
 <!-- readme-check: layers -->
-| Group | Code | What it does to a value | Your app should |
+| Group | Code | What it does | Your app should |
 |---|---|---|---|
-| Field format | `L2` | makes it longer than its column allows, leaves one character out of an identifier, empties a required field, puts letters in a number, writes a date or a time that does not exist such as 30 February, month 13 or 25:00, writes a date in another format than the rest of its column | reject |
+| File bytes | `L0` | in requests, sends a correct JSON body and calls it plain text in the `Content-Type` header | reject, marked `~` |
+| File structure | `L1` | in JSON, leaves out a closing brace, repeats a key with another value, sends a request with an empty body | reject, or depends on your rules for a repeated key |
+| Field format | `L2` | makes a value longer than its column allows, leaves one character out of an identifier, empties a required field, puts letters in a number, writes a date or a time that does not exist such as 30 February, month 13 or 25:00, writes a date in another format than the rest of its column | reject |
+| Field format, in JSON | `L2` | leaves out a required key or makes it `null`, puts a number, `true` or `false` in quotes, puts a value in a list, adds a key you do not have, writes a number too large for JavaScript to keep exactly | reject, and keep the large number as it was sent |
 | Value meaning | `L3` | moves a check digit by one, swaps two digits, turns the last digit of a card number into a zero the way a spreadsheet does, moves a card expiry date into the past, takes a number from a block that is never issued | reject |
 | Rules between fields | `L4` | makes a Polish national ID number disagree with the birth date or gender beside it, gives a card security code a length the card beside it does not use | reject |
 | Unicode characters | `UNI` | adds an emoji, a family emoji built from several characters, an invisible zero-width space, a Turkish dotless ı, or writes the same text in another Unicode form | depends on your rules, marked `~` |

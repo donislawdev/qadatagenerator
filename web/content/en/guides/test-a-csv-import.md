@@ -4,7 +4,7 @@ seoTitle: "How to test a CSV import with broken rows"
 description: "Damage a copy of a real CSV file on purpose, import it, and compare what your application did with the expected result for every damaged value."
 lead: "Take a CSV file your import already accepts, damage a copy of it on purpose, import the copy, and let `qadg verify` tell you which rows your application got wrong."
 weight: 2
-notYet: [L0, L1]
+notYet: [L0.file, L1.csv]
 sources:
   - "Keeping leading zeros and large numbers, Microsoft Support, read on 16 November 2026."
 ---
@@ -23,7 +23,7 @@ Your file stays as it was. The damaged copy is `customers.corrupted.csv`, and `e
 
 `--layers` says what to attack and is required. For an import, start with Field format and Value meaning (`L2,L3`), values that should be refused, and Valid but unusual values (`REV`), names that should get in. Add Unicode characters (`UNI`) to see what your import does with emoji and invisible characters. `--rows` sets the share of rows to damage, 5% unless you say otherwise.
 
-This version changes values inside the rows. It does not yet break the file itself: a row with a column missing, a stray quote or a file cut off halfway. [What it breaks](/docs/damage/) lists every kind it carries out.
+In a CSV file this version changes values inside the rows. It does not yet break the file itself: a row with a column missing, a stray quote or a file cut off halfway. [What it breaks](/docs/damage/) lists every kind it carries out.
 
 ## Import it the way your users do
 
@@ -45,6 +45,6 @@ For each row, write down whether your application accepted or rejected it, in a 
 
 Each line starting with `error:` is a row your application treated differently from what the manifest says: a value that should have been refused and got in, a valid one that was turned away, or a row nobody answered for. One such line is enough for exit code 4, so a pipeline can fail on it. A line starting with `warning:` never fails the run. It is a disagreement on an answer that depends on your own rules, marked `~` in the manifest, or something your record was not enough to settle.
 
-`verify` answers for the values that were damaged. A clean row your application refused is not in the manifest, so check those in your own report.
+`verify` also reads your answers for the rows that were not damaged. It names the ones your application refused, which does not fail the run on its own. When every one of them was refused the run does fail, because an application that refuses everything proves nothing about the damaged rows.
 
 [Using it in CI](/docs/ci/) puts these steps in a pipeline.

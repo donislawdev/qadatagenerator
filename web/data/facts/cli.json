@@ -1041,6 +1041,42 @@
   ],
   "damage": [
     {
+      "id": "L0.http.wrong_content_type",
+      "group": "L0",
+      "summary": "Sends a correct JSON body and says in the Content-Type header that it is plain text.",
+      "expectation": "rejection",
+      "confidence": "soft",
+      "before": "Content-Type: application/json",
+      "after": "Content-Type: text/plain"
+    },
+    {
+      "id": "L1.json.duplicate_key",
+      "group": "L1",
+      "summary": "Repeats a key inside one object with a different value.",
+      "expectation": "warning",
+      "confidence": "soft",
+      "before": "{\"email\": \"maria@example.test\"}",
+      "after": "{\"email\": \"maria@example.test\", \"email\": null}"
+    },
+    {
+      "id": "L1.json.empty_body",
+      "group": "L1",
+      "summary": "Sends a request with nothing in its body.",
+      "expectation": "rejection",
+      "confidence": "hard",
+      "before": "{\"id\": 1, \"name\": \"Maria\"}",
+      "after": ""
+    },
+    {
+      "id": "L1.json.unclosed_brace",
+      "group": "L1",
+      "summary": "Removes a closing brace or bracket so the document does not parse.",
+      "expectation": "rejection",
+      "confidence": "hard",
+      "before": "{\"id\": 1, \"name\": \"Maria\"}",
+      "after": "{\"id\": 1, \"name\": \"Maria\""
+    },
+    {
       "id": "L2.date.impossible",
       "group": "L2",
       "summary": "Writes a date or a time of day that is correctly formatted and does not exist.",
@@ -1066,6 +1102,69 @@
       "confidence": "hard",
       "before": "4111111111111111",
       "after": "411111111111111"
+    },
+    {
+      "id": "L2.json.boolean_as_text",
+      "group": "L2",
+      "summary": "Puts true or false in quotes, so that it arrives as text.",
+      "expectation": "rejection",
+      "confidence": "soft",
+      "before": "{\"active\": false}",
+      "after": "{\"active\": \"false\"}"
+    },
+    {
+      "id": "L2.json.list_for_value",
+      "group": "L2",
+      "summary": "Puts the value in a list of one.",
+      "expectation": "rejection",
+      "confidence": "hard",
+      "before": "{\"surname\": \"Nowak\"}",
+      "after": "{\"surname\": [\"Nowak\"]}"
+    },
+    {
+      "id": "L2.json.missing_key",
+      "group": "L2",
+      "summary": "Leaves the key of a required field out of the object.",
+      "expectation": "rejection",
+      "confidence": "hard",
+      "before": "{\"id\": 1, \"email\": \"maria@example.test\"}",
+      "after": "{\"id\": 1}"
+    },
+    {
+      "id": "L2.json.null_value",
+      "group": "L2",
+      "summary": "Writes null in place of the value of a required field.",
+      "expectation": "rejection",
+      "confidence": "hard",
+      "before": "{\"email\": \"maria@example.test\"}",
+      "after": "{\"email\": null}"
+    },
+    {
+      "id": "L2.json.number_as_text",
+      "group": "L2",
+      "summary": "Puts a number in quotes, so that it arrives as text.",
+      "expectation": "rejection",
+      "confidence": "soft",
+      "before": "{\"quantity\": 42}",
+      "after": "{\"quantity\": \"42\"}"
+    },
+    {
+      "id": "L2.json.number_beyond_precision",
+      "group": "L2",
+      "summary": "Writes a whole number just past what a double can hold exactly, so that a reader keeping numbers as doubles changes it without a word.",
+      "expectation": "acceptance",
+      "confidence": "soft",
+      "before": "{\"id\": 42}",
+      "after": "{\"id\": 9007199254740993}"
+    },
+    {
+      "id": "L2.json.unknown_key",
+      "group": "L2",
+      "summary": "Adds a key the schema does not have.",
+      "expectation": "warning",
+      "confidence": "soft",
+      "before": "{\"id\": 1}",
+      "after": "{\"id\": 1, \"unexpected_key\": \"unexpected\"}"
     },
     {
       "id": "L2.string.empty",

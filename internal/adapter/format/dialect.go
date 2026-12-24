@@ -7,6 +7,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
 )
 
 // dialect is what the SQL form needs to know about one database: how a file
@@ -151,7 +152,7 @@ func quotedWith(open, closing string) func(string) string {
 // valueOf writes a value of a column whose values are of the given kind. A
 // damaged value of a column of booleans is a text like any other.
 func (d dialect) valueOf(kind generate.ShapeKind, value string) string {
-	if d.bareTruth && kind == generate.ShapeBoolean && jsonBoolean(value) {
+	if d.bareTruth && kind == generate.ShapeBoolean && jsontext.Boolean.Bare(value) {
 		return strings.ToUpper(value)
 	}
 	return d.literal(value)

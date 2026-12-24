@@ -239,3 +239,40 @@ func TestAnEntryAScenarioCannotCheckIsLeftOutAndCounted(t *testing.T) {
 		t.Errorf("the file does not count what it left out for being uncheckable:\n%s", written)
 	}
 }
+
+// 🔴 Damage only the requests carry is told from damage in the dataset by every
+// form. A scenario would take the row out of the dataset, find it whole and call
+// a correct application broken for taking it, so the Gherkin form has no row.
+func TestDamageOnlyTheRequestsCarrySaysSoInEveryForm(t *testing.T) {
+	added := applied(2, "", "L2.json.unknown_key")
+	added.Location.Path, added.OnlyIn = "extra", manifest.InRequests
+	for form, want := range map[string][]string{
+		manifestexport.FormCSV:      {"2,extra,L2.json.unknown_key", ",requests\n"},
+		manifestexport.FormMarkdown: {"| extra | L2.json.unknown_key", "Of the rows above, 1 are damaged only in the requests"},
+		manifestexport.FormGherkin: {"1 more were applied and are not here, because they are only in the requests",
+			"No damage in this run is one a scenario can check"},
+	} {
+		for _, only := range []bool{true, false} {
+			entry := added
+			if !only {
+				entry.OnlyIn = ""
+			}
+			var out strings.Builder
+			export := manifestexport.New(form, &out, described(t), 3)
+			if err := export.Add(entry); err != nil {
+				t.Fatal(err)
+			}
+			if err := export.Finish(); err != nil {
+				t.Fatal(err)
+			}
+			if said := strings.Contains(out.String(), "requests"); said != only {
+				t.Errorf("%s says the damage is in the requests alone: %v, want %v\n%s", form, said, only, out.String())
+			}
+			for _, part := range want {
+				if only && !strings.Contains(out.String(), part) {
+					t.Errorf("%s does not say %q:\n%s", form, part, out.String())
+				}
+			}
+		}
+	}
+}

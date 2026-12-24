@@ -12,7 +12,7 @@ import (
 func cellsOf(defect manifest.Defect) [4]string {
 	return [4]string{
 		strconv.Itoa(defect.Location.Row),
-		escapeCell(defect.Location.Field),
+		escapeCell(defect.Location.Named()),
 		escapeCell(string(defect.Mutator)),
 		escapeCell(string(defect.Expectation)),
 	}

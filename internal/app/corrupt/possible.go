@@ -107,14 +107,18 @@ func (e Engine) land(entry catalog.Entry, places []place) (map[int]possible, man
 	if len(carried) > 0 {
 		return carried, "", ""
 	}
-	kind, why := e.nowhere(entry, places)
+	shown := e.shown(entry, places)
+	if len(shown) == 0 {
+		return nil, manifest.RunLacksCapability, tableCannot(entry)
+	}
+	kind, why := e.nowhere(entry, shown)
 	return nil, kind, why
 }
 
 // carries reports whether a table can carry the damage of an entry, with the
 // columns that can take it. The run has been asked before (runCannot).
 func (e Engine) carries(entry catalog.Entry, at place) (possible, bool) {
-	if !spans(entry.Layer, at.rows) {
+	if !spans(entry.Layer, at.rows) || !e.shows(entry, at.entity) {
 		return possible{}, false
 	}
 	if !aimsAtAField(entry) {

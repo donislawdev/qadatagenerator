@@ -2,21 +2,24 @@
   One guide: its own words, with the parts of its recipe put in by the example
   shortcode, and the sources its front matter names at the end.
 
-  A guide may say that this version does not yet carry out some group of
-  damage, and then names the group in notYet, as notYet: [L5]. The build stops
-  on the day the program carries out damage of that group, so the sentence
-  cannot outlive the fact, and on a code that names no group, so a misspelt one
-  cannot pass as kept.
+  A guide may say that this version does not yet carry out some damage, and then
+  names it in notYet by how its identifiers begin: a whole group, as in
+  notYet: [L5], or one part of a group, as in notYet: [L1.csv]. The build stops
+  on the day the program carries out damage that begins so, and the sentence
+  cannot outlive the fact. It also stops on a beginning that nothing in the
+  published catalog has, so a misspelt one cannot pass as kept.
 */ -}}
 {{ define "main" }}
-{{- range $group := .Params.notYet }}
-  {{- if not (where hugo.Data.facts.window.groups "code" $group) }}
-    {{- errorf "%s in %s names %s in notYet, and no group of damage has that code" $.File.Path site.Language.Lang $group }}
+{{- range $begins := .Params.notYet }}
+  {{- $described := slice }}
+  {{- range hugo.Data.catalog.mutators }}{{ if hasPrefix .id (printf "%s." $begins) }}{{ $described = $described | append .id }}{{ end }}{{ end }}
+  {{- if not $described }}
+    {{- errorf "%s in %s names %s in notYet, and no damage in the catalog begins with that" $.File.Path site.Language.Lang $begins }}
   {{- end }}
   {{- $kinds := slice }}
-  {{- range where hugo.Data.facts.cli.damage "group" $group }}{{ $kinds = $kinds | append .id }}{{ end }}
+  {{- range hugo.Data.facts.cli.damage }}{{ if hasPrefix .id (printf "%s." $begins) }}{{ $kinds = $kinds | append .id }}{{ end }}{{ end }}
   {{- with $kinds }}
-    {{- errorf "%s in %s says this version does not yet damage in %s, and it now carries out %s. Rewrite what the page says about it, then take %s out of notYet" $.File.Path site.Language.Lang $group (delimit . ", ") $group }}
+    {{- errorf "%s in %s says this version does not yet damage in %s, and it now carries out %s. Rewrite what the page says about it, then take %s out of notYet" $.File.Path site.Language.Lang $begins (delimit . ", ") $begins }}
   {{- end }}
 {{- end }}
 {{- $extra := partial "page-sources-toc.html" . }}

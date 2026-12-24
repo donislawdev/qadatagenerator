@@ -9,6 +9,8 @@ package recipe
 import (
 	"sort"
 	"unicode/utf8"
+
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
 )
 
 // What a recipe that leaves the seed or the locale out is read with.
@@ -435,6 +437,14 @@ type FieldInfo struct {
 	// and a day in April to another, and damage has to know which of them it is
 	// before it can say that a date does not exist.
 	DateFormat string
+	// MaxValue is the largest number the column declares, empty when it
+	// declares none. Damage that writes a larger one and expects it taken would
+	// promise something the column itself forbids.
+	MaxValue string
+	// InJSON is what the values of the column are in JSON. The type cannot
+	// answer in the mode that reads somebody else's file: a column that looks
+	// like numbers is written as text there until its owner says otherwise.
+	InJSON jsontext.Kind
 }
 
 // CardPart is something a record holds about a payment card besides its number.
@@ -546,6 +556,7 @@ func (r Recipe) FieldsOf(entity string) []FieldInfo {
 			HasMaxLength: field.HasMaxLength,
 			LengthUnit:   field.Unit(),
 			Values:       field.Values,
+			MaxValue:     field.MaxValue,
 		})
 	}
 	return fields

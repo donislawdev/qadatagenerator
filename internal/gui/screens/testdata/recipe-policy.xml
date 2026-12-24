@@ -710,7 +710,7 @@
 																				<rectangle size="115x16"/>
 																				<text bold size="115x16">Field format (L2)</text>
 																			</container>
-																			<text monospace pos="127,0" size="54x16">1 of 10</text>
+																			<text monospace pos="127,0" size="54x16">1 of 17</text>
 																		</container>
 																		<container pos="0,47" size="481x16">
 																			<container size="115x16">

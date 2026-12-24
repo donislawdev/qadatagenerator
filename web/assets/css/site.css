@@ -748,8 +748,7 @@ h3 {
 @media (min-width: 40rem) {
   .grid.two,
   .grid.three,
-  .grid.four,
-  .grid.five {
+  .grid.four {
     grid-template-columns: 1fr 1fr;
   }
 }
@@ -761,10 +760,6 @@ h3 {
 
   .grid.four {
     grid-template-columns: repeat(4, 1fr);
-  }
-
-  .grid.five {
-    grid-template-columns: repeat(5, 1fr);
   }
 }
 

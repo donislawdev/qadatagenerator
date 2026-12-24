@@ -2,11 +2,10 @@ package format
 
 import (
 	"bufio"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
@@ -76,9 +75,9 @@ type jsonTable struct {
 	// members are the fields as they stand in the object of a record.
 	members []*member
 	// column names the parent of a record, and is empty for a table that belongs
-	// to no other. parentBare is what it writes without quotes.
+	// to no other. parentKind is what that name is in JSON.
 	column     string
-	parentBare bare
+	parentKind jsontext.Kind
 	// rows are the records of a table held for the tree.
 	rows []dataset.Record
 	// children are the tables that belong to this one, and family says which
@@ -146,9 +145,9 @@ func (w *JSON) Begin(planned dataset.Table) error {
 	// The recipe was asked about two fields in one place before a writer was
 	// made (JSONFits), and the columns of a table are the fields of its entity.
 	table.members, _ = membersOf(planned.Columns)
-	typed(table.members, baresIn(entity, w.values))
+	typed(table.members, kindsIn(entity, w.values))
 	if parent, belongs := w.rec.Entity(planned.Parent); belongs {
-		table.parentBare = parentBare(parent, w.values)
+		table.parentKind = parentKind(parent, w.values)
 	}
 	w.current = table
 	if !w.alone(table) {
@@ -179,7 +178,7 @@ func (w *JSON) Begin(planned dataset.Table) error {
 // the last child has arrived.
 func (w *JSON) Write(record dataset.Record) error {
 	table := w.current
-	w.keys.record(table.entity, table.planned, record.Values)
+	w.keys.record(table.entity, table.planned, writtenValues(record))
 	if !w.alone(table) {
 		table.rows = append(table.rows, record)
 		return nil
@@ -240,7 +239,7 @@ func (w *JSON) Finish() error {
 			into.write(",")
 		}
 		into.line(1)
-		into.key(quoteJSON(table.planned.Entity))
+		into.key(jsontext.Quote(table.planned.Entity))
 		w.writeNested(into, table, wholeOf(table), 1)
 		roots++
 	}
@@ -437,25 +436,43 @@ func gather(children []*jsonTable, parent int) []nested {
 }
 
 // writeLine writes one record as a line of its own.
+//
+// Only here can a record be left without its closing brace. A line is a document
+// by itself, so a reader loses that one record, and in an array it would lose
+// every record of the file.
 func (w *JSON) writeLine(into document, table *jsonTable, record dataset.Record, children []nested) {
-	w.writeRecord(into, table, record, 0, children)
+	w.openRecord(into, table, record, 0, children)
+	if record.Body() != dataset.BodyUnclosed {
+		into.write("}")
+	}
 	into.write("\n")
 }
 
-// writeRecord writes one object: its fields, what names its parent, and the
-// records that belong to it.
+// writeRecord writes one object among others.
 func (w *JSON) writeRecord(into document, table *jsonTable, record dataset.Record,
 	depth int, children []nested) {
+	w.openRecord(into, table, record, depth, children)
+	into.line(depth)
+	into.write("}")
+}
+
+// openRecord writes one object up to its closing brace: its fields, the keys
+// damage added, what names its parent, and the records that belong to it.
+func (w *JSON) openRecord(into document, table *jsonTable, record dataset.Record,
+	depth int, children []nested) {
 	into.write("{")
-	into.members(table.members, record, depth+1)
-	followed := len(table.members) > 0
+	followed := into.members(table.members, record, depth+1)
 	next := func(name string) {
 		if followed {
 			into.write(",")
 		}
 		followed = true
 		into.line(depth + 1)
-		into.key(quoteJSON(name))
+		into.key(jsontext.Quote(name))
+	}
+	for _, added := range record.Extra() {
+		next(added.Key)
+		into.write(added.JSON)
 	}
 	if table.column != "" {
 		next(table.column)
@@ -465,17 +482,15 @@ func (w *JSON) writeRecord(into document, table *jsonTable, record dataset.Recor
 		next(child.entity)
 		w.writeNested(into, child.table, child.rows, depth+1)
 	}
-	into.line(depth)
-	into.write("}")
 }
 
 // parentOf writes what names the parent of a record, or null for a record that
 // belongs to none of the rows the parent table holds.
 func (w *JSON) parentOf(table *jsonTable, record dataset.Record) string {
 	if !w.keys.holds(table.planned.Parent, record.Parent) {
-		return null
+		return jsontext.Null
 	}
-	return jsonValue(w.keys.of(table.planned.Parent, record.Parent), table.parentBare)
+	return table.parentKind.Write(w.keys.of(table.planned.Parent, record.Parent))
 }
 
 // document is where the bytes of one file go on their way to a disk.
@@ -545,72 +560,39 @@ func (d document) key(quoted string) {
 	d.write(": ")
 }
 
-// members writes the members of an object, objects among them included.
-func (d document) members(members []*member, record dataset.Record, depth int) {
-	for index, one := range members {
-		if index > 0 {
+// members writes the members of an object, objects among them included, and
+// reports whether it wrote any. A key damage took away leaves nothing behind,
+// not even its comma.
+func (d document) members(members []*member, record dataset.Record, depth int) bool {
+	followed := false
+	next := func(quoted string) {
+		if followed {
 			d.write(",")
 		}
+		followed = true
 		d.line(depth)
-		d.key(one.quoted)
-		if len(one.inside) == 0 {
-			d.write(one.valueOf(record))
+		d.key(quoted)
+	}
+	for _, one := range members {
+		if len(one.inside) > 0 {
+			next(one.quoted)
+			d.write("{")
+			d.members(one.inside, record, depth+1)
+			d.line(depth)
+			d.write("}")
 			continue
 		}
-		d.write("{")
-		d.members(one.inside, record, depth+1)
-		d.line(depth)
-		d.write("}")
+		cell, damaged := record.CellAt(one.column)
+		if !damaged || cell.Twice {
+			next(one.quoted)
+			d.write(one.valueOf(record))
+		}
+		if damaged && !cell.Gone {
+			next(one.quoted)
+			d.write(cell.JSON)
+		}
 	}
+	return followed
 }
 
 func (d document) close() error { return finish(d.to, d.file) }
-
-// quoteJSON writes a string the way this project writes strings.
-//
-// Only what the grammar requires is escaped. The characters a browser cares
-// about are left alone, because a dataset is not a web page and a mutator that
-// puts a control character in a value has to survive being written out.
-func quoteJSON(value string) string {
-	var built strings.Builder
-	built.Grow(len(value) + 2)
-	built.WriteByte('"')
-	for _, symbol := range value {
-		switch symbol {
-		case '"':
-			built.WriteString(`\"`)
-		case '\\':
-			built.WriteString(`\\`)
-		case '\n':
-			built.WriteString(`\n`)
-		case '\r':
-			built.WriteString(`\r`)
-		case '\t':
-			built.WriteString(`\t`)
-		default:
-			writeSymbol(&built, symbol)
-		}
-	}
-	built.WriteByte('"')
-	return built.String()
-}
-
-// writeSymbol writes one character, escaping the ones the grammar forbids raw
-// and the one that is not a character at all.
-func writeSymbol(into *strings.Builder, symbol rune) {
-	const hex = "0123456789abcdef"
-	switch {
-	case symbol < 0x20:
-		into.WriteString(`\u00`)
-		into.WriteByte(hex[symbol>>4])
-		into.WriteByte(hex[symbol&0xF])
-	case symbol == utf8.RuneError:
-		// A byte that is not valid UTF-8 arrives here as the replacement
-		// character. Writing it as an escape keeps the file readable rather
-		// than carrying a byte no reader can interpret. In two pieces, because an
-		// editor that reads escapes turned the whole one into the character.
-		into.WriteString(`\u` + "fffd")
-	default:
-		into.WriteRune(symbol)
-	}
-}

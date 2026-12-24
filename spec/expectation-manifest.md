@@ -128,7 +128,9 @@ The bar is the same one a numbering scheme answers to, and it is counted in the 
 | `layer` | yes | copied from the catalog entry, so the manifest is readable on its own |
 | `applied` | yes | whether the mutator actually ran |
 | `value_before` | no | present when the mutator is reversible and `applied` is true |
-| `value_after` | no | present when `applied` is true |
+| `value_after` | no | present when `applied` is true and the place still holds a value |
+| `json_after` | no | from 0.3, the exact JSON now written at that place, when the text of the value does not say it. See below |
+| `only_in` | no | from 0.3, `requests` when the damage is in the requests of the run and the data file holds the record whole. Absent when the data file carries the damage too |
 | `expectation` | yes | `rejection`, `acceptance` or `warning` |
 | `confidence` | yes | `hard` or `soft` |
 | `rationale` | yes | one sentence in plain language, written to be pasted into a test report |
@@ -137,6 +139,24 @@ The bar is the same one a numbering scheme answers to, and it is counted in the 
 | `profile` | no | expected reaction of one specific application, see below |
 
 🔴 **One value carries at most one applied entry**, however many a record carries. `value_after` is what the dataset holds at that location. With a second damage on top of the first, the first entry would describe a value that is nowhere in the dataset, and an application that kept every value as it was sent would be reported as having changed one. A damage ordered for a value that already carries one goes to another field it covers, or is recorded as not applied with the kind `declined_by_mutator`.
+
+🔴 **Damage to a whole record stands alone in it.** An object with no closing brace is refused before any of its fields is read, so an entry about one of those fields would promise a reaction that nothing could cause.
+
+#### `json_after`
+
+`value_before` and `value_after` are the text of a value, and some damage changes only how that text is written in JSON. The number `42` and the text `"42"` have the same text, so an entry carrying the pair alone would say that nothing changed. `json_after` holds what is written there now, as a string with a piece of JSON in it.
+
+| Damage | `value_before` | `value_after` | `json_after` |
+|---|---|---|---|
+| a number put in quotes | `42` | `42` | `"42"` |
+| a value replaced with null | `42` | absent | `null` |
+| a value put in a list | `42` | absent | `[42]` |
+| a key added to the object | absent | absent | the value of the added key |
+| a key left out | `42` | absent | absent |
+
+An entry with neither `value_after` nor `json_after` is about something that is no longer there, or about the record as a whole. The mutator says which.
+
+A consumer that ignores `json_after` still knows where the damage is and what the application should do about it.
 
 ### `failure_kind`
 
@@ -170,16 +190,18 @@ Location differs by layer, because the layers damage different things.
 | `entity` | string | `L2` to `L5`, when the dataset has named entities |
 | `row` | integer, 1 based | `L1` to `L5` |
 | `field` | string | `L2` to `L5` |
-| `path` | string | nested structures, when `field` is not enough |
+| `path` | string | nested structures, when `field` is not enough, and a key that is not a column of the dataset |
 | `byte_offset` | integer | `L0` |
 | `related` | array of locations | `L5` |
 
 Requirements per layer:
 
-- **`L0`** carries `byte_offset`, or nothing at all when the whole file is affected.
+- **`L0`** carries `byte_offset`, or nothing at all when the whole file is affected. Damage to the request of one record carries its `entity` and `row`.
 - **`L1`** carries `row` or `path`.
 - **`L2` to `L4`** carry `entity`, `row` and `field`, or `path`.
 - **`L5`** carries a primary location plus `related`, because set integrity defects span more than one record. A duplicate primary key involves two rows and naming only one of them is useless to whoever has to look at it.
+
+A `path` is written the way a column of a nested object is named, with a dot between the levels, so an added key `unexpected_key` at the top of the object has exactly that as its path. An entry with a `path` and no `field` is still about one record, and its `row` says which.
 
 ---
 
@@ -336,13 +358,17 @@ The canonical form is JSON. Other forms are derived from it and carry no informa
 | Column | Source |
 |---|---|
 | `row` | `location.row` |
-| `field` | `location.field` |
+| `field` | `location.field`, or `location.path` when there is no field |
 | `mutator` | `mutator` |
 | `expectation` | `expectation` |
 
 Entries with `applied: false` are excluded from this export. There is nothing in the dataset for a test to send.
 
-Entries whose expectation is `warning` are excluded as well, and for a different reason: what counts as a complaint is knowledge about one application rather than about the data, so a scenario has nothing to assert against such a row and would go green by not looking. Both exclusions are counted in the file, and so are the kinds of damage under `skipped`, so that an omission is a statement rather than a gap.
+Entries whose expectation is `warning` are excluded as well, and for a different reason: what counts as a complaint is knowledge about one application rather than about the data, so a scenario has nothing to assert against such a row and would go green by not looking.
+
+Entries with `only_in` are excluded too. A scenario takes its row out of the dataset, where that record is whole, so it would expect a healthy record to be refused.
+
+All three exclusions are counted in the file, and so are the kinds of damage under `skipped`, so that an omission is a statement rather than a gap.
 
 The Gherkin and parameterised forms are what decide whether this format is useful at all. They close the gap between having corrupted data and still having to write the assertions by hand.
 
@@ -363,7 +389,7 @@ A row in the Gherkin form is an instruction to a test, so an entry that was not 
 | Column | Source |
 |---|---|
 | `row` | `location.row` |
-| `field` | `location.field` |
+| `field` | `location.field`, or `location.path` when there is no field |
 | `mutator` | `mutator` |
 | `layer` | `layer` |
 | `expectation` | `expectation` |
@@ -371,16 +397,17 @@ A row in the Gherkin form is an instruction to a test, so an entry that was not 
 | `applied` | `applied`, as `yes` or `no` |
 | `failure_kind` | `failure_kind`, empty when the damage was applied |
 | `failure_reason` | `failure_reason`, empty when the damage was applied |
+| `only_in` | `only_in`, empty when the data file carries the damage too |
 
 A row for damage under `skipped` has `applied` set to `no`, and its `row`, `field`, `expectation` and `confidence` are empty. It was put in no row, so there is nothing for an application to do about it.
 
-`value_before` and `value_after` are deliberately absent. They are in the JSON. They are also the one part of an entry that can be an attack payload rather than a description of one, and this form exists to be opened in a spreadsheet.
+`value_before`, `value_after` and `json_after` are deliberately absent. They are in the JSON. They are also the one part of an entry that can be an attack payload rather than a description of one, and this form exists to be opened in a spreadsheet.
 
 A value opening with `=`, `+`, `-`, `@`, a tab or a carriage return is written with a leading apostrophe, because a spreadsheet would otherwise run it as a formula rather than show it. The value can be a column name out of the file being damaged, so it is whatever its author wrote. This protects the first pass only: a leading apostrophe is commonly dropped when a spreadsheet saves the file and it is opened again. Read the JSON when the exact bytes matter.
 
 ### Markdown mapping
 
-The columns are those of the Gherkin form. The table carries a rule row under its heading, without which the lines render as a paragraph rather than as a table.
+The columns are those of the Gherkin form. The table carries a rule row under its heading, without which the lines render as a paragraph rather than as a table. Entries with `only_in` stay in it, and a sentence under the table counts them.
 
 ---
 
@@ -417,5 +444,6 @@ A question the response record does not carry the evidence to answer is neither 
 - A tool must be able to read an older manifest and say what is missing from it.
 - **Version 0.2 added `entities`.** A manifest written to 0.1 does not carry it, so a reader knows its entities only from the locations of its defects and the rows of each only when there is one. A comparison against such a manifest says that it held the rows to the dataset as a whole.
 - 🔴 **Version 0.3 added `skipped`, and damage no row could carry moved there from `defects`.** Until then it was an entry like any other, with a row the policy had chosen, and `defects_requested` counted it. A reader that looked for it among the entries has to look under `skipped`, and the kind `excluded_by_policy` is new with it. A manifest written to 0.1 or 0.2 has no such list and names that damage among its entries.
+- **Version 0.3 also added `json_after` and `only_in` to an entry**, and a last column `only_in` to the CSV form. Both are absent unless they apply, so an entry of a run that damages plain values looks as it did. From 0.3 an applied entry can also have no `value_after`, because some damage leaves no value behind.
 - **An unknown MINOR version is read, and the reader says it did.** The rule above is about growth by adding, and a minor version is what adding produces. What the newer version added is invisible to an older reader by definition, so reading such a manifest in silence would report on evidence only partly understood.
 - 🔴 **An unknown MAJOR version is refused.** A major version is the one where the meaning of an existing field changes, so a reader meeting one cannot know what it is holding. This matters most where a manifest is read to judge an application: a verdict drawn from a document the reader cannot claim to understand is worse than no verdict, because it will be believed.

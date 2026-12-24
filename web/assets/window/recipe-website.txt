@@ -100,7 +100,7 @@ Defects ordered
 176
 KINDS OF DAMAGE POSSIBLE HERE
 Field format (L2)
-5 of 10
+5 of 17
 Value meaning (L3)
 4 of 9
 Valid but unusual values (REV)

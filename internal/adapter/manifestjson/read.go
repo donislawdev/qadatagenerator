@@ -215,6 +215,8 @@ func defectFrom(entry defectDocument) manifest.Defect {
 		FailureReason: entry.FailureReason,
 		FailureKind:   manifest.FailureKind(entry.FailureKind),
 		Location:      locationFrom(entry.Location),
+		JSONAfter:     entry.JSONAfter,
+		OnlyIn:        manifest.Output(entry.OnlyIn),
 	}
 	if entry.ValueBefore != nil {
 		defect.ValueBefore, defect.HasValueBefore = *entry.ValueBefore, true

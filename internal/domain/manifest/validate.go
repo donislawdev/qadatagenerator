@@ -302,6 +302,10 @@ func (d Defect) outcomeProblems() []string {
 			return []string{fmt.Sprintf(
 				"%s: applied and carrying a failure kind, so the entry says both things at once", d.ID)}
 		}
+		if d.OnlyIn != "" && d.OnlyIn != InRequests {
+			return []string{fmt.Sprintf(
+				"%s: only_in is %q, and requests is the only output this format names", d.ID, d.OnlyIn)}
+		}
 		return nil
 	}
 	var problems []string
@@ -320,7 +324,7 @@ func (d Defect) outcomeProblems() []string {
 		problems = append(problems, fmt.Sprintf(
 			"%s: %q is not a failure kind this format defines", d.ID, d.FailureKind))
 	}
-	if d.HasValueBefore || d.HasValueAfter {
+	if d.HasValueBefore || d.HasValueAfter || d.JSONAfter != "" || d.OnlyIn != "" {
 		problems = append(problems, fmt.Sprintf(
 			"%s: not applied and carrying values, so it describes a change nobody made", d.ID))
 	}

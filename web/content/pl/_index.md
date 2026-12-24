@@ -1,5 +1,5 @@
 ---
-translatedFrom: 87a3840e2398ea0bb47bfdafb6847d65a184af15
+translatedFrom: f761b43a8ff167d564332850a221d6e9ff8dc807
 title: QA Data Generator
 seoTitle: "Generator danych testowych: dobre i złe dane z odpowiedzią"
 description: "Realistyczne dane testowe z przepisu YAML, potem celowo popsute. Przy każdej popsutej wartości to, co ma z nią zrobić aplikacja. Za darmo, offline, CLI i GUI."
@@ -81,11 +81,17 @@ good:
     page: /docs/generators
 groups:
   eyebrow: Złe dane
-  title: Pięć rodzajów uszkodzeń
-  text: "Wybierz, które rodzaje zastosować, w oknie albo przez `--layers`. Nazwy grup są takie jak w oknie, po angielsku. Manifest zawiera odpowiedź dla każdej pojedynczej wartości, a plakietka pokazuje tę najczęstszą."
+  title: Wybierz, co popsuć
+  text: "Uszkodzenia są podzielone na grupy. Wybierasz je w oknie albo przez `--layers`. Nazwy grup są takie jak w oknie, po angielsku. Manifest zawiera odpowiedź dla każdej pojedynczej wartości, a plakietka pokazuje tę najczęstszą."
   cards:
+    - code: L0
+      text: Wysyła żądanie, w którym treść jest poprawnym JSON-em, a nagłówek mówi, że to zwykły tekst.
+      answer: reject
+    - code: L1
+      text: Pomija nawias zamykający rekord JSON, powtarza klucz z inną wartością albo wysyła żądanie z pustą treścią.
+      answer: reject
     - code: L2
-      text: Wydłuża wartość ponad to, na co pozwala kolumna, opróżnia wymagane pole, wpisuje datę, która nie istnieje.
+      text: Wydłuża wartość ponad to, na co pozwala kolumna, wpisuje datę, która nie istnieje, pomija wymagany klucz albo bierze liczbę w cudzysłów.
       answer: reject
     - code: L3
       text: Przesuwa cyfrę kontrolną o jeden, zamienia dwie cyfry miejscami, psuje numer karty tak jak arkusz kalkulacyjny, wpisuje kartę po terminie.

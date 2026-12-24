@@ -36,10 +36,10 @@ var programParts = []part{
 		among: map[string][]string{
 			"internal/domain/catalog":  {"internal/domain/capability"},
 			"internal/domain/manifest": {"internal/domain/catalog"},
-			"internal/domain/mutator": {"internal/domain/catalog", "internal/domain/provider",
-				"internal/domain/recipe", "internal/domain/seed"},
+			"internal/domain/mutator": {"internal/domain/catalog", "internal/domain/dataset",
+				"internal/domain/provider", "internal/domain/recipe", "internal/domain/seed"},
 			"internal/domain/provider": {"internal/domain/capability", "internal/domain/seed"},
-			"internal/domain/recipe":   {"internal/domain/capability"},
+			"internal/domain/recipe":   {"internal/domain/capability", "internal/domain/jsontext"},
 		},
 		why: "the domain knows nothing about files, formats, the command line or the window",
 	},

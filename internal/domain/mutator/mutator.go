@@ -31,6 +31,7 @@ package mutator
 
 import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
@@ -98,6 +99,10 @@ type Target struct {
 	// another, and a file somebody brings may hold pairs that disagree already,
 	// where changing the code could put it right.
 	Beside Neighbour
+	// Keys are the names the object of this record already has, for damage that
+	// adds one. A second member under a name already taken would be another
+	// damage than the one ordered.
+	Keys map[string]bool
 	// Params are the knobs, with the catalog's defaults already applied.
 	//
 	// The catalog is the only thing that fills them. This said "and the
@@ -162,10 +167,19 @@ func (p Parameters) Whole(name string) (int, bool) {
 	}
 }
 
-// Outcome is what a mutator did. It is built by one of three constructors, so
-// a combination that says two things at once cannot be written down.
+// Outcome is what a mutator did. It is built by one of the constructors below,
+// so a combination that says two things at once cannot be written down.
+//
+// It holds no pointer, so that two of them can be compared: the same damage
+// asked for twice has to answer the same.
 type Outcome struct {
-	value   string
+	value    string
+	hasValue bool
+	cell     dataset.Cell
+	hasCell  bool
+	// added is a member put in the object, with no key when none was.
+	added   dataset.Member
+	body    dataset.Body
 	applied bool
 	unfit   bool
 	reason  string
@@ -173,7 +187,26 @@ type Outcome struct {
 
 // Done reports damage that happened, carrying the value that took the old
 // one's place.
-func Done(value string) Outcome { return Outcome{value: value, applied: true} }
+func Done(value string) Outcome { return Outcome{value: value, hasValue: true, applied: true} }
+
+// Respelled reports damage to how a value is written in JSON, carrying the
+// exact text written there and the value a reader finds in it. The value of the
+// record stays as it was, for the forms that have no objects.
+func Respelled(value, written string) Outcome {
+	respelled := Reshaped(dataset.Cell{JSON: written})
+	respelled.value, respelled.hasValue = value, true
+	return respelled
+}
+
+// Reshaped reports damage that left no single value in the cell of an object:
+// the key is gone, it stands twice, or it holds a null or a list.
+func Reshaped(cell dataset.Cell) Outcome { return Outcome{cell: cell, hasCell: true, applied: true} }
+
+// Added reports a member put in the object that no column stands behind.
+func Added(member dataset.Member) Outcome { return Outcome{added: member, applied: true} }
+
+// Rebodied reports damage to the object as a whole.
+func Rebodied(body dataset.Body) Outcome { return Outcome{body: body, applied: true} }
 
 // Skipped reports damage that did not happen, carrying why.
 //
@@ -204,9 +237,36 @@ func (o Outcome) Applied() bool { return o.applied }
 // itself shows, and so might happen in another column.
 func (o Outcome) ValueUnfit() bool { return o.unfit }
 
-// Value is what took the old value's place, meaningful only when the damage
-// happened.
+// Value is what took the old value's place, meaningful only when HasValue.
 func (o Outcome) Value() string { return o.value }
+
+// HasValue reports whether anything a text can say took the old value's place.
+// It is false for damage that left a list there or no key at all, and for
+// damage that did not happen.
+func (o Outcome) HasValue() bool { return o.hasValue }
+
+// Cell is how the cell stands in the object now, nil when its value says so.
+func (o Outcome) Cell() *dataset.Cell {
+	if !o.hasCell {
+		return nil
+	}
+	return &o.cell
+}
+
+// Member is what was added to the object, nil when nothing was.
+func (o Outcome) Member() *dataset.Member {
+	if o.added.Key == "" {
+		return nil
+	}
+	return &o.added
+}
+
+// Body is what became of the object as a whole.
+func (o Outcome) Body() dataset.Body { return o.body }
+
+// OfValue reports whether the damage was done to the value of a field, however
+// it stands there now, rather than to the object around it.
+func (o Outcome) OfValue() bool { return o.hasValue || o.hasCell }
 
 // Reason is why the damage did not happen, meaningful only when it did not.
 func (o Outcome) Reason() string { return o.reason }

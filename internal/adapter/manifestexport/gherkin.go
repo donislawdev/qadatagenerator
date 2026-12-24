@@ -50,6 +50,8 @@ type Gherkin struct {
 	// unassertable counts entries a scenario has nothing to check, which are
 	// applied and still left out.
 	unassertable int
+	// requestsOnly counts entries whose damage the dataset does not show.
+	requestsOnly int
 	// widths are the padding targets of the bounded columns, by the index of
 	// gherkinColumns. The name column has no target and is not in here.
 	widths [4]int
@@ -97,6 +99,12 @@ func (g *Gherkin) Add(defect manifest.Defect) error {
 		g.unapplied++
 		return nil
 	}
+	// 🔴 A scenario takes its row out of the dataset, and there this one is
+	// whole. A line for it would have a test expect a healthy record refused.
+	if defect.OnlyIn != "" {
+		g.requestsOnly++
+		return nil
+	}
 	// 🔴 An entry expecting the application to take the value and complain has
 	// nothing a scenario can assert. What counts as a complaint is knowledge
 	// about one application rather than about the data, so a row here would
@@ -127,7 +135,7 @@ func (g *Gherkin) Finish() error {
 		// An empty table is not valid as an Examples block and, more to the
 		// point, it would read as a run that found nothing wrong. Saying it
 		// outright costs one line and removes the ambiguity.
-		g.write("# No damage was applied in this run, so this table has no rows.\n")
+		g.write("# " + g.whyEmpty() + ", so this table has no rows.\n")
 	}
 	g.write(fmt.Sprintf("# %d applied, %d ordered and not applied.\n", g.written, g.unapplied))
 	if said := skippedKinds(g.skipped); said != "" {
@@ -139,7 +147,22 @@ func (g *Gherkin) Finish() error {
 			"one application rather than about the data. The canonical manifest carries them.\n",
 			g.unassertable))
 	}
+	if g.requestsOnly > 0 {
+		g.write(fmt.Sprintf("# %d more were applied and are not here, because they are only in the "+
+			"requests, and in the dataset those records are whole. The canonical manifest carries them.\n",
+			g.requestsOnly))
+	}
 	return flushed(g.to, &g.err, GherkinName)
+}
+
+// whyEmpty is why a table came out with no rows. Damage that was applied and
+// left out is counted below it, so a sentence saying that none was applied
+// would be denied two lines further down.
+func (g *Gherkin) whyEmpty() string {
+	if g.unassertable+g.requestsOnly > 0 {
+		return "No damage in this run is one a scenario can check"
+	}
+	return "No damage was applied in this run"
 }
 
 // Written is how many rows the table carries.

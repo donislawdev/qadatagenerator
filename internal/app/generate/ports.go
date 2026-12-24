@@ -18,6 +18,7 @@ package generate
 
 import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
@@ -169,6 +170,22 @@ const (
 	// ShapeUUID is a UUID written in its 36 characters.
 	ShapeUUID ShapeKind = "uuid"
 )
+
+// InJSON is what the values of a column of this shape are in JSON.
+//
+// It is asked in two places, by the writer of objects and by the schema damage
+// reads, so that damage putting a number in quotes is ordered only where a
+// number stands without them.
+func (k ShapeKind) InJSON() jsontext.Kind {
+	switch k {
+	case ShapeInteger, ShapeDecimal:
+		return jsontext.Number
+	case ShapeBoolean:
+		return jsontext.Boolean
+	case ShapeText, ShapeDate, ShapeTime, ShapeDateTime, ShapeInstant, ShapeUUID:
+	}
+	return jsontext.Text
+}
 
 // Values is where a generated value comes from.
 //

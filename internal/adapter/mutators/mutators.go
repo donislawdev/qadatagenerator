@@ -55,6 +55,17 @@ var registry = map[catalog.ID]mutator.Mutator{
 	dateWrongFormatID:          dateWrongFormat{},
 	dateExpiredID:              dateExpired{},
 	securityCodeVsCardID:       securityCodeVsCard{},
+	jsonMissingKeyID:           jsonMissingKey{},
+	jsonDuplicateKeyID:         jsonDuplicateKey{},
+	jsonUnknownKeyID:           jsonUnknownKey{},
+	jsonNullValueID:            jsonNullValue{},
+	jsonNumberAsTextID:         jsonNumberAsText,
+	jsonBooleanAsTextID:        jsonBooleanAsText,
+	jsonListForValueID:         jsonListForValue{},
+	jsonBeyondPrecisionID:      jsonBeyondPrecision{},
+	jsonUnclosedBraceID:        jsonUnclosedBrace,
+	jsonEmptyBodyID:            jsonEmptyBody,
+	httpWrongContentType:       jsonMislabelled,
 }
 
 // Brings is what the damage in this build carries with it, so that every run

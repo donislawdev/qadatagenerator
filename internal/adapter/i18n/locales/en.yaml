@@ -370,6 +370,8 @@ manifest.entry.applied: applied
 manifest.entry.not-applied: NOT APPLIED
 manifest.entry.before: was
 manifest.entry.after: now
+manifest.entry.json: written in the JSON as
+manifest.entry.only-requests: Only the request is damaged. In the data file this record is whole.
 
 # tekst-ok: the verdict of the application in one or two words, for a column 148 wide
 manifest.answer.accepted: accepted

@@ -1,12 +1,13 @@
 package format
 
 import (
-	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
@@ -37,8 +38,8 @@ type member struct {
 	// column is where the value stands in the record. It means nothing for an
 	// object, which has members of its own instead.
 	column int
-	// bare says which values of the column are written without quotes.
-	bare bare
+	// kind is what the values of the column are in JSON.
+	kind jsontext.Kind
 	// inside are the members of an object, and none for a value. named is the
 	// same members by key, because a table can have thousands of columns and
 	// each of them asks whether its key is taken.
@@ -90,7 +91,7 @@ func (m *member) put(field string, column int) string {
 		next, taken := at.named[name]
 		switch {
 		case !taken:
-			next = &member{quoted: quoteJSON(name), field: field, column: column}
+			next = &member{quoted: jsontext.Quote(name), field: field, column: column}
 			at.hold(name, next)
 		case last || len(next.inside) == 0:
 			return next.field
@@ -108,100 +109,71 @@ func (m *member) hold(name string, held *member) {
 	m.inside = append(m.inside, held)
 }
 
-// bare says whether a value of a column is written as it is rather than in
-// quotes. A column of text has none, and every value of it goes in quotes.
-type bare func(value string) bool
-
-// typed gives each member what its column writes without quotes, by the name of
-// the field.
-func typed(members []*member, bares map[string]bare) {
+// typed gives each member the kind of its column, by the name of the field.
+func typed(members []*member, kinds map[string]jsontext.Kind) {
 	for _, one := range members {
-		if len(one.inside) == 0 {
-			one.bare = bares[one.field]
-		}
-		typed(one.inside, bares)
+		one.kind = kinds[one.field]
+		typed(one.inside, kinds)
 	}
 }
 
-// baresIn is what each field of an entity writes without quotes, by its name.
-func baresIn(entity recipe.Entity, values generate.Values) map[string]bare {
-	bares := map[string]bare{}
+// kindsIn is what the values of each field of an entity are in JSON, by the name
+// of the field.
+func kindsIn(entity recipe.Entity, values generate.Values) map[string]jsontext.Kind {
+	kinds := make(map[string]jsontext.Kind, len(entity.Fields))
 	for _, field := range entity.Fields {
-		if written := bareOf(field, values); written != nil {
-			bares[field.Name] = written
-		}
+		kinds[field.Name] = kindOf(field, values)
 	}
-	return bares
+	return kinds
 }
 
-// bareOf is what a field writes without quotes: numbers in a field of numbers,
-// true and false in a field of them, nothing in any other. Digits that name
-// something, such as a national identifier or a postal code, are text.
-func bareOf(field recipe.Field, values generate.Values) bare {
-	switch values.ShapeOf(generate.FieldRequest(field)).Kind {
-	case generate.ShapeInteger, generate.ShapeDecimal:
-		return jsonNumber
-	case generate.ShapeBoolean:
-		return jsonBoolean
-	case generate.ShapeText, generate.ShapeDate, generate.ShapeTime, generate.ShapeDateTime,
-		generate.ShapeInstant, generate.ShapeUUID:
-	}
-	return nil
+func kindOf(field recipe.Field, values generate.Values) jsontext.Kind {
+	return values.ShapeOf(generate.FieldRequest(field)).Kind.InJSON()
 }
 
-// parentBare is what a row writes without quotes when it names its parent: what
-// the one field of its key does, or a number when the parent declares no key
-// and is named by its row number.
-func parentBare(parent recipe.Entity, values generate.Values) bare {
+// parentKind is what a row writes when it names its parent: what the one field
+// of its key is, or a number when the parent declares no key and is named by its
+// row number.
+func parentKind(parent recipe.Entity, values generate.Values) jsontext.Kind {
 	switch len(parent.PrimaryKey) {
 	case 0:
-		return jsonNumber
+		return jsontext.Number
 	case 1:
 		if field, known := parent.Field(parent.PrimaryKey[0]); known {
-			return bareOf(field, values)
+			return kindOf(field, values)
 		}
 	}
-	return nil
+	return jsontext.Text
 }
 
-// null is how this form writes a cell that holds no value at all, which is not
+// valueOf writes the value of a member. A cell that holds no value at all is not
 // the same as one holding the empty text (dataset.Record.Absent).
-const null = "null"
-
-// valueOf writes the value of a member.
 func (m *member) valueOf(record dataset.Record) string {
 	if m.column >= len(record.Values) || record.AbsentAt(m.column) {
-		return null
+		return jsontext.Null
 	}
-	return jsonValue(record.Values[m.column], m.bare)
+	return m.kind.Write(record.Values[m.column])
 }
 
-// jsonValue writes a value as it is when its column says so, and in quotes
-// otherwise.
-func jsonValue(value string, written bare) string {
-	if written != nil && written(value) {
-		return value
+// writtenValues are the values of a record as its object shows them, which is
+// what a record of another table has to name this one by. They differ from the
+// values it holds only where damage wrote another number in the object. A child
+// naming the old number would be refused for a parent nobody has seen, and
+// nothing was done to that child.
+func writtenValues(record dataset.Record) []string {
+	written := record.Values
+	for column := range record.Values {
+		cell, damaged := record.CellAt(column)
+		if !damaged || cell.Twice || !jsontext.Number.Bare(cell.JSON) {
+			continue
+		}
+		if &written[0] == &record.Values[0] {
+			written = slices.Clone(written)
+		}
+		written[column] = cell.JSON
 	}
-	return quoteJSON(value)
+	return written
 }
-
-// jsonBoolean reports whether a text is one of the two words JSON has for a
-// boolean.
-func jsonBoolean(value string) bool { return value == "true" || value == "false" }
-
-// jsonNumber reports whether a text is a number exactly as JSON writes one.
-//
-// The standard library knows the grammar, and the two ends are looked at first
-// because it also takes a number with spaces around it.
-func jsonNumber(value string) bool {
-	if value == "" {
-		return false
-	}
-	first, last := value[0], value[len(value)-1]
-	return (first == '-' || digit(first)) && digit(last) && json.Valid([]byte(value))
-}
-
-func digit(symbol byte) bool { return symbol >= '0' && symbol <= '9' }
 
 // JSONFits refuses a recipe whose rows would not fit in an object, and says
 // nothing about a recipe asking for another form.

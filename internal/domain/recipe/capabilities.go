@@ -1,6 +1,9 @@
 package recipe
 
-import "github.com/donislawdev/qadatagenerator/internal/domain/capability"
+import (
+	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
+)
 
 // CapabilitiesOf is what the shape of the data brings into a run.
 //
@@ -95,6 +98,23 @@ func gatherField(field FieldInfo, found map[capability.Name]bool) {
 	}
 	if field.GenderIn != "" {
 		found[capability.SchemaEncodedGender] = true
+	}
+	gatherJSON(field, found)
+}
+
+// gatherJSON records how the values of a field stand in JSON, and whether a
+// field of numbers leaves its largest value open. A list of allowed values
+// closes it as surely as a declared maximum does.
+func gatherJSON(field FieldInfo, found map[capability.Name]bool) {
+	switch field.InJSON {
+	case jsontext.Number:
+		found[capability.SchemaJSONNumber] = true
+		if field.MaxValue == "" && len(field.Values) == 0 {
+			found[capability.SchemaNoLargestValue] = true
+		}
+	case jsontext.Boolean:
+		found[capability.SchemaJSONBoolean] = true
+	case jsontext.Text:
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
 
@@ -98,12 +99,42 @@ func TestAnIdentifierSaysWhichColumnsBesideItItEncodes(t *testing.T) {
 	}
 }
 
+// 🔴 A column answers for what its values are in JSON, and a column of numbers
+// leaves its largest open only when nothing closes it. A number beyond what a
+// double holds would otherwise go where the schema says it cannot stand, with a
+// promise that it is taken.
+func TestAColumnSaysWhatItsValuesAreInJSON(t *testing.T) {
+	asked := []capability.Name{capability.SchemaJSONNumber, capability.SchemaJSONBoolean,
+		capability.SchemaNoLargestValue}
+	for _, given := range []struct {
+		what  string
+		field recipe.FieldInfo
+		want  [3]bool
+	}{
+		{"numbers", recipe.FieldInfo{Type: "integer", InJSON: jsontext.Number}, [3]bool{true, false, true}},
+		{"numbers up to a limit", recipe.FieldInfo{Type: "integer", InJSON: jsontext.Number, MaxValue: "9"},
+			[3]bool{true, false, false}},
+		{"numbers of a list", recipe.FieldInfo{Type: "integer", InJSON: jsontext.Number, Values: []string{"1"}},
+			[3]bool{true, false, false}},
+		{"booleans", recipe.FieldInfo{Type: "boolean", InJSON: jsontext.Boolean}, [3]bool{false, true, false}},
+		{"numbers written as text", recipe.FieldInfo{Type: "integer"}, [3]bool{false, false, false}},
+	} {
+		supplied := capability.NewSet(recipe.CapabilitiesOfField(given.field)...)
+		for at, name := range asked {
+			if got := supplied.Has(name); got != given.want[at] {
+				t.Errorf("a column of %s answers %v for %s, want %v", given.what, got, name, given.want[at])
+			}
+		}
+	}
+}
+
 // Each is a property of the column, so a run carrying it because one column
 // does can never let the damage land on another.
 func TestWhatAColumnHoldsIsAskedOfTheColumn(t *testing.T) {
 	for _, name := range []capability.Name{capability.SchemaPersonName, capability.SchemaSurname,
 		capability.SchemaCalendarDate, capability.SchemaCardExpiry, capability.SchemaCardSecurityCode,
-		capability.SchemaEncodedBirthDate, capability.SchemaEncodedGender} {
+		capability.SchemaEncodedBirthDate, capability.SchemaEncodedGender,
+		capability.SchemaJSONNumber, capability.SchemaJSONBoolean, capability.SchemaNoLargestValue} {
 		if scope, known := capability.ScopeOf(name); !known || scope != capability.Field {
 			t.Errorf("%s is of scope %q, known %v, and has to be a property of the column",
 				name, scope, known)

@@ -15,6 +15,8 @@ A few entries from the run in [Getting started](/docs/getting-started/):
 
 `~` marks an answer that depends on the rules of your own application. `qadg verify` reports a disagreement on one of those and does not fail on it.
 
+In a JSON or JSON Lines file, damage can also be in how a value is written: a number in quotes, `null`, a value in a list, a key that is missing or added. Such an entry has `json_after`, the exact JSON that is in the file now, because `42` and `"42"` have the same text.
+
 ## Other forms of the same entries
 
 The canonical form is `expectation-manifest.json`. `--manifest gherkin`, `csv` or `markdown` writes the same entries in a second form beside it:

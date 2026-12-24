@@ -191,6 +191,30 @@ mutators:
         The classic symptom is a first column named "\\xef\\xbb\\xbfid" instead
         of "id", which makes every lookup by header name fail.
 
+  - id: L0.http.wrong_content_type
+    layer: L0
+    summary: >-
+      Sends a correct JSON body and says in the Content-Type header that it is
+      plain text.
+    applies_to:
+      field_types: [none]
+      formats: [json]
+      providers: [any]
+    parameters: []
+    expectation: rejection
+    confidence: soft
+    reversible: true
+    requires:
+      - output.request
+    example:
+      before: "Content-Type: application/json"
+      after: "Content-Type: text/plain"
+      note: >-
+        Confidence is soft because some servers read the body whatever the
+        header says. The usual answer of one that does not is status 415. The
+        body itself is untouched, so a rejection that names a field means the
+        header was never looked at.
+
   # =========================================================================
   # L1 - container structure
   # =========================================================================
@@ -277,10 +301,38 @@ mutators:
     confidence: hard
     reversible: true
     requires:
-      - format.json
+      - format.json-record
     example:
       before: "{\"id\": 1, \"name\": \"Maria\"}"
       after: "{\"id\": 1, \"name\": \"Maria\""
+      note: >-
+        Ordered only where a record is a JSON document of its own, a line of
+        JSON Lines or the body of a request. In one array holding every record
+        the missing brace would take the whole file with it, and the entry
+        promises something about one record.
+
+  - id: L1.json.empty_body
+    layer: L1
+    summary: >-
+      Sends a request with nothing in its body.
+    applies_to:
+      field_types: [none]
+      formats: [json]
+      providers: [any]
+    parameters: []
+    expectation: rejection
+    confidence: hard
+    reversible: true
+    requires:
+      - output.request
+    example:
+      before: "{\"id\": 1, \"name\": \"Maria\"}"
+      after: ""
+      note: >-
+        Nothing is not the same as an empty object. A body of no characters is
+        not a JSON document, so a parser has to refuse it before any field is
+        looked at. An application that answers with a server error here never
+        asked whether there was a body.
 
   - id: L1.json.duplicate_key
     layer: L1
@@ -552,6 +604,182 @@ mutators:
         therefore has to check after itself and leave out another character
         when the check digit still holds, because the expectation above cannot
         be promised over a value that is correct.
+
+  - id: L2.json.missing_key
+    layer: L2
+    summary: >-
+      Leaves the key of a required field out of the object.
+    applies_to:
+      field_types: [any]
+      formats: [json, jsonl]
+      providers: [any]
+    parameters: []
+    expectation: rejection
+    confidence: hard
+    reversible: true
+    requires:
+      - format.json
+      - schema.required-fields
+    example:
+      before: "{\"id\": 1, \"email\": \"maria@example.test\"}"
+      after: "{\"id\": 1}"
+      note: >-
+        Only for a field the schema declares as required. Leaving out an
+        optional one is a correct object, and a rejection promised for it would
+        be a false alarm.
+
+  - id: L2.json.null_value
+    layer: L2
+    summary: >-
+      Writes null in place of the value of a required field.
+    applies_to:
+      field_types: [any]
+      formats: [json, jsonl]
+      providers: [any]
+    parameters: []
+    expectation: rejection
+    confidence: hard
+    reversible: true
+    requires:
+      - format.json
+      - schema.required-fields
+    example:
+      before: "{\"email\": \"maria@example.test\"}"
+      after: "{\"email\": null}"
+      note: >-
+        Not the same as a missing key. A check that asks only whether the key is
+        there lets this one through, and the null then fails somewhere deeper,
+        usually as a server error rather than a refusal.
+
+  - id: L2.json.number_as_text
+    layer: L2
+    summary: >-
+      Puts a number in quotes, so that it arrives as text.
+    applies_to:
+      field_types: [integer, decimal]
+      formats: [json, jsonl]
+      providers: [any]
+    parameters: []
+    expectation: rejection
+    confidence: soft
+    reversible: true
+    requires:
+      - format.json
+      - schema.json-number
+    example:
+      before: "{\"quantity\": 42}"
+      after: "{\"quantity\": \"42\"}"
+      note: >-
+        Confidence is soft because many frameworks turn the text back into a
+        number unless told not to, and some teams rely on that. Whether it is
+        allowed is worth knowing either way.
+
+  - id: L2.json.boolean_as_text
+    layer: L2
+    summary: >-
+      Puts true or false in quotes, so that it arrives as text.
+    applies_to:
+      field_types: [boolean]
+      formats: [json, jsonl]
+      providers: [any]
+    parameters: []
+    expectation: rejection
+    confidence: soft
+    reversible: true
+    requires:
+      - format.json
+      - schema.json-boolean
+    example:
+      before: "{\"active\": false}"
+      after: "{\"active\": \"false\"}"
+      note: >-
+        In several languages any text that is not empty counts as true, so
+        "false" in quotes can switch a thing on. That is why this is worth
+        sending even where a number in quotes is allowed.
+
+  - id: L2.json.list_for_value
+    layer: L2
+    summary: >-
+      Puts the value in a list of one.
+    applies_to:
+      field_types: [any]
+      formats: [json, jsonl]
+      providers: [any]
+    parameters: []
+    expectation: rejection
+    confidence: hard
+    reversible: true
+    requires:
+      - format.json
+    example:
+      before: "{\"surname\": \"Nowak\"}"
+      after: "{\"surname\": [\"Nowak\"]}"
+      note: >-
+        A field that holds one value was given a structure. A handler that
+        never checked the type builds its query or its text from a list, which
+        is how a value reaches a place it was never escaped for.
+
+  - id: L2.json.unknown_key
+    layer: L2
+    summary: >-
+      Adds a key the schema does not have.
+    applies_to:
+      field_types: [none]
+      formats: [json, jsonl]
+      providers: [any]
+    parameters:
+      - name: key
+        default: unexpected_key
+        description: >-
+          The key to add. When the object already has one of that name, a number
+          is put after it.
+      - name: value
+        default: unexpected
+        description: The text the added key holds.
+    expectation: warning
+    confidence: soft
+    reversible: true
+    requires:
+      - format.json
+    example:
+      before: "{\"id\": 1}"
+      after: "{\"id\": 1, \"unexpected_key\": \"unexpected\"}"
+      note: >-
+        Refusing the object and dropping the key are both correct, so the
+        expectation is a warning. What is not correct is keeping the key, which
+        is how a caller sets a field the interface never offered.
+
+  - id: L2.json.number_beyond_precision
+    layer: L2
+    summary: >-
+      Writes a whole number just past what a double can hold exactly, so that a
+      reader keeping numbers as doubles changes it without a word.
+    applies_to:
+      field_types: [integer]
+      formats: [json, jsonl]
+      providers: [any]
+    parameters:
+      - name: value
+        default: 9007199254740993
+        description: >-
+          The number written in the first record, one more than the fifty third
+          power of two. Each record after it gets a number two higher, so that a
+          field of identifiers holds none of them twice.
+    expectation: acceptance
+    confidence: soft
+    reversible: true
+    requires:
+      - format.json
+      - schema.json-number
+      - schema.no-largest-value
+    example:
+      before: "{\"id\": 42}"
+      after: "{\"id\": 9007199254740993}"
+      note: >-
+        The number is a correct JSON number, and it has to come back as it was
+        sent. The usual failure is 9007199254740992, which is what a JavaScript
+        program makes of it. Confidence is soft because a field may be narrower
+        than the schema says, and refusing the number is then correct.
 
   # =========================================================================
   # L3 - domain semantics
@@ -1678,6 +1906,18 @@ capabilities:
     description: >-
       Emit JSON with control over the token stream, not only over the data model.
 
+  format.json-record:
+    supplied_by: writer
+    description: >-
+      Emit each record as a JSON document of its own, such as a line of JSON
+      Lines or the body of a request, so that breaking one breaks no other.
+
+  output.request:
+    supplied_by: writer
+    description: >-
+      Emit each record as a request of its own, with control over its body and
+      its headers apart from the data file.
+
   schema.field-type:
     supplied_by: schema
     description: >-
@@ -1749,6 +1989,21 @@ capabilities:
     description: >-
       Know which identifiers encode the gender held by another field of the same
       record.
+
+  schema.json-number:
+    supplied_by: schema
+    description: >-
+      Know which fields stand in JSON as numbers, without quotes.
+
+  schema.json-boolean:
+    supplied_by: schema
+    description: >-
+      Know which fields stand in JSON as true or false, without quotes.
+
+  schema.no-largest-value:
+    supplied_by: schema
+    description: >-
+      Know which fields of numbers declare no largest value.
 
   date.arithmetic:
     supplied_by: provider

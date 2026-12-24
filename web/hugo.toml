@@ -124,6 +124,12 @@ publishDir = "public"
   source = "../go.mod"
   target = "assets/go.mod"
 
+# The published catalog, which says what damage exists at all. A guide that says
+# some of it is not carried out yet is held to it.
+[[module.mounts]]
+  source = "../spec/corruption-catalog.yaml"
+  target = "data/catalog.yaml"
+
 # The ready-made recipes, each shown on its own page and offered for download
 # as the file in the repository. What each one writes is in data/examples and
 # assets/example-runs, written by TestTheSiteShowsWhatTheProgramDoes.

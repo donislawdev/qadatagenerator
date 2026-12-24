@@ -19,7 +19,15 @@ import (
 // character of its own has to be written out (pairShown), and the part of each
 // that damage changed is marked (changedMiddle). A value of eleven digits with
 // its last one changed looked the same as the one before it at a glance.
+//
+// Damage to the JSON of a record is shown the way it was written there and
+// without marks around it. The value of a number put in quotes is the number it
+// was, so a pair of values would read as nothing having changed, and the quotes
+// that did change would be taken for the marks of this line.
 func valuesOf(text i18n.Catalogue, defect manifest.Defect) Line {
+	if defect.JSONAfter != "" {
+		return jsonOf(text, defect)
+	}
 	var before, after string
 	if defect.HasValueBefore && defect.HasValueAfter {
 		before, after = pairShown(defect.ValueBefore, defect.ValueAfter)
@@ -51,6 +59,16 @@ func valuesOf(text i18n.Catalogue, defect manifest.Defect) Line {
 		marked = nil
 	}
 	return Line{Text: phrase, Color: palette.TextAccent, Marked: marked}
+}
+
+// jsonOf is what was there and the exact JSON that took its place.
+func jsonOf(text i18n.Catalogue, defect manifest.Defect) Line {
+	phrase := ""
+	if defect.HasValueBefore {
+		phrase = text.T(i18n.ManifestEntryBefore) + " " + quoted(visible(defect.ValueBefore)) + separator
+	}
+	phrase += text.T(i18n.ManifestEntryJSON) + " " + visible(defect.JSONAfter)
+	return Line{Text: phrase, Color: palette.TextAccent}
 }
 
 // appendMark adds the changed part of one value, placed where the value starts

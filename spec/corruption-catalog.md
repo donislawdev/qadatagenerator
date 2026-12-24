@@ -189,8 +189,11 @@ The full catalog is larger. This is the set an implementation should support fir
 | `L0.file.truncated` | rejection | hard |
 | `L0.byte.nul_injected` | rejection | hard |
 | `L0.bom.unexpected` | rejection | soft |
+| `L0.http.wrong_content_type` | rejection | soft |
 
 `L0.file.truncated` can cut in the middle of a multi byte character. That variant breaks parsers which assume one byte is one character.
+
+`L0.http.wrong_content_type` damages a request and not a file, so it needs a run that writes requests. The body is correct JSON and the `Content-Type` header calls it plain text. Some servers read the body whatever the header says, which is why the entry is soft.
 
 ### `L1` container structure
 
@@ -200,7 +203,12 @@ The full catalog is larger. This is the set an implementation should support fir
 | `L1.csv.unescaped_quote` | rejection | hard |
 | `L1.csv.wrong_delimiter` | rejection | hard |
 | `L1.json.unclosed_brace` | rejection | hard |
+| `L1.json.empty_body` | rejection | hard |
 | `L1.json.duplicate_key` | warning | soft |
+
+`L1.json.unclosed_brace` is meant for a record that is a JSON document of its own, which is a line of JSON Lines or the body of a request. In one array holding every record, a missing brace takes the whole file with it, and an entry promises something about one record.
+
+`L1.json.empty_body` sends a request with no body at all. That is not an empty object. No characters are not a JSON document, so the application has to refuse the request before it looks at any field.
 
 `L1.json.duplicate_key` is a warning rather than a rejection because parsers disagree on whether the first or the last value wins, and both behaviours exist in the wild.
 
@@ -218,6 +226,13 @@ The full catalog is larger. This is the set an implementation should support fir
 | `L2.coercion.text_to_date` | acceptance | soft |
 | `L2.coercion.text_to_number` | acceptance | soft |
 | `L2.identifier.too_short` | rejection | hard |
+| `L2.json.missing_key` | rejection | hard |
+| `L2.json.null_value` | rejection | hard |
+| `L2.json.number_as_text` | rejection | soft |
+| `L2.json.boolean_as_text` | rejection | soft |
+| `L2.json.list_for_value` | rejection | hard |
+| `L2.json.unknown_key` | warning | soft |
+| `L2.json.number_beyond_precision` | acceptance | soft |
 
 `L2.string.exceeds_maxlength` overshoots by exactly one character by default. That is the classic boundary and the most common place where a length check is written with an off by one error.
 
@@ -226,6 +241,12 @@ The full catalog is larger. This is the set an implementation should support fir
 Both date entries need to know how the field writes its dates. 03/04/2026 is a day in March or a day in April, and nothing in the value says which. So `L2.date.wrong_format` leaves a value alone when the other way of writing it is also a real date in the format of the field, because an application that takes it breaks no rule.
 
 `L2.identifier.too_short` leaves one character out, the last one unless the rest would still be a correct value. A payment card number has from ten digits to nineteen, so one digit fewer is not always too short, and a mutator has to check what is left before it promises a rejection.
+
+The seven `L2.json` entries damage how a value is written in JSON, and need a run that writes JSON. `L2.json.missing_key` and `L2.json.null_value` apply only to a field the schema declares as required, because leaving out an optional one is correct. The two that put a value in quotes are soft, because many frameworks turn the text back into a number or a boolean unless told not to.
+
+`L2.json.unknown_key` is a warning. Refusing the object and dropping the key are both correct, and keeping it is not, because that is how a caller sets a field the interface never offered.
+
+`L2.json.number_beyond_precision` is the one of the seven that expects acceptance. 9007199254740993 is a correct JSON number, and a reader that keeps numbers as doubles stores 9007199254740992 without a word. Each record gets a number two higher than the one before, so that a field of identifiers holds none of them twice. It does not apply to a field that declares a largest value.
 
 ### `L3` domain semantics
 

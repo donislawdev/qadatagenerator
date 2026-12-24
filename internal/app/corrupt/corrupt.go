@@ -99,6 +99,9 @@ type Order struct {
 	// engine cannot work the partner out, because it sees one value at a time,
 	// so whoever chooses where damage lands chooses this too.
 	Partner int
+	// path is the place in the object the entry points at when no column stands
+	// behind it. The engine fills it in once the damage has chosen the place.
+	path string
 }
 
 // Engine turns ordered damage into damage done and said.
@@ -118,6 +121,9 @@ type Engine struct {
 	// cannot hold one, because it is a value in a map built once and shared by
 	// every run in the process.
 	source seed.Source
+	// reach says which outputs show the damage of each table, by its name. Nil
+	// is a run with one output that can do for every table what the run can.
+	reach map[string]Reach
 }
 
 // New assembles an engine.
@@ -129,23 +135,26 @@ func New(described catalog.Catalog, implementations Mutators, schemes Providers,
 
 // Apply carries out one ordered damage and returns the entry describing it.
 //
-// The value it returns is the damaged one when the damage happened, and the
-// original otherwise, so a caller that writes the result back is correct in
-// both cases without asking which it got.
+// The value it returns is the damaged one when the damage changed the value,
+// and the original otherwise, so a caller that writes the result back is
+// correct in both cases without asking which it got.
 func (e Engine) Apply(order Order, field recipe.FieldInfo, value string, at seed.Coordinate) (string, manifest.Defect) {
-	damaged, entry, _ := e.attempt(order, Cell{Field: field, Value: value, At: at}, mutator.Neighbour{})
-	return damaged, entry
+	change, entry, _ := e.attempt(order, Cell{Field: field, Value: value, At: at}, Row{})
+	if change == nil || !change.OfValue() {
+		return value, entry
+	}
+	return change.Value, entry
 }
 
-// attempt is Apply on one cell that also hands the damage the value the cell
-// belongs to, and says whether the damage declined for what the value itself
-// shows, or would have overrun the column, which are the refusals another
-// column might not repeat.
-func (e Engine) attempt(order Order, on Cell, beside mutator.Neighbour) (string, manifest.Defect, bool) {
-	field, value := on.Field, on.Value
+// attempt is Apply on one cell of a row. It returns what is to be written back,
+// nil when the damage did not happen, and says whether the damage declined for
+// what the value itself shows, or would have overrun the column, which are the
+// refusals another column might not repeat.
+func (e Engine) attempt(order Order, on Cell, row Row) (*Change, manifest.Defect, bool) {
+	field := on.Field
 	entry, described := e.catalog.Lookup(order.Mutator)
 	if !described {
-		return value, undescribed(order), false
+		return nil, undescribed(order), false
 	}
 	entry = expectedOf(entry, field)
 
@@ -161,29 +170,42 @@ func (e Engine) attempt(order Order, on Cell, beside mutator.Neighbour) (string,
 	// named. One lookup removes the reliance and takes a second search out of
 	// the path walked once per ordered defect per row.
 	damage, implemented := e.mutators.Lookup(order.Mutator)
-	if kind, why := e.refuse(entry, field, implemented); kind != "" {
-		return value, refused(entry, order, kind, why), false
+	if kind, why := e.refuse(entry, field, order.Entity, implemented); kind != "" {
+		return nil, refused(entry, order, kind, why), false
 	}
 	if on.Damaged {
-		return value, refused(entry, order, manifest.DeclinedByMutator, alreadyDamaged), true
+		return nil, refused(entry, order, manifest.DeclinedByMutator, alreadyDamaged), true
 	}
 
 	outcome := damage.Damage(mutator.Target{
-		Value:    value,
+		Value:    on.Value,
 		Field:    field,
 		At:       on.At,
 		Source:   e.source,
 		Params:   parametersOf(entry),
 		Provider: e.schemeOf(field),
-		Beside:   beside,
+		Beside:   e.besideOf(field, row.Cell),
+		Keys:     row.Keys,
 	})
+	if added := outcome.Member(); added != nil {
+		// No column stands behind the key, so its name is the only place the
+		// entry can point at, and it is known only now.
+		order.path = added.Key
+	}
 	if !outcome.Applied() {
-		return value, refused(entry, order, manifest.DeclinedByMutator, outcome.Reason()), outcome.ValueUnfit()
+		return nil, refused(entry, order, manifest.DeclinedByMutator, outcome.Reason()), outcome.ValueUnfit()
+	}
+	if why := row.refuses(outcome); why != "" {
+		return nil, refused(entry, order, manifest.DeclinedByMutator, why), false
 	}
 	if why := overruns(entry, field, outcome.Value()); why != "" {
-		return value, refused(entry, order, manifest.DeclinedByMutator, why), true
+		return nil, refused(entry, order, manifest.DeclinedByMutator, why), true
 	}
-	return outcome.Value(), applied(entry, order, value, outcome.Value()), false
+	defect := applied(entry, order, on.Value, outcome)
+	if e.onlyInRequests(entry, order.Entity) {
+		defect.OnlyIn = manifest.InRequests
+	}
+	return changeOf(field.Name, outcome), defect, false
 }
 
 // alreadyDamaged is why a value takes no second damage.
@@ -246,17 +268,8 @@ type Cell struct {
 	At seed.Coordinate
 }
 
-// Change is a damaged value to be written back to the row.
-type Change struct {
-	Field string
-	Value string
-}
-
 // ApplyInRow carries out one order against a row. It returns the entry, and the
 // change to write back with true, or false when nothing is to be written.
-//
-// The cell function answers for a column by name, and says false when the row
-// has no such column.
 //
 // # Why an unfit value moves the order on to another column
 //
@@ -289,8 +302,8 @@ type Change struct {
 //
 // When every column finds its value unfit, the entry is the refusal from the
 // column drawn first, because that is where the order was aimed.
-func (e Engine) ApplyInRow(order Order, cell func(field string) (Cell, bool)) (manifest.Defect, Change, bool) {
-	first, _ := e.applyAt(order, order.Field, cell)
+func (e Engine) ApplyInRow(order Order, row Row) (manifest.Defect, Change, bool) {
+	first, _ := e.applyAt(order, order.Field, row)
 	if !first.unfit {
 		return first.entry, first.change, first.wrote
 	}
@@ -303,7 +316,7 @@ func (e Engine) ApplyInRow(order Order, cell func(field string) (Cell, bool)) (m
 		}, int64(len(remaining))))
 		next := remaining[drawn]
 		remaining = slices.Delete(remaining, drawn, drawn+1)
-		attempt, addressed := e.applyAt(order, next, cell)
+		attempt, addressed := e.applyAt(order, next, row)
 		if !addressed {
 			continue
 		}
@@ -340,17 +353,19 @@ type attemptAt struct {
 // the row has that column.
 //
 // Damage aimed at no column of this row still gets an answer from the engine,
-// and the answer is an entry with a reason. Nothing is written back then, since
-// there is no cell to write it to.
-func (e Engine) applyAt(order Order, field string, cell func(field string) (Cell, bool)) (attemptAt, bool) {
+// and the answer is an entry with a reason. A value is not written back then,
+// since there is no cell to write it to, and what the damage did to the object
+// as a whole is.
+func (e Engine) applyAt(order Order, field string, row Row) (attemptAt, bool) {
 	aimed := order
 	aimed.Field, aimed.Instead = field, nil
-	found, addressed := cell(field)
-	value, entry, unfit := e.attempt(aimed, found, e.besideOf(found.Field, cell))
-	if !addressed || !entry.Applied {
+	found, addressed := row.Cell(field)
+	change, entry, unfit := e.attempt(aimed, found, row)
+	if change == nil || !addressed && !change.OfObject() {
 		return attemptAt{entry: entry, unfit: unfit}, addressed
 	}
-	return attemptAt{entry: entry, change: Change{Field: field, Value: value}, wrote: true}, true
+	change.Field = field
+	return attemptAt{entry: entry, change: *change, wrote: true}, addressed
 }
 
 // expectedOf is the entry with the confidence it has on this column.
@@ -379,7 +394,7 @@ const choiceRationale = "This column holds a choice from a list, so an applicati
 // so an earlier order of this row that damaged it is seen. It is empty for a
 // column that belongs to none.
 func (e Engine) besideOf(field recipe.FieldInfo, cell func(field string) (Cell, bool)) mutator.Neighbour {
-	if field.CardIn == "" {
+	if field.CardIn == "" || cell == nil {
 		return mutator.Neighbour{}
 	}
 	found, addressed := cell(field.CardIn)
@@ -422,10 +437,18 @@ func (e Engine) schemeOf(field recipe.FieldInfo) provider.Provider {
 //
 // An empty kind means nothing here refuses, which is the one answer that lets
 // the caller go on to the mutator.
-func (e Engine) refuse(entry catalog.Entry, field recipe.FieldInfo,
+func (e Engine) refuse(entry catalog.Entry, field recipe.FieldInfo, entity string,
 	implemented bool) (manifest.FailureKind, string) {
 	if kind, why := e.runCannot(entry, implemented); kind != "" {
 		return kind, why
+	}
+	if !e.shows(entry, entity) {
+		return manifest.RunLacksCapability, tableCannot(entry)
+	}
+	// Damage to a record or to its object names no column, so there is none to
+	// hold it against. Named one anyway, it is refused below like any other.
+	if field.Name == "" && !aimsAtAField(entry) {
+		return "", ""
 	}
 	reached, missing := e.against(entry, field)
 	switch reached {
@@ -510,26 +533,24 @@ func undescribed(order Order) manifest.Defect {
 }
 
 // applied is the entry for damage that happened.
-func applied(e catalog.Entry, order Order, before, after string) manifest.Defect {
+func applied(e catalog.Entry, order Order, before string, outcome mutator.Outcome) manifest.Defect {
 	entry := manifest.Defect{
-		ID:             order.ID,
-		Location:       locationOf(order),
-		Mutator:        e.ID,
-		Layer:          e.Layer,
-		Applied:        true,
-		ValueAfter:     after,
-		HasValueAfter:  true,
-		Expectation:    e.Expectation,
-		Confidence:     e.Confidence,
-		Rationale:      e.Summary,
-		ValueBefore:    before,
-		HasValueBefore: e.Reversible,
+		ID:         order.ID,
+		Location:   locationOf(order),
+		Mutator:    e.ID,
+		Layer:      e.Layer,
+		Applied:    true,
+		JSONAfter:  writtenBy(outcome),
+		ValueAfter: outcome.Value(), HasValueAfter: outcome.HasValue(),
+		Expectation: e.Expectation,
+		Confidence:  e.Confidence,
+		Rationale:   e.Summary,
 	}
-	if !e.Reversible {
-		// The original is not carried for damage that cannot be undone from
-		// the manifest, because carrying it would offer a way back that does
-		// not exist.
-		entry.ValueBefore = ""
+	// The original is not carried for damage that cannot be undone from the
+	// manifest, because carrying it would offer a way back that does not exist,
+	// and damage that reached no value has none to carry.
+	if e.Reversible && outcome.OfValue() {
+		entry.ValueBefore, entry.HasValueBefore = before, true
 	}
 	return entry
 }
@@ -552,7 +573,7 @@ func refused(e catalog.Entry, order Order, kind manifest.FailureKind, why string
 }
 
 func locationOf(order Order) manifest.Location {
-	where := manifest.Location{Entity: order.Entity, Row: order.Row, Field: order.Field}
+	where := manifest.Location{Entity: order.Entity, Row: order.Row, Field: order.Field, Path: order.path}
 	if order.Partner > 0 {
 		where.Related = []manifest.Location{{Entity: order.Entity, Row: order.Partner}}
 	}

@@ -76,6 +76,9 @@ type Job struct {
 	Seed string
 	// Can is what this run is able to do, gathered from every supplier.
 	Can capability.Set
+	// Reach is what the writers can do table by table, by the name of the table,
+	// or nil when every table is written the same way (corrupt.Reach).
+	Reach map[string]corrupt.Reach
 	// Schemes is the registry the damage of a numbered column goes through.
 	Schemes Providers
 }
@@ -101,7 +104,8 @@ func (j Job) choices() (corrupt.Engine, *corrupt.Selector, error) {
 	// What the damage carries with it is added here, once, rather than by each
 	// mode that builds a job (mutators.Brings).
 	can := j.Can.With(mutators.Brings()...)
-	engine := corrupt.New(j.Described, mutatorRegistry{}, schemeRegistry{j.Schemes}, can, seed.New(j.Seed))
+	engine := corrupt.New(j.Described, mutatorRegistry{}, schemeRegistry{j.Schemes}, can, seed.New(j.Seed)).
+		Within(j.Reach)
 	selector, err := corrupt.NewSelector(j.Policy, j.Schema, engine, j.Tables)
 	return engine, selector, err
 }

@@ -237,6 +237,36 @@ func TestAValueQuietlyChangedIsToldFromOneTakenAsSent(t *testing.T) {
 	}
 }
 
+// 🔴 A number sent in quotes and held as a number is not "held exactly as sent".
+// What is held is compared as text, where the two are one, so the report says
+// only what it knows. The finding is named after the key when no column stands
+// behind the damage.
+func TestDamageToTheJSONIsNotSaidToBeHeldAsSent(t *testing.T) {
+	quoted := damage(1, catalog.Rejection, catalog.Hard)
+	quoted.ValueAfter, quoted.JSONAfter = "42", `"42"`
+	added := damage(2, catalog.Rejection, catalog.Hard)
+	added.Location.Field, added.Location.Path = "", "extra"
+	added.HasValueAfter, added.ValueAfter, added.JSONAfter = false, "", `"x"`
+	held := map[string]response.Held{"pesel": {Text: "42"}}
+
+	report := compare(t, promised(t, 2, quoted, added), answered(
+		response.Row{Number: 1, Verdict: response.Accepted, Stored: held, HasStored: true},
+		response.Row{Number: 2, Verdict: response.Accepted, Stored: held, HasStored: true}))
+	if len(report.Findings) != 2 {
+		t.Fatalf("expected two findings, got %v", report.Findings)
+	}
+	for at, field := range []string{"pesel", "extra"} {
+		if found := report.Findings[at]; found.Detail != "the record was taken" || found.Field != field {
+			t.Errorf("the finding is about %q and says %q", found.Field, found.Detail)
+		}
+	}
+	for _, defect := range []manifest.Defect{quoted, added} {
+		if report.ByEntry().Of(defect).Finding == nil {
+			t.Errorf("the entry about %q does not find its own finding", defect.Location.Named())
+		}
+	}
+}
+
 // 🔴 A question the response record cannot answer is left unsettled rather than
 // counted as a pass.
 //

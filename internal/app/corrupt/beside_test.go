@@ -61,7 +61,7 @@ func TestTheDamageSeesTheCardOfItsOwnRow(t *testing.T) {
 			return corrupt.Cell{}, false
 		}
 		order := corrupt.Order{ID: "d1", Mutator: neighbourlyID, Entity: "payment", Row: given.row, Field: "code"}
-		if entry, change, _ := engine.ApplyInRow(order, cell); change.Value != given.want {
+		if entry, change, _ := engine.ApplyInRow(order, corrupt.Row{Cell: cell}); change.Value != given.want {
 			t.Errorf("%s: the damage saw %q beside the value, want %q (%s)",
 				given.what, change.Value, given.want, entry.FailureReason)
 		}

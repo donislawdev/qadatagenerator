@@ -7,10 +7,12 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/version"
@@ -70,8 +72,17 @@ func (p Prepared) job(described catalog.Catalog) damage.Job {
 	return damage.Job{
 		Described: described, Schema: schema, Tables: p.plan.Entities,
 		Policy: p.rec.Policy, Seed: p.rec.Seed, Can: canDo(p.rec, p.source, schema),
-		Schemes: p.source,
+		Reach: reachOf(p.rec.Output, p.plan.Entities), Schemes: p.source,
 	}
+}
+
+// reachOf is what the writers can do with each table of a plan.
+func reachOf(output recipe.Output, tables []dataset.Table) map[string]corrupt.Reach {
+	reach := make(map[string]corrupt.Reach, len(tables))
+	for _, table := range tables {
+		reach[table.Entity] = corrupt.Reach{File: capability.NewSet(format.CapabilitiesIn(output, table)...)}
+	}
+	return reach
 }
 
 // canDo gathers what this run is able to do, from every supplier taking part.

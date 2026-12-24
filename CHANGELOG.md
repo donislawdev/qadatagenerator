@@ -33,7 +33,7 @@ repository once they are released.
     given. `failure_kind` can now also be `excluded_by_policy`. `qadg verify` and
     the window still read manifests written by earlier versions.
   - The CSV form of the manifest lists skipped damage with an empty row and
-    column.
+    column. It also has a new last column, `only_in`.
 - `qadg verify` ends with exit code 4 in two cases where it used to end with 0:
   - Your application rejected every row, also those with no damage in them. That
     is what an expired token looks like, and it proves nothing about validation.
@@ -123,6 +123,23 @@ repository once they are released.
   format of the column is left alone, and the manifest says so.
 - `L2.date.impossible` also damages times of day, such as `25:00`, and keeps the
   format of the column, so `28.02.2025` becomes `30.02.2025`.
+- New kinds of damage for data written as JSON. A CSV or SQL file cannot show
+  them, so there they are skipped with that reason.
+  - `L2.json.missing_key` leaves out the key of a required field, and
+    `L2.json.null_value` writes `null` in place of its value.
+  - `L2.json.number_as_text` and `L2.json.boolean_as_text` put the value in
+    quotes, so `42` becomes `"42"`.
+  - `L2.json.list_for_value` puts the value in a list, so `"Smith"` becomes
+    `["Smith"]`.
+  - `L2.json.unknown_key` adds a key your data does not have.
+  - `L2.json.number_beyond_precision` writes `9007199254740993`, a correct number
+    that JavaScript and many JSON readers turn into `9007199254740992`. Your
+    application should give it back as it was sent.
+  - `L1.json.duplicate_key` repeats a key with another value.
+  - `L1.json.unclosed_brace` leaves the closing brace off one record of a
+    `format: jsonl` file.
+- An entry of the manifest about such damage has `json_after`, the exact JSON
+  that was written, because `42` and `"42"` are the same text.
 
 ### Changed
 

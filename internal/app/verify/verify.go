@@ -372,14 +372,14 @@ func missingFinding(defect manifest.Defect) Finding {
 // findingAbout is a disagreement about one entry, placed where the entry is.
 func findingAbout(defect manifest.Defect, kind Kind, detail string) *Finding {
 	return &Finding{Kind: kind, Entity: defect.Location.Entity, Row: defect.Location.Row,
-		Field: defect.Location.Field, Mutator: defect.Mutator, Confidence: defect.Confidence,
+		Field: defect.Location.Named(), Mutator: defect.Mutator, Confidence: defect.Confidence,
 		Detail: detail}
 }
 
 // unsettledAbout is a question about one entry, placed where the entry is.
 func unsettledAbout(defect manifest.Defect, reason string) *Unsettled {
 	return &Unsettled{Entity: defect.Location.Entity, Row: defect.Location.Row,
-		Field: defect.Location.Field, Mutator: defect.Mutator, Reason: reason}
+		Field: defect.Location.Named(), Mutator: defect.Mutator, Reason: reason}
 }
 
 // whatIsHeld says what the application is holding now, when it said.
@@ -389,9 +389,13 @@ func unsettledAbout(defect manifest.Defect, reason string) *Unsettled {
 // overlong string to the column width, reporting no error at all. A system
 // holding something other than what it was sent did not take the value, it took
 // a different one, and calling both of those "accepted" would hide the second.
+//
+// Damage to the JSON of a record is left out of that. What is held is compared
+// as text, and as text a number and the same number in quotes are one value, so
+// the comparison would say "exactly as sent" of the very thing that changed.
 func whatIsHeld(defect manifest.Defect, answer response.Row) string {
-	if !defect.HasValueAfter {
-		return "the value was taken"
+	if !defect.HasValueAfter || defect.JSONAfter != "" {
+		return "the record was taken"
 	}
 	changed, known := answer.Changed(defect.Location.Field, defect.ValueAfter)
 	switch {

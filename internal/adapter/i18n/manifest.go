@@ -168,6 +168,10 @@ const (
 	ManifestEntryNotApplied Key = "manifest.entry.not-applied"
 	ManifestEntryBefore     Key = "manifest.entry.before"
 	ManifestEntryAfter      Key = "manifest.entry.after"
+	// In front of the exact JSON the damage wrote, and the sentence about
+	// damage that only the requests carry.
+	ManifestEntryJSON         Key = "manifest.entry.json"
+	ManifestEntryOnlyRequests Key = "manifest.entry.only-requests"
 
 	// What the outcome column says once a response record is open: the short
 	// verdict of the application on the row, or that it gave none, or that
@@ -256,7 +260,7 @@ var manifestKeys = []Key{
 	ManifestCountRequested, ManifestCountApplied, ManifestCountNotApplied,
 	ManifestFactsSkippedKind, ManifestFactsSkippedKinds, ManifestSkippedTitle, ManifestSkippedSaid,
 	ManifestEntryApplied, ManifestEntryNotApplied,
-	ManifestEntryBefore, ManifestEntryAfter,
+	ManifestEntryBefore, ManifestEntryAfter, ManifestEntryJSON, ManifestEntryOnlyRequests,
 	ManifestAnswerAccepted, ManifestAnswerRejected, ManifestAnswerErrored,
 	ManifestAnswerNone, ManifestAnswerNotSettled,
 	ManifestColumnMutator, ManifestColumnPlace, ManifestColumnExpect,

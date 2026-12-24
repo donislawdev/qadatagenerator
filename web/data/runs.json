@@ -18,7 +18,7 @@
     {
       "command": "qadg generate form-validation.yaml",
       "exit": 0,
-      "printed": "       signup: 100 rows, 5 columns\n       signup: last_name follows gender, though no rule says so\n1 table, 100 rows written\n20 defects ordered, 20 applied, manifest in expectation-manifest.json\n11 of the 18 kinds of damage asked for were skipped, and the manifest names each one with the reason\n  1 because no column of this data is of a type they apply to\n  1 because this data, or the format it is written in, lacks something they need\n  9 because this build describes them and does not carry them out yet\n"
+      "printed": "       signup: 100 rows, 5 columns\n       signup: last_name follows gender, though no rule says so\n1 table, 100 rows written\n20 defects ordered, 20 applied, manifest in expectation-manifest.json\n18 of the 25 kinds of damage asked for were skipped, and the manifest names each one with the reason\n  1 because no column of this data is of a type they apply to\n  8 because this data, or the format it is written in, lacks something they need\n  9 because this build describes them and does not carry them out yet\n"
     },
     {
       "command": "qadg generate imei.yaml",
@@ -43,7 +43,7 @@
     {
       "command": "qadg generate negative-test-data.yaml",
       "exit": 0,
-      "printed": "       customer: 100 rows, 4 columns\n1 table, 100 rows written\n40 defects ordered, 39 applied, manifest in expectation-manifest.json\n1 defect could not be applied, and the manifest carries the reason for each one\n  1 because the values in those rows did not suit them\n15 of the 27 kinds of damage asked for were skipped, and the manifest names each one with the reason\n  1 because no column of this data is of a type they apply to\n  3 because this data, or the format it is written in, lacks something they need\n  11 because this build describes them and does not carry them out yet\n"
+      "printed": "       customer: 100 rows, 4 columns\n1 table, 100 rows written\n40 defects ordered, 39 applied, manifest in expectation-manifest.json\n1 defect could not be applied, and the manifest carries the reason for each one\n  1 because the values in those rows did not suit them\n22 of the 34 kinds of damage asked for were skipped, and the manifest names each one with the reason\n  1 because no column of this data is of a type they apply to\n  10 because this data, or the format it is written in, lacks something they need\n  11 because this build describes them and does not carry them out yet\n"
     },
     {
       "command": "qadg generate nip.yaml",
