@@ -62,6 +62,11 @@ type JSON struct {
 	// ended is the failure that stopped the run, kept because the walk that
 	// meets it writes nothing back.
 	ended error
+	// apart are the tables whose records never stand inside the record they
+	// belong to, and undone says records are written as they were before their
+	// damage. Only the bodies of requests set either (bodies.go).
+	apart  map[string]bool
+	undone bool
 }
 
 // Contract check.
@@ -131,15 +136,15 @@ func (w *JSON) open(name string) (document, error) {
 	return newDocument(file, w.lines), nil
 }
 
-// Begin starts a table, and opens its file when it goes to one of its own.
-func (w *JSON) Begin(planned dataset.Table) error {
+// tableOf is a table of the run, ready to have its records written.
+func (w *JSON) tableOf(planned dataset.Table) (*jsonTable, error) {
 	entity, known := w.rec.Entity(planned.Entity)
 	if !known {
-		return fault.New(fault.Runtime, "no entity called "+planned.Entity)
+		return nil, fault.New(fault.Runtime, "no entity called "+planned.Entity)
 	}
 	column, err := parentColumn(entity, planned)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	table := &jsonTable{entity: entity, planned: planned, column: column}
 	// The recipe was asked about two fields in one place before a writer was
@@ -148,6 +153,15 @@ func (w *JSON) Begin(planned dataset.Table) error {
 	typed(table.members, kindsIn(entity, w.values))
 	if parent, belongs := w.rec.Entity(planned.Parent); belongs {
 		table.parentKind = parentKind(parent, w.values)
+	}
+	return table, nil
+}
+
+// Begin starts a table, and opens its file when it goes to one of its own.
+func (w *JSON) Begin(planned dataset.Table) error {
+	table, err := w.tableOf(planned)
+	if err != nil {
+		return err
 	}
 	w.current = table
 	if !w.alone(table) {
@@ -300,7 +314,7 @@ func (w *JSON) relate() {
 	}
 	for _, table := range w.tables {
 		parent, held := byName[table.planned.Parent]
-		if table.planned.Parent == "" || !held {
+		if table.planned.Parent == "" || !held || w.apart[table.planned.Entity] {
 			continue
 		}
 		parent.children = append(parent.children, table)
@@ -441,11 +455,16 @@ func gather(children []*jsonTable, parent int) []nested {
 // by itself, so a reader loses that one record, and in an array it would lose
 // every record of the file.
 func (w *JSON) writeLine(into document, table *jsonTable, record dataset.Record, children []nested) {
+	w.writeAlone(into, table, record, children)
+	into.write("\n")
+}
+
+// writeAlone writes one record as a document by itself.
+func (w *JSON) writeAlone(into document, table *jsonTable, record dataset.Record, children []nested) {
 	w.openRecord(into, table, record, 0, children)
-	if record.Body() != dataset.BodyUnclosed {
+	if w.undone || record.Body() != dataset.BodyUnclosed {
 		into.write("}")
 	}
-	into.write("\n")
 }
 
 // writeRecord writes one object among others.
@@ -460,6 +479,9 @@ func (w *JSON) writeRecord(into document, table *jsonTable, record dataset.Recor
 // damage added, what names its parent, and the records that belong to it.
 func (w *JSON) openRecord(into document, table *jsonTable, record dataset.Record,
 	depth int, children []nested) {
+	if w.undone {
+		record = record.BeforeDamage()
+	}
 	into.write("{")
 	followed := into.members(table.members, record, depth+1)
 	next := func(name string) {
@@ -474,7 +496,7 @@ func (w *JSON) openRecord(into document, table *jsonTable, record dataset.Record
 		next(added.Key)
 		into.write(added.JSON)
 	}
-	if table.column != "" {
+	if table.column != "" && !w.saidByPlace(depth) {
 		next(table.column)
 		into.write(w.parentOf(table, record))
 	}
@@ -484,13 +506,28 @@ func (w *JSON) openRecord(into document, table *jsonTable, record dataset.Record
 	}
 }
 
+// saidByPlace reports whether a record this deep names no parent, because it
+// stands inside it and nobody reads it anywhere else.
+//
+// That is so in the body of a request. An application that takes an order with its
+// lines gives the order its number itself, and one that refuses keys it does not
+// know would refuse every order for a key the person never asked for. The files
+// keep the key, since somebody may read the records out of them one by one.
+func (w *JSON) saidByPlace(depth int) bool {
+	return w.apart != nil && depth > 0
+}
+
 // parentOf writes what names the parent of a record, or null for a record that
 // belongs to none of the rows the parent table holds.
 func (w *JSON) parentOf(table *jsonTable, record dataset.Record) string {
 	if !w.keys.holds(table.planned.Parent, record.Parent) {
 		return jsontext.Null
 	}
-	return table.parentKind.Write(w.keys.of(table.planned.Parent, record.Parent))
+	named := w.keys.of(table.planned.Parent, record.Parent)
+	if was, changed := w.keys.before[table.planned.Parent][record.Parent]; changed && w.undone {
+		named = was
+	}
+	return table.parentKind.Write(named)
 }
 
 // document is where the bytes of one file go on their way to a disk.

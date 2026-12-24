@@ -32,6 +32,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/infer"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/sourcecsv"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
@@ -150,6 +151,10 @@ type Settings struct {
 	Overwrite bool
 	// Manifest is the extra form the manifest is exported in, empty for none.
 	Manifest string
+	// Types is what somebody who knows the file says its columns hold.
+	Types []infer.Declared
+	// Requests is the requests to write beside the damaged file, if any.
+	Requests requests.Wanted
 }
 
 // Defaults is the settings a run has before anybody changes anything.
@@ -215,6 +220,16 @@ func OutputName(source string) string {
 	return sourcecsv.EntityOf(source) + Suffix
 }
 
+// writes names every file a run leaves behind.
+func (s Settings) writes(source string) []string {
+	names := []string{OutputName(source)}
+	// A tool nobody knows has no files, and is refused where it is asked about.
+	if tool, known := requests.Named(s.Requests.Tool); known {
+		names = append(names, tool.Files...)
+	}
+	return append(names, damage.Files(s.Manifest)...)
+}
+
 // CheckOutput refuses a run that would write over the file it is reading.
 //
 // # Every file the run writes, not only the damaged one
@@ -233,7 +248,7 @@ func OutputName(source string) string {
 // somebody changes how the name is built, it is what stands between that change
 // and a person losing the file they handed over.
 func CheckOutput(source string, settings Settings) Refusal {
-	for _, name := range append([]string{OutputName(source)}, damage.Files(settings.Manifest)...) {
+	for _, name := range settings.writes(source) {
 		if store.SameFile(filepath.Join(settings.Out, name), source) {
 			return Refusal{Kind: WouldOverwriteSource, Value: source}
 		}
@@ -329,26 +344,34 @@ type Plan struct {
 	Writes []string
 	// Out is where it would leave them.
 	Out string
+	// Sends is the requests it would write, if any.
+	Sends requests.Settings
 }
 
 // Plan says what the policy asks for and writes nothing.
 func (o *Opened) Plan(settings Settings, described catalog.Catalog) (Plan, error) {
-	planned, err := damage.PlanOf(o.job(settings, described))
+	run, err := o.read(settings)
 	if err != nil {
 		return Plan{}, err
 	}
-	return Plan{
-		Planned: planned,
-		Out:     settings.Out,
-		Writes:  append([]string{OutputName(o.path)}, damage.Files(settings.Manifest)...),
-	}, nil
+	planned, err := damage.PlanOf(o.job(settings, described, run))
+	if err != nil {
+		return Plan{}, err
+	}
+	return Plan{Planned: planned, Out: settings.Out, Writes: settings.writes(o.path), Sends: run.sends}, nil
 }
 
 // job is the damage a run with these settings does to this file.
-func (o *Opened) job(settings Settings, described catalog.Catalog) damage.Job {
+func (o *Opened) job(settings Settings, described catalog.Catalog, run asked) damage.Job {
+	table := o.file.Table()
+	inFile, inRequests := format.CapabilitiesOf(format.NameCSV), run.sends.Capabilities(run.rec, table.Entity)
 	return damage.Job{
-		Described: described, Schema: o.shape, Tables: []dataset.Table{o.file.Table()},
-		Policy: settings.Policy(), Seed: settings.seed(), Can: o.canDo(), Schemes: o.from,
+		Described: described, Schema: run.shape, Tables: []dataset.Table{table},
+		Policy: settings.Policy(), Seed: settings.seed(), Schemes: o.from,
+		Can: o.canDo(run.shape).With(inFile...).With(inRequests...),
+		Reach: map[string]corrupt.Reach{table.Entity: {
+			File: capability.NewSet(inFile...), Requests: capability.NewSet(inRequests...),
+		}},
 	}
 }
 
@@ -364,6 +387,10 @@ type Result struct {
 	// back, if any. It is a fact rather than a sentence, so that each surface
 	// says it in its own words.
 	Oversized []damage.Oversize
+	// Sends is the requests this run wrote, if any, how many there are, and how
+	// many of them send a damaged record once more as it was.
+	Sends             requests.Settings
+	Sent, SentAsItWas int
 }
 
 // Corrupt runs the engine over the file and puts everything on the disk, or
@@ -397,47 +424,60 @@ func (o *Opened) Corrupt(settings Settings, described catalog.Catalog,
 		}
 	}()
 
-	run, written, err := o.start(settings, described, files)
+	read, err := o.read(settings)
+	if err != nil {
+		return Result{}, err
+	}
+	run, sender, err := o.start(settings, described, files, read, stop)
 	if err != nil {
 		return Result{}, err
 	}
 	// Counted outside the damage, for the reason produce gives at its own run:
 	// the count is of the records of the file, and the screen sets it against
 	// how many the file holds (UX-GUI-005).
-	if err := corrupt.Run(o.file, dataset.CountedBy(run.Writer(), stop), stop); err != nil {
+	if err := corrupt.Run(read.records(o.file), dataset.CountedBy(run.Writer(), stop), stop); err != nil {
 		return Result{}, err
 	}
-	if err := run.Finish(o.envelope(settings, run, at)); err != nil {
+	if err := run.Finish(o.envelope(settings, run, read.shape, at)); err != nil {
 		return Result{}, err
 	}
 	if err := files.Commit(); err != nil {
 		return Result{}, err
 	}
 	committed = true
-	return Result{
-		Written:   append([]string{written}, damage.Files(settings.Manifest)...),
+	result := Result{
+		Written:   settings.writes(o.path),
 		Out:       settings.Out,
 		Counts:    run.Counts(),
 		Oversized: damage.Oversized(settings.Out, settings.Manifest),
-	}, nil
+		Sends:     read.sends,
+	}
+	if sender != nil {
+		result.Sent, result.SentAsItWas = sender.Sent()
+	}
+	return result, nil
 }
 
-// start assembles the writer, the engine and the manifest, and says what the
-// damaged file is called.
-func (o *Opened) start(settings Settings, described catalog.Catalog,
-	files *store.Set) (*damage.Run, string, error) {
-	written := OutputName(o.path)
-	writer, err := format.NewPlainCSV(fileMaker{files}, written, settings.Delimiter)
+// start assembles the writer, the requests when some were asked for, the engine
+// and the manifest.
+func (o *Opened) start(settings Settings, described catalog.Catalog, files *store.Set, read asked,
+	stop corrupt.Halt) (*damage.Run, *requests.Writer, error) {
+	data, err := format.NewPlainCSV(fileMaker{files}, OutputName(o.path), settings.Delimiter)
 	if err != nil {
-		return nil, "", err
+		return nil, nil, err
 	}
-	run, err := damage.Start(damage.Ask{
-		Job: o.job(settings, described), Files: files, Next: writer, Form: settings.Manifest,
-	})
-	if err != nil {
-		return nil, "", err
+	ask := damage.Ask{Job: o.job(settings, described, read), Files: files, Next: data, Form: settings.Manifest}
+	var sender *requests.Writer
+	if read.sends.Asked() {
+		sender, err = requests.New(requests.Job{Recipe: read.rec, Values: o.from, Settings: read.sends,
+			Title: read.rec.Name, Files: files, Stop: stop})
+		if err != nil {
+			return nil, nil, err
+		}
+		ask.Next, ask.Requests, ask.Originals = sender.Beside(data), sender, read.sends.Originals
 	}
-	return run, written, nil
+	run, err := damage.Start(ask)
+	return run, sender, err
 }
 
 // canDo gathers what this run is able to do when nothing declared anything.
@@ -447,10 +487,9 @@ func (o *Opened) start(settings Settings, described catalog.Catalog,
 // somebody wrote down, and it therefore brings much less: no maximum length, no
 // required column, no key and no relation. That is the point rather than a
 // shortfall, and every entry it leaves inapplicable says so in the manifest.
-func (o *Opened) canDo() capability.Set {
-	names := format.CapabilitiesOf(format.NameCSV)
-	names = append(names, recipe.CapabilitiesOf(o.shape)...)
-	names = append(names, values.CapabilitiesOfView(o.shape, o.from)...)
+func (o *Opened) canDo(shape infer.Schema) capability.Set {
+	names := recipe.CapabilitiesOf(shape)
+	names = append(names, values.CapabilitiesOfView(shape, o.from)...)
 	// What the damage carries with it is added by the damage package, as it is
 	// for a recipe.
 	return capability.NewSet(names...)
@@ -458,14 +497,14 @@ func (o *Opened) canDo() capability.Set {
 
 // envelope is what the manifest carries about the run as a whole, including the
 // evidence for everything this mode had to guess.
-func (o *Opened) envelope(settings Settings, run *damage.Run, at time.Time) manifest.Run {
+func (o *Opened) envelope(settings Settings, run *damage.Run, shape infer.Schema, at time.Time) manifest.Run {
 	return manifest.Run{
 		GeneratedAt:    at.UTC().Format(time.RFC3339),
 		Seed:           settings.seed(),
 		Locale:         settings.Locale,
 		CatalogVersion: version.Catalog,
 		Source:         o.path,
-		Inference:      o.inference(),
+		Inference:      inference(shape),
 		RowsTotal:      o.file.Table().Rows,
 		RowsMutated:    run.RowsMutated(),
 		// One file is one table, named the way every entry of this run names
@@ -484,8 +523,8 @@ func (o *Opened) envelope(settings Settings, run *damage.Run, at time.Time) mani
 // that a reader of a truncated account can tell it from a complete one and work
 // out exactly how much is missing. A count that stopped with the list would
 // have made the two indistinguishable, which is the failure this guards.
-func (o *Opened) inference() *manifest.Inference {
-	findings := o.shape.Findings()
+func inference(shape infer.Schema) *manifest.Inference {
+	findings := shape.Findings()
 	record := &manifest.Inference{
 		Method:       InferenceMethod,
 		NotInferred:  infer.NotInferred(),
@@ -500,7 +539,7 @@ func (o *Opened) inference() *manifest.Inference {
 			Scheme: finding.Scheme, Basis: finding.Basis,
 		})
 	}
-	for _, relation := range o.shape.Relations() {
+	for _, relation := range shape.Relations() {
 		record.Relations = append(record.Relations, manifest.InferredRelation{
 			Field: relation.Field, With: relation.With,
 			Kind: string(relation.Kind), Basis: relation.Basis,

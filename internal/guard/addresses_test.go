@@ -22,9 +22,9 @@ func TestEveryAddressInTheProductSaysWhatItIsFor(t *testing.T) {
 
 func TestTheAddressGuardSeesAnAddressWhereverItStands(t *testing.T) {
 	const file = "internal/report/report.go"
-	allowed := map[string]Addressed{file: {Under: []string{"https://example.org/project"}, Why: "the case under test"}}
+	allowed := map[string]Addressed{file: {Under: []string{"https://example.org/project", "ftp://"}, Why: "the case under test"}}
 	const head = "package report\n\n// See https://example.net/standard, which is a comment.\n" +
-		"const page = \"https://example.org/project/help\"\n"
+		"const page = \"https://example.org/project/help\"\n\nconst scheme = \"ftp://\"\n"
 
 	cases := []struct {
 		name, body, want string
@@ -33,13 +33,15 @@ func TestTheAddressGuardSeesAnAddressWhereverItStands(t *testing.T) {
 		{"another page of the same project", head + "const more = \"https://example.org/project#more\"\n", ""},
 		{"a file, which is not the web", head + "const local = \"file:///tmp/report\"\n", ""},
 		{"a new address", head + "const sent = \"https://collector.example.net/v1\"\n",
-			file + ":5 names https://collector.example.net/v1"},
+			file + ":7 names https://collector.example.net/v1"},
+		{"an address of a scheme that may stand alone", head + "const sent = \"ftp://example.net/in\"\n",
+			file + ":7 names ftp://example.net/in"},
 		{"an address inside a sentence", head + "const said = \"send it to HTTP://example.net/in and wait\"\n",
-			file + ":5 names HTTP://example.net/in"},
-		{"a socket of the web", head + "const live = `wss://example.net/live`\n", file + ":5 names wss://example.net/live"},
+			file + ":7 names HTTP://example.net/in"},
+		{"a socket of the web", head + "const live = `wss://example.net/live`\n", file + ":7 names wss://example.net/live"},
 		{"a project whose name begins the same way", head + "const other = \"https://example.org/projector\"\n",
-			file + ":5 names https://example.org/projector"},
-		{"an entry nothing needs", "package report\n", file + " is allowed addresses under https://example.org/project and names none"},
+			file + ":7 names https://example.org/projector"},
+		{"an entry nothing needs", "package report\n\nconst scheme = \"ftp://\"\n", file + " is allowed addresses under https://example.org/project and names none"},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {

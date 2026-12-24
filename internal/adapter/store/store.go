@@ -46,6 +46,9 @@ type Set struct {
 	destined  map[string]bool
 	reserved  map[string]bool
 	open      []*File
+	// folders are the names of the set that are folders, each with what tells
+	// whether a file in it is one a run writes there.
+	folders map[string]Ours
 }
 
 // File is one file of a set, under its temporary name until the set commits.
@@ -89,6 +92,7 @@ func New(dir string, overwrite bool) *Set {
 		pending:   make(map[string]string),
 		destined:  make(map[string]bool),
 		reserved:  make(map[string]bool),
+		folders:   make(map[string]Ours),
 	}
 }
 
@@ -262,11 +266,14 @@ var ErrTaken = errors.New("a file of the run is already there")
 // replacing cannot reach it, and the run refuses it before writing anything,
 // in words of its own (replaceable). It is asked by name and only once, because
 // the answer belongs to a moment and the run asks again when it takes each name.
+//
+// A name that ends in a slash is of a folder the run writes (Folder), and there
+// the two change places.
 func FilesThere(dir string, names []string) []string {
 	var there []string
 	for _, name := range names {
 		held, err := os.Lstat(filepath.Join(dir, name))
-		if err == nil && !held.IsDir() {
+		if err == nil && held.IsDir() == strings.HasSuffix(name, "/") {
 			there = append(there, name)
 		}
 	}
@@ -377,7 +384,7 @@ func (s *Set) Commit() error {
 		// a failure of the run: every file is in place, and the copy is a
 		// hidden file beside them rather than a missing one.
 		if done.earlier != "" {
-			_ = os.Remove(done.earlier)
+			s.removeEarlier(done)
 		}
 		// Once the real file is in place it is the thing that stops the next
 		// run, so the marker has done its job and goes. Leaving it would block
@@ -437,6 +444,9 @@ type placed struct {
 // directory to a hidden name is not what replacing a file was allowed to do. The
 // rename onto it fails and the run is undone, as it was before this existed.
 func (s *Set) setAside(final string) (string, error) {
+	if ours, folder := s.folders[final]; folder {
+		return s.setFolderAside(final, ours)
+	}
 	held, err := os.Lstat(final)
 	if err != nil || held.IsDir() {
 		return "", nil
@@ -505,7 +515,7 @@ func (s *Set) Discard() {
 	}
 	s.open = nil
 	for temporary := range s.pending {
-		_ = os.Remove(temporary)
+		discardTemporary(temporary)
 		delete(s.pending, temporary)
 	}
 	// The markers go too. A marker left behind stops every later run against

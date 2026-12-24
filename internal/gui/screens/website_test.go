@@ -344,7 +344,7 @@ func answeredFor(t *testing.T, printed string, rows int, path string) response.R
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	actual, err := responsefile.Load(path)
+	actual, err := responsefile.Load(path, response.UsualReading())
 	if err != nil {
 		t.Fatalf("the record made from the README cannot be read: %v", err)
 	}

@@ -32,7 +32,8 @@ import (
 // worth checking are exactly the ones nobody wants to keep on a disk.
 type Files struct {
 	Manifest func(path string) (manifest.Manifest, error)
-	Response func(path string) (response.Record, error)
+	// Response takes what an HTTP status in a table of results means.
+	Response func(path string, statuses response.Reading) (response.Record, error)
 	// Save puts a file in its place whole, or leaves what was there.
 	Save func(path string, contents []byte) error
 }

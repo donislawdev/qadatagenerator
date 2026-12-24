@@ -40,6 +40,7 @@ var programParts = []part{
 				"internal/domain/provider", "internal/domain/recipe", "internal/domain/seed"},
 			"internal/domain/provider": {"internal/domain/capability", "internal/domain/seed"},
 			"internal/domain/recipe":   {"internal/domain/capability", "internal/domain/jsontext"},
+			"internal/domain/request":  {"internal/domain/catalog", "internal/domain/manifest"},
 		},
 		why: "the domain knows nothing about files, formats, the command line or the window",
 	},
@@ -59,6 +60,8 @@ var programParts = []part{
 			"internal/adapter/recipefile": {"internal/adapter/recipeyaml", "internal/adapter/store",
 				"internal/adapter/textmark"},
 			"internal/adapter/recipeyaml": {"internal/adapter/textmark"},
+			// A request holds a record the way a file of lines does, and stands beside it.
+			"internal/adapter/requests": {"internal/adapter/format", "internal/adapter/store"},
 			"internal/adapter/responsefile": {"internal/adapter/boundedfile", "internal/adapter/csvfault",
 				"internal/adapter/textmark"},
 			"internal/adapter/sourcecsv": {"internal/adapter/csvfault", "internal/adapter/textmark"},

@@ -32,6 +32,30 @@ type rowDocument struct {
 	Message  string       `json:"message"`
 	Stored   storedValues `json:"stored"`
 	Warnings []string     `json:"warnings"`
+	Request  scalar       `json:"request"`
+	Sent     sentAs       `json:"sent"`
+}
+
+// sentAs says whether the record was sent as it was before its damage.
+type sentAs bool
+
+// UnmarshalJSON refuses any other word, for the reason an unknown member is
+// refused: read as nothing, it would put the answer to the original in the place
+// of the answer to the damaged record.
+func (s *sentAs) UnmarshalJSON(raw []byte) error {
+	var written *string
+	if err := json.Unmarshal(raw, &written); err != nil {
+		return errors.New("sent holds the text " + sentOriginal + " or is left out")
+	}
+	if written == nil {
+		return nil
+	}
+	original, known := originalOf(*written)
+	if !known {
+		return errors.New("sent holds the text " + sentOriginal + " or is left out")
+	}
+	*s = sentAs(original)
+	return nil
 }
 
 // storedValues is what an application holds, by column.
@@ -190,9 +214,14 @@ func asRecord(read document) response.Record {
 			HasStored:   row.Stored != nil,
 			Warnings:    row.Warnings,
 			HasWarnings: row.Warnings != nil,
+			Request:     row.Request.Text,
 		}
 		if row.Row != nil {
 			made.Number = *row.Row
+		}
+		if row.Sent {
+			built.Originals = append(built.Originals, made)
+			continue
 		}
 		built.Rows = append(built.Rows, made)
 	}

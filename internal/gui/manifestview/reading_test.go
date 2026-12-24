@@ -166,7 +166,7 @@ func answering(t *testing.T) (*View, *[]func() func()) {
 		{Number: 1, Verdict: response.Accepted},
 	}}
 	view := New(i18n.English, nil, Files{
-		Response: func(string) (response.Record, error) { return record, nil },
+		Response: func(string, response.Reading) (response.Record, error) { return record, nil },
 	}, func(read func() func(), _ func(error) func()) {
 		waiting = append(waiting, read)
 	}, nil)

@@ -17,6 +17,9 @@ type Object struct {
 	Extra []Member
 	// Body is what became of the object as a whole.
 	Body Body
+	// Before is the record as it was until its damage, and nil when nobody asked
+	// for that to be kept. Unlike the rest it is there for damage to a value too.
+	Before *Record
 }
 
 // Cell is how one cell stands in the object.
@@ -50,6 +53,15 @@ const (
 	// BodyMislabelled is a whole object said to be something other than JSON.
 	BodyMislabelled
 )
+
+// BeforeDamage returns the record as it was until its damage, or as it is when it
+// has none or nobody kept what it was.
+func (r Record) BeforeDamage() Record {
+	if r.Object == nil || r.Object.Before == nil {
+		return r
+	}
+	return *r.Object.Before
+}
 
 // CellAt returns how damage left the cell in the given column of the object, and
 // whether it did anything to it.

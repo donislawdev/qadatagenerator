@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
@@ -74,6 +75,9 @@ type Written struct {
 	// Oversized are the manifests this run wrote that this build will not read
 	// back, if any.
 	Oversized []damage.Oversize
+	// Requests is how many requests the run wrote, and Originals how many of them
+	// send a damaged record once more as it was.
+	Requests, Originals int
 }
 
 // Writes names every file a run leaves behind, given the files its writer asks
@@ -107,6 +111,8 @@ type Prepared struct {
 	rec    recipe.Recipe
 	source values.Source
 	plan   generate.Plan
+	// sends is the requests the run writes beside the data, if any.
+	sends requests.Settings
 }
 
 // Prepare plans a run of the recipe and writes nothing.
@@ -121,6 +127,31 @@ func Prepare(rec recipe.Recipe, source values.Source, stop generate.Halt) (Prepa
 	}
 	return Prepared{rec: rec, source: source, plan: plan}, nil
 }
+
+// Sending returns the run with its records written as requests too. It refuses
+// what the plan already shows cannot be sent, so that a dry run says it as well.
+//
+// The requests belong to the plan and not to the settings of the run, because they
+// decide what damage the data can carry: a key left out of an object is something
+// a request shows and a comma separated file does not.
+func (p Prepared) Sending(asked requests.Settings) (Prepared, error) {
+	if !asked.Asked() {
+		return p, nil
+	}
+	rows := map[string]int{}
+	for _, table := range p.plan.Entities {
+		rows[table.Entity] = table.Rows
+	}
+	if err := asked.Fits(func(entity string) int { return rows[entity] }); err != nil {
+		return Prepared{}, err
+	}
+	p.sends = asked
+	return p, nil
+}
+
+// Sent is the requests the run writes beside the data, which are none unless
+// Sending was given some.
+func (p Prepared) Sent() requests.Settings { return p.sends }
 
 // Plan is what the run will follow, with what it will not do written into it.
 func (p Prepared) Plan() generate.Plan { return p.plan }
@@ -158,7 +189,7 @@ func (p Prepared) Files(settings Settings) ([]string, error) {
 	for _, file := range written {
 		data = append(data, file.Name)
 	}
-	return Writes(data, p.rec.Policy.Asks(), settings.Manifest), nil
+	return Writes(append(data, p.sends.Tool.Files...), p.rec.Policy.Asks(), settings.Manifest), nil
 }
 
 // Write produces the dataset a recipe describes and leaves it in a directory,
@@ -207,10 +238,14 @@ func (p Prepared) Write(settings Settings, stop generate.Halt, at time.Time) (Wr
 	if err != nil {
 		return Written{}, err
 	}
+	writer, sender, err := p.withRequests(writer, set, stop)
+	if err != nil {
+		return Written{}, err
+	}
 	// A recipe with a policy has its damage done on the way to the disk, and
 	// the manifest joins this same set of files. The first pillar is untouched
 	// by this: a recipe without a policy gets the writer it always got.
-	writer, broken, err := p.withDamage(writer, set, settings.Manifest)
+	writer, broken, err := p.withDamage(damage.Ask{Files: set, Next: writer, Form: settings.Manifest}, sender)
 	if err != nil {
 		return Written{}, err
 	}
@@ -239,7 +274,10 @@ func (p Prepared) Write(settings Settings, stop generate.Halt, at time.Time) (Wr
 		return Written{}, err
 	}
 	committed = true
-	written.Files = Writes(files.names, written.Damaged, settings.Manifest)
+	if sender != nil {
+		written.Requests, written.Originals = sender.Sent()
+	}
+	written.Files = Writes(append(files.names, p.sends.Tool.Files...), written.Damaged, settings.Manifest)
 	if broken != nil {
 		written.Oversized = damage.Oversized(settings.Into, settings.Manifest)
 	}

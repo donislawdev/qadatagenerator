@@ -35,6 +35,34 @@
         {
           "name": "--dry-run",
           "summary": "Say what would be produced and write nothing."
+        },
+        {
+          "name": "--requests <tool>",
+          "summary": "Also write every record as a request to your API, for postman, bruno, curl, k6, jmeter. Nothing is sent, the tool does that."
+        },
+        {
+          "name": "--url <address>",
+          "summary": "Where the requests go, such as http://localhost:8080/customers. Repeat it as entity=address when several entities are sent."
+        },
+        {
+          "name": "--method <name>",
+          "summary": "The method of the requests: POST, PUT, PATCH. Defaults to POST."
+        },
+        {
+          "name": "--auth <how>",
+          "summary": "bearer sends a token the tool reads from QADG_API_TOKEN when it runs. No file holds the token."
+        },
+        {
+          "name": "--send-original",
+          "summary": "After a record your application should reject, send the same record without the damage. When that one is accepted, the damage is what was rejected."
+        },
+        {
+          "name": "--accept <statuses>",
+          "summary": "HTTP statuses that mean your application took the row, such as 201 or 2xx. Defaults to 2xx. Goes into the requests, which check the answers."
+        },
+        {
+          "name": "--reject <statuses>",
+          "summary": "HTTP statuses that mean it refused the row, such as 400,422. Defaults to 400,413,415,422. Goes into the requests, which check the answers."
         }
       ]
     },
@@ -45,6 +73,14 @@
       "what": "Reads the manifest a run wrote and a record of what your application did with that data, and reports where the two disagree. It is the only command that fails because of your application rather than because of itself.",
       "example": "qadg verify --junit verify.xml expectation-manifest.json response.json",
       "flags": [
+        {
+          "name": "--accept <statuses>",
+          "summary": "HTTP statuses that mean your application took the row, such as 201 or 2xx. Defaults to 2xx."
+        },
+        {
+          "name": "--reject <statuses>",
+          "summary": "HTTP statuses that mean it refused the row, such as 400,422. Defaults to 400,413,415,422."
+        },
         {
           "name": "--junit <file>",
           "summary": "Also write the result as JUnit XML, the test report GitLab and Jenkins show. Every damage is one test."
@@ -105,6 +141,38 @@
         {
           "name": "--dry-run",
           "summary": "Say what was worked out and what would be damaged, and write nothing."
+        },
+        {
+          "name": "--types <list>",
+          "summary": "What columns hold, such as quantity=integer,active=boolean: integer, decimal, boolean, string. Nothing is guessed from the values, so without it numbers are damaged as text and sent as text. An empty value of such a column is sent as null."
+        },
+        {
+          "name": "--requests <tool>",
+          "summary": "Also write every record as a request to your API, for postman, bruno, curl, k6, jmeter. Nothing is sent, the tool does that."
+        },
+        {
+          "name": "--url <address>",
+          "summary": "Where the requests go, such as http://localhost:8080/customers. Repeat it as entity=address when several entities are sent."
+        },
+        {
+          "name": "--method <name>",
+          "summary": "The method of the requests: POST, PUT, PATCH. Defaults to POST."
+        },
+        {
+          "name": "--auth <how>",
+          "summary": "bearer sends a token the tool reads from QADG_API_TOKEN when it runs. No file holds the token."
+        },
+        {
+          "name": "--send-original",
+          "summary": "After a record your application should reject, send the same record without the damage. When that one is accepted, the damage is what was rejected."
+        },
+        {
+          "name": "--accept <statuses>",
+          "summary": "HTTP statuses that mean your application took the row, such as 201 or 2xx. Defaults to 2xx. Goes into the requests, which check the answers."
+        },
+        {
+          "name": "--reject <statuses>",
+          "summary": "HTTP statuses that mean it refused the row, such as 400,422. Defaults to 400,413,415,422. Goes into the requests, which check the answers."
         }
       ]
     },

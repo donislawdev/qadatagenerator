@@ -2,6 +2,8 @@ package cli
 
 import (
 	"flag"
+	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -47,6 +49,8 @@ type takeFlags struct {
 	// is passing the flag yet, while changing a default later changes every one
 	// of them silently. The safer of the two therefore goes first.
 	manifest *string
+	types    *string
+	requests *requestFlags
 	given    map[string]bool
 }
 
@@ -64,6 +68,8 @@ func declareCorrupt(set *flag.FlagSet) *takeFlags {
 		overwrite: set.Bool("overwrite", false, ""),
 		dryRun:    set.Bool("dry-run", false, ""),
 		manifest:  set.String("manifest", "", ""),
+		types:     set.String("types", "", ""),
+		requests:  declareRequests(set),
 		given:     map[string]bool{},
 	}
 }
@@ -75,12 +81,12 @@ func (f *takeFlags) note(set *flag.FlagSet) {
 }
 
 // settings turns the flags into what the mode takes.
-func (f *takeFlags) settings() take.Settings {
+func (f *takeFlags) settings(types []infer.Declared) take.Settings {
 	return take.Settings{
 		Out: *f.out, Seed: *f.seed, Layers: take.NamesIn(*f.layers), Rows: *f.rows,
 		PerRow: *f.perRow, ExcludeFields: take.NamesIn(*f.exclude),
 		Delimiter: *f.delimiter, Locale: *f.locale, Overwrite: *f.overwrite,
-		Manifest: *f.manifest,
+		Manifest: *f.manifest, Types: types, Requests: f.requests.wanted(),
 	}
 }
 
@@ -106,7 +112,14 @@ func corruptFile(out *streams, path string, own *takeFlags) int {
 	if err != nil {
 		return fail(out, err)
 	}
-	settings := own.settings()
+	if refusal, refused := own.requests.read(own.given); refused {
+		return usage(out, refusal)
+	}
+	types, err := infer.DeclaredIn(*own.types)
+	if err != nil {
+		return fail(out, err)
+	}
+	settings := own.settings(types)
 	// Everything answerable without the file is answered first. The file is
 	// somebody else's and they chose its size, so a pass over it must not be
 	// the price of a typo.
@@ -115,6 +128,9 @@ func corruptFile(out *streams, path string, own *takeFlags) int {
 	}
 	if refusal := take.CheckOutput(path, settings); refusal.Refused() {
 		return usage(out, refusalOf(refusal))
+	}
+	if err := take.CheckRequests(path, settings); err != nil {
+		return fail(out, err)
 	}
 
 	// Nothing here watches signals yet, so an interrupt during the reading ends
@@ -126,30 +142,34 @@ func corruptFile(out *streams, path string, own *takeFlags) int {
 	}
 	defer func() { _ = opened.Close() }()
 
-	sayWhatWasWorkedOut(out, opened, *own.dryRun)
+	shape, err := opened.ShapeFor(settings)
+	if err != nil {
+		return fail(out, err)
+	}
+	sayWhatWasWorkedOut(out, opened, shape, *own.dryRun)
 	if *own.dryRun {
-		if err := sayWhatWouldHappen(out, opened, own, described); err != nil {
+		if err := sayWhatWouldHappen(out, opened, settings, described); err != nil {
 			return fail(out, err)
 		}
 		return finish(out, codeOK)
 	}
-	return writeDamaged(out, opened, own, described)
+	return writeDamaged(out, opened, settings, described)
 }
 
 // writeDamaged runs the engine over the file and says what was left behind.
-func writeDamaged(out *streams, opened *take.Opened, own *takeFlags,
+func writeDamaged(out *streams, opened *take.Opened, settings take.Settings,
 	described catalog.Catalog) int {
 	// The watch starts here rather than at the top, because up to this line
 	// nothing has been written and there is nothing to take back.
 	watcher := watchSignals()
 	defer watcher.release()
 
-	result, err := opened.Corrupt(own.settings(), described, watcher, time.Now())
+	result, err := opened.Corrupt(settings, described, watcher, time.Now())
 	if err != nil {
 		return fail(out, err)
 	}
 	out.note(fault.Listed(result.Written) + " written to " + result.Out)
-	for _, line := range summaryOf(result.Counts, *own.manifest) {
+	for _, line := range summaryOf(result.Counts, settings.Manifest) {
 		out.note(line)
 	}
 	sayNothingDamaged(out, result.Counts, raiseCorruptRows)
@@ -160,6 +180,9 @@ func writeDamaged(out *streams, opened *take.Opened, own *takeFlags,
 	for _, big := range result.Oversized {
 		out.note(tooLargeSentence(big.Name, big.Bytes))
 	}
+	sayWhatIsCopied(out, result.Sends)
+	sayWhatIsSent(out, result.Sends, nil, true)
+	sayHowToSend(out, result.Sends, wrote{dir: result.Out, all: result.Sent, originals: result.SentAsItWas, damaged: true})
 	return finish(out, codeOK)
 }
 
@@ -269,15 +292,18 @@ func refusalOf(refusal take.Refusal) problem {
 // The manifest is where they live for good, and it holds all of them however
 // many there are. This is the same information for the person watching, up to
 // the point where there is more of it than a person watching can read.
-func sayWhatWasWorkedOut(out *streams, opened *take.Opened, dryRun bool) {
-	table := opened.Table()
+func sayWhatWasWorkedOut(out *streams, opened *take.Opened, shape infer.Schema, dryRun bool) {
+	table, findings := opened.Table(), shape.Findings()
 	out.note(table.Entity + ": " + counted(table.Rows, "row") + ", " +
-		counted(len(table.Columns), "column") + ", nothing declared what any of them holds")
-	shape := opened.Shape()
-	findings := shape.Findings()
+		counted(len(table.Columns), "column") + ", " + whatWasDeclared(findings))
 	for _, finding := range findings[:named(len(findings))] {
 		out.detail(finding.Field + " taken for " + describeFinding(finding) + ", because " +
 			finding.Basis)
+	}
+	for _, finding := range findings {
+		if finding.Unlike != "" {
+			out.warn(fmt.Sprintf(warnUnlike, finding.Field, finding.Declared, fault.Quoted(finding.Unlike)))
+		}
 	}
 	sayHowManyMore(out, len(findings), "column", dryRun)
 	// A relation is what damage contradicting a neighbouring column stands on,
@@ -299,6 +325,21 @@ func sayWhatWasWorkedOut(out *streams, opened *take.Opened, dryRun bool) {
 	}
 	out.detail(noteRewritten)
 	out.note(noteNotInferred)
+}
+
+// whatWasDeclared says how much of a file somebody described, for the line that
+// opens the account of its columns.
+func whatWasDeclared(findings []infer.Finding) string {
+	declared := 0
+	for _, finding := range findings {
+		if finding.Declared != "" {
+			declared++
+		}
+	}
+	if declared == 0 {
+		return "nothing declared what any of them holds"
+	}
+	return strconv.Itoa(declared) + " declared with --types and the rest judged by their values"
 }
 
 // named is how many of a list get a line to themselves.
@@ -339,14 +380,15 @@ func describeFinding(finding infer.Finding) string {
 
 // sayWhatWouldHappen is the dry run: it says what the policy asks for and
 // writes nothing.
-func sayWhatWouldHappen(out *streams, opened *take.Opened, own *takeFlags,
+func sayWhatWouldHappen(out *streams, opened *take.Opened, settings take.Settings,
 	described catalog.Catalog) error {
-	settings := own.settings()
 	planned, err := opened.Plan(settings, described)
 	if err != nil {
 		return err
 	}
 	sayPlannedDamage(out, planned.Planned, settings.Policy(), settings.Seed, raiseCorruptRows)
+	sayWhatIsCopied(out, planned.Sends)
+	sayWhatIsSent(out, planned.Sends, nil, true)
 	out.note(noteDryRunWrites + fault.Listed(planned.Writes) + " in " + planned.Out)
 	sayWhatIsInTheWay(out, planned.Out, planned.Writes, settings.Overwrite)
 	return nil

@@ -25,9 +25,17 @@ const (
 	columnStatus  = "status"
 	columnCode    = "code"
 	columnMessage = "message"
+	columnRequest = "request"
+	columnSent    = "sent"
 )
 
-var columnNames = []string{columnRow, columnEntity, columnVerdict, columnStatus, columnCode, columnMessage}
+var columnNames = []string{columnRow, columnEntity, columnVerdict, columnStatus, columnCode, columnMessage,
+	columnRequest, columnSent}
+
+// sentOriginal is what the column sent holds in the answer to a damaged record
+// sent once more as it was. The answer to the record of the dataset holds
+// nothing there.
+const sentOriginal = "original"
 
 // separators are what the columns of a table may be told apart by, tried in
 // this order. A spreadsheet writes the second one wherever a comma is the
@@ -42,46 +50,85 @@ var separators = []rune{',', ';', '\t'}
 // cannot spell a row that short.
 const MaxRows = 1_000_000
 
+// layout is how the lines of one kind of table become rows. A line says one
+// thing about every row it holds, and whether they were sent as they were before
+// their damage.
+type layout interface {
+	rows(fields []string, line int, wrong fault.Grouped) (rows []response.Row, original bool)
+}
+
 // tableOf reads the results as a table with a header.
-func tableOf(raw []byte, path string) (response.Record, error) {
+func tableOf(raw []byte, path string, statuses response.Reading) (response.Record, error) {
 	if len(bytes.TrimSpace(raw)) == 0 {
 		return response.Record{}, fault.New(fault.Config, path+" is empty, so it says nothing about "+
 			"what the application did").DoInstead(writeATable)
 	}
+	built := response.Record{SpecVersion: version.Response, HasRows: true}
 	separator, header := headerOf(raw)
-	columns, err := columnsOf(header, path)
-	if err != nil {
+	var lines layout
+	if columns, theirs := jmeterOf(header, statuses); theirs {
+		lines = columns
+	} else {
+		columns, err := columnsOf(header, path)
+		if err != nil {
+			return response.Record{}, err
+		}
+		columns.statuses, built.Unread = statuses, columns.unread
+		lines = columns
+	}
+	if err := addLines(&built, newTable(raw, separator), lines, path); err != nil {
 		return response.Record{}, err
 	}
-	built := response.Record{SpecVersion: version.Response, HasRows: true, Unread: columns.unread}
-	table := newTable(raw, separator)
+	return built, nil
+}
+
+// addLines reads every line after the header into the record.
+func addLines(built *response.Record, table *csv.Reader, lines layout, path string) error {
+	// Read again so that the parser holds every line after it to the same number
+	// of fields.
+	header, err := table.Read()
+	if err != nil {
+		return unparsed(err, path)
+	}
 	wrong := fault.Grouped{}
-	for first := true; ; first = false {
+	for {
 		fields, err := table.Read()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return response.Record{}, unparsed(err, path)
+			return unparsed(err, path)
 		}
-		if first {
-			// The header, read again so that the parser holds every line after
-			// it to the same number of fields.
-			continue
+		line, _ := table.FieldPos(0)
+		if slices.Equal(fields, header) {
+			return twoRuns(path, line)
 		}
-		if len(built.Rows) == MaxRows {
-			return response.Record{}, fault.New(fault.Data, path+" has more than "+
+		rows, original := lines.rows(fields, line, wrong)
+		if len(built.Rows)+len(built.Originals)+len(rows) > MaxRows {
+			return fault.New(fault.Data, path+" has more than "+
 				strconv.Itoa(MaxRows)+" rows, which is as many results as this build reads at once").
 				DoInstead(splitTheRun)
 		}
-		line, _ := table.FieldPos(0)
-		built.Rows = append(built.Rows, columns.row(fields, line, wrong))
+		if original {
+			built.Originals = append(built.Originals, rows...)
+			continue
+		}
+		built.Rows = append(built.Rows, rows...)
 	}
 	if len(wrong) > 0 {
-		return response.Record{}, fault.New(fault.Config, path+" cannot be compared: "+
+		return fault.New(fault.Config, path+" cannot be compared: "+
 			fault.Sentences(wrong.SaidOf("line")))
 	}
-	return built, nil
+	return nil
+}
+
+// twoRuns refuses a file that begins a second time. Some tools add to a file of
+// results rather than starting it again, and then every row is answered twice,
+// which says less about what happened than this does.
+func twoRuns(path string, line int) error {
+	return fault.New(fault.Config, path+" holds the results of more than one run, because its header stands "+
+		"again in line "+strconv.Itoa(line)).
+		DoInstead("delete the file, send the requests again, and compare the new one")
 }
 
 func newTable(raw []byte, separator rune) *csv.Reader {
@@ -90,13 +137,16 @@ func newTable(raw []byte, separator rune) *csv.Reader {
 	return table
 }
 
-// headerOf finds the separator by the one that yields a column called row, and
-// nothing when none does.
+// headerOf finds the separator by the one that yields a column called row or the
+// columns of JMeter, and nothing when none does.
 func headerOf(raw []byte) (rune, []string) {
 	for _, separator := range separators {
 		header, err := newTable(raw, separator).Read()
 		if err != nil {
 			continue
+		}
+		if _, theirs := jmeterOf(header, response.Reading{}); theirs {
+			return separator, header
 		}
 		for _, name := range header {
 			if named(name) == columnRow {
@@ -117,8 +167,9 @@ const writeATable = "write the results as a table with a header, such as row,sta
 
 // columns is where each known column stands, and the names of the others.
 type columns struct {
-	at     map[string]int
-	unread []string
+	at       map[string]int
+	unread   []string
+	statuses response.Reading
 }
 
 func columnsOf(header []string, path string) (columns, error) {
@@ -176,28 +227,43 @@ var (
 		One:  "has nothing in the column verdict",
 		Many: "have nothing in the column verdict",
 	}
+	noSent = fault.Reason{
+		One:  "has something other than " + sentOriginal + " or nothing in the column sent",
+		Many: "have something other than " + sentOriginal + " or nothing in the column sent",
+	}
 )
 
-// row is one line of the table, with what cannot be read noted against its
-// line. The verdict written out wins over the status, because whoever wrote
-// both looked at more than the status.
-func (c columns) row(fields []string, line int, wrong fault.Grouped) response.Row {
+// rows is the one row a line of the table is about, with what cannot be read
+// noted against its line. The verdict written out wins over the status, because
+// whoever wrote both looked at more than the status.
+func (c columns) rows(fields []string, line int, wrong fault.Grouped) ([]response.Row, bool) {
 	made := response.Row{Entity: strings.TrimSpace(c.value(fields, columnEntity)),
 		Verdict: response.Verdict(strings.TrimSpace(c.value(fields, columnVerdict))),
 		Code:    strings.TrimSpace(c.value(fields, columnCode)),
-		Message: c.value(fields, columnMessage)}
+		Message: c.value(fields, columnMessage),
+		Request: strings.TrimSpace(c.value(fields, columnRequest))}
 	number, err := strconv.Atoi(strings.TrimSpace(c.value(fields, columnRow)))
 	if err != nil {
 		wrong.Add(noNumber, line)
 	}
 	made.Number = number
+	original, known := originalOf(c.value(fields, columnSent))
+	if !known {
+		wrong.Add(noSent, line)
+	}
+	c.answer(&made, fields, line, wrong)
+	return []response.Row{made}, original
+}
+
+// answer fills in what the application did with the row.
+func (c columns) answer(made *response.Row, fields []string, line int, wrong fault.Grouped) {
 	if !c.has(columnStatus) {
 		if made.Verdict == "" {
 			wrong.Add(noVerdict, line)
 		}
-		return made
+		return
 	}
-	status, verdict, read := statusOf(c.value(fields, columnStatus))
+	status, verdict, read := statusOf(c.value(fields, columnStatus), c.statuses)
 	if !read {
 		wrong.Add(noStatus, line)
 	}
@@ -207,13 +273,24 @@ func (c columns) row(fields []string, line int, wrong fault.Grouped) response.Ro
 	if made.Code == "" {
 		made.Code = status
 	}
-	return made
+}
+
+// originalOf reads whether a record was sent as it was before its damage, and
+// whether what is written there says that or nothing.
+func originalOf(written string) (original, known bool) {
+	switch strings.TrimSpace(written) {
+	case "":
+		return false, true
+	case sentOriginal:
+		return true, true
+	}
+	return false, false
 }
 
 // statusOf reads an HTTP status. Nothing at all and nought are both a request
 // that got no answer: the first is what a script leaves when its client failed,
 // and the second is what curl and k6 write themselves.
-func statusOf(written string) (code string, verdict response.Verdict, read bool) {
+func statusOf(written string, statuses response.Reading) (code string, verdict response.Verdict, read bool) {
 	written = strings.TrimSpace(written)
 	if written == "" {
 		return response.NoAnswer, response.Errored, true
@@ -225,7 +302,7 @@ func statusOf(written string) (code string, verdict response.Verdict, read bool)
 	case status == 0:
 		return response.NoAnswer, response.Errored, true
 	}
-	return strconv.Itoa(status), response.VerdictOf(status), true
+	return strconv.Itoa(status), statuses.VerdictOf(status), true
 }
 
 // unparsed words a table the parser stopped at.

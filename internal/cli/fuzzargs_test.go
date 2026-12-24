@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
+	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
@@ -25,7 +27,8 @@ var placesOnTheDisk = map[string]bool{"--out": true, "--junit": true}
 var placeholders = map[string]bool{"<char>": true, "<form>": true, "<generator>": true, "<how>": true,
 	"<list>": true, "<name>": true, "<number>": true, "<share>": true, "<text>": true, "<pattern>": true,
 	"<female|male>": true, "<YYYY-MM-DD>": true, "<brand>": true, "<format>": true, "<year>": true,
-	"<grouping>": true, "<digits>": true, "<which>": true, "<HH:mm>": true, "<offset>": true}
+	"<grouping>": true, "<digits>": true, "<which>": true, "<HH:mm>": true, "<offset>": true,
+	"<tool>": true, "<address>": true, "<statuses>": true}
 
 // typed is one flag of one command that takes a value.
 type typed struct{ verb, flag string }
@@ -78,6 +81,21 @@ func seedOddLocales(f *testing.F, flags []typed, generators []string) {
 	}
 }
 
+// seedRequests starts the fuzzing from a run that writes requests, for each tool.
+// They need two flags at once, and the fuzzer would hardly find the pair.
+func seedRequests(f *testing.F, flags []typed) {
+	f.Helper()
+	for _, verb := range []string{commandGenerate, commandCorrupt} {
+		tool, address := slices.Index(flags, typed{verb, "--requests"}), slices.Index(flags, typed{verb, "--url"})
+		if tool < 0 || address < 0 {
+			f.Fatalf("%s has no --requests or no --url, so no requests are asked for", verb)
+		}
+		for _, name := range requests.Names() {
+			f.Add(uint8(tool), name, uint8(address), "http://localhost/o?a=1", uint8(0))
+		}
+	}
+}
+
 // 🔴 Whatever somebody types after a flag, the command takes it or refuses it
 // in words. The two commands that write do write, into a directory of the test.
 //
@@ -102,7 +120,10 @@ func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 			f.Add(at(flag), setting.Default, at("--count"), "3", uint8(slices.Index(generators, taker)))
 		}
 	}
+	seedRequests(f, flags)
 	recipe, dir := policyRecipe(f), f.TempDir()
+	results := documentIn(f, dir, "results.csv", []byte("row,status\n1,422\n"))
+	promised := manifestFor(f, dir, catalog.Rejection, catalog.Hard)
 	source := documentIn(f, dir, "source.csv", []byte("id,name,card\n1,Anna,4111111111111111\n2,Ewa,378282246310005\n"))
 	before := map[string][]string{
 		commandGenerate: {"--out", filepath.Join(dir, "generated"), "--overwrite"},
@@ -118,10 +139,14 @@ func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 		if two.verb == one.verb {
 			given = append(given, two.flag, other)
 		}
-		given = append(given, map[string]string{commandGenerate: recipe, commandCorrupt: source,
-			commandQuick: generators[int(generator)%len(generators)], commandInspect: "44051401359"}[one.verb])
-		got := run(given...)
-		for _, found := range endingFaults(got, codeOK, codeUsage, codeConfig, codeData, codeInvalid) {
+		given = append(given, map[string][]string{commandGenerate: {recipe}, commandCorrupt: {source},
+			commandVerify: {promised, results}, commandInspect: {"44051401359"},
+			commandQuick: {generators[int(generator)%len(generators)]}}[one.verb]...)
+		got, allowed := run(given...), []exitCode{codeOK, codeUsage, codeConfig, codeData, codeInvalid}
+		if one.verb == commandVerify {
+			allowed = append(allowed, codeExpectation)
+		}
+		for _, found := range endingFaults(got, allowed...) {
 			t.Errorf("%q: %s", given, found)
 		}
 	})
@@ -174,7 +199,7 @@ func TestTheFuzzedFlagsAreEveryFlagButThePlacesToWriteTo(t *testing.T) {
 			t.Errorf("%s %s is fuzzed and names a place to write to", one.verb, one.flag)
 		}
 	}
-	want := []string{commandCorrupt, commandGenerate, commandInspect, commandQuick}
+	want := []string{commandCorrupt, commandGenerate, commandInspect, commandQuick, commandVerify}
 	if got := slices.Sorted(maps.Keys(reached)); !slices.Equal(got, want) {
 		t.Errorf("the fuzzed commands are %v, want %v", got, want)
 	}

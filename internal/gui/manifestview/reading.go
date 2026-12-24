@@ -2,6 +2,7 @@ package manifestview
 
 import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 )
@@ -143,7 +144,7 @@ func (v *View) readResponse(path string) {
 	// somewhere else.
 	text, promised, opened := v.text, v.promised, v.opened
 	v.startReading(path, theResponse, func() func() {
-		actual, readErr := v.files.Response(path)
+		actual, readErr := v.files.Response(path, response.UsualReading())
 		if readErr != nil {
 			return func() { v.unreadable(path, theResponse, readErr) }
 		}

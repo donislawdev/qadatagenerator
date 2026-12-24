@@ -85,6 +85,10 @@ type Row struct {
 	// said without refusing the row.
 	Warnings    []string
 	HasWarnings bool
+	// Request is whatever the producer calls the request the record was sent in,
+	// and empty when it did not say. Rows with the same one were sent together,
+	// so the application gave all of them one answer.
+	Request string
 }
 
 // Record is one run of a dataset through an application.
@@ -107,6 +111,10 @@ type Record struct {
 	// DEC-271).
 	Rows    []Row
 	HasRows bool
+	// Originals are the answers to damaged records sent once more as they were
+	// before the damage. They stand apart from Rows because they are about
+	// other records: the dataset holds the damaged one.
+	Originals []Row
 	// Unread is what the producer wrote that this build does not read, by name.
 	// A table of results often carries more than the answers, the dataset itself
 	// for one, and passing over a column without a word would leave its producer
@@ -135,16 +143,43 @@ func (r Record) Problems() []string {
 	// cannot place already were. The likely mistake repeats on every row, and a
 	// record of four hundred thousand rows answering each one twice was four
 	// hundred thousand sentences in one message.
-	seen := map[Place]bool{}
 	grouped := fault.Grouped{}
 	unnumbered := map[int]int{}
-	for _, row := range r.Rows {
-		row.problems(seen, grouped, unnumbered)
+	for _, sent := range []struct {
+		rows []Row
+		as   string
+	}{{r.Rows, ""}, {r.Originals, "sent as original "}} {
+		seen := map[Place]bool{}
+		for _, row := range sent.rows {
+			row.problems(sent.as, seen, grouped, unnumbered)
+		}
+		answersDiffer(sent.rows, grouped)
 	}
 	problems = append(problems, grouped.Said()...)
 	problems = append(problems, belowOne(unnumbered)...)
 	sort.Strings(problems)
 	return problems
+}
+
+// answersDiffer finds rows said to be sent in one request and given different
+// verdicts. One of the two is not what happened, and the comparison would have
+// to pick.
+func answersDiffer(rows []Row, grouped fault.Grouped) {
+	given := map[string]Verdict{}
+	for _, row := range rows {
+		if row.Request == "" {
+			continue
+		}
+		first, known := given[row.Request]
+		if !known {
+			given[row.Request] = row.Verdict
+			continue
+		}
+		if first != row.Verdict {
+			const why = " another verdict than a row sent in the same request, and one request gets one answer"
+			grouped.Add(fault.Reason{One: "has" + why, Many: "have" + why}, row.Number)
+		}
+	}
 }
 
 // belowOne says once for each number below one how many rows carried it.
@@ -182,11 +217,12 @@ func (p Place) Name() string {
 }
 
 // problems records everything wrong with one row, grouped with the rows that
-// are wrong the same way, and counts the rows numbered below one by number.
-func (row Row) problems(seen map[Place]bool, grouped fault.Grouped, unnumbered map[int]int) {
-	of := ""
+// are wrong the same way, and counts the rows numbered below one by number. as
+// is what a sentence adds about how the rows were sent.
+func (row Row) problems(as string, seen map[Place]bool, grouped fault.Grouped, unnumbered map[int]int) {
+	of := as
 	if row.Entity != "" {
-		of = "of " + row.Entity + " "
+		of = "of " + row.Entity + " " + as
 	}
 	switch {
 	case row.Number < 1:

@@ -5,6 +5,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
@@ -12,7 +13,6 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
-	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/version"
@@ -30,6 +30,24 @@ import (
 // with not a word on either side (B-300, DEC-252). The window cannot import the
 // command line, so the assembly moved to where both already look.
 
+// withRequests has every record written as a request beside the data, when that
+// was asked for, and answers with the writer that does it.
+//
+// It stands under the damage, so a request carries the record the way the file
+// does.
+func (p Prepared) withRequests(data generate.Writer, files *store.Set,
+	stop generate.Halt) (generate.Writer, *requests.Writer, error) {
+	if !p.sends.Asked() {
+		return data, nil, nil
+	}
+	sender, err := requests.New(requests.Job{Recipe: p.rec, Values: p.source, Settings: p.sends,
+		Title: p.rec.Name, Files: files, Stop: stop})
+	if err != nil {
+		return nil, nil, err
+	}
+	return sender.Beside(data), sender, nil
+}
+
 // withDamage wraps a writer so that the policy of a recipe is carried out on
 // the way to disk, and starts the manifest beside the data.
 //
@@ -39,18 +57,19 @@ import (
 // file its real name covers it too. A run stopped part way therefore leaves
 // neither a dataset nor a manifest, rather than a manifest describing records
 // nobody will find.
-func (p Prepared) withDamage(writer generate.Writer, files *store.Set,
-	exportForm string) (generate.Writer, *damage.Run, error) {
+func (p Prepared) withDamage(ask damage.Ask, sender *requests.Writer) (generate.Writer, *damage.Run, error) {
 	if !p.rec.Policy.Asks() {
-		return writer, nil, nil
+		return ask.Next, nil, nil
 	}
 	described, err := catalogyaml.Load()
 	if err != nil {
 		return nil, nil, err
 	}
-	run, err := damage.Start(damage.Ask{
-		Job: p.job(described), Files: files, Next: writer, Form: exportForm,
-	})
+	ask.Job = p.job(described)
+	if sender != nil {
+		ask.Requests, ask.Originals = sender, p.sends.Originals
+	}
+	run, err := damage.Start(ask)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -71,16 +90,19 @@ func (p Prepared) job(described catalog.Catalog) damage.Job {
 	schema := values.SchemaOf(p.rec, p.source)
 	return damage.Job{
 		Described: described, Schema: schema, Tables: p.plan.Entities,
-		Policy: p.rec.Policy, Seed: p.rec.Seed, Can: canDo(p.rec, p.source, schema),
-		Reach: reachOf(p.rec.Output, p.plan.Entities), Schemes: p.source,
+		Policy: p.rec.Policy, Seed: p.rec.Seed, Can: p.canDo(schema),
+		Reach: p.reach(), Schemes: p.source,
 	}
 }
 
-// reachOf is what the writers can do with each table of a plan.
-func reachOf(output recipe.Output, tables []dataset.Table) map[string]corrupt.Reach {
-	reach := make(map[string]corrupt.Reach, len(tables))
-	for _, table := range tables {
-		reach[table.Entity] = corrupt.Reach{File: capability.NewSet(format.CapabilitiesIn(output, table)...)}
+// reach is what the writers can do with each table of the plan.
+func (p Prepared) reach() map[string]corrupt.Reach {
+	reach := make(map[string]corrupt.Reach, len(p.plan.Entities))
+	for _, table := range p.plan.Entities {
+		reach[table.Entity] = corrupt.Reach{
+			File:     capability.NewSet(format.CapabilitiesIn(p.rec.Output, table)...),
+			Requests: capability.NewSet(p.sends.Capabilities(p.rec, table.Entity)...),
+		}
 	}
 	return reach
 }
@@ -95,10 +117,13 @@ func reachOf(output recipe.Output, tables []dataset.Table) map[string]corrupt.Re
 // word lists own the kind of text they hold, and the engine owns what it can do
 // with no help. Reading them off a provider would leave ten mutators of L0 and
 // L1 permanently unapplied for a reason nobody chose.
-func canDo(rec recipe.Recipe, source values.Source, schema recipe.SchemaView) capability.Set {
-	names := format.CapabilitiesOf(rec.Output.Format)
+func (p Prepared) canDo(schema recipe.SchemaView) capability.Set {
+	names := format.CapabilitiesOf(p.rec.Output.Format)
+	for _, entity := range p.rec.Entities {
+		names = append(names, p.sends.Capabilities(p.rec, entity.Name)...)
+	}
 	names = append(names, recipe.CapabilitiesOf(schema)...)
-	names = append(names, values.CapabilitiesOf(rec, source)...)
+	names = append(names, values.CapabilitiesOf(p.rec, p.source)...)
 	// What the damage carries with it, the engine's and the corpus's share, is
 	// added by the damage package for every mode at once.
 	return capability.NewSet(names...)

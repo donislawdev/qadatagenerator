@@ -195,8 +195,23 @@ func JSONFits(rec recipe.Recipe) error {
 	if rec.Output.Format != NameJSON && rec.Output.Format != NameJSONL {
 		return nil
 	}
+	return objectsFit(rec, nesting{
+		inside:  func(string) bool { return !rec.Output.FilePerEntity },
+		instead: "set output.file_per_entity to write each table to its own file",
+	})
+}
+
+// nesting is which tables have their records written inside the record they
+// belong to, and what to do to have them written on their own.
+type nesting struct {
+	inside  func(child string) bool
+	instead string
+}
+
+// objectsFit asks it of every entity.
+func objectsFit(rec recipe.Recipe, nested nesting) error {
 	for _, entity := range rec.Entities {
-		if err := objectFits(rec, entity); err != nil {
+		if err := objectFits(rec, entity, nested); err != nil {
 			return err
 		}
 	}
@@ -204,7 +219,7 @@ func JSONFits(rec recipe.Recipe) error {
 }
 
 // objectFits asks it of one entity.
-func objectFits(rec recipe.Recipe, entity recipe.Entity) error {
+func objectFits(rec recipe.Recipe, entity recipe.Entity, nested nesting) error {
 	refused := func(field, why, instead string) error {
 		return fault.New(fault.Config, recipe.FieldAt(entity.Name, field)+": the field "+why).
 			DoInstead(instead)
@@ -234,10 +249,10 @@ func objectFits(rec recipe.Recipe, entity recipe.Entity) error {
 			return refused(field.Name, wants+", and each "+entity.Name+" names the "+name+
 				" it belongs to under that name"+twice, "rename the field")
 		}
-		if child, known := rec.Entity(name); known && belongsTo(child, entity.Name) && !rec.Output.FilePerEntity {
+		if child, known := rec.Entity(name); known && belongsTo(child, entity.Name) && nested.inside(name) {
 			return refused(field.Name, wants+", whose records are written inside each "+
 				entity.Name+" under that name"+twice,
-				"rename the field, or set output.file_per_entity to write each table to its own file")
+				"rename the field, or "+nested.instead)
 		}
 	}
 	return nil

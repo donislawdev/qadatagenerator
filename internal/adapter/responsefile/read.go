@@ -58,30 +58,26 @@ const MaxSize = 48 * 1024 * 1024
 const splitTheRun = "split the run into smaller datasets, or report the rows that matter " +
 	"rather than every row"
 
-// Load reads a response record and refuses one that cannot be compared.
-func Load(path string) (response.Record, error) {
+// Load reads a response record and refuses one that cannot be compared. statuses
+// is what an HTTP status in a table of results means.
+func Load(path string, statuses response.Reading) (response.Record, error) {
 	handle, err := os.Open(path)
 	if err != nil {
 		return response.Record{}, fault.Wrap(fault.IO, err, "cannot read the response record "+path)
 	}
 	defer func() { _ = handle.Close() }()
-	return read(handle, path)
-}
-
-func read(from *os.File, path string) (response.Record, error) {
-	raw, err := bytesOf(from, path)
+	raw, err := bytesOf(handle, path)
 	if err != nil {
 		return response.Record{}, err
 	}
-	return decode(raw, path)
+	return decode(raw, path, statuses)
 }
 
 // bytesOf reads the record whole, within the limit this build reads at once.
 //
-// Split out of read for the same reason the manifest reader split its own: read
-// says what a response record has to be, and this says how much of a file is
-// taken in. Two subjects in one function is also what pushed it past the hard
-// length limit the day each of its refusals gained a next move of its own.
+// Apart from Load for the same reason the manifest reader keeps its own apart:
+// one says what a response record has to be, and this says how much of a file is
+// taken in.
 func bytesOf(from *os.File, path string) ([]byte, error) {
 	raw, err := boundedfile.Read(from, MaxSize)
 	switch {
@@ -114,16 +110,17 @@ func bytesOf(from *os.File, path string) ([]byte, error) {
 // The shape is told by what the file holds rather than by its name, because a
 // JSON object begins with a brace and the first line of a table cannot, and
 // somebody's script calls its output whatever it likes.
-func decode(raw []byte, path string) (response.Record, error) {
+func decode(raw []byte, path string, statuses response.Reading) (response.Record, error) {
 	raw, err := textOf(raw, path)
 	if err != nil {
 		return response.Record{}, err
 	}
-	reading := tableOf
+	var built response.Record
 	if start := bytes.TrimSpace(raw); len(start) > 0 && (start[0] == '{' || start[0] == '[') {
-		reading = recordOf
+		built, err = recordOf(raw, path)
+	} else {
+		built, err = tableOf(raw, path, statuses)
 	}
-	built, err := reading(raw, path)
 	if err != nil {
 		return response.Record{}, err
 	}

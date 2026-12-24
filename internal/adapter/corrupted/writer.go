@@ -101,6 +101,8 @@ type Writer struct {
 	broken  bool
 	// keys are the names the object of a record of this table already has.
 	keys map[string]bool
+	// keeps says a damaged record carries what it was before its damage.
+	keeps bool
 
 	requested   int
 	applied     int
@@ -120,6 +122,15 @@ var _ generate.Writer = (*Writer)(nil)
 func New(next generate.Writer, engine corrupt.Engine, selector *corrupt.Selector,
 	entries Entries, view recipe.SchemaView) *Writer {
 	return &Writer{next: next, engine: engine, selector: selector, entries: entries, view: view}
+}
+
+// KeepingOriginals has every damaged record carry what it was before its damage.
+//
+// It is asked for rather than always done, because the copy costs every damaged
+// record as much memory again and a run that writes only files never reads it.
+func (w *Writer) KeepingOriginals() *Writer {
+	w.keeps = true
+	return w
 }
 
 // Begin announces a table and works out where its columns are.
@@ -147,7 +158,12 @@ func (w *Writer) Write(record dataset.Record) error {
 	w.row++
 	clear(w.changed)
 	w.damaged, w.broken = false, false
-	for _, order := range w.selector.Orders(w.table.Entity, row) {
+	orders := w.selector.Orders(w.table.Entity, row)
+	before := record
+	if w.keeps && len(orders) > 0 {
+		before.Values, before.Absent = slices.Clone(record.Values), slices.Clone(record.Absent)
+	}
+	for _, order := range orders {
 		entry := w.apply(order, &record, row)
 		if refused := w.entries.Add(entry); refused != nil {
 			return refused
@@ -165,8 +181,20 @@ func (w *Writer) Write(record dataset.Record) error {
 	}
 	if w.damaged {
 		w.rowsMutated++
+		if w.keeps {
+			record.Object = carrying(record.Object, before)
+		}
 	}
 	return w.next.Write(record)
+}
+
+// carrying is what damage did to an object, with the record it was before.
+func carrying(object *dataset.Object, before dataset.Record) *dataset.Object {
+	if object == nil {
+		object = &dataset.Object{}
+	}
+	object.Before = &before
+	return object
 }
 
 // apply carries out one order against the record and returns the entry.

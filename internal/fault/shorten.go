@@ -1,5 +1,7 @@
 package fault
 
+import "strconv"
+
 // Shortest is how much of any one piece of untrusted text survives in a
 // message, in characters.
 //
@@ -53,3 +55,7 @@ func Shorten(text string) string {
 	}
 	return text
 }
+
+// Quoted is a text from outside in a sentence. It is shortened first and quoted
+// after, because the other way round the cut could land inside an escape.
+func Quoted(text string) string { return strconv.Quote(Shorten(text)) }

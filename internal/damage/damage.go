@@ -97,6 +97,11 @@ type Ask struct {
 	Next generate.Writer
 	// Form is the extra shape the manifest is exported in, empty for none.
 	Form string
+	// Requests is told of every entry as well, in a run that writes requests, and
+	// is nil in every other.
+	Requests corrupted.Entries
+	// Originals asks for every damaged record to carry what it was before.
+	Originals bool
 }
 
 // choices builds the engine of a job and the selector over it.
@@ -327,8 +332,15 @@ func Start(ask Ask) (*Run, error) {
 	if err != nil {
 		return nil, err
 	}
+	if ask.Requests != nil {
+		sinks.all = append(sinks.all, ask.Requests)
+	}
+	writer := corrupted.New(ask.Next, engine, selector, sinks.all, ask.Schema)
+	if ask.Originals {
+		writer.KeepingOriginals()
+	}
 	run := &Run{
-		writer:  corrupted.New(ask.Next, engine, selector, sinks.all, ask.Schema),
+		writer:  writer,
 		entries: sinks.canonical, exported: sinks.exported, skipped: selector.Skipped(),
 	}
 	for _, layer := range corrupt.LayersOf(ask.Policy) {

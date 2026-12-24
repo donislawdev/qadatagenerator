@@ -93,6 +93,11 @@ type Finding struct {
 	// Choice is set when the header names a choice from a short list, and never
 	// beside a scheme either.
 	Choice bool
+	// Declared is the type whoever ran this said the column holds, or empty.
+	Declared string
+	// Unlike is the first value looked at that is not of the type declared, or
+	// empty when all of them are.
+	Unlike string
 }
 
 // Text reports whether the column was taken for text with nothing more known
@@ -107,6 +112,8 @@ type Schema struct {
 	findings  []Finding
 	relations []Relation
 	rules     []recipe.Rule
+	// looked is the values each column was judged by.
+	looked map[string][]string
 }
 
 // Contract check, so that a mismatch fails to compile rather than at run time.
@@ -132,10 +139,11 @@ var _ recipe.SchemaView = Schema{}
 func From(table dataset.Table, samples []dataset.Sample, schemes []provider.Provider,
 	stop corrupt.Halt) (Schema, error) {
 	selfChecking := selfCheckingOnly(schemes)
-	built := Schema{entity: table.Entity}
+	built := Schema{entity: table.Entity, looked: make(map[string][]string, len(samples))}
 	byName := make(map[string]dataset.Sample, len(samples))
 	for _, sample := range samples {
 		byName[sample.Field] = sample
+		built.looked[sample.Field] = sample.Values
 	}
 	for _, column := range table.Columns {
 		if err := stop.Stopped(); err != nil {

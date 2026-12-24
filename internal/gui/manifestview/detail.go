@@ -104,7 +104,7 @@ func (v *View) formatBlocks() []fyne.CanvasObject {
 		paint.Paragraph(v.text.T(i18n.ManifestFormatIntro)),
 		code(responsefile.Example(entity)),
 		paint.Paragraph(v.text.T(i18n.ManifestFormatAfter)),
-		paint.Paragraph(fmt.Sprintf(v.text.T(i18n.ManifestFormatTable), response.RefusalsSaid())),
+		paint.Paragraph(fmt.Sprintf(v.text.T(i18n.ManifestFormatTable), response.UsualReading().Reject.Said())),
 		code(responsefile.ExampleTable(entity)),
 		paint.Paragraph(v.text.T(i18n.ManifestFormatTables)),
 		paint.Paragraph(v.text.T(i18n.ManifestFormatSpec)),

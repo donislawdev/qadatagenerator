@@ -347,7 +347,25 @@ var WindowReach = map[string]Claim{
 // line has an answer in
 // the window or a reason in MediumOnly. A new flag goes red in both directions
 // until somebody says which of the three it belongs in.
-var NotYetInWindow = map[string]string{}
+var NotYetInWindow = map[string]string{
+	"generate --accept":        "the window writes the data and not yet the requests that send it",
+	"generate --auth":          "the window writes the data and not yet the requests that send it",
+	"generate --method":        "the window writes the data and not yet the requests that send it",
+	"generate --reject":        "the window writes the data and not yet the requests that send it",
+	"generate --requests":      "the window writes the data and not yet the requests that send it",
+	"generate --send-original": "the window writes the data and not yet the requests that send it",
+	"generate --url":           "the window writes the data and not yet the requests that send it",
+	"corrupt --accept":         "the window writes the data and not yet the requests that send it",
+	"corrupt --auth":           "the window writes the data and not yet the requests that send it",
+	"corrupt --method":         "the window writes the data and not yet the requests that send it",
+	"corrupt --reject":         "the window writes the data and not yet the requests that send it",
+	"corrupt --requests":       "the window writes the data and not yet the requests that send it",
+	"corrupt --send-original":  "the window writes the data and not yet the requests that send it",
+	"corrupt --url":            "the window writes the data and not yet the requests that send it",
+	"corrupt --types":          "the window has nowhere yet to say what a column of a file holds",
+	"verify --accept":          "the window reads statuses the usual way and has nowhere yet to change that",
+	"verify --reject":          "the window reads statuses the usual way and has nowhere yet to change that",
+}
 
 // MediumOnly is what belongs to a terminal rather than to the product, with the
 // reason each one has no counterpart in a window.
@@ -402,7 +420,7 @@ var MediumOnly = map[string]string{
 // It stood at 2 from 2026-12-15, when inspect arrived on the command line one
 // step ahead of its screen, until 2026-12-16, when the Check values screen took
 // the verb and its one flag back (DEC-379).
-const NotYetCeiling = 0
+const NotYetCeiling = 17
 
 // MediumOnlyCeiling caps the exceptions for the same reason, one number lower
 // than nothing: three flags say how the output looks, and a fourth would be a

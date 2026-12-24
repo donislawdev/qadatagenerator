@@ -33,6 +33,19 @@ type Addressed struct {
 // The two files in ToolkitNetworkAllowed are held there, to exact addresses,
 // and are not listed twice.
 var WebAddressesAllowed = map[string]Addressed{
+	"internal/adapter/requests/address.go": {
+		Under: []string{"http://", "https://", "http://localhost:8080/customers"},
+		Why: "what an address given with --url begins with, and an example of one. The requests are files, and the " +
+			"tool that reads them is what sends anything",
+	},
+	"internal/adapter/requests/postman.go": {
+		Under: []string{"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+		Why:   "the name of the format a collection of Postman is in, which every collection carries and nobody opens",
+	},
+	"internal/cli/requests.go": {
+		Under: []string{"http://localhost:8080/"},
+		Why:   "the example of an address in the help of --url",
+	},
 	"internal/cli/commands.go": {
 		Under: []string{"https://github.com/donislawdev/qadatagenerator"},
 		Why:   "the page describing the response format, printed in the help for a person to open",
@@ -100,11 +113,13 @@ func WebAddresses(root string, allowed map[string]Addressed, heldElsewhere map[s
 
 // covering names the entry an address falls under, or nothing. An address
 // falls under one that ends where a part of it ends, so an entry for a project
-// does not cover another project whose name only begins the same way.
+// does not cover another project whose name only begins the same way. One that is
+// a scheme alone covers that scheme said alone, and no address that begins so.
 func (a Addressed) covering(address string) string {
 	for _, under := range a.Under {
 		rest, begins := strings.CutPrefix(address, under)
-		if begins && (rest == "" || strings.HasSuffix(under, "/") || strings.ContainsAny(rest[:1], "/?#")) {
+		if begins && (rest == "" || !strings.HasSuffix(under, "://") &&
+			(strings.HasSuffix(under, "/") || strings.ContainsAny(rest[:1], "/?#"))) {
 			return under
 		}
 	}

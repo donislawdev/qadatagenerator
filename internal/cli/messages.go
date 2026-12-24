@@ -225,6 +225,11 @@ const (
 
 	problemVerifyJUnitDo = "qadg verify --junit verify.xml expectation-manifest.json response.json"
 
+	problemStatusesWhy         = "it says which HTTP statuses of your application mean it took or refused the row"
+	problemStatusesAllowed     = "statuses from 100 to 599 and classes such as 4xx, with commas between them"
+	problemStatusesBothWhy     = "one answer cannot mean that the row was taken and that it was refused"
+	problemStatusesBothAllowed = "two lists with no status in common"
+
 	noteVerifyJUnit = "wrote the JUnit report to "
 
 	noteVerifyCompared = "compared "

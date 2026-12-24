@@ -10,6 +10,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/verifyreport"
 	"github.com/donislawdev/qadatagenerator/internal/app/verify"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
+	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 )
 
 // verifyWith compares a manifest against what an application did with the data,
@@ -26,18 +27,24 @@ func verifyWith(out *streams, given parsed[verifyFlags]) int {
 	if refusal, refused := unusableVerify(given); refused {
 		return usage(out, refusal)
 	}
-	return compareAt(out, comparison{manifest: given.rest[0], response: given.rest[1],
+	statuses, refusal, refused := given.own.statuses.reading()
+	if refused {
+		return usage(out, refusal)
+	}
+	return compareAt(out, comparison{manifest: given.rest[0], response: given.rest[1], statuses: statuses,
 		junit: *given.own.junit, overwrite: *given.own.overwrite, json: *given.flags.json})
 }
 
 // verifyFlags is what verify takes beside the flags of the tool.
 type verifyFlags struct {
+	statuses  statusFlags
 	junit     *string
 	overwrite *bool
 }
 
 func declareVerify(set *flag.FlagSet) verifyFlags {
-	return verifyFlags{junit: set.String("junit", "", ""), overwrite: set.Bool("overwrite", false, "")}
+	return verifyFlags{statuses: declareStatuses(set), junit: set.String("junit", "", ""),
+		overwrite: set.Bool("overwrite", false, "")}
 }
 
 // unusableVerify is what is wrong with this invocation, and whether anything
@@ -82,6 +89,8 @@ func unusableVerify(given parsed[verifyFlags]) (problem, bool) {
 // comparison is what one run of verify was asked for.
 type comparison struct {
 	manifest, response string
+	// statuses is what the HTTP statuses in a table of results mean.
+	statuses response.Reading
 	// junit is where the report for a CI server goes, or empty for none.
 	junit           string
 	overwrite, json bool
@@ -98,7 +107,7 @@ func compareAt(out *streams, asked comparison) int {
 	if err != nil {
 		return fail(out, err)
 	}
-	actual, err := responsefile.Load(asked.response)
+	actual, err := responsefile.Load(asked.response, asked.statuses)
 	if err != nil {
 		return fail(out, err)
 	}
