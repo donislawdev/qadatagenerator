@@ -1,5 +1,5 @@
 ---
-translatedFrom: b96d993f58780c4cbb4ef4248e08a8e73bff98e8
+translatedFrom: a5c80b6567c633b77792f011a4030977f493e644
 title: Okno
 seoTitle: "Okno programu: cztery ekrany"
 description: "Quick value, Recipe, Damage a file i Check results: co robi każdy ekran okna i które polecenie robi to samo."
@@ -26,9 +26,11 @@ W trakcie pisania lista przy kursorze pokazuje, co można w tym miejscu wpisać:
 Przepis z [Pierwszych kroków](/docs/getting-started/), wklejony do okna. Okno sprawdza go w trakcie pisania, wypisuje pliki, które zapisałby przebieg, mówi, ile wierszy zostałoby popsutych i ile rodzajów uszkodzeń jest możliwych w tych danych, i pokazuje pierwsze wiersze, zanim cokolwiek zostanie zapisane.
 {{< /window >}}
 
+Lista API requests for zapisuje też każdy rekord jako żądanie do twojego API, dla Postmana, Bruno, curla, k6 albo JMetera. Po przebiegu okno pokazuje polecenie, które je wysyła. Całą drogę opisuje strona [Wyślij dane do swojego API](/docs/api-requests/).
+
 ## Damage a file
 
-Otwórz plik CSV, zobacz, co zawiera każda kolumna i dlaczego, wybierz, co popsuć, zobacz, co by się stało, a potem uruchom. Ekran robi to samo co `qadg corrupt`.
+Otwórz plik CSV, zobacz, co zawiera każda kolumna i dlaczego, wybierz, co popsuć, zobacz, co by się stało, a potem uruchom. Ekran robi to samo co `qadg corrupt`. Te same żądania do API są w sekcji More options.
 
 {{< window name="take-website" alt="Ekran Damage a file z plikiem customers.csv odczytanym kolumna po kolumnie i czterema wybranymi rodzajami uszkodzeń" >}}
 `customers.csv` z przykładu na stronie [Popsuj plik, który już masz](/docs/damage-a-file/), odczytany kolumna po kolumnie, z czterema rodzajami uszkodzeń, które zamawia tamto polecenie. Panel po prawej mówi, co zrobiłby przebieg, zanim cokolwiek zostanie zapisane.

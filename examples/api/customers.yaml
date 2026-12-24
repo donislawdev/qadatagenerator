@@ -1,0 +1,30 @@
+# Customers for the small API beside this file, half of them with one thing the
+# API should catch or one unusual value it should take.
+#
+#   python server.py
+#
+# starts the API, and in another terminal
+#
+#   qadg generate customers.yaml --requests curl --url http://localhost:8080/customers --out out
+#
+# writes the customers as requests to it. README.md beside this file has the rest.
+version: "0.1"
+seed: "customers"
+locale: en-US
+entities:
+  customer:
+    count: 60
+    primary_key: id
+    fields:
+      id:         { type: integer, unique: true, required: true, min_value: 1, max_value: 9999 }
+      first_name: { generator: first_name, required: true, max_length: 30 }
+      last_name:  { generator: last_name, required: true, max_length: 30 }
+      birth_date: { generator: birth_date, required: true }
+      card:       { generator: card, required: true }
+      newsletter: { type: boolean, required: true }
+policy:
+  layers: [L0, L1, L2, L3, REV]
+  rows: 50%
+  per_row: exactly_one
+output:
+  format: json

@@ -64,6 +64,33 @@ repository once they are released.
 
 ### Added
 
+- Requests to your API. `qadg generate` and `qadg corrupt` take
+  `--requests postman`, `bruno`, `curl`, `k6` or `jmeter`, and write every record
+  as a request beside the data. `qadg` sends nothing, and says which command
+  does.
+  - `--url` is where the requests go. Repeat it as `entity=address` when several
+    tables are sent. Records that belong to another, such as the lines of an
+    order, go inside it.
+  - `--method` is `POST`, `PUT` or `PATCH`. `--auth bearer` sends a token the tool
+    reads from `QADG_API_TOKEN` when it runs, so no file holds the token.
+  - `--accept` and `--reject` say which HTTP statuses mean that your application
+    took or refused a record. In Postman, Bruno, k6 and JMeter every request
+    checks its own answer by them.
+  - `--send-original` sends a damaged record once more without the damage. When
+    your application refuses that one as well, the damage was not the reason, and
+    `qadg verify` says so.
+  - curl and k6 write the answers to `results.csv` and JMeter to `results.jtl`, and
+    `qadg verify` reads both.
+- `qadg corrupt --types quantity=integer,active=boolean` says what columns of your
+  file hold, so requests carry numbers, `true` and `false` instead of text.
+- `qadg verify` takes `--accept` and `--reject` too, for an application that
+  answers with other statuses than usual.
+- The window has all of this. Recipe has a list named API requests for under
+  Write the dataset, and Damage a file has the same list under More options, with
+  a field named Column types. On Check results the button HTTP statuses sets which
+  statuses mean accepted and rejected.
+- `examples/api` is a small API with four mistakes in it and a recipe that finds
+  them, to try the requests on.
 - `format: jsonl` writes one JSON object to a line, which is what bulk imports
   and tools that read a stream take.
 - `type: boolean` fills a column with `true` and `false`. In JSON they have no
@@ -137,7 +164,10 @@ repository once they are released.
     application should give it back as it was sent.
   - `L1.json.duplicate_key` repeats a key with another value.
   - `L1.json.unclosed_brace` leaves the closing brace off one record of a
-    `format: jsonl` file.
+    `format: jsonl` file or off one request.
+  - Two kinds are possible only in requests: `L1.json.empty_body` sends a request
+    with nothing in it, and `L0.http.wrong_content_type` sends correct JSON and
+    calls it plain text.
 - An entry of the manifest about such damage has `json_after`, the exact JSON
   that was written, because `42` and `"42"` are the same text.
 

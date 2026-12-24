@@ -104,6 +104,8 @@ func TestTheSiteRunsCheckGoesRedWhereTheSiteIsWrong(t *testing.T) {
 		{"the package that embeds them", []string{"a.yaml", "examples.go"}, []string{"a"}, 0},
 		{"Go in a folder", []string{"a.yaml", "g/b.go"}, []string{"a"}, 1},
 		{"another file at the top", []string{"a.yaml", "notes.txt"}, []string{"a"}, 1},
+		{"the folder with an API of its own", []string{"a.yaml", "api/b.yaml", "api/server.py"}, []string{"a"}, 0},
+		{"a file called like that folder", []string{"a.yaml", "api"}, []string{"a"}, 1},
 	} {
 		dir := t.TempDir()
 		for _, file := range c.files {
@@ -218,6 +220,10 @@ func exampleFile(name string) string { return path.Base(name) + ".yaml" }
 
 func exampleCommand(name string) string { return "qadg generate " + exampleFile(name) }
 
+// apiExample is the folder of examples/ with a small API to send requests to. It
+// has a README in place of a page, and .github/scripts/api_example.py follows it.
+const apiExample = "api"
+
 // exampleNames lists the recipes in dir by name, without .yaml: one at the top
 // by its file name, and one in a folder as folder/name. Folders go one level
 // deep. Two recipes may not share a file name, because a reader saves a recipe
@@ -243,6 +249,9 @@ func exampleNames(dir string) ([]string, []string) {
 		}
 	}
 	for _, entry := range entries {
+		if entry.IsDir() && entry.Name() == apiExample {
+			continue
+		}
 		if !entry.IsDir() {
 			// The Go package beside the recipes at the top carries them into
 			// the window (examples/examples.go). It is no recipe and no page.

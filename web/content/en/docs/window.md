@@ -25,9 +25,11 @@ As you type, a list at the cursor shows what can be written there: the keys that
 The recipe from [Getting started](/docs/getting-started/), pasted in. The window checks it as you type, lists the files a run would write, says how many rows it would damage and how many kinds of damage are possible in this data, and shows the first rows before anything is written.
 {{< /window >}}
 
+The list named API requests for also writes every record as a request to your API, for Postman, Bruno, curl, k6 or JMeter. After the run the window shows the command that sends them. [Send the data to your API](/docs/api-requests/) has the whole way.
+
 ## Damage a file
 
-Open a CSV file, see what each column holds and why, pick what to damage, see what would happen, then run it. It does what `qadg corrupt` does.
+Open a CSV file, see what each column holds and why, pick what to damage, see what would happen, then run it. It does what `qadg corrupt` does. More options has the same requests to your API.
 
 {{< window name="take-website" alt="The Damage a file screen with customers.csv read column by column and four kinds of damage chosen" >}}
 `customers.csv`, the file [Damage a file](/docs/damage-a-file/) runs `qadg corrupt` on, read column by column, with the four kinds of damage that command orders. The panel on the right says what a run would do before anything is written.

@@ -58,6 +58,8 @@ finds out it exists.
 - **Check what your app did** - `qadg verify` compares the manifest with a record of what your
   application did with each row, lists every row where the two disagree, and ends with an exit code
   your pipeline can fail on.
+- **Send the data to your API** - `--requests` also writes every record as a request for Postman,
+  Bruno, curl, k6 or JMeter, with the answer each one should get. `qadg` itself sends nothing.
 - **Same seed, same data** - the same recipe and seed give the same rows and the same damage, byte
   for byte, on any machine. Commit a small recipe instead of large fixture files.
 - **Answers your tests can read** - the manifest is JSON, and can also be written as a Gherkin
@@ -287,6 +289,34 @@ The record can also be a CSV file with the columns `row` and `status`, where `st
 your API answered with. The whole format is in
 [spec/application-response.md](spec/application-response.md).
 
+### Send the data to your API
+
+`--requests` also writes every record as a request for a tool you know: `postman`, `bruno`, `curl`,
+`k6` or `jmeter`. `--url` says where the requests go:
+
+<!-- readme-check: run -->
+```
+qadg generate --overwrite --requests curl --url http://localhost:8080/customers shop.yaml
+```
+
+<!-- readme-check: output -->
+```
+...
+1000 requests for curl, to be sent with
+  in data: curl --config requests.curl
+the answers will be in results.csv, to be compared with qadg verify expectation-manifest.json results.csv
+```
+
+`qadg` sends nothing. The last lines are the two commands to run next. Each request is one customer
+as JSON, with the customer's payments inside. In Postman, Bruno, k6 and JMeter every request also
+checks its own answer, so a damaged customer your API took is a failed test there.
+
+`qadg corrupt` takes the same flags for a CSV file of yours. Add `--types quantity=integer` for the
+columns your API expects as numbers, because without it every value is sent as text.
+
+No application at hand? [examples/api](examples/api/README.md) has a small one with four mistakes in
+it, and walks through finding them.
+
 ### In the window
 
 `qadg-gui` puts the same engine in a window, with four screens for the work:
@@ -298,6 +328,9 @@ your API answered with. The whole format is in
   what would happen, then run it.
 - **Check results** - open a manifest, go through every ordered defect, and compare it with what your
   application did.
+
+Recipe and Damage a file can write the requests for your API too. Pick the tool in the list named
+API requests for.
 
 ![The Recipe screen of qadg-gui checking the shop.yaml recipe from this page, with the files a run would write and the first rows of customers](web/assets/window/recipe-website.png)
 
