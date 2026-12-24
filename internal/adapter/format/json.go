@@ -75,10 +75,10 @@ type jsonTable struct {
 	planned dataset.Table
 	// members are the fields as they stand in the object of a record.
 	members []*member
-	// column names the parent of a record, numbered says it does so with a
-	// number, and it is empty for a table that belongs to no other.
-	column   string
-	numbered bool
+	// column names the parent of a record, and is empty for a table that belongs
+	// to no other. parentBare is what it writes without quotes.
+	column     string
+	parentBare bare
 	// rows are the records of a table held for the tree.
 	rows []dataset.Record
 	// children are the tables that belong to this one, and family says which
@@ -95,7 +95,7 @@ type jsonTable struct {
 // NewJSON returns a writer for the object forms, json and jsonl.
 //
 // values is where the run takes its values from, asked which columns hold
-// numbers. stop is what may end the run while the tree is written.
+// numbers or booleans. stop is what may end the run while the tree is written.
 func NewJSON(files Files, rec recipe.Recipe, values generate.Values, stop generate.Halt) (*JSON, error) {
 	if err := usableEncoding(rec.Output.Encoding); err != nil {
 		return nil, err
@@ -146,9 +146,9 @@ func (w *JSON) Begin(planned dataset.Table) error {
 	// The recipe was asked about two fields in one place before a writer was
 	// made (JSONFits), and the columns of a table are the fields of its entity.
 	table.members, _ = membersOf(planned.Columns)
-	typed(table.members, numbersIn(entity, w.values))
+	typed(table.members, baresIn(entity, w.values))
 	if parent, belongs := w.rec.Entity(planned.Parent); belongs {
-		table.numbered = parentNumbers(parent, w.values)
+		table.parentBare = parentBare(parent, w.values)
 	}
 	w.current = table
 	if !w.alone(table) {
@@ -475,7 +475,7 @@ func (w *JSON) parentOf(table *jsonTable, record dataset.Record) string {
 	if !w.keys.holds(table.planned.Parent, record.Parent) {
 		return null
 	}
-	return jsonValue(w.keys.of(table.planned.Parent, record.Parent), table.numbered)
+	return jsonValue(w.keys.of(table.planned.Parent, record.Parent), table.parentBare)
 }
 
 // document is where the bytes of one file go on their way to a disk.

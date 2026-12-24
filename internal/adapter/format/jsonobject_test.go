@@ -51,10 +51,11 @@ func fieldsOf(kind string, names ...string) []recipe.Field {
 	return fields
 }
 
-// A column of numbers holds numbers, written exactly as they were made, and a
-// value in it that is not one stays the text it is. A column that is not of
-// numbers holds text whatever its values look like.
-func TestAColumnOfNumbersIsWrittenWithoutQuotes(t *testing.T) {
+// A column of numbers holds numbers and a column of booleans true and false,
+// written exactly as they were made, and a value in it that is not one stays
+// the text it is. A column of anything else holds text whatever its values look
+// like.
+func TestAColumnOfNumbersOrBooleansIsWrittenWithoutQuotes(t *testing.T) {
 	for _, each := range []struct{ kind, value, want string }{
 		{"integer", "42", `42`},
 		{"integer", "-7", `-7`},
@@ -77,8 +78,16 @@ func TestAColumnOfNumbersIsWrittenWithoutQuotes(t *testing.T) {
 		{"integer", "null", `"null"`},
 		{"decimal", "NaN", `"NaN"`},
 		{"integer", "[1]", `"[1]"`},
+		{"boolean", "true", `true`},
+		{"boolean", "false", `false`},
+		{"boolean", "TRUE", `"TRUE"`},
+		{"boolean", " true", `" true"`},
+		{"boolean", "1", `"1"`},
+		{"boolean", "null", `"null"`},
+		{"boolean", "", `""`},
 		// A column of text, and one of identifiers made of digits.
 		{"", "42", `"42"`},
+		{"", "true", `"true"`},
 		{"date", "2024", `"2024"`},
 	} {
 		entity := recipe.Entity{Name: "t", Fields: fieldsOf(each.kind, "v")}
@@ -215,8 +224,9 @@ func TestAnObjectRefusesTwoFieldsInOnePlace(t *testing.T) {
 	}
 }
 
-// The column naming a parent holds a number when the key of the parent is one,
-// the text of the key otherwise, and null for a row that belongs to no row.
+// The column naming a parent holds a number or a boolean when the key of the
+// parent is one, the text of the key otherwise, and null for a row that belongs
+// to no row.
 func TestAChildNamesItsParentTheWayTheParentIsWritten(t *testing.T) {
 	for _, each := range []struct {
 		name string
@@ -226,11 +236,12 @@ func TestAChildNamesItsParentTheWayTheParentIsWritten(t *testing.T) {
 		{"no key, so its row number", nil, `{"n":1,"parent":1}`},
 		{"a key of numbers", []string{"id"}, `{"n":1,"parent":20}`},
 		{"a key of text", []string{"code"}, `{"n":1,"parent":"30"}`},
+		{"a key of booleans", []string{"main"}, `{"n":1,"parent":true}`},
 		{"a key of two fields", []string{"id", "code"}, `{"n":1,"parent":"20-30"}`},
 	} {
 		rec := twoTables(recipe.Output{Format: format.NameJSONL, FilePerEntity: true}, "id", "n")
 		parent := &rec.Entities[0]
-		parent.Fields = append(parent.Fields, recipe.Field{Name: "code"})
+		parent.Fields = append(parent.Fields, recipe.Field{Name: "code"}, recipe.Field{Name: "main", Type: "boolean"})
 		parent.PrimaryKey = each.key
 		rows := func(entity recipe.Entity, records ...dataset.Record) table {
 			return table{records: records, planned: dataset.Table{Entity: entity.Name,
@@ -240,8 +251,8 @@ func TestAChildNamesItsParentTheWayTheParentIsWritten(t *testing.T) {
 			dataset.Record{Values: []string{"2"}, Parent: 9})
 		children.planned.Parent = "parent"
 		files := writtenBy(t, rec, rows(*parent,
-			dataset.Record{Values: []string{"10", "x"}, Parent: dataset.NoParent},
-			dataset.Record{Values: []string{"20", "30"}, Parent: dataset.NoParent}), children)
+			dataset.Record{Values: []string{"10", "x", "false"}, Parent: dataset.NoParent},
+			dataset.Record{Values: []string{"20", "30", "true"}, Parent: dataset.NoParent}), children)
 		if got, want := files.written["child.jsonl"].String(), each.want+"\n"+`{"n":2,"parent":null}`+"\n"; got != want {
 			t.Errorf("%s: the children are\n%s\nrather than\n%s", each.name, got, want)
 		}

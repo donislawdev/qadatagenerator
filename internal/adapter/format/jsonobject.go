@@ -20,13 +20,13 @@ import (
 // therefore the member city of an object called address (DEC-397). The comma
 // separated and the SQL form have no objects, so there the name stays whole.
 //
-// # Why a number has no quotes, and only sometimes
+// # Why a number and a boolean have no quotes, and only sometimes
 //
-// An application that checks types refuses "age": "42", so until 2026-12-23 it
-// refused every row of this form, damaged or not. A column of numbers holds
-// numbers now. A value in it that is not one stays text: abc in such a column
-// is exactly what damage puts there, and 007 is not a number JSON has. Nothing
-// is rounded or written again, so 10.50 stays 10.50.
+// An application that checks types refuses "age": "42" and "active": "true", so
+// a column of either in quotes would have it refuse every row, damaged or not.
+// A value in such a column that is not what the column holds stays text: abc
+// among numbers is exactly what damage puts there, and 007 is not a number JSON
+// has. Nothing is rounded or written again, so 10.50 stays 10.50.
 
 // member is one member of the object a row is written as.
 type member struct {
@@ -37,8 +37,8 @@ type member struct {
 	// column is where the value stands in the record. It means nothing for an
 	// object, which has members of its own instead.
 	column int
-	// numeric says the column holds numbers.
-	numeric bool
+	// bare says which values of the column are written without quotes.
+	bare bare
 	// inside are the members of an object, and none for a value. named is the
 	// same members by key, because a table can have thousands of columns and
 	// each of them asks whether its key is taken.
@@ -108,45 +108,60 @@ func (m *member) hold(name string, held *member) {
 	m.inside = append(m.inside, held)
 }
 
-// typed marks the members that hold numbers, given the names of the fields that
-// do.
-func typed(members []*member, numeric map[string]bool) {
+// bare says whether a value of a column is written as it is rather than in
+// quotes. A column of text has none, and every value of it goes in quotes.
+type bare func(value string) bool
+
+// typed gives each member what its column writes without quotes, by the name of
+// the field.
+func typed(members []*member, bares map[string]bare) {
 	for _, one := range members {
-		one.numeric = len(one.inside) == 0 && numeric[one.field]
-		typed(one.inside, numeric)
+		if len(one.inside) == 0 {
+			one.bare = bares[one.field]
+		}
+		typed(one.inside, bares)
 	}
 }
 
-// numbersIn is the names of the fields of an entity that hold numbers.
-func numbersIn(entity recipe.Entity, values generate.Values) map[string]bool {
-	numeric := map[string]bool{}
+// baresIn is what each field of an entity writes without quotes, by its name.
+func baresIn(entity recipe.Entity, values generate.Values) map[string]bare {
+	bares := map[string]bare{}
 	for _, field := range entity.Fields {
-		if holdsNumbers(field, values) {
-			numeric[field.Name] = true
+		if written := bareOf(field, values); written != nil {
+			bares[field.Name] = written
 		}
 	}
-	return numeric
+	return bares
 }
 
-// holdsNumbers reports whether the values of a field are numbers. Digits that
-// name something, such as a national identifier or a postal code, are text.
-func holdsNumbers(field recipe.Field, values generate.Values) bool {
-	kind := values.ShapeOf(generate.FieldRequest(field)).Kind
-	return kind == generate.ShapeInteger || kind == generate.ShapeDecimal
+// bareOf is what a field writes without quotes: numbers in a field of numbers,
+// true and false in a field of them, nothing in any other. Digits that name
+// something, such as a national identifier or a postal code, are text.
+func bareOf(field recipe.Field, values generate.Values) bare {
+	switch values.ShapeOf(generate.FieldRequest(field)).Kind {
+	case generate.ShapeInteger, generate.ShapeDecimal:
+		return jsonNumber
+	case generate.ShapeBoolean:
+		return jsonBoolean
+	case generate.ShapeText, generate.ShapeDate, generate.ShapeTime, generate.ShapeDateTime,
+		generate.ShapeInstant, generate.ShapeUUID:
+	}
+	return nil
 }
 
-// parentNumbers reports whether what a row names its parent by is a number: the
-// one field its key is made of holds numbers, or it declares no key and is
-// named by its row number.
-func parentNumbers(parent recipe.Entity, values generate.Values) bool {
+// parentBare is what a row writes without quotes when it names its parent: what
+// the one field of its key does, or a number when the parent declares no key
+// and is named by its row number.
+func parentBare(parent recipe.Entity, values generate.Values) bare {
 	switch len(parent.PrimaryKey) {
 	case 0:
-		return true
+		return jsonNumber
 	case 1:
-		field, known := parent.Field(parent.PrimaryKey[0])
-		return known && holdsNumbers(field, values)
+		if field, known := parent.Field(parent.PrimaryKey[0]); known {
+			return bareOf(field, values)
+		}
 	}
-	return false
+	return nil
 }
 
 // null is how this form writes a cell that holds no value at all, which is not
@@ -158,16 +173,21 @@ func (m *member) valueOf(record dataset.Record) string {
 	if m.column >= len(record.Values) || record.AbsentAt(m.column) {
 		return null
 	}
-	return jsonValue(record.Values[m.column], m.numeric)
+	return jsonValue(record.Values[m.column], m.bare)
 }
 
-// jsonValue writes a value of a column of numbers, or of any other column.
-func jsonValue(value string, numeric bool) string {
-	if numeric && jsonNumber(value) {
+// jsonValue writes a value as it is when its column says so, and in quotes
+// otherwise.
+func jsonValue(value string, written bare) string {
+	if written != nil && written(value) {
 		return value
 	}
 	return quoteJSON(value)
 }
+
+// jsonBoolean reports whether a text is one of the two words JSON has for a
+// boolean.
+func jsonBoolean(value string) bool { return value == "true" || value == "false" }
 
 // jsonNumber reports whether a text is a number exactly as JSON writes one.
 //

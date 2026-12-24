@@ -280,6 +280,7 @@ const (
 	RecipeValueVersion                Key = "recipe.value.version"
 	RecipeValueTypeInteger            Key = "recipe.value.type.integer"
 	RecipeValueTypeDecimal            Key = "recipe.value.type.decimal"
+	RecipeValueTypeBoolean            Key = "recipe.value.type.boolean"
 	RecipeValueTypeUUID               Key = "recipe.value.type.uuid"
 	RecipeValueTypeDate               Key = "recipe.value.type.date"
 	RecipeValueTypeTime               Key = "recipe.value.type.time"
@@ -491,8 +492,8 @@ var windowKeys = []Key{
 	RecipeKeyLayers, RecipeKeyRows, RecipeKeyPerRow, RecipeKeyExcludeFields,
 	RecipeKeyFormat, RecipeKeyDialect, RecipeKeyCreateTables, RecipeKeyDir, RecipeKeyFilePerEntity, RecipeKeyEncoding,
 	RecipeKeyDelimiter,
-	RecipeValueVersion, RecipeValueTypeInteger, RecipeValueTypeDecimal, RecipeValueTypeUUID,
-	RecipeValueTypeDate, RecipeValueTypeTime, RecipeValueTypeDateTime,
+	RecipeValueVersion, RecipeValueTypeInteger, RecipeValueTypeDecimal, RecipeValueTypeBoolean,
+	RecipeValueTypeUUID, RecipeValueTypeDate, RecipeValueTypeTime, RecipeValueTypeDateTime,
 	RecipeValueCountedInCharacters, RecipeValueCountedInBytes, RecipeValueCountedInGraphemes,
 	RecipeValueFormatCSV, RecipeValueFormatJSON, RecipeValueFormatJSONL, RecipeValueFormatSQL,
 	RecipeValueDialectPostgreSQL, RecipeValueDialectMySQL, RecipeValueDialectSQLServer,

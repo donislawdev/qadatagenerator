@@ -37,6 +37,9 @@ func (s Source) DomainOf(req generate.Request) (generate.Domain, bool) {
 	}
 	req.Generator = filling(req)
 	if req.Generator == "" {
+		if req.Type == TypeBoolean {
+			return truthDomain(req), true
+		}
 		return typeDomain(req)
 	}
 	if kind, dated := momentKinds[req.Generator]; dated {
@@ -146,17 +149,19 @@ func birthDates(req generate.Request) generate.Domain {
 //
 // # Which types are checked
 //
-// The three this build can read for itself: a whole number, a decimal and a
-// date, each in the one spelling the rest of the tool writes. Any other type is
-// taken as the recipe wrote it (DEC-266), because checking an email or a money
-// format here would put an unowned format into somebody's data, the same reason
-// fromType makes only two of them.
+// The ones this build can read for itself: a whole number, a decimal, true or
+// false and a date, each in the one spelling the rest of the tool writes. Any
+// other type is taken as the recipe wrote it (DEC-266), because checking an
+// email or a money format here would put an unowned format into somebody's data,
+// the same reason fromType makes so few of them.
 func (s Source) Accepts(req generate.Request, value string) (bool, string) {
 	switch {
 	case req.Type == TypeInteger && !wholeDigits(value):
 		return false, strconv.Quote(value) + " is not a whole number written in digits, such as 42 or -7"
 	case req.Type == TypeDecimal && !decimalDigits(value):
 		return false, strconv.Quote(value) + " is not a decimal written in digits with a point, such as 4.25"
+	case req.Type == TypeBoolean && notTruth(value) != "":
+		return false, notTruth(value)
 	case req.Type == TypeDate && !isoDate(value):
 		return false, strconv.Quote(value) + " is not a date written as year-month-day, such as 1984-02-29"
 	case !fits(value, req):

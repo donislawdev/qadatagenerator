@@ -36,6 +36,10 @@ fields:
 
 Leave one of the two out and that end stays where it was, so `max_value: 10` on its own gives numbers from 0 to 10. A bound of a decimal has at most two decimal places, and a bound of an integer has none. With `max_length` beside them, both ends have to fit in it. `validate` says which bound is wrong and why.
 
+## True and false
+
+`type: boolean` fills a column with `true` and `false`, each as likely as the other. For a column that always holds one of the two, list it: `{ type: boolean, values: ["true"] }`. A `unique` column has room for two rows, so `validate` refuses a longer one.
+
 ## Dates and times
 
 `type: date`, `type: time` and `type: datetime` fill a column with random days, times of day, or both together. `date_format`, `time_format` and `datetime_format` say how they are written, `first_date` and `last_date` which days they are drawn from, and `first_time` and `last_time` which hours:
@@ -95,6 +99,7 @@ output:
 ```
 
 - A column of numbers holds numbers, without quotes. Those are `type: integer`, `type: decimal` and Unix timestamps. A list under `values` is text unless the field also names a type, as in `{ type: integer, values: ["1", "2"] }`.
+- `true` and `false` in a column of `type: boolean` have no quotes either.
 - Digits that name something, such as a ZIP code, a PESEL or a card number, are text, so a zero at the front stays.
 - In a column of numbers, a damaged value that is no longer a number, such as `abc` or `007`, is written as text in quotes, so your application meets the wrong type as well.
 - A cell left empty by `empty` is `null`. A value that is an empty text, which damage can write, is `""`.
@@ -123,6 +128,7 @@ INSERT INTO "order" ("total", "customer") VALUES ('85.20', '516920');
 Without `create_tables`, the file creates no tables: load it into a database whose tables already have these names and columns. [Tables from the recipe](#tables-from-the-recipe) below shows how to have the file create them.
 
 - Every value is written as text in quotes, and the database converts it to the type of its column, as it does when it imports a CSV file. A value the column cannot take, such as text in a number column, is refused by the database, which is often what a test of broken data wants to see.
+- A column of `type: boolean` is the one exception. MySQL, MariaDB and SQLite do not read `'true'` as true, so for them it is written as `TRUE` and `FALSE` without quotes. Oracle gets the words `true` and `false` as text, so a column of your own there has to hold text.
 - A cell left empty by `empty` is `NULL`. A value that is an empty text, which damage can write, stays `''`. Oracle keeps `''` as `NULL`, so there the two look the same once loaded.
 - A child row names its parent by the parent's primary key. With `sql`, every table that has child rows needs a `primary_key` of one field, and `validate` refuses the recipe otherwise, because a database has no row numbers for a child to point at.
 - Names of tables and columns are always quoted, so `order` or `first name` work as they are. A name the database refuses, such as one longer than 64 bytes in MySQL, 128 characters in SQL Server or 128 bytes in Oracle, is refused before anything is written. MySQL also limits the name of a table by the name of its file on disk, which `validate` does not check.
@@ -180,6 +186,7 @@ The type of each column comes from the recipe:
 | text without `max_length` | `text` | `longtext` | `nvarchar(max)` | `text` | `varchar2(4000 char)` |
 | `type: integer` | `integer`, `bigint` past nine digits | `int`, `bigint` past nine digits | `int`, `bigint` past nine digits | `integer` | `number(10)`, `number(19)` past nine digits |
 | `type: decimal` | `numeric(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `number(5,2)` |
+| `type: boolean` | `boolean` | `boolean` | `bit` | `boolean` | `varchar2(5 char)` |
 | a date | `date` | `date` | `date` | `date` | `date` |
 | a time of day | `time` | `time(0)` | `time(0)` | `time` | text |
 | a date with a time | `timestamp` | `datetime(0)` | `datetime2(0)` | `datetime` | `timestamp(0)` |

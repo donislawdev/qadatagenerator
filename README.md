@@ -461,7 +461,7 @@ once, and the Recipe screen checks it as you type.
 | `primary_key` | entity | the column, or columns, that identify a row |
 | `consistency` | entity | rules such as `first_name matches: [gender]` |
 | `generator` | field | what fills the column |
-| `values` | field | a list to draw from, such as `[free, pro, team]`. For numbers add a type and keep the quotes, such as `{ type: integer, values: ["1", "2"] }` |
+| `values` | field | a list to draw from, such as `[free, pro, team]`. For numbers, and for `true` and `false`, add a type and keep the quotes, such as `{ type: integer, values: ["1", "2"] }` |
 | `pattern` | field | for `generator: sku`, the shape of every value, such as `pattern: "PL-??-####"`. `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written. A pattern the generator cannot draw from is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `cost` | field | for `generator: bcrypt`, how much work each hash takes, a whole number from 4 to 31 written without quotes, such as `cost: 10`. Each step up doubles the time. Without it the cost is 4. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `brand` | field | for `generator: card` and `generator: card_cvc`, the card brand to draw for: `any`, `visa`, `mastercard`, `amex`, `discover`, `jcb` or `unionpay`. Without it the brand is `any`. A security code beside a card column follows the card of its row, and its `brand` is used only where that card is empty. Beside any other generator `brand` is not read, and `qadg validate` lists it as not checked, with the reason |
@@ -476,6 +476,7 @@ once, and the Recipe screen checks it as you type.
 | `utc_offset` | field | for `generator: datetime`, the offset written where `datetime_format` has `Z`, such as `utc_offset: +01:00`. The time stays as drawn. Without it `Z` is written as the letter Z, which means UTC. With a format that has no `Z` it is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `type: date`, `type: time` or `type: datetime` | field | a random date, time or both, the same as the generator of that name and with the same keys |
 | `type: integer` or `type: decimal` | field | a random number: a whole number from 0 to 999999, or one with two decimal places from 0.00 to 999.99 |
+| `type: boolean` | field | `true` or `false`, each as likely as the other |
 | `type: uuid` | field | a random UUID, the same as `generator: uuid` |
 | `min_value` and `max_value` | field | the smallest and the largest number a `type: integer` or `type: decimal` field draws, both included, such as `min_value: 1` and `max_value: 10`. Either can be left out, and either can be negative |
 | `unique` | field | no value repeats |
@@ -484,7 +485,7 @@ once, and the Recipe screen checks it as you type.
 | `empty` | field | the share of rows left empty, such as `15%`. In `sql` an empty cell is `NULL`, and in `json` and `jsonl` it is `null` |
 | `policy` | top | what to damage: `layers`, the share of `rows`, `per_row` and `exclude_fields` |
 | `output` | top | which files a run writes and where, with the keys below |
-| `format` | output | `csv`, the default, `json`, `jsonl` for JSON with one record on each line, or `sql` for INSERT statements. In `json` and `jsonl` a column of numbers holds numbers without quotes, and a dot in the name of a field opens an object, so `address.city` becomes `"address": {"city": "Rome"}` |
+| `format` | output | `csv`, the default, `json`, `jsonl` for JSON with one record on each line, or `sql` for INSERT statements. In `json` and `jsonl` a column of numbers, or of `true` and `false`, holds them without quotes, and a dot in the name of a field opens an object, so `address.city` becomes `"address": {"city": "Rome"}` |
 | `dialect` | output | for `sql`, the database the statements are written for: `postgresql`, `mysql` (MySQL and MariaDB), `sqlserver`, `sqlite` or `oracle`. `sql` needs one |
 | `create_tables` | output | for `sql`: `true` starts each table with a `CREATE TABLE` typed from the recipe, with its keys and checks, and `false`, the default, fills tables that are already there |
 | `dir` | output | the folder the files go to, relative to where you run `qadg`. `--out` takes its place, and the Recipe screen writes to the folder chosen at its top |

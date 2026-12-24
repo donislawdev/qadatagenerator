@@ -95,6 +95,7 @@ const (
 	TypePostalCode = "postal_code"
 	TypeInteger    = "integer"
 	TypeDecimal    = "decimal"
+	TypeBoolean    = "boolean"
 	TypeEmail      = "email"
 )
 
@@ -354,7 +355,7 @@ func (s Source) Schemes() []provider.Provider {
 // remaining type is a decision about shape that belongs with the generator
 // owning it, and inventing an email or a money format here would put an unowned
 // format into somebody's data.
-var filledTypes = []string{TypeInteger, TypeDecimal, TypeUUID, TypeDate, TypeTime, TypeDateTime}
+var filledTypes = []string{TypeInteger, TypeDecimal, TypeBoolean, TypeUUID, TypeDate, TypeTime, TypeDateTime}
 
 // TypeUUID is a field described by type alone as a UUID, the way the example
 // of the recipe format writes a key (docs/04). It is not a word of the catalog:
@@ -381,8 +382,8 @@ const TypeUUID = "uuid"
 var fillers = map[string]string{TypeUUID: UUID, TypeDate: Date, TypeTime: Time, TypeDateTime: DateTime}
 
 // FillerOf names the generator that fills a field described by that type
-// alone, and whether one does. integer and decimal are filled by arithmetic of
-// their own and name none.
+// alone, and whether one does. integer, decimal and boolean are drawn here and
+// name none.
 func (s Source) FillerOf(kind string) (string, bool) {
 	generator, filled := fillers[kind]
 	return generator, filled
@@ -463,6 +464,9 @@ const decimalPlaces = 2
 // point and the places. Every character of both is a single byte, so the unit
 // the length is counted in does not change the answer.
 func (s Source) TypeFits(req generate.Request) error {
+	if req.Type == TypeBoolean {
+		return truthFits(req)
+	}
 	if _, filled := fillers[req.Type]; filled && req.HasMaxLength {
 		// Every value of such a generator has the same length, so the first
 		// one answers for the column, before a row is written rather than on
@@ -501,10 +505,10 @@ const defaultDigits = 6
 
 // fromType produces a value for a field described by type alone.
 //
-// Only the two numeric types are built. The rest of the catalog vocabulary,
-// such as email or money, would each be a decision about shape that belongs
-// with the generator that owns it rather than with a fallback, and inventing
-// one here would put an unowned format into people's data.
+// Numbers and true or false are built here. The rest of the catalog
+// vocabulary, such as email or money, would each be a decision about shape that
+// belongs with the generator that owns it rather than with a fallback, and
+// inventing one here would put an unowned format into people's data.
 func (s Source) fromType(req generate.Request) (string, error) {
 	if generator, filled := fillers[req.Type]; filled {
 		if req.MinValue != "" || req.MaxValue != "" {
@@ -520,10 +524,16 @@ func (s Source) fromType(req generate.Request) (string, error) {
 			req.Type, measure(value, req.Unit), req.Unit, req.At.Field, req.MaxLength)).
 			DoInstead("raise max_length, or leave it out")
 	}
+	if req.Type == TypeBoolean {
+		if err := truthFits(req); err != nil {
+			return "", fault.Wrap(fault.Config, err, req.At.Field).DoInstead(fault.InsteadOf(err))
+		}
+		return s.truth(req), nil
+	}
 	if req.Type != TypeInteger && req.Type != TypeDecimal {
 		return "", fault.New(fault.Config, fmt.Sprintf(
-			"%s is declared as %s, and this build produces values for %s and %s only",
-			req.At.Field, req.Type, TypeInteger, TypeDecimal)).
+			"%s is declared as %s, and the types this build produces values for are %s",
+			req.At.Field, req.Type, strings.Join(filledTypes, ", "))).
 			DoInstead("give the field a generator, or change the type")
 	}
 	// 🔴 The span is asked here as well as by the plan, for a request that did

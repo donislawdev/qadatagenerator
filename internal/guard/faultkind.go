@@ -72,6 +72,7 @@ var RefusalKinds = map[string]string{
 	"internal/adapter/values.fitAddress Config":              "the recipe limits an email address to fewer characters than a letter, the at sign and a reserved domain need, so max_length in the declaration is what has to change",
 	"internal/adapter/values.Source.password Config":         "the recipe limits a password to fewer characters than one of each of its four kinds needs, so max_length in the declaration is what has to change",
 	"internal/adapter/values.spanOf Config":                  "the recipe gives a field described by type alone a length too short for its type, or bounds on a type that draws no number, so the declaration is what has to change",
+	"internal/adapter/values.truthFits Config":               "the recipe limits a field declared as boolean to fewer characters than the word false has, so max_length in the declaration is what has to change",
 	"internal/adapter/values.span.bound Config":              "the bounds the recipe gives are the wrong way round or leave the other end outside them. Either is the recipe asking for a range the column could not follow",
 	"internal/adapter/values.span.within Config":             "the bounds the recipe gives make a number longer than the field accepts, so max_length or the bounds in the declaration is what has to change",
 	"internal/adapter/values.span.units Config":              "a bound the recipe gives has more places than its type, more digits than a draw holds, or is no number at all, so the bound as written is what has to change",

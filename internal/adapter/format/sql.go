@@ -36,6 +36,9 @@ import (
 // manifest describes it, damage included. A cell given no value is NULL, and
 // a value that is the empty text is the empty text (dataset.Record.Absent).
 //
+// True and false in a column of them are the one exception, and only where the
+// database does not read them out of a text (dialect.bareTruth).
+//
 // # Why the column list is always written
 //
 // The statement then names every column it fills, so it does not depend on the
@@ -45,8 +48,9 @@ type SQL struct {
 	files   Files
 	rec     recipe.Recipe
 	dialect dialect
-	// values says what the values of each field are, which the table a recipe
-	// asks the file to create is typed from (output.create_tables).
+	// values says what the values of each field are, which says how they are
+	// written, and types the table a recipe asks the file to create
+	// (output.create_tables).
 	values generate.Values
 	keys   keys
 	// shared is the file every table goes into when the recipe does not ask
@@ -68,6 +72,10 @@ type sqlTable struct {
 	// insert is the start every statement of this table shares, worked out
 	// once rather than for every row.
 	insert string
+	// kinds are what the values of each column are, and parentKind the same for
+	// the column naming the parent.
+	kinds      []generate.ShapeKind
+	parentKind generate.ShapeKind
 }
 
 // statement is one statement being written, broken into lines where the client
@@ -147,14 +155,14 @@ func (s *statements) close(written dialect) error {
 // NewSQL returns a writer of statements for the database the recipe names.
 //
 // values is where the run takes its values from, asked what the values of each
-// field are when the recipe asks the file to create its tables.
+// field are.
 func NewSQL(files Files, rec recipe.Recipe, values generate.Values) (*SQL, error) {
 	if err := usableEncoding(rec.Output.Encoding); err != nil {
 		return nil, err
 	}
-	if rec.Output.CreateTables && values == nil {
-		return nil, fault.New(fault.Runtime, "the sql form was asked to create tables and given "+
-			"nothing to type their columns from")
+	if values == nil {
+		return nil, fault.New(fault.Runtime, "the sql form was given nothing to say what the values "+
+			"of a column are")
 	}
 	if err := SQLFits(rec, values); err != nil {
 		return nil, err
@@ -185,6 +193,7 @@ func (w *SQL) Begin(planned dataset.Table) error {
 	w.current = &sqlTable{entity: entity, planned: planned, column: column, into: into,
 		insert: w.dialect.list("INSERT INTO "+w.dialect.quote(planned.Entity)+" (",
 			quoteAll(w.dialect.quote, columns), ") VALUES (")}
+	w.kindsOf(w.current)
 	if w.rec.Output.CreateTables {
 		// The table comes before its rows, and the plan puts a parent before
 		// its children, so a link to a parent always names a table that is
@@ -193,6 +202,35 @@ func (w *SQL) Begin(planned dataset.Table) error {
 		into.written++
 	}
 	return nil
+}
+
+// kindsOf notes what the values of each column of a table are. The column naming
+// the parent holds the key of the parent, which is one field here
+// (parentsHaveOneKey).
+func (w *SQL) kindsOf(table *sqlTable) {
+	kindOf := func(entity recipe.Entity, name string) generate.ShapeKind {
+		field, known := entity.Field(name)
+		if !known {
+			return generate.ShapeText
+		}
+		return w.values.ShapeOf(generate.FieldRequest(field)).Kind
+	}
+	for _, name := range table.planned.Columns {
+		table.kinds = append(table.kinds, kindOf(table.entity, name))
+	}
+	table.parentKind = generate.ShapeText
+	if parent, known := w.rec.Entity(table.planned.Parent); known && len(parent.PrimaryKey) == 1 {
+		table.parentKind = kindOf(parent, parent.PrimaryKey[0])
+	}
+}
+
+// kindAt is what the values of a column are, text for one the table does not
+// name.
+func (t *sqlTable) kindAt(at int) generate.ShapeKind {
+	if at < len(t.kinds) {
+		return t.kinds[at]
+	}
+	return generate.ShapeText
 }
 
 // fileFor returns the file a table goes into.
@@ -243,7 +281,7 @@ func (w *SQL) Write(record dataset.Record) error {
 	for at, value := range record.Values {
 		written := "NULL"
 		if !record.AbsentAt(at) {
-			written = w.dialect.literal(value)
+			written = w.dialect.valueOf(table.kindAt(at), value)
 		}
 		row.item(separator, written)
 		separator = ", "
@@ -264,7 +302,7 @@ func (w *SQL) parentOf(table *sqlTable, record dataset.Record) string {
 	if !w.keys.holds(table.planned.Parent, record.Parent) {
 		return "NULL"
 	}
-	return w.dialect.literal(w.keys.of(table.planned.Parent, record.Parent))
+	return w.dialect.valueOf(table.parentKind, w.keys.of(table.planned.Parent, record.Parent))
 }
 
 // End closes the file of a table that has one of its own.

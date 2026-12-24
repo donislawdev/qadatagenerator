@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
 )
 
@@ -29,6 +30,9 @@ type dialect struct {
 	quote func(name string) string
 	// literal writes a value that is present, the empty text included.
 	literal func(value string) string
+	// bareTruth says the database does not read true and false out of a text,
+	// so in a column of them they are the words TRUE and FALSE without quotes.
+	bareTruth bool
 	// after is what follows every statement, on lines of its own.
 	after string
 	// nameFits says what is wrong with a name in this database, or nothing.
@@ -82,9 +86,12 @@ func dialectOf(name string) (dialect, bool) {
 				// and stays as it is.
 				"SET SESSION sql_mode = REPLACE(@@SESSION.sql_mode, 'NO_BACKSLASH_ESCAPES', '')" + statementEnd,
 			},
-			quote:    quotedWith("`", "`"),
-			literal:  mysqlLiteral,
-			nameFits: mysqlNameFits,
+			quote:   quotedWith("`", "`"),
+			literal: mysqlLiteral,
+			// 'true' in a column of booleans was refused by MySQL and MariaDB
+			// (measured on 2026-12-23).
+			bareTruth: true,
+			nameFits:  mysqlNameFits,
 			table: tableRules{typeOf: mysqlType, keyCollation: "utf8mb4_bin",
 				// A database of another character set made the table of that
 				// set, and it refused Polish letters (measured).
@@ -115,10 +122,13 @@ func dialectOf(name string) (dialect, bool) {
 		}, true
 	case dataset.DialectSQLite:
 		return dialect{
-			name:     name,
-			quote:    quotedWith(`"`, `"`),
-			literal:  sqliteLiteral,
-			nameFits: func(string) string { return "" },
+			name:    name,
+			quote:   quotedWith(`"`, `"`),
+			literal: sqliteLiteral,
+			// 'true' went into a column of booleans as a text, which is not
+			// true to any query asking for it (measured on 2026-12-23).
+			bareTruth: true,
+			nameFits:  func(string) string { return "" },
 			table: tableRules{typeOf: sqliteType,
 				refuses: func(sqlTableShape) (string, string) { return "", "" }},
 		}, true
@@ -136,6 +146,15 @@ func quotedWith(open, closing string) func(string) string {
 	return func(name string) string {
 		return open + strings.ReplaceAll(name, closing, closing+closing) + closing
 	}
+}
+
+// valueOf writes a value of a column whose values are of the given kind. A
+// damaged value of a column of booleans is a text like any other.
+func (d dialect) valueOf(kind generate.ShapeKind, value string) string {
+	if d.bareTruth && kind == generate.ShapeBoolean && jsonBoolean(value) {
+		return strings.ToUpper(value)
+	}
+	return d.literal(value)
 }
 
 // Characters a value never carries into a file as they are.

@@ -1,5 +1,5 @@
 ---
-translatedFrom: 38920affd46fab9cab1c211cfec4692d7093ee6d
+translatedFrom: d7197737d327564c972b9dca3838ac341acdf8b8
 title: Przepisy
 seoTitle: "Przepisy danych testowych w YAML: każdy klucz"
 description: "Opisz tabele, liczbę wierszy, relacje i reguły kolumn w jednym pliku YAML. Każdy klucz przepisu, co robi i jak validate zgłasza problem."
@@ -23,8 +23,8 @@ readmeTables:
         to: ["`consistency`", "encja", "reguły takie jak `first_name matches: [gender]`"]
       - from: "`generator` | field | what fills the column"
         to: ["`generator`", "pole", "czym wypełnić kolumnę"]
-      - from: "`values` | field | a list to draw from, such as `[free, pro, team]`. For numbers add a type and keep the quotes, such as `{ type: integer, values: [\"1\", \"2\"] }`"
-        to: ["`values`", "pole", "lista, z której losować, na przykład `[free, pro, team]`. Dla liczb dodaj typ i zostaw cudzysłowy, na przykład `{ type: integer, values: [\"1\", \"2\"] }`"]
+      - from: "`values` | field | a list to draw from, such as `[free, pro, team]`. For numbers, and for `true` and `false`, add a type and keep the quotes, such as `{ type: integer, values: [\"1\", \"2\"] }`"
+        to: ["`values`", "pole", "lista, z której losować, na przykład `[free, pro, team]`. Dla liczb oraz dla `true` i `false` dodaj typ i zostaw cudzysłowy, na przykład `{ type: integer, values: [\"1\", \"2\"] }`"]
       - from: "`pattern` | field | for `generator: sku`, the shape of every value, such as `pattern: \"PL-??-####\"`. `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written. A pattern the generator cannot draw from is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason"
         to: ["`pattern`", "pole", "dla `generator: sku` kształt każdej wartości, na przykład `pattern: \"PL-??-####\"`. `#` to cyfra, `?` wielka litera, a `*` jedno albo drugie, a każdy inny znak zostaje taki, jak jest zapisany. Wzór, z którego generator nie umie losować, jest odrzucany wraz z numerem linii. Przy każdym innym generatorze nie jest czytany, a `qadg validate` wymienia go jako niesprawdzony, z powodem"]
       - from: "`cost` | field | for `generator: bcrypt`, how much work each hash takes, a whole number from 4 to 31 written without quotes, such as `cost: 10`. Each step up doubles the time. Without it the cost is 4. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason"
@@ -53,6 +53,8 @@ readmeTables:
         to: ["`type: date`, `type: time` albo `type: datetime`", "pole", "losowa data, godzina albo jedno i drugie, to samo co generator o tej nazwie i z tymi samymi kluczami"]
       - from: "`type: integer` or `type: decimal` | field | a random number: a whole number from 0 to 999999, or one with two decimal places from 0.00 to 999.99"
         to: ["`type: integer` albo `type: decimal`", "pole", "losowa liczba: całkowita od 0 do 999999 albo z dwoma miejscami po przecinku od 0.00 do 999.99"]
+      - from: "`type: boolean` | field | `true` or `false`, each as likely as the other"
+        to: ["`type: boolean`", "pole", "`true` albo `false`, każde tak samo prawdopodobne"]
       - from: "`type: uuid` | field | a random UUID, the same as `generator: uuid`"
         to: ["`type: uuid`", "pole", "losowy UUID, to samo co `generator: uuid`"]
       - from: "`min_value` and `max_value` | field | the smallest and the largest number a `type: integer` or `type: decimal` field draws, both included, such as `min_value: 1` and `max_value: 10`. Either can be left out, and either can be negative"
@@ -69,8 +71,8 @@ readmeTables:
         to: ["`policy`", "główny poziom", "co popsuć: `layers`, udział wierszy `rows`, `per_row` i `exclude_fields`"]
       - from: "`output` | top | which files a run writes and where, with the keys below"
         to: ["`output`", "główny poziom", "jakie pliki zapisuje przebieg i gdzie, kluczami poniżej"]
-      - from: "`format` | output | `csv`, the default, `json`, `jsonl` for JSON with one record on each line, or `sql` for INSERT statements. In `json` and `jsonl` a column of numbers holds numbers without quotes, and a dot in the name of a field opens an object, so `address.city` becomes `\"address\": {\"city\": \"Rome\"}`"
-        to: ["`format`", "output", "`csv`, domyślnie, `json`, `jsonl`, czyli JSON z jednym rekordem w każdej linii, albo `sql`, czyli instrukcje INSERT. W `json` i `jsonl` kolumna liczb zawiera liczby bez cudzysłowu, a kropka w nazwie pola otwiera obiekt, więc `address.city` staje się `\"address\": {\"city\": \"Rome\"}`"]
+      - from: "`format` | output | `csv`, the default, `json`, `jsonl` for JSON with one record on each line, or `sql` for INSERT statements. In `json` and `jsonl` a column of numbers, or of `true` and `false`, holds them without quotes, and a dot in the name of a field opens an object, so `address.city` becomes `\"address\": {\"city\": \"Rome\"}`"
+        to: ["`format`", "output", "`csv`, domyślnie, `json`, `jsonl`, czyli JSON z jednym rekordem w każdej linii, albo `sql`, czyli instrukcje INSERT. W `json` i `jsonl` liczby oraz `true` i `false` w kolumnie takiego typu są zapisane bez cudzysłowu, a kropka w nazwie pola otwiera obiekt, więc `address.city` staje się `\"address\": {\"city\": \"Rome\"}`"]
       - from: "`dialect` | output | for `sql`, the database the statements are written for: `postgresql`, `mysql` (MySQL and MariaDB), `sqlserver`, `sqlite` or `oracle`. `sql` needs one"
         to: ["`dialect`", "output", "dla `sql` baza, dla której pisane są instrukcje: `postgresql`, `mysql` (MySQL i MariaDB), `sqlserver`, `sqlite` albo `oracle`. `sql` go wymaga"]
       - from: "`create_tables` | output | for `sql`: `true` starts each table with a `CREATE TABLE` typed from the recipe, with its keys and checks, and `false`, the default, fills tables that are already there"
@@ -115,6 +117,10 @@ fields:
 ```
 
 Gdy pominiesz jedną z nich, ten koniec zostaje tam, gdzie był, więc samo `max_value: 10` daje liczby od 0 do 10. Granica liczby dziesiętnej ma najwyżej dwa miejsca po przecinku, a granica liczby całkowitej żadnego. Gdy obok stoi `max_length`, oba końce muszą się w nim zmieścić. `validate` mówi, która granica jest zła i dlaczego.
+
+## Prawda i fałsz
+
+`type: boolean` wypełnia kolumnę wartościami `true` i `false`, każdą tak samo prawdopodobną. Jeśli kolumna ma zawsze zawierać jedną z nich, podaj ją na liście: `{ type: boolean, values: ["true"] }`. Kolumna z `unique` pomieści dwa wiersze, więc dłuższą `validate` odrzuca.
 
 ## Daty i godziny
 
@@ -175,6 +181,7 @@ output:
 ```
 
 - Kolumna liczb zawiera liczby, bez cudzysłowu. Są to `type: integer`, `type: decimal` i uniksowe znaczniki czasu. Lista w `values` jest tekstem, chyba że pole podaje też typ, jak w `{ type: integer, values: ["1", "2"] }`.
+- `true` i `false` w kolumnie `type: boolean` też są bez cudzysłowu.
 - Cyfry, które coś oznaczają, na przykład kod ZIP, PESEL albo numer karty, są tekstem, więc zero na początku zostaje.
 - W kolumnie liczb zepsuta wartość, która nie jest już liczbą, na przykład `abc` albo `007`, jest zapisana jako tekst w cudzysłowie, więc twoja aplikacja dostaje też zły typ.
 - Komórka pozostawiona pusta przez `empty` to `null`. Wartość, która jest pustym tekstem, a taki potrafi zapisać uszkodzenie, to `""`.
@@ -203,6 +210,7 @@ INSERT INTO "order" ("total", "customer") VALUES ('85.20', '516920');
 Bez `create_tables` plik nie tworzy tabel: wczytaj go do bazy, w której tabele o tych nazwach i kolumnach już są. [Tabele z przepisu](#tabele-z-przepisu) niżej pokazuje, jak sprawić, żeby plik je utworzył.
 
 - Każda wartość jest zapisana jako tekst w apostrofach, a baza zamienia ją na typ swojej kolumny, tak jak przy imporcie pliku CSV. Wartość, której kolumna nie przyjmie, na przykład tekst w kolumnie liczbowej, baza odrzuca, i często właśnie to chce zobaczyć test zepsutych danych.
+- Jedynym wyjątkiem jest kolumna `type: boolean`. MySQL, MariaDB i SQLite nie czytają `'true'` jako prawdy, więc dla nich wartości są zapisane jako `TRUE` i `FALSE`, bez apostrofów. Oracle dostaje słowa `true` i `false` jako tekst, więc twoja własna kolumna musi tam być tekstowa.
 - Komórka zostawiona pusta przez `empty` to `NULL`. Wartość będąca pustym tekstem, którą potrafi zapisać uszkodzenie, zostaje `''`. Oracle zapamiętuje `''` jako `NULL`, więc po wczytaniu jedno i drugie wygląda tam tak samo.
 - Wiersz podrzędny wskazuje rodzica kluczem głównym rodzica. Przy `sql` każda tabela z wierszami podrzędnymi potrzebuje `primary_key` z jednego pola, a w przeciwnym razie `validate` odrzuca przepis, bo w bazie nie ma numerów wierszy, na które wiersz podrzędny mógłby wskazać.
 - Nazwy tabel i kolumn są zawsze w cudzysłowach, więc `order` albo `first name` działają takie, jakie są. Nazwę, której baza nie przyjmie, na przykład dłuższą niż 64 bajty w MySQL, 128 znaków w SQL Server albo 128 bajtów w Oracle, program odrzuca, zanim cokolwiek zapisze. MySQL ogranicza też nazwę tabeli nazwą jej pliku na dysku, czego `validate` nie sprawdza.
@@ -260,6 +268,7 @@ Typ każdej kolumny bierze się z przepisu:
 | tekst bez `max_length` | `text` | `longtext` | `nvarchar(max)` | `text` | `varchar2(4000 char)` |
 | `type: integer` | `integer`, `bigint` powyżej dziewięciu cyfr | `int`, `bigint` powyżej dziewięciu cyfr | `int`, `bigint` powyżej dziewięciu cyfr | `integer` | `number(10)`, `number(19)` powyżej dziewięciu cyfr |
 | `type: decimal` | `numeric(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `decimal(5,2)` | `number(5,2)` |
+| `type: boolean` | `boolean` | `boolean` | `bit` | `boolean` | `varchar2(5 char)` |
 | data | `date` | `date` | `date` | `date` | `date` |
 | godzina | `time` | `time(0)` | `time(0)` | `time` | tekst |
 | data z godziną | `timestamp` | `datetime(0)` | `datetime2(0)` | `datetime` | `timestamp(0)` |

@@ -16,6 +16,8 @@ repository once they are released.
   now filled with random values. It used to stay empty, and `qadg validate` said
   so. If a test of yours relies on the empty column, write `empty: 100%` beside
   the type.
+- The same is true of `type: boolean`, which now holds `true` and `false`. A list
+  under `values` beside it takes no other words.
 - The share of rows to damage is spent only on damage that is possible in your
   data. Before, rows were also given to kinds of damage your data could not
   carry or this version does not build yet, and those rows stayed clean: 10% of
@@ -64,6 +66,10 @@ repository once they are released.
 
 - `format: jsonl` writes one JSON object to a line, which is what bulk imports
   and tools that read a stream take.
+- `type: boolean` fills a column with `true` and `false`. In JSON they have no
+  quotes, and in SQL they are written the way the chosen database reads them.
+  With `create_tables: true` the column is `boolean`, or `bit` in SQL Server and
+  text in Oracle.
 - `qadg verify --json` prints the comparison as one JSON document, and
   `qadg verify --junit report.xml` writes it as a JUnit report, with one test for
   each damaged value. GitLab, Jenkins and most other CI systems show such a file

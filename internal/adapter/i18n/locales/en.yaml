@@ -648,6 +648,7 @@ recipe.key.delimiter: For csv, the character between values
 recipe.value.version: The version this program reads
 recipe.value.type.integer: A whole number from 0 to 999999
 recipe.value.type.decimal: A number with two decimal places, 0.00 to 999.99
+recipe.value.type.boolean: The word true or the word false
 recipe.value.type.uuid: A random UUID of 36 characters, the same as generator uuid
 recipe.value.type.date: A date from 2020 to 2029, the same as generator date
 recipe.value.type.time: A time of day, the same as generator time

@@ -153,6 +153,8 @@ const (
 	ShapeInteger ShapeKind = "integer"
 	// ShapeDecimal is a number written in digits with a point.
 	ShapeDecimal ShapeKind = "decimal"
+	// ShapeBoolean is one of the two words true and false.
+	ShapeBoolean ShapeKind = "boolean"
 	// ShapeDate is a day written as year-month-day.
 	ShapeDate ShapeKind = "date"
 	// ShapeTime is a time of day written as hours, minutes and maybe seconds,
