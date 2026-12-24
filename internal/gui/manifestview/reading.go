@@ -2,7 +2,6 @@ package manifestview
 
 import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
-	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 )
@@ -119,7 +118,7 @@ func (v *View) picked(path string, err error, what document) bool {
 // cannot be answered without a person.
 func (v *View) readManifest(path string) {
 	text := v.text
-	v.startReading(path, theManifest, func() func() {
+	v.startReading(v.reads.load, path, theManifest, func() func() {
 		promised, readErr := v.files.Manifest(path)
 		if readErr != nil {
 			return func() {
@@ -138,13 +137,34 @@ func (v *View) readManifest(path string) {
 
 // readResponse reads a response record and compares it with the manifest open,
 // both off the thread that draws, and puts the comparison on the screen there.
-func (v *View) readResponse(path string) {
+func (v *View) readResponse(path string) { v.compareWith(v.reads.load, path) }
+
+// statusesChanged follows a change to what an HTTP status means. A response read
+// off statuses is read again, because its verdicts are other ones now, and while
+// a field cannot be read the comparison stays as it was.
+func (v *View) statusesChanged() {
+	path := v.responsePath
+	if v.reads.going(theResponse) {
+		path = v.reads.path
+	}
+	if path != "" && !v.reads.going(theManifest) && !v.statuses.Refusal().Refused() {
+		v.compareWith(func(read func() func(), crashed func(error) func()) {
+			v.again.Ask(func(*background.Stopper) func() { return read() }, crashed)
+		}, path)
+	}
+	v.drawDetail()
+	v.drawCommand()
+}
+
+// compareWith reads the response at a path in the given place of work and compares
+// it with the manifest open.
+func (v *View) compareWith(load background.Read, path string) {
 	// Taken here, on the thread that draws, and handed to the read by value,
 	// so that the comparison never reads the screen while it is worked out
 	// somewhere else.
-	text, promised, opened := v.text, v.promised, v.opened
-	v.startReading(path, theResponse, func() func() {
-		actual, readErr := v.files.Response(path, response.UsualReading())
+	text, promised, opened, statuses := v.text, v.promised, v.opened, v.statuses.Reading()
+	v.startReading(load, path, theResponse, func() func() {
+		actual, readErr := v.files.Response(path, statuses)
 		if readErr != nil {
 			return func() { v.unreadable(path, theResponse, readErr) }
 		}
@@ -173,7 +193,7 @@ func (v *View) readResponse(path string) {
 //
 // The read itself builds what to do about it, on the goroutine that read, out
 // of values it made there. Nothing is shared between the two threads.
-func (v *View) startReading(path string, what document, read func() func()) {
+func (v *View) startReading(load background.Read, path string, what document, read func() func()) {
 	wanted := v.reads.begin(path, what)
 	if v.showing == cardUnread {
 		v.showing = cardEntry
@@ -190,7 +210,7 @@ func (v *View) startReading(path string, what document, read func() func()) {
 			act()
 		}
 	}
-	v.reads.load(func() func() { return answered(read()) }, func(err error) func() {
+	load(func() func() { return answered(read()) }, func(err error) func() {
 		// A read that came apart goes where a read that failed goes. The
 		// band names the file, and the failure names itself as a defect of
 		// this build, so the two together say whose fault it is without this

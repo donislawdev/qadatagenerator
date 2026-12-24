@@ -55,6 +55,8 @@ func TestAnAddressGoesWithTheEntityItWasWrittenFor(t *testing.T) {
 			[]requests.Address{{Entity: "order", URL: "http://[::ffff:10.0.0.1]:8080/%C5%82"}}},
 		{"a name of a container", onlyOrders(), []string{"http://my_api-1.local?a[]=1"},
 			[]requests.Address{{Entity: "order", URL: "http://my_api-1.local?a[]=1"}}},
+		{"for a name with an equals sign in it", shop(), []string{"shop=1=http://h/s"},
+			[]requests.Address{{Entity: "shop=1", URL: "http://h/s"}}},
 		{"two, in the order of the recipe", shop(), []string{"line=http://h/l", "order=http://h/o"},
 			[]requests.Address{{Entity: "order", URL: "http://h/o"}, {Entity: "line", URL: "http://h/l"}}},
 	} {
@@ -99,6 +101,12 @@ func TestAnAddressNothingCanBeSentToIsRefused(t *testing.T) {
 		if err != nil && strings.Contains(err.Error()+fault.InsteadOf(err), "hunter2") {
 			t.Errorf("%q: the refusal repeats the password: %v", c.written, err)
 		}
+		if alone := requests.CheckAddress(" " + c.written); fault.Says(alone) != fault.Says(err) {
+			t.Errorf("%q alone was answered with %v, and with its entity with %v", c.written, alone, err)
+		}
+	}
+	if err := requests.CheckAddress(requests.ExampleAddress); err != nil {
+		t.Errorf("the address shown as an example is refused: %v", err)
 	}
 }
 

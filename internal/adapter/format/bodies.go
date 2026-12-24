@@ -70,7 +70,7 @@ func NewBodies(rec recipe.Recipe, values generate.Values, sent []string, stop ge
 		if made.sent[entity.Name] {
 			continue
 		}
-		if parent := parentOf(entity); parent != "" && Travels(rec, sent, parent) {
+		if parent := ParentOf(entity); parent != "" && Travels(rec, sent, parent) {
 			made.holds = true
 		}
 	}
@@ -100,13 +100,13 @@ func Travels(rec recipe.Recipe, sent []string, entity string) bool {
 		if !known {
 			return false
 		}
-		entity = parentOf(described)
+		entity = ParentOf(described)
 	}
 	return false
 }
 
-// parentOf is the table the records of an entity belong to, or empty.
-func parentOf(entity recipe.Entity) string {
+// ParentOf is the table the records of an entity belong to, or empty.
+func ParentOf(entity recipe.Entity) string {
 	if len(entity.Parents) == 0 {
 		return ""
 	}

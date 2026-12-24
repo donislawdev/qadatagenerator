@@ -68,8 +68,9 @@ func (v *View) commandLine() string {
 		Flag(commandline.Delimiter, asked.Delimiter).
 		Flag(commandline.Locale, asked.Locale).
 		Flag(commandline.Seed, asked.Seed).
+		Flag(commandline.Types, strings.TrimSpace(v.set.types.Text)).
 		Flag(commandline.Out, asked.Out).
 		Flag(commandline.Manifest, asked.Manifest).
 		Switch(commandline.Overwrite, asked.Overwrite)
-	return line.Argument(v.path).String()
+	return v.set.sends.Flags(line).Argument(v.path).String()
 }

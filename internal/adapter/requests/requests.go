@@ -54,6 +54,9 @@ const (
 // Tool is one tool requests are written for.
 type Tool struct {
 	Name string
+	// Title is the name as its makers write it, for a surface that offers the
+	// tools rather than takes their names.
+	Title string
 	// Files are what it leaves beside the data. A folder ends in a slash.
 	Files []string
 	// Most is how many requests it can be given, or nought when there is no
@@ -62,6 +65,9 @@ type Tool struct {
 	// Results is the file with the answers, to be compared with the manifest.
 	// Empty when the tool leaves none and checks the answers itself.
 	Results string
+	// Window says the tool has a window of its own to open the first of the Files
+	// in, for a person who sends requests by hand.
+	Window bool
 
 	// run is the command that sends the requests, in the folder within when there
 	// is one, and token what it needs besides when they carry a token the tool
@@ -80,18 +86,22 @@ type Tool struct {
 // 2.4.0, a body of about 300 bytes). curl and JMeter read them as they send.
 func tools() []Tool {
 	return []Tool{
-		{Name: Postman, Files: []string{postmanFile}, Most: 10_000, open: openPostman,
+		{Name: Postman, Title: "Postman", Files: []string{postmanFile}, Most: 10_000, Window: true, open: openPostman,
 			run: "newman run " + postmanFile, token: " --env-var " + TokenVariable + "=<token>"},
-		{Name: Bruno, Files: []string{brunoFolder + "/"}, Most: 10_000, open: openBruno,
+		{Name: Bruno, Title: "Bruno", Files: []string{brunoFolder + "/"}, Most: 10_000, Window: true, open: openBruno,
 			run: "bru run", within: brunoFolder},
-		{Name: Curl, Files: []string{curlFile}, open: openCurl, named: printable, Results: Results,
+		{Name: Curl, Title: "curl", Files: []string{curlFile}, open: openCurl, named: printable, Results: Results,
 			run: "curl --config " + curlFile},
-		{Name: K6, Files: []string{k6File}, Most: 100_000, open: openK6, Results: Results,
+		{Name: K6, Title: "k6", Files: []string{k6File}, Most: 100_000, open: openK6, Results: Results,
 			run: "k6 run --log-format raw --console-output " + Results + " " + k6File},
-		{Name: JMeter, Files: []string{jmeterFile, jmeterList}, open: openJMeter, Results: ResultsOfJMeter,
-			run: "jmeter -n -f -t " + jmeterFile + " -l " + ResultsOfJMeter},
+		{Name: JMeter, Title: "JMeter", Files: []string{jmeterFile, jmeterList}, Window: true, open: openJMeter,
+			Results: ResultsOfJMeter,
+			run:     "jmeter -n -f -t " + jmeterFile + " -l " + ResultsOfJMeter},
 	}
 }
+
+// Tools is every tool, in the order a person is offered them.
+func Tools() []Tool { return tools() }
 
 // Names is every tool by name.
 func Names() []string {
@@ -159,6 +169,10 @@ func (s Settings) Run() (within, command string) {
 	}
 	return s.Tool.within, s.Tool.run
 }
+
+// TokenInCommand reports whether the token goes into that command, in the place it
+// marks, rather than into the environment variable the tool reads.
+func (s Settings) TokenInCommand() bool { return s.Bearer && s.Tool.token != "" }
 
 // For reads what was asked for against the recipe whose records are sent, and
 // refuses what cannot be carried out. Nobody asking for requests is no refusal.

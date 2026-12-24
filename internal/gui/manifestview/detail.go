@@ -49,6 +49,8 @@ func (v *View) drawDetail() {
 	v.head.draw(v.held(), v.screen)
 	var blocks []fyne.CanvasObject
 	switch {
+	case v.held() == cardStatuses:
+		blocks = v.statusBlocks()
 	case v.Reading():
 		blocks = []fyne.CanvasObject{paint.Paragraph(v.text.T(i18n.ManifestReading))}
 	case v.held() == cardUnread:
@@ -89,6 +91,19 @@ func (v *View) drawDetail() {
 	v.detailBox.Refresh()
 }
 
+// statusBlocks is what the HTTP statuses of the response compared were taken to
+// mean, in two fields, and what is wrong with them when one cannot be read.
+func (v *View) statusBlocks() []fyne.CanvasObject {
+	// Beside the fields and one or the other, because this card is wide and has
+	// room for a few lines, and what is wrong has to be seen without scrolling.
+	beside := v.statuses.Note()
+	if wrong := v.statuses.Refusal(); wrong.Refused() {
+		beside = paint.Column(palette.NameStepHairline, wrong.OnScreen(v.text),
+			paint.Paragraph(v.text.T(i18n.ManifestStatusesKept)))
+	}
+	return []fyne.CanvasObject{paint.Lead(v.statusFields, paint.PadLeft(palette.NameStepGroup, beside))}
+}
+
 // formatBlocks is what a response file holds: what it is, a record of two rows
 // as somebody would write one, and what else it can say.
 //
@@ -102,34 +117,13 @@ func (v *View) formatBlocks() []fyne.CanvasObject {
 	}
 	return []fyne.CanvasObject{
 		paint.Paragraph(v.text.T(i18n.ManifestFormatIntro)),
-		code(responsefile.Example(entity)),
+		paint.Code(responsefile.Example(entity)...),
 		paint.Paragraph(v.text.T(i18n.ManifestFormatAfter)),
 		paint.Paragraph(fmt.Sprintf(v.text.T(i18n.ManifestFormatTable), response.UsualReading().Reject.Said())),
-		code(responsefile.ExampleTable(entity)),
+		paint.Code(responsefile.ExampleTable(entity)...),
 		paint.Paragraph(v.text.T(i18n.ManifestFormatTables)),
 		paint.Paragraph(v.text.T(i18n.ManifestFormatSpec)),
 	}
-}
-
-// code is lines of a file as somebody would type them, in the type the
-// terminal line is set in.
-//
-// One rich text with a segment a line, broken anywhere rather than at a space.
-// A line of a record can be longer than the card is wide, a table name being
-// whatever a recipe called it, and a piece of canvas text would then ask the
-// window to grow by the width of the line.
-func code(lines []string) fyne.CanvasObject {
-	segments := make([]widget.RichTextSegment, 0, len(lines))
-	for _, line := range lines {
-		segments = append(segments, &widget.TextSegment{Text: line, Style: widget.RichTextStyle{
-			ColorName: fyne.ThemeColorName(palette.TextAccent),
-			SizeName:  fyne.ThemeSizeName(palette.TypeBody),
-			TextStyle: fyne.TextStyle{Monospace: true},
-		}})
-	}
-	text := widget.NewRichText(segments...)
-	text.Wrapping = fyne.TextWrapBreak
-	return text
 }
 
 // entry is one entry read out: the damage and where it landed with its number,

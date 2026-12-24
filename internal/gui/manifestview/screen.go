@@ -117,6 +117,9 @@ type Screen struct {
 	Disagreed int
 	Unsettled []Line
 	Limits    []Line
+	// ByStatus says the verdicts were read off HTTP statuses, so other statuses
+	// can be said to mean them.
+	ByStatus bool
 	// report is the comparison all of these were built from, kept because
 	// saving the result writes it rather than the phrases (save.go).
 	report verify.Report
@@ -142,6 +145,7 @@ func Build(text i18n.Catalogue, promised manifest.Manifest, comparison *Comparis
 		screen.Disagreed = screen.Counted(Disagrees)
 		screen.Unsettled = unsettledOf(comparison.Report)
 		screen.Limits = limitLines(comparison.Report)
+		screen.ByStatus = comparison.Record.ByStatus
 		screen.report = comparison.Report
 	}
 	return screen

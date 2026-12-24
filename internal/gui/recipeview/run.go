@@ -6,6 +6,7 @@ import (
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
@@ -13,6 +14,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
@@ -24,8 +26,9 @@ import (
 // them, so that the run reads the recipe the same way the check did and the
 // window holds no half decoded state between the two. The settings are the
 // ones that belong to a run rather than to the recipe: where it goes, whether
-// it may replace what is there, and the extra form of the manifest.
-type Write func(recipe []byte, settings produce.Settings,
+// it may replace what is there, and the extra form of the manifest. wanted is the
+// requests the records are written as too.
+type Write func(recipe []byte, settings produce.Settings, wanted requests.Wanted,
 	stop generate.Halt) (produce.Written, error)
 
 // Start writes the dataset, off the thread that draws.
@@ -46,13 +49,13 @@ func (v *View) Start() {
 	// the same reason one level up, and this is the half that does not depend
 	// on a control staying disabled.
 	recipe := []byte(v.editor.Text)
-	settings := v.goes.settings()
+	settings, wanted := v.goes.settings(), v.goes.sends.Wanted()
 	// The total is the one the preview of this same recipe worked out from the
 	// same plan, which the button is only offered beside.
 	v.run.Begin(settings.Into, v.verdict.answer.Sample.Total,
 		func(halt *background.Stopper, done func(produce.Written, error)) {
 			v.work.Produce(func() (produce.Written, error) {
-				return v.write(recipe, settings, halt)
+				return v.write(recipe, settings, wanted, halt)
 			}, done)
 		})
 }
@@ -82,7 +85,8 @@ func (v *View) buildRun(folders outward.Folders) {
 
 // canRun reports whether pressing the button now would produce anything.
 func (v *View) canRun() bool {
-	return !v.run.Busy() && v.verdict.usable() && v.goes.out.Text != ""
+	return !v.run.Busy() && v.verdict.usable() && v.goes.out.Text != "" &&
+		v.goes.sends.Ready() && v.verdict.answer.Unsent == nil
 }
 
 // drawAction puts in the band the button that generates or the button that stops.
@@ -153,7 +157,8 @@ func (v *View) wrote() []fyne.CanvasObject {
 	} else if v.goes.form != "" {
 		lines = append(lines, v.formUnused())
 	}
-	return lines
+	return append(lines, v.goes.sends.After(requestparts.Made{Sends: written.Sends, Dir: v.run.Into(),
+		All: written.Requests, Originals: written.Originals, Damaged: written.Damaged})...)
 }
 
 // Written is what the last run left, for a caller with nobody looking at the

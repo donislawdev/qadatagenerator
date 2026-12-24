@@ -320,11 +320,13 @@ manifest.list.and: and
 # tekst-ok: the word after the count of rows a list leaves out, as in "and 41 more"
 manifest.list.more: more
 manifest.heading.format: Response file format
+manifest.heading.statuses: HTTP statuses
+manifest.statuses.kept: The comparison stands on the last statuses that could be read.
 manifest.format.about: A JSON or CSV file your own test writes about each row.
 manifest.format.intro: Your own test writes this file, with one entry for each row it sent to your application.
 manifest.format.after: Rows are numbered within their table, the first record after the header being 1, and a row you leave out is shown as never answered. The verdict is accepted, rejected, or error when your application did neither, as when the test was not signed in.
 # The %s is the list of the statuses read as a rejection, as "400, 413, 415 and 422".
-manifest.format.table: A CSV file says the same in columns, and a status column can take the place of the verdict. An HTTP status from 200 to 299 is read as accepted, %s as rejected, and any other as error.
+manifest.format.table: A CSV file says the same in columns, and a status column can take the place of the verdict. An HTTP status from 200 to 299 is read as accepted, %s as rejected, and any other as error, until you change that with the HTTP statuses button beside the name of the file.
 manifest.format.tables: A dataset of several tables names the table of each row in entity. The optional code and message let this screen say more, and so do stored and warnings, which only a JSON file can carry.
 manifest.format.spec: The whole format is spec/application-response.md in the project on GitHub, which the GitHub button at the foot of the sidebar opens.
 manifest.save: Save the result...
@@ -468,6 +470,9 @@ take.file.one-column: This file was read as a single column. A file written by a
 take.file.nothing-recognised: No column was recognised as carrying a numbering scheme, so damage aimed at one has nothing to work with in this file.
 # tekst-ok: what a column with no numbering scheme is read as, after take.file.taken-for
 take.file.plain-text: plain text
+take.file.declared: because Column types says so
+# The names are a column, a type such as integer, and a value from the file.
+take.file.unlike: "%s was declared %s, and it holds %s, which is not one. Such a value stays as it is, and a request carries it as text."
 # tekst-ok: the mark before each item of a list read one item at a time
 take.file.point: "•"
 
@@ -502,6 +507,10 @@ take.setting.seed: Seed
 # tekst-ok: the same setting on the recipe screen in recipe.write-to, one wording
 take.setting.out: Write to
 take.setting.out-hint: Same folder as the file
+take.setting.types: Column types
+take.setting.types-hint: quantity=integer, active=boolean
+# %s is the list of the types there are.
+take.setting.types-note: "A CSV file cannot say which columns are numbers. A column you name here can be damaged as one, and requests write it without quotes. The types are %s."
 take.setting.manifest: Extra manifest form
 # tekst-ok: the same setting on the recipe screen in recipe.replace, one wording
 take.setting.overwrite: Replace files already there
@@ -794,6 +803,49 @@ recipe.plan.no-rows: This recipe makes no rows, so there is nothing to damage.
 recipe.plan.none-chosen: At this share the random pick takes none of the rows, so the data would be written without damage. Raise rows in the policy, up to 100% for every row, or try another seed.
 recipe.sample-before-damage: The rows below are shown before the policy damages them. The files a run writes carry the damage, and the manifest says which rows and how.
 recipe.form-unused: No manifest is written, because this recipe orders no damage. Add a policy section to the recipe to get one, or choose none.
+
+# The records written as requests to an API too, on the recipe screen and on the
+# screen that damages a file. Nothing is sent from here: the files are opened or
+# run with the tool chosen in the list.
+requests.for: API requests for
+requests.address: Address the records go to
+requests.address.of: Address for %s
+# Stands faintly in an empty field, so it says what happens when it stays empty.
+requests.address.inside: "Empty: sent inside %s"
+requests.address.need: "Type the address the records go to, such as %s."
+requests.address.more: "This recipe has more tables than are listed here: %d. To send those, name their addresses with --url in a terminal."
+requests.method: Method
+requests.accept: Accepted statuses
+requests.reject: Rejected statuses
+requests.statuses.note: The HTTP statuses that mean your application took a record, and the ones that mean it refused the data in it. Any other status counts as an error.
+requests.statuses.wrong: "%s is not an HTTP status."
+requests.statuses.empty: There is an empty place where a status should be.
+requests.statuses.do: Write statuses such as 422 or 4xx, with commas between them.
+requests.statuses.both: "%d stands in both lists, so one answer would mean accepted and rejected."
+requests.statuses.both.do: Leave it in one of them.
+requests.token: Send a bearer token
+# %s in these two is the name of a variable, QADG_API_TOKEN.
+requests.token.note: "The requests take it from the variable %s when they are sent. No file holds it."
+requests.send.token: "Put your token in the environment variable %s first. No file holds it."
+requests.send.token.here: "In that command, write your token in place of <token>. No file holds it."
+requests.originals: Send each damaged record again without the damage
+requests.originals.note: When your application accepts that one, the damage is what it rejected.
+requests.no-damage: This recipe orders no damage, so no record is sent a second time.
+requests.not-sent: Tables that are not sent
+requests.not-sent.do: Type an address for each table you want to send.
+# The first %s is a table and the second the name of a part of its address, such as token.
+requests.secret: "The address for %s holds %s, which is written into the files of the requests. Whoever has the files has it too."
+requests.copies: The requests hold the records of your file, so whoever gets them gets that data.
+requests.send: How to send the requests
+requests.count.one: request
+requests.count.many: requests
+# The first %s is a count with its word, 12 requests, and the second a tool, Postman.
+requests.send.made: "%s for %s."
+requests.send.originals: "%d of them send a damaged record again without the damage."
+requests.send.run: "Open a terminal in %s and run this command."
+requests.send.open: "You can also open %s in %s and send them from there."
+requests.send.compare: "The answers go to %s in the same folder. To see which damage your application missed, open %s on the Check results screen, and then %s."
+requests.send.checks: "%s shows every answer that was not the expected one."
 
 # The line that does the same thing in a terminal, shown on every screen that
 # produces something. It is what keeps the window and the command line one

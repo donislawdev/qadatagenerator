@@ -51,6 +51,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
@@ -192,7 +193,8 @@ func New(text i18n.Catalogue, window fyne.Window, described catalog.Catalog,
 	}
 	view.inTheWay = folders.InTheWay()
 	view.buildCommand(clipboard)
-	view.set = newSettings(text, view.picker, described, view.settingChanged, view.reopen)
+	view.set = newSettings(text, view.picker, described, view.settingChanged, view.reopen, view.declared)
+	view.set.sends.Clipboard = clipboard
 	view.chooseFile = parts.NewButton(text.T(i18n.TakeChoose), view.choose)
 	view.chooseFile.ShowIcon(paint.IconFolder)
 	view.buildRun(folders)
@@ -240,7 +242,7 @@ func (v *View) lay() {
 	panel := paint.Pad(palette.NameStepSection, palette.NameStepHairline,
 		palette.NameStepHairline, palette.NameStepHairline,
 		paint.AtLeast(palette.AsideWidth, 0, v.panel))
-	floor := float32(palette.AsideFloorLines) * paint.BodyLine()
+	floor := func() float32 { return float32(palette.AsideFloorLines) * paint.BodyLine() }
 	v.aside = container.New(layout.NewBorderLayout(v.cardHeading, nil, nil, nil),
 		v.cardHeading, paint.HugOver(v.cardScroll.Framed(), card, floor, panel))
 
@@ -311,7 +313,9 @@ func (v *View) stepsColumn() fyne.CanvasObject {
 	// was cut by the edge of the scrolling area on the first render.
 	return paint.Pad(palette.NameStepHairline, palette.NameStepHairline,
 		palette.NameStepHairline, palette.NameStepGroup,
-		paint.Steps(palette.NameStepMajor,
+		// A section apart rather than more, because the button of the last step has
+		// to be in sight when the window opens.
+		paint.Steps(palette.NameStepSection,
 			paint.Step{Words: v.text.T(i18n.TakeStepFile), Body: file},
 			paint.Step{Words: v.text.T(i18n.TakeHeadingSettings), Body: v.set.whatToDamage()},
 			paint.Step{Words: v.text.T(i18n.TakeStepWrite), Body: write}))
@@ -374,6 +378,22 @@ func (v *View) settingChanged() {
 	v.drawPlan()
 	v.drawRun()
 }
+
+// declared follows a change to what the columns are said to hold, which the panel
+// shows as well as the plan.
+func (v *View) declared() {
+	if v.opened != nil {
+		v.drawFile()
+	}
+	v.settingChanged()
+}
+
+// Declare types what the columns hold into its field, the way a person would, for
+// the callers UseShare is there for.
+func (v *View) Declare(types string) { v.set.types.SetText(types) }
+
+// Sends is the controls that ask for requests, for the same callers.
+func (v *View) Sends() *requestparts.Sending { return v.set.sends }
 
 // asked is the settings as a run takes them: what the controls hold, with the
 // folder of the file that was read where nobody named a folder to write to.

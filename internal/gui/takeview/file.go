@@ -1,6 +1,7 @@
 package takeview
 
 import (
+	"fmt"
 	"strconv"
 
 	"fyne.io/fyne/v2"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/infer"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/prose"
@@ -162,7 +164,7 @@ func (v *View) warnings(columns int) []fyne.CanvasObject {
 // ordered damage had nothing to work with, and that is true of the columns
 // nobody is shown as much as of the ones they are.
 func (v *View) conclusions() []fyne.CanvasObject {
-	shape := v.opened.Shape()
+	shape := v.shapeNow()
 	findings := shape.Findings()
 	schemes := 0
 	for _, finding := range findings {
@@ -182,12 +184,38 @@ func (v *View) conclusions() []fyne.CanvasObject {
 	if schemes == 0 {
 		drawn = append(drawn, v.notice(i18n.TakeFileNothingRecognised))
 	}
+	drawn = append(drawn, v.unlike(described)...)
 	for _, relation := range shape.Relations() {
 		drawn = append(drawn, paint.Paragraph(relation.Field+" "+
 			v.text.T(i18n.TakeFileAgreesWith)+" "+relation.With+" "+string(relation.Kind)+
 			", "+v.text.T(i18n.TakeFileBecause)+" "+relation.Basis))
 	}
 	return drawn
+}
+
+// shapeNow is what the columns hold, with what a person declared about them, and
+// marks the field they declared it in when the file has no such column.
+func (v *View) shapeNow() infer.Schema {
+	shape, err := v.opened.ShapeFor(v.asked())
+	v.set.types.SetInvalid(err != nil || v.set.typesRefused.Refused())
+	if err != nil {
+		return v.opened.Shape()
+	}
+	return shape
+}
+
+// unlike warns about every column holding a value that is not of the type it was
+// declared to be.
+func (v *View) unlike(findings []infer.Finding) []fyne.CanvasObject {
+	var said []fyne.CanvasObject
+	for _, finding := range findings {
+		if finding.Unlike != "" {
+			said = append(said, paint.Marked(paint.IconWarn, palette.StateWarning,
+				paint.Paragraph(fmt.Sprintf(v.text.T(i18n.TakeFileUnlike),
+					finding.Field, finding.Declared, fault.Quoted(finding.Unlike)))))
+		}
+	}
+	return said
 }
 
 // grouped draws the columns, saying each reason once however many columns
@@ -227,7 +255,9 @@ func (v *View) grouped(findings []infer.Finding) []fyne.CanvasObject {
 		for _, finding := range together[basis] {
 			drawn = append(drawn, v.column(finding))
 		}
-		if basis != "" {
+		if first := together[basis][0]; first.Declared != "" && first.Scheme == "" {
+			drawn = append(drawn, paint.Paragraph(v.text.T(i18n.TakeFileDeclared)))
+		} else if basis != "" {
 			drawn = append(drawn, paint.Paragraph(v.text.T(i18n.TakeFileBecause)+" "+basis))
 		}
 	}

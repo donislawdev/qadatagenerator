@@ -51,6 +51,19 @@ func (v *View) buildBand() {
 	// format in the card, a second one puts back what it held.
 	v.format = parts.NewButton(v.text.T(i18n.ManifestHeadingFormat), func() { v.toggle(cardFormat) })
 	v.format.Plain = true
+	// What the statuses of a compared response mean stands in the same place, the
+	// moment there is one read off statuses. In the heading of the card it left no
+	// room between the title and the first button on the render of 2026-12-24.
+	//
+	// The keyboard goes into the first field with the press. The table stands
+	// between this button and the card, and a keyboard walking into it puts an
+	// entry in the card in place of the fields it was walking to.
+	v.means = parts.NewButton(v.text.T(i18n.ManifestHeadingStatuses), func() {
+		if v.toggle(cardStatuses); v.showing == cardStatuses {
+			v.statuses.TakeKeyboard(v.means)
+		}
+	})
+	v.means.Plain = true
 }
 
 // fileBand is the band: what the screen is for, then the two files.
@@ -132,19 +145,29 @@ func (v *View) responseFactsNow() fyne.CanvasObject {
 	case v.reads.going(theResponse):
 		return v.named(v.reads.path, v.text.T(i18n.ManifestFactsReading), palette.TextSecondary)
 	case v.reads.lost(theResponse):
-		return v.withFormat(v.failed())
+		return leading(v.failed(), v.format)
 	case !v.hasPromise:
 		return paint.Cut(v.text.T(i18n.ManifestResponseWait))
 	case !v.hasResponse:
 		// What the file is, rather than that it is not open yet, which the
 		// button beside it says by being there (UX-GUI-009).
-		return v.withFormat(paint.Cut(v.text.T(i18n.ManifestFormatAbout)))
+		return leading(paint.Cut(v.text.T(i18n.ManifestFormatAbout)), v.format)
 	}
 	words := strconv.Itoa(v.answered) + " " + v.text.T(i18n.ManifestFactsOf) + " " +
 		strconv.Itoa(v.promised.Run().RowsTotal) + " " + v.text.T(i18n.ManifestFactsAnswered)
-	facts := v.named(v.responsePath, words, palette.TextSecondary)
+	// The verdict before the count, because a narrow window cuts the end of this
+	// line, and the count is what the tally over the table says again.
+	known := []fyne.CanvasObject{}
+	if v.responsePath != "" {
+		known = append(known, paint.Middle(nameOf(v.responsePath)))
+		words = dot + " " + words
+	}
 	if verdict := v.fileVerdict(); verdict != nil {
-		return paint.Row(palette.NameStepTight, facts, verdict)
+		known = append(known, verdict)
+	}
+	facts := paint.Lead(paint.Row(palette.NameStepTight, known...), paint.Cut(words))
+	if v.screen.ByStatus {
+		return leading(facts, v.means)
 	}
 	return facts
 }
@@ -196,15 +219,15 @@ func (v *View) failed() fyne.CanvasObject {
 		paint.Text(dot, palette.TypeBody, palette.TextSecondary)), nil, why)
 }
 
-// withFormat is the facts beside the button that opens a response, with the
-// button that puts what a response file holds in the card at the end.
+// leading is the facts beside the button that opens a response, with one at the
+// end that puts something about such a file in the card.
 //
 // The facts are centred again inside it. The button is as tall as a control,
 // so the middle of the row is stretched to that height, and a label given the
 // whole of it draws its words at the top: four units over the label of the
 // button beside it on the first render.
-func (v *View) withFormat(facts fyne.CanvasObject) fyne.CanvasObject {
-	return container.NewBorder(nil, nil, nil, paint.Middle(v.format), paint.Middle(facts))
+func leading(facts fyne.CanvasObject, to *parts.Button) fyne.CanvasObject {
+	return container.NewBorder(nil, nil, nil, paint.Middle(to), paint.Middle(facts))
 }
 
 // verdictFact is one more fact after the dot, with the shape of its verdict

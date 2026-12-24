@@ -723,7 +723,7 @@
 																	<widget size="1026x41" type="*widget.Label">
 																		<widget size="1026x41" type="*widget.RichText">
 																			<text color="disabled" pos="4,4" size="989x16">A CSV file says the same in columns, and a status column can take the place of the verdict. An HTTP status from 200 to 299 is read as accepted, 400, 413, 415 and 422 as</text>
-																			<text color="disabled" pos="4,20" size="184x16">rejected, and any other as error.</text>
+																			<text color="disabled" pos="4,20" size="651x16">rejected, and any other as error, until you change that with the HTTP statuses button beside the name of the file.</text>
 																		</widget>
 																	</widget>
 																</container>

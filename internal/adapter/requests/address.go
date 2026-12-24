@@ -12,9 +12,9 @@ import (
 // Address is where the records of one entity are sent.
 type Address struct{ Entity, URL string }
 
-// exampleAddress is what the refusals show, so that a person reads the shape
+// ExampleAddress is what the refusals show, so that a person reads the shape
 // rather than a description of it.
-const exampleAddress = "http://localhost:8080/customers"
+const ExampleAddress = "http://localhost:8080/customers"
 
 // addressesOf reads the addresses a person wrote, in the order of the entities of
 // the recipe. An address stands alone when there is one entity it can be for, and
@@ -45,7 +45,7 @@ func addressesOf(written []string, rec recipe.Recipe) ([]Address, error) {
 	}
 	if len(given) == 0 {
 		return nil, fault.New(fault.Usage, "the requests have nowhere to go, because no address was given").
-			DoInstead("give the address of the application the records are sent to, such as " + exampleAddress)
+			DoInstead("give the address of the application the records are sent to, such as " + ExampleAddress)
 	}
 	var to []Address
 	for _, entity := range rec.Entities {
@@ -63,6 +63,17 @@ func addressesOf(written []string, rec recipe.Recipe) ([]Address, error) {
 func split(written string, rec recipe.Recipe) (entity, address string, named bool) {
 	if _, alone := afterScheme(written); alone {
 		return "", written, false
+	}
+	// The longest name that fits, because a recipe may call one entity a and
+	// another a=b, and the first equals sign then stands inside a name.
+	for _, known := range rec.Entities {
+		after, theirs := strings.CutPrefix(written, known.Name+"=")
+		if theirs && (!named || len(known.Name) > len(entity)) {
+			entity, address, named = known.Name, strings.TrimSpace(after), true
+		}
+	}
+	if named {
+		return entity, address, true
 	}
 	entity, address, named = strings.Cut(written, "=")
 	entity = strings.TrimSpace(entity)
@@ -105,6 +116,27 @@ func names(entities []recipe.Entity) string {
 	return fault.Listed(said)
 }
 
+// ExampleFor is an address to show beside an entity, ending in its name when an
+// address can hold it as it is.
+func ExampleFor(entity string) string {
+	named := "http://localhost:8080/" + entity
+	if entity == "" || strings.Contains(entity, "%") || usable(named) != nil {
+		return ExampleAddress
+	}
+	return named
+}
+
+// CheckAddress says what is wrong with one address, for a surface that asks for the
+// address of every entity in a field of its own and can say it at that field.
+func CheckAddress(address string) error { return usable(strings.TrimSpace(address)) }
+
+// AddressBegun reports whether an address is one somebody has only begun to type,
+// which a surface reading it on every letter has no reason to refuse yet.
+func AddressBegun(address string) bool {
+	address = strings.ToLower(strings.TrimSpace(address))
+	return strings.HasPrefix("http://", address) || strings.HasPrefix("https://", address)
+}
+
 // usable refuses an address the requests could not be sent to as it is written.
 //
 // A character no address holds is refused rather than written another way,
@@ -113,7 +145,7 @@ func names(entities []recipe.Entity) string {
 func usable(address string) error {
 	if address == "" {
 		return fault.New(fault.Usage, "an entity was given an empty address").
-			DoInstead("write the whole address, such as " + exampleAddress)
+			DoInstead("write the whole address, such as " + ExampleAddress)
 	}
 	if strings.Contains(server(address), "@") {
 		return fault.New(fault.Usage, "the address holds a user name or a password, which would be written into "+
@@ -127,11 +159,11 @@ func usable(address string) error {
 	}
 	if _, known := afterScheme(address); !known {
 		return fault.New(fault.Usage, "the address "+shown(address)+" does not begin with http:// or https://").
-			DoInstead("write the whole address, such as " + exampleAddress)
+			DoInstead("write the whole address, such as " + ExampleAddress)
 	}
 	if !reachable(server(address)) {
 		return fault.New(fault.Usage, "the address "+shown(address)+" does not name a server the requests could be "+
-			"sent to").DoInstead("begin with http:// or https:// and the server, such as " + exampleAddress)
+			"sent to").DoInstead("begin with http:// or https:// and the server, such as " + ExampleAddress)
 	}
 	if halfWritten(address) {
 		return fault.New(fault.Usage, "the address "+shown(address)+" has a % without two digits after it, and "+

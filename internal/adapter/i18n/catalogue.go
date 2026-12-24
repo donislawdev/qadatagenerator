@@ -102,4 +102,5 @@ var catalogueKeys = []Key{
 // Keys is every key the window may ask for, the screens and the catalogue of
 // controls together, so a test can close the register from the side the code
 // is on.
-var Keys = slices.Concat(windowKeys, quickKeys, settingKeys, takeKeys, manifestKeys, inspectKeys, pickKeys, catalogueKeys)
+var Keys = slices.Concat(windowKeys, quickKeys, settingKeys, takeKeys, manifestKeys, inspectKeys, pickKeys, catalogueKeys,
+	requestKeys)

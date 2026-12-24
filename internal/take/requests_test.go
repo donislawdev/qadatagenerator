@@ -236,6 +236,9 @@ func TestRequestsOfAFileThatCannotBeSentAreRefused(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: the file itself was refused: %v", c.what, err)
 		}
+		if err := opened.Accepts(settings); fault.KindOf(err) != c.kind {
+			t.Errorf("%s: asked before a run, the file answered %v", c.what, err)
+		}
 		if _, err := opened.Plan(settings, loaded(t)); fault.KindOf(err) != c.kind {
 			t.Errorf("%s: a dry run was answered with %v", c.what, err)
 		}

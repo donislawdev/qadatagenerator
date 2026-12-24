@@ -1,14 +1,19 @@
 package takeview
 
 import (
+	"fmt"
+
 	"fyne.io/fyne/v2"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/infer"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
@@ -34,9 +39,10 @@ const (
 type settings struct {
 	text      i18n.Catalogue
 	described catalog.Catalog
-	// changed is told whenever a setting changes, and reread whenever one changes
-	// that decides how the file is read.
-	changed, reread func()
+	// changed is told whenever a setting changes, reread whenever one changes
+	// that decides how the file is read, and declared whenever one says what a
+	// column of it holds.
+	changed, reread, declared func()
 
 	// chosen is what the controls say, as a run takes it.
 	chosen take.Settings
@@ -51,6 +57,10 @@ type settings struct {
 	out       *parts.FieldEntry
 	manifest  *parts.Select
 	overwrite *parts.Check
+	types     *parts.FieldEntry
+	// typesRefused is why what was typed about the columns cannot be read.
+	typesRefused requestparts.Refusal
+	sends        *requestparts.Sending
 	// options folds away the settings a first run does not need (DEC-261).
 	options *parts.Disclosure
 	// chooseOut asks the system for the directory the copy goes to, beside the
@@ -68,8 +78,10 @@ type settings struct {
 // saying so, and nothing was protected by that: the plan needs the file, the
 // settings do not, and the command line takes its flags in any order. The one
 // thing that waits for the file is the button that damages it.
-func newSettings(text i18n.Catalogue, picker pick.Picker, described catalog.Catalog, changed, reread func()) *settings {
-	s := &settings{text: text, described: described, changed: changed, reread: reread, chosen: take.Defaults()}
+func newSettings(text i18n.Catalogue, picker pick.Picker, described catalog.Catalog,
+	changed, reread, declared func()) *settings {
+	s := &settings{text: text, described: described, changed: changed, reread: reread, declared: declared,
+		chosen: take.Defaults()}
 	s.chosen.PerRow = perRowDefault
 	s.kinds = s.buildKinds()
 
@@ -119,6 +131,12 @@ func newSettings(text i18n.Catalogue, picker pick.Picker, described catalog.Cata
 		s.changed()
 	})
 
+	s.buildTypes()
+	s.sends = requestparts.New(s.text, func() {
+		s.chosen.Requests = s.sends.Wanted()
+		s.changed()
+	})
+
 	// Built after every control it holds, since the body is laid out once.
 	s.options = parts.NewDisclosure(s.text.T(i18n.TakeMoreOptions), s.optionsBody())
 
@@ -130,8 +148,8 @@ func newSettings(text i18n.Catalogue, picker pick.Picker, described catalog.Cata
 
 // controls are what a run puts out of reach.
 func (s *settings) controls() []fyne.Disableable {
-	return []fyne.Disableable{s.kinds, s.share, s.perRow, s.exclude, s.delimiter, s.locale, s.seed,
-		s.out, s.chooseOut, s.manifest, s.overwrite}
+	return append([]fyne.Disableable{s.kinds, s.share, s.perRow, s.exclude, s.delimiter, s.locale, s.seed,
+		s.types, s.out, s.chooseOut, s.manifest, s.overwrite}, s.sends.Controls()...)
 }
 
 // whatToDamage is the second step of the screen: the kinds of damage, and under
@@ -141,13 +159,29 @@ func (s *settings) whatToDamage() fyne.CanvasObject {
 }
 
 // whereItGoes is the third step above its button: the folder of the damaged copy,
-// and whether it may replace what is there.
+// whether it may replace what is there, and whether its records are written as
+// requests too.
 func (s *settings) whereItGoes() []fyne.CanvasObject {
 	return []fyne.CanvasObject{
 		paint.Trail(paint.FieldLabel(s.text.T(i18n.TakeSettingOut), parts.Standing(parts.Field(s.out))),
 			paint.PadLeft(palette.NameStepRelated, paint.Unlabelled(s.chooseOut.OnScreen()))),
-		paint.AtLeast(0, palette.ControlHeight, s.overwrite.OnScreen()),
+		s.sends.Under(paint.Row(palette.NameStepGroup,
+			paint.Unlabelled(paint.AtLeast(0, palette.ControlHeight, s.overwrite.OnScreen())),
+			s.sends.Chooser())),
 	}
+}
+
+// buildTypes makes the field that says which columns are numbers, or true and
+// false.
+//
+// It is typed rather than chosen beside every column, because a file has as many
+// columns as somebody gave it, and what a person has to say is about a few.
+func (s *settings) buildTypes() {
+	s.types = s.entry("", func(typed string) {
+		said, err := infer.DeclaredIn(typed)
+		s.chosen.Types, s.typesRefused = said, requestparts.Refused(err)
+	}, func() { s.declared() })
+	s.types.SetPlaceHolder(s.text.T(i18n.TakeSettingTypesHint))
 }
 
 // buildOut makes the field naming the folder the damaged copy goes to.
@@ -248,7 +282,10 @@ func (s *settings) optionsBody() fyne.CanvasObject {
 			paint.AtLeast(paint.FieldWidth(delimiterSample), 0, parts.Standing(parts.Field(s.delimiter)))),
 		paint.FieldLabel(s.text.T(i18n.TakeSettingLocale), s.locale.OnScreen()),
 		paint.FieldLabel(s.text.T(i18n.TakeSettingManifest), s.manifest.OnScreen()))
+	types := paint.Column(palette.NameStepHairline,
+		paint.FieldLabel(s.text.T(i18n.TakeSettingTypes), parts.Standing(parts.Field(s.types))),
+		paint.Paragraph(fmt.Sprintf(s.text.T(i18n.TakeSettingTypesNote), fault.Listed(infer.Declarable()))))
 	return paint.Pad(palette.NameStepTight, palette.NameStepHairline,
 		palette.NameStepHairline, palette.NameStepHairline,
-		paint.Column(palette.NameStepGroup, howMuch, leaveAlone, reading))
+		paint.Column(palette.NameStepGroup, howMuch, leaveAlone, reading, types))
 }

@@ -121,7 +121,7 @@ func comparisonOf(t *testing.T, promised manifest.Manifest, rows ...response.Row
 func TestAFailedReadHasItsOwnHeadingAndLetsGoOfTheCard(t *testing.T) {
 	view, window := threeEntries(t)
 	defer window.Close()
-	view.startReading("/runs/answers.json", theResponse, func() func() {
+	view.startReading(view.reads.load, "/runs/answers.json", theResponse, func() func() {
 		return func() {
 			view.unreadable("/runs/answers.json", theResponse,
 				errors.New("row 9 is past the end of the dataset"))
@@ -148,7 +148,7 @@ func TestAFailedReadHasItsOwnHeadingAndLetsGoOfTheCard(t *testing.T) {
 	}
 
 	// A manifest that could not be read is said to be one.
-	view.startReading("/runs/broken.json", theManifest, func() func() {
+	view.startReading(view.reads.load, "/runs/broken.json", theManifest, func() func() {
 		return func() { view.unreadable("/runs/broken.json", theManifest, errors.New("not JSON")) }
 	})
 	if !saying(view.detailBox, i18n.English.T(i18n.ManifestUnreadable)) {

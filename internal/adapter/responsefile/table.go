@@ -67,13 +67,13 @@ func tableOf(raw []byte, path string, statuses response.Reading) (response.Recor
 	separator, header := headerOf(raw)
 	var lines layout
 	if columns, theirs := jmeterOf(header, statuses); theirs {
-		lines = columns
+		lines, built.ByStatus = columns, true
 	} else {
 		columns, err := columnsOf(header, path)
 		if err != nil {
 			return response.Record{}, err
 		}
-		columns.statuses, built.Unread = statuses, columns.unread
+		columns.statuses, built.Unread, built.ByStatus = statuses, columns.unread, columns.has(columnStatus)
 		lines = columns
 	}
 	if err := addLines(&built, newTable(raw, separator), lines, path); err != nil {

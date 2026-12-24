@@ -38,10 +38,13 @@ func (v *View) buildCommand() {
 	v.commandBar.Copy.Disable()
 }
 
-// CopyCommandTo is where the copy button puts the line, handed in after the
+// CopyCommandTo is where the copy buttons put a command, the one at the foot and
+// the one beside the command that sends the requests, handed in after the
 // screen is built, like the layers it offers, so that the many callers that
 // build this screen to look at it need not name a clipboard they never use.
-func (v *View) CopyCommandTo(clipboard parts.Clipboard) { v.commandBar.Clipboard = clipboard }
+func (v *View) CopyCommandTo(clipboard parts.Clipboard) {
+	v.commandBar.Clipboard, v.goes.sends.Clipboard = clipboard, clipboard
+}
 
 // drawCommand writes the terminal line out again.
 //
@@ -60,12 +63,11 @@ func (v *View) drawCommand() {
 	case v.file.kept.Path != "":
 		file, note = v.file.kept.Path, i18n.RecipeCommandSaved
 	}
-	v.commandBar.SetText(commandline.New(commandline.Generate).
+	line := commandline.New(commandline.Generate).
 		Flag(commandline.Out, v.goes.into()).
 		Switch(commandline.Overwrite, v.goes.replace.Checked).
-		Flag(commandline.Manifest, v.goes.form).
-		Argument(file).
-		String())
+		Flag(commandline.Manifest, v.goes.form)
+	v.commandBar.SetText(v.goes.sends.Flags(line).Argument(file).String())
 	v.commandBar.Note.Text = v.text.T(note)
 	v.commandBar.Note.Refresh()
 	// Alive once there is a file, whether or not a clipboard was handed in, so

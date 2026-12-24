@@ -3,6 +3,7 @@ package recipeview
 import (
 	"time"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
@@ -36,7 +37,7 @@ import (
 // --out, which is whenever the field holds anything, so the note from the
 // window is the note that line would leave.
 func Writer() Write {
-	return func(recipe []byte, settings produce.Settings,
+	return func(recipe []byte, settings produce.Settings, wanted requests.Wanted,
 		stop generate.Halt) (produce.Written, error) {
 		built := decodeRecipe(recipe).Recipe
 		if settings.Into != "" {
@@ -44,6 +45,13 @@ func Writer() Write {
 		}
 		prepared, err := produce.Prepare(built, values.New(built.Locale, built.Seed), stop)
 		if err != nil {
+			return produce.Written{}, err
+		}
+		asked, err := wanted.For(built)
+		if err != nil {
+			return produce.Written{}, err
+		}
+		if prepared, err = prepared.Sending(asked); err != nil {
 			return produce.Written{}, err
 		}
 		return prepared.Write(settings, stop, time.Now())

@@ -72,7 +72,7 @@ func TestReadingADocumentSaysSoAndPutsTheControlsOutOfReach(t *testing.T) {
 	}, func(read func() func(), _ func(error) func()) { waiting = append(waiting, read) }, nil)
 	view.Content()
 
-	view.startReading("/runs/expectation-manifest.json", theManifest, func() func() {
+	view.startReading(view.reads.load, "/runs/expectation-manifest.json", theManifest, func() func() {
 		_, _ = view.files.Manifest("whatever")
 		return func() {}
 	})
@@ -112,7 +112,7 @@ func TestADocumentThatCouldNotBeReadIsNamedInTheBandAndExplainedInTheCard(t *tes
 		read()()
 	}, nil)
 	view.Content()
-	view.startReading("/runs/broken.json", theManifest, func() func() {
+	view.startReading(view.reads.load, "/runs/broken.json", theManifest, func() func() {
 		return func() { view.unreadable("/runs/broken.json", theManifest, errors.New("this is not a manifest")) }
 	})
 
@@ -142,8 +142,8 @@ func TestAnAnswerAboutADocumentNobodyIsWaitingForIsNotDrawn(t *testing.T) {
 	view.Content()
 
 	drawn := 0
-	view.startReading("/runs/first.json", theManifest, func() func() { return func() { drawn = 1 } })
-	view.startReading("/runs/second.json", theManifest, func() func() { return func() { drawn = 2 } })
+	view.startReading(view.reads.load, "/runs/first.json", theManifest, func() func() { return func() { drawn = 1 } })
+	view.startReading(view.reads.load, "/runs/second.json", theManifest, func() func() { return func() { drawn = 2 } })
 	if len(waiting) != 2 {
 		t.Fatalf("the screen asked for %d reads rather than the two this guard walks",
 			len(waiting))

@@ -1,13 +1,16 @@
 package recipeview
 
 import (
+	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/mutators"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipeyaml"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/app/validate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
 )
 
@@ -32,7 +35,7 @@ import (
 // validate.Run. The command line does it in internal/cli/validate.go and the
 // values are the same values.
 func Checker(described catalog.Catalog) Check {
-	return func(name string, data []byte, stale generate.Halt) Answer {
+	return func(name string, data []byte, wanted requests.Wanted, stale generate.Halt) Answer {
 		// Read once and handed to both. The use case takes a decoder rather
 		// than a document, so a closure over what was already read keeps it
 		// from knowing that recipes are YAML while costing one reading instead
@@ -62,7 +65,7 @@ func Checker(described catalog.Catalog) Check {
 		// exist. A sample drawn from an empty locale would be a sample of a run
 		// nobody asked for, and the whole worth of the preview is that it is
 		// the run.
-		answer, err := foreseen(answer, decoded.Recipe, described, stale)
+		answer, err := foreseen(answer, decoded.Recipe, wanted, described, stale)
 		if err != nil {
 			// A recipe validate approved and the plan refuses. That gap is
 			// smaller than it was, because one of its cases was closed on
@@ -70,7 +73,7 @@ func Checker(described catalog.Catalog) Check {
 			// next one would arrive drawn as an approval. A check stopped
 			// because the recipe was typed again ends here too, and its
 			// answer is dropped by the queue rather than drawn.
-			return Answer{Report: report, Refused: err}
+			return Answer{Report: report, Entities: tablesOf(decoded.Recipe), Refused: err}
 		}
 		return answer
 	}
@@ -81,11 +84,22 @@ func Checker(described catalog.Catalog) Check {
 //
 // Both come from one plan, because a plan shares the children of every parent
 // out and a second one would cost the same again on every key press.
-func foreseen(answer Answer, rec recipe.Recipe, described catalog.Catalog,
+func foreseen(answer Answer, rec recipe.Recipe, wanted requests.Wanted, described catalog.Catalog,
 	stale generate.Halt) (Answer, error) {
 	prepared, err := produce.Prepare(rec, values.New(rec.Locale, rec.Seed), stale)
 	if err != nil {
 		return Answer{}, err
+	}
+	answer.Entities = tablesOf(rec)
+	// Before the damage, which can break more in a request than in a file. A
+	// recipe whose requests cannot be written is still a recipe that can be used,
+	// so what is wrong with them is said beside the rest of the answer.
+	if asked, err := wanted.For(rec); err != nil {
+		answer.Unsent = err
+	} else if sending, err := prepared.Sending(asked); err != nil {
+		answer.Unsent = err
+	} else if prepared = sending; asked.Asked() {
+		answer.Sends, answer.NotSent = asked, asked.NotSent(rec)
 	}
 	if answer.Sample, err = prepared.Preview(produce.DefaultRows, stale); err != nil {
 		return Answer{}, err
@@ -95,6 +109,15 @@ func foreseen(answer Answer, rec recipe.Recipe, described catalog.Catalog,
 	// from the same plan by the same rules (DEC-252).
 	answer.Planned, err = prepared.Damage(described)
 	return answer, err
+}
+
+// tablesOf is the tables of a recipe, each with the one its records belong to.
+func tablesOf(rec recipe.Recipe) []requestparts.Entity {
+	tables := make([]requestparts.Entity, 0, len(rec.Entities))
+	for _, entity := range rec.Entities {
+		tables = append(tables, requestparts.Entity{Name: entity.Name, Parent: format.ParentOf(entity)})
+	}
+	return tables
 }
 
 // decodeRecipe is the same conversion the command line makes, and holds for the

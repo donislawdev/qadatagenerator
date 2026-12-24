@@ -86,6 +86,8 @@ Choose...
 Replace files already there
 Extra manifest form
 none
+API requests for
+none
 Generate this dataset
 What it describes
 No objections. This recipe can be used as it stands.

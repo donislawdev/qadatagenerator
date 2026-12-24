@@ -29,10 +29,15 @@ func TestRowsSentTogetherAndOriginalsAreRead(t *testing.T) {
 			{"request":"7","entity":"line","row":1,"sent":"","verdict":"rejected","code":422},
 			{"request":"8","entity":"order","row":1,"sent":"original","verdict":"accepted","code":201}]}`,
 	} {
+		// The table gives statuses and the JSON verdicts.
+		want.ByStatus = shape == "a table"
 		record, err := load(written(t, content))
 		if err != nil || !reflect.DeepEqual(record, want) {
 			t.Errorf("%s came back as %+v, %v", shape, record, err)
 		}
+	}
+	if record, err := load(written(t, "row,verdict\n1,accepted\n")); err != nil || record.ByStatus {
+		t.Errorf("a table of verdicts came back as read off statuses: %+v, %v", record, err)
 	}
 	for shape, content := range map[string]string{
 		"a table": "row,sent,status\n1,Original,201\n",
@@ -68,7 +73,7 @@ func TestTheTableOfJMeterIsReadByTheNamesOfItsRequests(t *testing.T) {
 		return response.Row{Entity: entity, Number: number, Verdict: response.Accepted, Code: "201",
 			Message: "Created", Request: original}
 	}
-	want := response.Record{SpecVersion: record.SpecVersion, HasRows: true,
+	want := response.Record{SpecVersion: record.SpecVersion, HasRows: true, ByStatus: true,
 		Rows: []response.Row{refused("order", 3), refused("line", 7), refused("line", 8),
 			{Entity: "order", Number: 4, Verdict: response.Errored, Code: response.NoAnswer,
 				Message: "Connection refused", Request: "order row 4"}},

@@ -455,15 +455,4 @@ func finish(done func(saved bool), saved bool) {
 // and after opening a file, because editing what has just arrived is what
 // comes next. The toolkit clears focus on a tap of its own accord, so this is
 // not taking the keyboard from somebody, it is giving it somewhere to be.
-func focusOn(editor *parts.Editor) {
-	// No application means nothing is running this screen, which happens to a
-	// screen built to be read rather than shown. Asking the driver for a canvas
-	// then would end the process inside a courtesy.
-	app := fyne.CurrentApp()
-	if app == nil {
-		return
-	}
-	if canvas := app.Driver().CanvasForObject(editor); canvas != nil {
-		canvas.Focus(editor)
-	}
-}
+func focusOn(editor *parts.Editor) { parts.GiveKeyboard(editor, editor) }

@@ -2,8 +2,6 @@ package recipeview
 
 import (
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/layout"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
@@ -11,12 +9,14 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
 )
 
 // destination is the second step of the screen: where a run writes, whether it may
-// replace what is there, and the extra form of the manifest it exports.
+// replace what is there, the extra form of the manifest it exports, and the
+// requests it writes the records as.
 type destination struct {
 	text i18n.Catalogue
 	// changed is told whenever any of it changes.
@@ -26,6 +26,7 @@ type destination struct {
 	choose   *parts.Button
 	replace  *parts.Check
 	manifest *parts.Select
+	sends    *requestparts.Sending
 	// form is the extra form of the manifest a run exports, as the run takes it:
 	// empty for none.
 	form string
@@ -38,7 +39,7 @@ type destination struct {
 //
 // Once rather than on each draw, because a control rebuilt under somebody is a
 // control that loses what they typed and where their keyboard was standing.
-func newDestination(text i18n.Catalogue, picker pick.Picker, changed func()) *destination {
+func newDestination(text i18n.Catalogue, picker pick.Picker, changed, requested func()) *destination {
 	d := &destination{text: text, changed: changed}
 	d.out = parts.NewFieldEntry()
 	// 🔴 A short hint rather than the sentence about the directory. Rendering
@@ -66,6 +67,7 @@ func newDestination(text i18n.Catalogue, picker pick.Picker, changed func()) *de
 		d.changed()
 	})
 	d.manifest.SetSelected(d.text.T(i18n.TakeSettingNone))
+	d.sends = requestparts.New(d.text, requested)
 	return d
 }
 
@@ -76,25 +78,24 @@ func (d *destination) settings() produce.Settings {
 
 // controls are what a run puts out of reach.
 func (d *destination) controls() []fyne.Disableable {
-	return []fyne.Disableable{d.out, d.choose, d.replace, d.manifest}
+	return append([]fyne.Disableable{d.out, d.choose, d.replace, d.manifest}, d.sends.Controls()...)
 }
 
-// step is the whole step under its heading, under the recipe: where the dataset
-// goes, whether it may replace what is there, the extra form of the manifest,
-// and the button that generates.
+// controlsColumn is the settings of the step, under one another: where the dataset
+// goes, whether it may replace what is there, and the two lists of what else it
+// writes. The button that generates stands under them (stepOverCard).
 //
 // The field takes what the button beside it leaves, because a path is the one
 // value here nobody can retype from memory. Everything else takes the width it
-// asks for, and the button stands at its own width at the start of the last
-// line, where the eye arrives after the last setting.
-func (d *destination) step(heading, action fyne.CanvasObject) fyne.CanvasObject {
+// asks for.
+func (d *destination) controlsColumn() fyne.CanvasObject {
 	out := paint.Trail(paint.FieldLabel(d.text.T(i18n.RecipeWriteTo), parts.Standing(parts.Field(d.out))),
 		paint.PadLeft(palette.NameStepRelated, paint.Unlabelled(d.choose.OnScreen())))
-	how := paint.Row(palette.NameStepGroup,
-		paint.Unlabelled(paint.AtLeast(0, palette.ControlHeight, d.replace.OnScreen())),
-		paint.FieldLabel(d.text.T(i18n.TakeSettingManifest), d.manifest.OnScreen()))
-	return paint.Column(palette.NameStepRelated, heading, out, how,
-		container.New(layout.NewBorderLayout(nil, nil, action, nil), action))
+	return paint.Column(palette.NameStepRelated, out,
+		paint.AtLeast(0, palette.ControlHeight, d.replace.OnScreen()),
+		d.sends.Under(paint.Row(palette.NameStepGroup,
+			paint.FieldLabel(d.text.T(i18n.TakeSettingManifest), d.manifest.OnScreen()),
+			d.sends.Chooser())))
 }
 
 // into is the directory a run writes to: nothing while the field is empty,

@@ -115,6 +115,9 @@ type Record struct {
 	// before the damage. They stand apart from Rows because they are about
 	// other records: the dataset holds the damaged one.
 	Originals []Row
+	// ByStatus says the verdicts were read off HTTP statuses, so another Reading
+	// of the same file can give other ones.
+	ByStatus bool
 	// Unread is what the producer wrote that this build does not read, by name.
 	// A table of results often carries more than the answers, the dataset itself
 	// for one, and passing over a column without a word would leave its producer

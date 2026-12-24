@@ -141,9 +141,9 @@ var programParts = []part{
 	{
 		name: "shared by screens",
 		packages: []string{"internal/gui/damageparts", "internal/gui/outward", "internal/gui/pick",
-			"internal/gui/running"},
+			"internal/gui/requestparts", "internal/gui/running"},
 		uses: []string{"window frame", "window controls", "window work", "window drawing", "window values",
-			"damaging", "adapters", "failure kinds"},
+			"damaging", "adapters", "domain", "command words", "failure kinds"},
 		among: map[string][]string{
 			"internal/gui/running": {"internal/gui/damageparts", "internal/gui/outward"},
 		},

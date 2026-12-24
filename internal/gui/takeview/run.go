@@ -1,6 +1,7 @@
 package takeview
 
 import (
+	"cmp"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -12,6 +13,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/outward"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
@@ -136,7 +138,14 @@ func (v *View) refusedNow() bool {
 	}
 	asked := v.asked()
 	return take.Check(asked, v.described).Refused() ||
-		take.CheckOutput(v.path, asked).Refused()
+		take.CheckOutput(v.path, asked).Refused() ||
+		v.set.sends.Unfinished() || v.unfit(asked).Refused()
+}
+
+// unfit is what was typed that no run of this file could follow: what its columns
+// hold, or where its records are sent.
+func (v *View) unfit(asked take.Settings) requestparts.Refusal {
+	return cmp.Or(v.set.typesRefused, v.set.sends.Refusal(), requestparts.Refused(v.opened.Accepts(asked)))
 }
 
 // outcome is what the last run left behind, or nothing when there has not been
@@ -174,5 +183,7 @@ func (v *View) written() fyne.CanvasObject {
 	}
 	lines = append(lines, damageparts.Counts(v.text, result.Counts, result.Oversized,
 		i18n.TakeResultNone, i18n.TakeNoneDo)...)
+	lines = append(lines, v.set.sends.After(requestparts.Made{Sends: result.Sends, Dir: result.Out,
+		All: result.Sent, Originals: result.SentAsItWas, Damaged: true})...)
 	return paint.Column(palette.NameStepTight, lines...)
 }

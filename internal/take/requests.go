@@ -34,6 +34,14 @@ func (o *Opened) ShapeFor(settings Settings) (infer.Schema, error) {
 	return o.shape.Declaring(settings.Types)
 }
 
+// Accepts says what of the settings this file cannot be run with: a type declared
+// for a column it does not have, or requests that could not be written. It counts
+// nothing and writes nothing.
+func (o *Opened) Accepts(settings Settings) error {
+	_, err := o.read(settings)
+	return err
+}
+
 // asked is what one run of the file is, once the settings are read against it.
 type asked struct {
 	shape infer.Schema

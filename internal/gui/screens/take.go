@@ -15,6 +15,7 @@ func takeStates() []State {
 		takeStateOfReading(),
 		takeStatesOfARun(),
 		takeStatesOfWhatARunLeft(),
+		takeStatesOfRequests(),
 	)
 }
 
@@ -146,7 +147,8 @@ func takeStatesOfTheKeyboard() []State {
 			Layers:      []string{"L2", "L3"},
 			Keyboard:    Keyboard{Tabs: 8},
 		},
-		// 🔴 Every count below is from tools/klawiatura on 2026-10-21, the day
+		// 🔴 Every count below is from tools/klawiatura, last on 2026-12-24, when the
+		// list of tools for the requests joined the last step. On 2026-10-21
 		// the screen became three numbered steps (DEC-261) and its walk changed
 		// shape: the scrolling column of steps, the file, the kinds of damage,
 		// the heading of the folded settings and what it holds when open, where
@@ -181,7 +183,7 @@ func takeStatesOfTheKeyboard() []State {
 			Screen:      screenTake,
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 22},
+			Keyboard:    Keyboard{Tabs: 23},
 		},
 		{
 			Name: "take-focus-damage",
@@ -190,7 +192,7 @@ func takeStatesOfTheKeyboard() []State {
 			Screen:      screenTake,
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 21},
+			Keyboard:    Keyboard{Tabs: 22},
 		},
 	}
 }

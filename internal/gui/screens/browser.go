@@ -87,6 +87,21 @@ func browserStatesOfTheCard() []State {
 			NeedsManifest: true,
 			Format:        true,
 		},
+		{
+			Name:          "browser-statuses",
+			Purpose:       "answers a tool that sends requests wrote, and what their HTTP statuses mean in the card",
+			Screen:        screenManifest,
+			NeedsManifest: true,
+			Statuses:      true,
+		},
+		{
+			Name:          "browser-statuses-refused",
+			Purpose:       "a status that is not one, marked in its field, with why and what the comparison stands on",
+			Screen:        screenManifest,
+			NeedsManifest: true,
+			Statuses:      true,
+			Rejecting:     "400,42x",
+		},
 	}
 }
 

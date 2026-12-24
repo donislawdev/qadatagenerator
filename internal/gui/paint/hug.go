@@ -14,7 +14,8 @@ import (
 // own minimum, because a scrolling area asks for almost nothing whatever it
 // holds, and that is the whole point: what the column asks the window for does
 // not grow with what the area says. Past the floor the area is shorter than
-// wanted, and scrolls.
+// wanted, and scrolls. The floor is asked for on every layout, so that a rest
+// which has more to say for a while can keep more room for it.
 //
 // # Why the toolkit's layouts do not do this
 //
@@ -32,7 +33,7 @@ import (
 // of a minimum up the tree only while each parent's minimum changes too, and a
 // scrolling area's minimum never does, so a card growing inside one reaches its
 // area and stops there.
-func HugOver(area, wanted fyne.CanvasObject, floor float32, rest fyne.CanvasObject) *fyne.Container {
+func HugOver(area, wanted fyne.CanvasObject, floor func() float32, rest fyne.CanvasObject) *fyne.Container {
 	return container.New(hugOver{wanted: wanted, floor: floor}, area, rest)
 }
 
@@ -40,7 +41,7 @@ func HugOver(area, wanted fyne.CanvasObject, floor float32, rest fyne.CanvasObje
 // which is also the order the keyboard walks them.
 type hugOver struct {
 	wanted fyne.CanvasObject
-	floor  float32
+	floor  func() float32
 }
 
 // Layout gives the area what wanted asks for, short of the rest's floor, and
@@ -66,7 +67,7 @@ func (h hugOver) areaHeight(area, rest fyne.CanvasObject, column float32) float3
 // kept is how much of the column the rest keeps however tall the area wants
 // to be: the floor, or the rest's own minimum where that is more.
 func (h hugOver) kept(rest fyne.CanvasObject) float32 {
-	return max(h.floor, rest.MinSize().Height)
+	return max(h.floor(), rest.MinSize().Height)
 }
 
 // MinSize is the area's own minimum over what the rest keeps, so the column

@@ -45,6 +45,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipeyaml"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/app/validate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
@@ -55,6 +56,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/running"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
@@ -70,9 +72,11 @@ import (
 // that built its own answer would be a second implementation of the rule, and
 // this project has paid for one of those already.
 //
-// stale says that a newer keystroke has asked the question again. What it
-// answers then is never shown, so a check may end wherever it asks.
-type Check func(name string, data []byte, stale generate.Halt) Answer
+// wanted is the requests the records are to be written as, which decide what
+// damage the data can carry. stale says that a newer keystroke has asked the
+// question again. What it answers then is never shown, so a check may end
+// wherever it asks.
+type Check func(name string, data []byte, wanted requests.Wanted, stale generate.Halt) Answer
 
 // Answer is everything this screen learned about one recipe.
 //
@@ -111,6 +115,15 @@ type Answer struct {
 	// much of the order this build can carry out, and this is the same answer,
 	// worked out by the same walk over the catalog (DEC-252).
 	Planned damage.Planned
+	// Entities is the tables of a recipe that can be used, each with the one its
+	// records belong to, so that every one of them gets a field for its address.
+	Entities []requestparts.Entity
+	// Sends is the requests a run would write, and Unsent why the ones asked for
+	// cannot be written. The recipe itself is fine then, so this is no Refused.
+	Sends  requests.Settings
+	Unsent error
+	// NotSent is the tables whose records would reach no request.
+	NotSent []string
 }
 
 // View is the screen and what it currently says about what is written on it.
@@ -144,6 +157,9 @@ type View struct {
 	// about the last run.
 	cardHeading *fyne.Container
 	cardBox     *fyne.Container
+	// stepAndCard is the column of the settings over the card, laid out again by
+	// draw, because what grows inside a scrolling area never reaches it.
+	stepAndCard *fyne.Container
 	content     fyne.CanvasObject
 
 	// The controls that answer what can be written here rather than what is
@@ -190,7 +206,7 @@ func New(text i18n.Catalogue, check Check, write Write, work background.Work,
 		checks: background.NewLatest(work.Read),
 	}
 	view.inTheWay = folders.InTheWay()
-	view.goes = newDestination(text, view.picker, view.settingChanged)
+	view.goes = newDestination(text, view.picker, view.settingChanged, view.requestsChanged)
 	view.buildRun(folders)
 	view.editor = parts.NewEditor(view.Recheck)
 	view.editor.SetPlaceHolder(text.T(i18n.RecipePlaceholder))
@@ -254,9 +270,9 @@ func (v *View) lay() {
 	// The heading of the step is as tall as the buttons of the file beside
 	// the first one, asked of the very button, so that the two headings stand
 	// on one line whichever of them changes.
-	level := paint.AtLeast(0, v.file.saveButton.MinSize().Height, paint.Middle(steps[1]))
-	generate := paint.Pad(palette.NameStepHairline, palette.NameStepHairline,
-		palette.NameStepHairline, palette.NameStepHairline, v.goes.step(level, v.action))
+	level := paint.Pad(palette.NameStepHairline, palette.NameStepHairline,
+		palette.NameStepHairline, palette.NameStepHairline,
+		paint.AtLeast(0, v.file.saveButton.MinSize().Height, paint.Middle(steps[1])))
 	// What Tab does in the field and how the keyboard leaves it, right under
 	// the field, where the person typing looks (DEC-275). A column, because a
 	// paragraph folds only inside one.
@@ -264,8 +280,8 @@ func (v *View) lay() {
 		palette.NameStepHairline, palette.NameStepHairline, paint.Paragraph(v.text.T(i18n.RecipeEditorKeys)))
 	left := container.New(layout.NewBorderLayout(recipeHeading, keys, nil, nil),
 		recipeHeading, v.editor.Framed(), keys)
-	over := container.NewVBox(generate, v.cardHeading)
-	right := container.New(layout.NewBorderLayout(over, nil, nil, nil), over, card.Framed())
+	right := container.New(layout.NewBorderLayout(level, nil, nil, nil), level,
+		v.stepOverCard(card.Framed()))
 	// Two equal columns: as many columns as halves, so the count is read from
 	// the slice rather than written as a bare number the theme has no name for.
 	// The gap between them is one step of the scale, taken half from each cell,
@@ -284,6 +300,33 @@ func (v *View) lay() {
 	command := v.commandBar.OnScreen()
 	v.content = container.New(layout.NewBorderLayout(band, command, nil, nil),
 		band, body, command)
+}
+
+// stepOverCard is the settings of the second step, the button that starts the run
+// and the card, one under another.
+//
+// The settings scroll inside a part of the column of their own (paint.HugOver),
+// because the ones about requests make them taller than the column, with a field
+// for the address of every table. The button is not among them, so it stays in
+// sight, and the card keeps enough room to say what is still missing.
+func (v *View) stepOverCard(card fyne.CanvasObject) fyne.CanvasObject {
+	// A little more on the right than on the left, for the bar of the area.
+	settings := paint.Pad(palette.NameStepHairline, palette.NameStepHairline,
+		palette.NameStepHairline, palette.NameStepTight, v.goes.controlsColumn())
+	action := paint.Pad(palette.NameStepTight, palette.NameStepHairline,
+		palette.NameStepHairline, palette.NameStepHairline, paint.Lead(v.action, paint.Spacer()))
+	over := container.NewVBox(action, v.cardHeading)
+	rest := container.New(layout.NewBorderLayout(over, nil, nil, nil), over, card)
+	floor := func() float32 {
+		lines := palette.CardFloorLines
+		if v.run.Stage() != running.Ready {
+			lines = palette.ResultFloorLines
+		}
+		return over.MinSize().Height + float32(lines)*paint.BodyLine()
+	}
+	v.stepAndCard = paint.HugOver(parts.NewKeyScroll(settings).StopOnlyWhenItScrolls().Framed(),
+		settings, floor, rest)
+	return v.stepAndCard
 }
 
 // heading is the title of the card, under the second step and set apart from
@@ -384,6 +427,24 @@ func (v *View) settingChanged() {
 	v.draw()
 }
 
+// requestsChanged follows a change to what is asked for as requests. It judges
+// the recipe again, because the requests decide what damage the data can carry
+// and whether every table can be sent.
+//
+// Drawn first with the answer there is, so that a field that cannot be read is
+// marked and said at once, and the button does not go grey for the length of a
+// check on every letter of an address. Start refuses while a check goes on.
+func (v *View) requestsChanged() {
+	v.settingChanged()
+	if v.verdict.checked && v.editor.Text != "" {
+		v.verdict.checking = true
+		v.judge(v.editor.Text)
+	}
+}
+
+// Sends is the controls that ask for requests, for the same callers as SetOut.
+func (v *View) Sends() *requestparts.Sending { return v.goes.sends }
+
 // Recheck judges what is on the screen, off the thread that draws.
 //
 // # Why this cannot happen where it is asked for
@@ -448,11 +509,17 @@ func (v *View) Recheck(recipe string) {
 func (v *View) judge(recipe string) {
 	name := v.text.T(i18n.RecipeName)
 	data := []byte(recipe)
-	check := v.check
+	check, wanted := v.check, v.goes.sends.Wanted()
 	v.checks.Ask(func(stale *background.Stopper) func() {
-		report := check(name, data, stale)
+		report := check(name, data, wanted, stale)
 		return func() {
 			v.verdict.takes(report, nil)
+			if v.goes.sends.List(report.Entities) {
+				// A table was renamed, so what was asked for named one that is
+				// gone. Asked once more, with the tables there are now.
+				v.requestsChanged()
+				return
+			}
 			v.draw()
 		}
 	}, func(err error) func() {
@@ -481,6 +548,9 @@ func (v *View) draw() {
 	v.drawAction()
 	v.drawCommand()
 	v.file.draw()
+	if v.stepAndCard != nil {
+		v.stepAndCard.Refresh()
+	}
 }
 
 // drawCard fills the card with the one thing it says, and the heading over it
@@ -576,11 +646,35 @@ func (v *View) clean() []fyne.CanvasObject {
 		paint.Paragraph(v.text.Counted(v.verdict.answer.Report.Entities, i18n.RecipeEntity, i18n.RecipeEntities)+
 			", "+v.text.Counted(v.verdict.answer.Report.Fields, i18n.RecipeField, i18n.RecipeFields)))
 	blocks := []fyne.CanvasObject{verdict}
+	unsent := v.unsent()
+	if unsent != nil {
+		// Before the verdict, because the button waits for it, and the controls it
+		// is about leave the card a few lines.
+		blocks = []fyne.CanvasObject{unsent, verdict}
+	}
 	if would := v.wouldWrite(); would != nil {
 		blocks = append(blocks, would)
 	}
+	if answer := v.verdict.answer; unsent == nil {
+		blocks = append(blocks, v.goes.sends.Before(requestparts.Told{Sends: answer.Sends,
+			NotSent: answer.NotSent, Damages: answer.Damaged})...)
+	}
 	blocks = append(blocks, v.damageOrdered()...)
 	return append(blocks, paint.Hairline(palette.LineQuiet))
+}
+
+// unsent is what stands in the way of the requests asked for, or nothing.
+func (v *View) unsent() fyne.CanvasObject {
+	sends, answer := v.goes.sends, v.verdict.answer
+	switch {
+	case sends.Refusal().Refused():
+		return sends.Refusal().OnScreen(v.text)
+	case sends.Unfinished():
+		return sends.Missing()
+	case sends.Asked() && answer.Unsent != nil:
+		return requestparts.Refused(answer.Unsent).OnScreen(v.text)
+	}
+	return nil
 }
 
 // choiceWords is what this screen calls the dataset its recipe makes.
@@ -657,7 +751,7 @@ func (v *View) wouldWrite() fyne.CanvasObject {
 	// The manifest and the note beside the data are named by the function the
 	// run names them with, so that this list and the one after the run are one
 	// sentence rather than two that agree today.
-	names := produce.Writes(data, v.verdict.answer.Damaged, v.goes.form)
+	names := produce.Writes(append(data, v.verdict.answer.Sends.Tool.Files...), v.verdict.answer.Damaged, v.goes.form)
 	into := v.goes.into()
 	if into == "" {
 		return paint.Column(palette.NameStepHairline,

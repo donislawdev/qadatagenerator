@@ -34,13 +34,17 @@ type Addressed struct {
 // and are not listed twice.
 var WebAddressesAllowed = map[string]Addressed{
 	"internal/adapter/requests/address.go": {
-		Under: []string{"http://", "https://", "http://localhost:8080/customers"},
+		Under: []string{"http://", "https://", "http://localhost:8080/"},
 		Why: "what an address given with --url begins with, and an example of one. The requests are files, and the " +
 			"tool that reads them is what sends anything",
 	},
 	"internal/adapter/requests/postman.go": {
 		Under: []string{"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
 		Why:   "the name of the format a collection of Postman is in, which every collection carries and nobody opens",
+	},
+	"internal/gui/screens/requests.go": {
+		Under: []string{"http://localhost:8080/"},
+		Why:   "the address typed into the pictures of the screens that ask for one",
 	},
 	"internal/cli/requests.go": {
 		Under: []string{"http://localhost:8080/"},

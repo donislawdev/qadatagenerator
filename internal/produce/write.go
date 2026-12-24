@@ -75,8 +75,9 @@ type Written struct {
 	// Oversized are the manifests this run wrote that this build will not read
 	// back, if any.
 	Oversized []damage.Oversize
-	// Requests is how many requests the run wrote, and Originals how many of them
-	// send a damaged record once more as it was.
+	// Sends is the requests the run wrote, if any, Requests how many there are, and
+	// Originals how many of them send a damaged record once more as it was.
+	Sends               requests.Settings
 	Requests, Originals int
 }
 
@@ -256,7 +257,7 @@ func (p Prepared) Write(settings Settings, stop generate.Halt, at time.Time) (Wr
 	if err := generate.Run(plan, rec, source, writer, stop); err != nil {
 		return Written{}, err
 	}
-	written := Written{Rows: plan.TotalRows(), Plan: plan, Damaged: broken != nil}
+	written := Written{Rows: plan.TotalRows(), Plan: plan, Damaged: broken != nil, Sends: p.sends}
 	if broken != nil {
 		if err := closeManifest(broken, rec, plan, at); err != nil {
 			return Written{}, err
