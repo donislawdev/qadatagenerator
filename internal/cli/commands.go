@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/donislawdev/qadatagenerator/internal/adapter/infer"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
 	"github.com/donislawdev/qadatagenerator/internal/domain/response"
@@ -76,6 +77,20 @@ var manifestFlagDoc = flagDoc{"--manifest <form>", []string{"--manifest"},
 		strings.Join(manifestexport.Forms(), ", ") +
 		". Without it only the JSON is written."}
 
+// usualStatuses is what a status means when neither flag below is given.
+var usualStatuses = response.UsualReading()
+
+// What the statuses of an application mean, for the verb that reads its answers
+// and the verbs that write the requests it answers.
+var (
+	acceptFlagDoc = flagDoc{"--accept <statuses>", []string{"--accept"},
+		"HTTP statuses that mean your application took the row, such as 201 or 2xx. Defaults to " +
+			usualStatuses.Accept.String() + "."}
+	rejectFlagDoc = flagDoc{"--reject <statuses>", []string{"--reject"},
+		"HTTP statuses that mean it refused the row, such as 400,422. Defaults to " +
+			usualStatuses.Reject.String() + "."}
+)
+
 // responseFormatPage is where the whole format of the response record is
 // written down, for the help of verify. An address printed, not opened: this
 // binary connects to nothing, and the line is there for somebody holding only
@@ -105,7 +120,7 @@ var commandDocs = []commandDoc{
 			"nothing behind.",
 		example: "qadg generate --out ./data recipe.yaml",
 		json:    true,
-		flags: []flagDoc{
+		flags: append([]flagDoc{
 			{"--out <dir>", []string{"--out"}, "Write the dataset here rather than where the recipe says."},
 			{"--seed <text>", []string{"--seed"}, "Draw from this seed rather than the one in the recipe. The same seed gives the same data."},
 			{"--format <name>", []string{"--format"}, "Write csv, json, jsonl or sql rather than the format the recipe asks for. jsonl is JSON with one record on each line."},
@@ -113,7 +128,7 @@ var commandDocs = []commandDoc{
 			manifestFlagDoc,
 			{"--overwrite", []string{"--overwrite"}, "Write over files that are already there. Without it an existing file stops the run."},
 			{"--dry-run", []string{"--dry-run"}, "Say what would be produced and write nothing."},
-		},
+		}, requestFlagDocs()...),
 	},
 	{
 		name:      commandVerify,
@@ -128,16 +143,18 @@ var commandDocs = []commandDoc{
 			indented(responsefile.Example("")) +
 			"or CSV, where an HTTP status can take the place of the verdict:\n" +
 			indented(responsefile.ExampleTable("")) +
-			"A status from 200 to 299 is read as accepted, " + response.RefusalsSaid() + " as rejected, and\n" +
+			"A status from " + usualStatuses.Accept.Said() + " is read as accepted, " +
+			usualStatuses.Reject.Said() + " as rejected, and\n" +
 			"any other as error, the verdict for an application that did neither, as when the test\n" +
 			"was not signed in. That fails the run, and so does a row left out, which is reported as\n" +
 			"never answered. A dataset of several tables names the table of each row in \"entity\".\n" +
-			"The optional code, message, stored and warnings each let the report say more. The whole\n" +
-			"format:\n" +
+			"The optional code, message, stored and warnings each let the report say more. The table\n" +
+			"JMeter writes is read as it is. The whole format:\n" +
 			"  " + responseFormatPage,
 		example: "qadg verify --junit verify.xml expectation-manifest.json response.json",
 		json:    true,
 		flags: []flagDoc{
+			acceptFlagDoc, rejectFlagDoc,
 			{"--junit <file>", []string{"--junit"}, "Also write the result as JUnit XML, the test report GitLab and Jenkins show. Every damage is one test."},
 			{"--overwrite", []string{"--overwrite"}, "Write over the file --junit names when it is already there. Without it an existing file stops the run."},
 		},
@@ -151,7 +168,7 @@ var commandDocs = []commandDoc{
 			"each one. What could not be worked out is listed rather than guessed.\n\n" +
 			"The file has to be UTF-8. In Excel, save it as CSV UTF-8 (Comma delimited).",
 		example: "qadg corrupt --layers L2,L3 --rows 5% contacts.csv",
-		flags: []flagDoc{
+		flags: append([]flagDoc{
 			{"--layers <list>", []string{"--layers"}, "Which lines of defence to attack, such as L2,L3. Required, because there is no safe default."},
 			{"--rows <share>", []string{"--rows"}, "The share of rows to damage, such as 5%. Defaults to 5%."},
 			{"--out <dir>", []string{"--out"}, "Write the damaged file and the manifest here. Defaults to the current directory."},
@@ -163,7 +180,10 @@ var commandDocs = []commandDoc{
 			manifestFlagDoc,
 			{"--overwrite", []string{"--overwrite"}, "Write over files that are already there. Without it an existing file stops the run."},
 			{"--dry-run", []string{"--dry-run"}, "Say what was worked out and what would be damaged, and write nothing."},
-		},
+			{"--types <list>", []string{"--types"}, "What columns hold, such as quantity=integer,active=boolean: " +
+				strings.Join(infer.Declarable(), ", ") + ". Nothing is guessed from the values, so without it numbers " +
+				"are damaged as text and sent as text. An empty value of such a column is sent as null."},
+		}, requestFlagDocs()...),
 	},
 	{
 		name:      commandValidate,

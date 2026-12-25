@@ -1,12 +1,13 @@
 package format
 
 import (
-	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
@@ -20,13 +21,13 @@ import (
 // therefore the member city of an object called address (DEC-397). The comma
 // separated and the SQL form have no objects, so there the name stays whole.
 //
-// # Why a number has no quotes, and only sometimes
+// # Why a number and a boolean have no quotes, and only sometimes
 //
-// An application that checks types refuses "age": "42", so until 2026-12-23 it
-// refused every row of this form, damaged or not. A column of numbers holds
-// numbers now. A value in it that is not one stays text: abc in such a column
-// is exactly what damage puts there, and 007 is not a number JSON has. Nothing
-// is rounded or written again, so 10.50 stays 10.50.
+// An application that checks types refuses "age": "42" and "active": "true", so
+// a column of either in quotes would have it refuse every row, damaged or not.
+// A value in such a column that is not what the column holds stays text: abc
+// among numbers is exactly what damage puts there, and 007 is not a number JSON
+// has. Nothing is rounded or written again, so 10.50 stays 10.50.
 
 // member is one member of the object a row is written as.
 type member struct {
@@ -37,8 +38,8 @@ type member struct {
 	// column is where the value stands in the record. It means nothing for an
 	// object, which has members of its own instead.
 	column int
-	// numeric says the column holds numbers.
-	numeric bool
+	// kind is what the values of the column are in JSON.
+	kind jsontext.Kind
 	// inside are the members of an object, and none for a value. named is the
 	// same members by key, because a table can have thousands of columns and
 	// each of them asks whether its key is taken.
@@ -90,7 +91,7 @@ func (m *member) put(field string, column int) string {
 		next, taken := at.named[name]
 		switch {
 		case !taken:
-			next = &member{quoted: quoteJSON(name), field: field, column: column}
+			next = &member{quoted: jsontext.Quote(name), field: field, column: column}
 			at.hold(name, next)
 		case last || len(next.inside) == 0:
 			return next.field
@@ -108,80 +109,71 @@ func (m *member) hold(name string, held *member) {
 	m.inside = append(m.inside, held)
 }
 
-// typed marks the members that hold numbers, given the names of the fields that
-// do.
-func typed(members []*member, numeric map[string]bool) {
+// typed gives each member the kind of its column, by the name of the field.
+func typed(members []*member, kinds map[string]jsontext.Kind) {
 	for _, one := range members {
-		one.numeric = len(one.inside) == 0 && numeric[one.field]
-		typed(one.inside, numeric)
+		one.kind = kinds[one.field]
+		typed(one.inside, kinds)
 	}
 }
 
-// numbersIn is the names of the fields of an entity that hold numbers.
-func numbersIn(entity recipe.Entity, values generate.Values) map[string]bool {
-	numeric := map[string]bool{}
+// kindsIn is what the values of each field of an entity are in JSON, by the name
+// of the field.
+func kindsIn(entity recipe.Entity, values generate.Values) map[string]jsontext.Kind {
+	kinds := make(map[string]jsontext.Kind, len(entity.Fields))
 	for _, field := range entity.Fields {
-		if holdsNumbers(field, values) {
-			numeric[field.Name] = true
-		}
+		kinds[field.Name] = kindOf(field, values)
 	}
-	return numeric
+	return kinds
 }
 
-// holdsNumbers reports whether the values of a field are numbers. Digits that
-// name something, such as a national identifier or a postal code, are text.
-func holdsNumbers(field recipe.Field, values generate.Values) bool {
-	kind := values.ShapeOf(generate.FieldRequest(field)).Kind
-	return kind == generate.ShapeInteger || kind == generate.ShapeDecimal
+func kindOf(field recipe.Field, values generate.Values) jsontext.Kind {
+	return values.ShapeOf(generate.FieldRequest(field)).Kind.InJSON()
 }
 
-// parentNumbers reports whether what a row names its parent by is a number: the
-// one field its key is made of holds numbers, or it declares no key and is
-// named by its row number.
-func parentNumbers(parent recipe.Entity, values generate.Values) bool {
+// parentKind is what a row writes when it names its parent: what the one field
+// of its key is, or a number when the parent declares no key and is named by its
+// row number.
+func parentKind(parent recipe.Entity, values generate.Values) jsontext.Kind {
 	switch len(parent.PrimaryKey) {
 	case 0:
-		return true
+		return jsontext.Number
 	case 1:
-		field, known := parent.Field(parent.PrimaryKey[0])
-		return known && holdsNumbers(field, values)
+		if field, known := parent.Field(parent.PrimaryKey[0]); known {
+			return kindOf(field, values)
+		}
 	}
-	return false
+	return jsontext.Text
 }
 
-// null is how this form writes a cell that holds no value at all, which is not
+// valueOf writes the value of a member. A cell that holds no value at all is not
 // the same as one holding the empty text (dataset.Record.Absent).
-const null = "null"
-
-// valueOf writes the value of a member.
 func (m *member) valueOf(record dataset.Record) string {
 	if m.column >= len(record.Values) || record.AbsentAt(m.column) {
-		return null
+		return jsontext.Null
 	}
-	return jsonValue(record.Values[m.column], m.numeric)
+	return m.kind.Write(record.Values[m.column])
 }
 
-// jsonValue writes a value of a column of numbers, or of any other column.
-func jsonValue(value string, numeric bool) string {
-	if numeric && jsonNumber(value) {
-		return value
+// writtenValues are the values of a record as its object shows them, which is
+// what a record of another table has to name this one by. They differ from the
+// values it holds only where damage wrote another number in the object. A child
+// naming the old number would be refused for a parent nobody has seen, and
+// nothing was done to that child.
+func writtenValues(record dataset.Record) []string {
+	written := record.Values
+	for column := range record.Values {
+		cell, damaged := record.CellAt(column)
+		if !damaged || cell.Twice || !jsontext.Number.Bare(cell.JSON) {
+			continue
+		}
+		if &written[0] == &record.Values[0] {
+			written = slices.Clone(written)
+		}
+		written[column] = cell.JSON
 	}
-	return quoteJSON(value)
+	return written
 }
-
-// jsonNumber reports whether a text is a number exactly as JSON writes one.
-//
-// The standard library knows the grammar, and the two ends are looked at first
-// because it also takes a number with spaces around it.
-func jsonNumber(value string) bool {
-	if value == "" {
-		return false
-	}
-	first, last := value[0], value[len(value)-1]
-	return (first == '-' || digit(first)) && digit(last) && json.Valid([]byte(value))
-}
-
-func digit(symbol byte) bool { return symbol >= '0' && symbol <= '9' }
 
 // JSONFits refuses a recipe whose rows would not fit in an object, and says
 // nothing about a recipe asking for another form.
@@ -203,8 +195,23 @@ func JSONFits(rec recipe.Recipe) error {
 	if rec.Output.Format != NameJSON && rec.Output.Format != NameJSONL {
 		return nil
 	}
+	return objectsFit(rec, nesting{
+		inside:  func(string) bool { return !rec.Output.FilePerEntity },
+		instead: "set output.file_per_entity to write each table to its own file",
+	})
+}
+
+// nesting is which tables have their records written inside the record they
+// belong to, and what to do to have them written on their own.
+type nesting struct {
+	inside  func(child string) bool
+	instead string
+}
+
+// objectsFit asks it of every entity.
+func objectsFit(rec recipe.Recipe, nested nesting) error {
 	for _, entity := range rec.Entities {
-		if err := objectFits(rec, entity); err != nil {
+		if err := objectFits(rec, entity, nested); err != nil {
 			return err
 		}
 	}
@@ -212,7 +219,7 @@ func JSONFits(rec recipe.Recipe) error {
 }
 
 // objectFits asks it of one entity.
-func objectFits(rec recipe.Recipe, entity recipe.Entity) error {
+func objectFits(rec recipe.Recipe, entity recipe.Entity, nested nesting) error {
 	refused := func(field, why, instead string) error {
 		return fault.New(fault.Config, recipe.FieldAt(entity.Name, field)+": the field "+why).
 			DoInstead(instead)
@@ -242,10 +249,10 @@ func objectFits(rec recipe.Recipe, entity recipe.Entity) error {
 			return refused(field.Name, wants+", and each "+entity.Name+" names the "+name+
 				" it belongs to under that name"+twice, "rename the field")
 		}
-		if child, known := rec.Entity(name); known && belongsTo(child, entity.Name) && !rec.Output.FilePerEntity {
+		if child, known := rec.Entity(name); known && belongsTo(child, entity.Name) && nested.inside(name) {
 			return refused(field.Name, wants+", whose records are written inside each "+
 				entity.Name+" under that name"+twice,
-				"rename the field, or set output.file_per_entity to write each table to its own file")
+				"rename the field, or "+nested.instead)
 		}
 	}
 	return nil

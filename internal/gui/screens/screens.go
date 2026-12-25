@@ -229,6 +229,11 @@ type State struct {
 	// the field a person types into, for the same reason Into is a word rather
 	// than a real path. Empty leaves the folder of the file.
 	TakeOut string
+	// Types is typed into the field that says what the columns of the file hold.
+	Types string
+	// Sends is what is chosen among the controls that ask for requests
+	// (requests.go).
+	Sends Sending
 	// Ran is what a run left behind, for the states that show one. A state with
 	// anything but RanNothing presses the button, so it also needs the kinds of
 	// damage above, or the screen would refuse the run it was asked for.
@@ -295,6 +300,10 @@ type State struct {
 	// nobody in. Every other response here is about the damage itself, so none
 	// of them shows what such a run looks like (DEC-397).
 	LockedOut bool
+	// Statuses hands it a response read off HTTP statuses, with what they mean in
+	// the card, and Rejecting types the statuses that mean a refusal there.
+	Statuses  bool
+	Rejecting string
 	// Show is the choice made in the chooser over the table of the manifest
 	// browser, through the call a pick makes (DEC-350). The zero value lists
 	// every entry, which is what the table shows until somebody chooses.
@@ -362,7 +371,7 @@ func Assemble(text i18n.Catalogue, data Data, state State) fyne.CanvasObject {
 	// differ between two machines drawing the same state.
 	folders := outward.NewFolders(text, pictureFolder{holds: state.Taken}, background.ReadHere, nil)
 	takeScreen := takeview.New(text, nil, describedDamage(), take.Open, background.Work{
-		Run:  outcomeOf(state.Ran),
+		Run:  outcomeOf(state.Ran, state.Sends),
 		Read: readingFor(state.Reading),
 	}, folders, nil)
 	// 🔴 The way to write never writes. A state of this list is a picture, and a
@@ -372,7 +381,7 @@ func Assemble(text i18n.Catalogue, data Data, state State) fyne.CanvasObject {
 	// answers, and for every other state it is nothing at all. That the button
 	// really writes is held by a test in the screen's own package against a
 	// directory of its own.
-	recipeScreen := recipeview.New(text, recipeview.Checker(describedDamage()), recipeRunFor(state.Wrote),
+	recipeScreen := recipeview.New(text, recipeview.Checker(describedDamage()), recipeRunFor(state.Wrote, state.Sends),
 		background.Work{Read: readingFor(state.Checking), Produce: producedHere}, folders, nil)
 	recipeScreen.OfferLayersOf(describedDamage())
 	// The clipboard is nothing at all here, for the same reason the way to
@@ -505,6 +514,14 @@ func settleManifest(view *manifestview.View, state State, data Data) {
 	if state.LockedOut {
 		view.Compare(lockedOutResponse(), sampleResponseName)
 	}
+	if state.Statuses {
+		answers := sampleResponse()
+		answers.ByStatus = true
+		view.Compare(answers, sampleResultsName)
+		if state.Rejecting != "" {
+			view.Statuses().Type(response.UsualAcceptances, state.Rejecting)
+		}
+	}
 	for _, part := range []struct {
 		asked bool
 		show  func()
@@ -513,6 +530,7 @@ func settleManifest(view *manifestview.View, state State, data Data) {
 		{state.Limits, view.ShowLimits},
 		{state.Problems, view.ShowWhole},
 		{state.Format, view.ShowFormat},
+		{state.Statuses, view.ShowStatuses},
 	} {
 		if part.asked {
 			part.show()
@@ -638,6 +656,10 @@ func settle(takeScreen *takeview.View, state State) {
 	if state.TakeOut != "" {
 		takeScreen.UseOut(state.TakeOut)
 	}
+	if state.Types != "" {
+		takeScreen.Declare(state.Types)
+	}
+	settleSending(takeScreen.Sends(), state.Sends)
 	if state.Ran != RanNothing {
 		// The same call the button makes, so the state is one a person reaches
 		// by pressing it rather than one only this list can produce.
@@ -683,14 +705,14 @@ func readingFor(waiting bool) background.Read {
 // It never carries the work out. What it hands back is what a real run of that
 // shape hands back, by the same road, so the screen cannot tell the difference
 // and the drawing is the drawing of a real outcome.
-func outcomeOf(ran Ran) background.Run {
+func outcomeOf(ran Ran, sends Sending) background.Run {
 	return func(_ func() (take.Result, error), done func(take.Result, error)) {
 		switch ran {
 		case RanNothing, RanInFlight:
 			// Nothing is answered, so the run is still going when the picture
 			// is taken.
 		case RanWritten:
-			done(sampleRun(sampleOrdered), nil)
+			done(withRequests(sampleRun(sampleOrdered), sends), nil)
 		case RanPartial:
 			done(sampleRun(samplePartial), nil)
 		case RanStopped:
@@ -857,139 +879,4 @@ func touch(canvas fyne.Canvas, pointer Pointer) {
 // reads when it cannot be reached.
 func (p Pointer) name() string {
 	return strconv.Itoa(p.Tabs) + " tabs in"
-}
-
-// sampleResponseName is what the response record of the sample is called in
-// the pictures of the manifest browser. The format names no file of its own,
-// since the record is written by somebody else's test harness, so this is a
-// name a picture shows rather than one this tool reads or writes.
-const sampleResponseName = "application-response.json"
-
-// Sample is a manifest and a response record small enough to read and wide
-// enough to carry every kind of entry the screen draws differently.
-//
-// Every colour of the palette that means something appears at least once, and
-// so does damage that was ordered and could not be applied and damage no record
-// could take, because those are what this product exists to make visible. The
-// reasons are the ones a run gives, copied from a manifest of 2026-12-23.
-func Sample() Data {
-	promised, problems := manifest.New("0.3", manifest.Run{
-		GeneratedAt:    "2026-08-18T09:19:59Z",
-		Seed:           "policy-walkthrough",
-		Locale:         "pl-PL",
-		CatalogVersion: "0.1",
-		Recipe:         "policy walkthrough",
-		RowsTotal:      6,
-		RowsMutated:    4,
-		Entities:       []manifest.Entity{{Name: "customer", Rows: 6}},
-		Skipped: []manifest.Skipped{{
-			Mutator: "L2.date.wrong_format", Layer: catalog.FieldShape,
-			FailureKind:   manifest.RunLacksCapability,
-			FailureReason: "this damage needs a column known to hold dates or times, which this run does not have",
-		}, {
-			Mutator: "L3.sentinel.placeholder_value", Layer: catalog.Domain,
-			FailureKind:   manifest.Unimplemented,
-			FailureReason: "this build carries no implementation of this damage, only its description",
-		}},
-	}, sampleDefects())
-	if len(problems) > 0 {
-		// A sample that is not a valid manifest would make every golden file
-		// below it a statement about a document this tool would refuse.
-		panic("the sample manifest is not valid: " + problems[0])
-	}
-	return Data{Promised: promised, Actual: sampleResponse(), HasActual: true}
-}
-
-func sampleDefects() []manifest.Defect {
-	return []manifest.Defect{{
-		ID:       "one",
-		Location: manifest.Location{Entity: "customer", Row: 1, Field: "pesel"},
-		Mutator:  "L3.checksum.off_by_one", Layer: catalog.Domain, Applied: true,
-		ValueBefore: "44051401359", HasValueBefore: true,
-		ValueAfter: "44051401358", HasValueAfter: true,
-		Expectation: catalog.Rejection, Confidence: catalog.Hard,
-		Rationale: "the check digit no longer agrees with the digits before it",
-	}, {
-		ID:       "two",
-		Location: manifest.Location{Entity: "customer", Row: 2, Field: "last_name"},
-		Mutator:  "L2.string.empty", Layer: catalog.FieldShape, Applied: true,
-		ValueBefore: "Fronczek", HasValueBefore: true,
-		ValueAfter: "", HasValueAfter: true,
-		Expectation: catalog.Rejection, Confidence: catalog.Soft,
-		Rationale: "a required column arrived empty",
-	}, {
-		ID:       "three",
-		Location: manifest.Location{Entity: "customer", Row: 3, Field: "gender"},
-		Mutator:  "L2.coercion.text_to_number", Layer: catalog.FieldShape, Applied: true,
-		ValueBefore: "F", HasValueBefore: true,
-		ValueAfter: "6", HasValueAfter: true,
-		Expectation: catalog.Acceptance, Confidence: catalog.Soft,
-		Rationale: "a value outside the set the column is documented to carry",
-	}, {
-		ID:       "four",
-		Location: manifest.Location{Entity: "customer", Row: 4, Field: "quantity"},
-		Mutator:  "L2.type.string_in_numeric", Layer: catalog.FieldShape, Applied: true,
-		ValueBefore: "3492", HasValueBefore: true,
-		ValueAfter: "n/a", HasValueAfter: true,
-		Expectation: catalog.Warning, Confidence: catalog.Soft,
-		Rationale: "text where the column is documented to carry a number",
-	}, {
-		ID:       "five",
-		Location: manifest.Location{Entity: "customer", Row: 5, Field: "last_name"},
-		Mutator:  "UNI.normalization.nfc_vs_nfd", Layer: "UNI", Applied: false,
-		FailureKind: manifest.DeclinedByMutator,
-		FailureReason: "no character of the value has a decomposed form, so it is written the same in " +
-			"NFC and NFD, as plain Latin letters, digits and punctuation always are",
-		Expectation: catalog.Acceptance, Confidence: catalog.Hard,
-		Rationale: "the same text written with different characters",
-	}, {
-		ID:       "six",
-		Location: manifest.Location{Entity: "customer", Row: 6, Field: "last_name"},
-		Mutator:  "UNI.case.turkish_dotless_i", Layer: "UNI", Applied: false,
-		FailureKind: manifest.DeclinedByMutator,
-		FailureReason: "the value has no letter i or I without an accent, so there is nothing to swap " +
-			"for the Turkish dotless i or dotted capital I",
-		Expectation: catalog.Acceptance, Confidence: catalog.Soft,
-		Rationale: "a letter that changes when its case does",
-	}}
-}
-
-// refusedResponse answers for a row past the end of the six of the sample,
-// which is the record a producer counting the header as a row writes, and
-// which the comparison refuses rather than judge the wrong records.
-func refusedResponse() response.Record {
-	return response.Record{SpecVersion: "0.1", Rows: []response.Row{
-		{Number: 7, Verdict: response.Accepted},
-	}}
-}
-
-// lockedOutResponse is what an application answers when it lets nobody in: some
-// of the records come back with a status that judges nothing, and an undamaged
-// one is refused like the damaged ones. The last row is left out, so that the
-// card holds three findings at once and has to scroll for the last.
-func lockedOutResponse() response.Record {
-	return response.Record{SpecVersion: "0.3", Rows: []response.Row{
-		{Number: 1, Verdict: response.Errored, Code: "401"},
-		{Number: 2, Verdict: response.Errored, Code: "401"},
-		{Number: 3, Verdict: response.Errored, Code: "401"},
-		{Number: 4, Verdict: response.Rejected, Code: "400"},
-		{Number: 5, Verdict: response.Rejected, Code: "400"},
-	}}
-}
-
-// sampleResponse answers about four of the six rows, and that is the point.
-//
-// One row disagrees with a hard expectation, one disagrees with a soft one, and
-// two rows are absent, which is what makes the screen say what the comparison
-// could not settle rather than pretending it settled everything.
-func sampleResponse() response.Record {
-	return response.Record{
-		SpecVersion: "0.1",
-		Rows: []response.Row{
-			{Number: 1, Verdict: response.Rejected, Code: "ERR_CHECKSUM"},
-			{Number: 2, Verdict: response.Accepted},
-			{Number: 3, Verdict: response.Accepted},
-			{Number: 4, Verdict: response.Rejected, Code: "ERR_TYPE"},
-		},
-	}
 }

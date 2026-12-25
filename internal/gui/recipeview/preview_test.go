@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/app/validate"
 	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
@@ -143,7 +144,7 @@ func TestTheCountsOnScreenUseTheRightFormOfEachWord(t *testing.T) {
 // past a sample depend on a draw and a test that waits for one is a test that
 // passes for a reason nobody chose.
 func TestAParentOutsideTheSampleIsNamedRatherThanLeftBlank(t *testing.T) {
-	view := here(t, func(string, []byte, generate.Halt) recipeview.Answer {
+	view := here(t, func(string, []byte, requests.Wanted, generate.Halt) recipeview.Answer {
 		return recipeview.Answer{
 			Report: validate.Report{Entities: 1, Fields: 1},
 			Sample: produce.Sample{Tables: []produce.Table{{
@@ -197,7 +198,7 @@ entities:
     fields:
       placed:
         generator: birth_date
-`), stop)
+`), requests.Wanted{}, stop)
 	if answer.Refused != nil || !answer.Report.Usable() {
 		t.Fatalf("this recipe cannot be run: %v %v", answer.Refused, answer.Report.Problems)
 	}
@@ -211,7 +212,7 @@ entities:
 // hold the screen against it.
 func sampleOf(t *testing.T, recipe string) produce.Sample {
 	t.Helper()
-	answer := real(t)(i18n.English.T(i18n.RecipeName), []byte(recipe), generate.NeverStops{})
+	answer := real(t)(i18n.English.T(i18n.RecipeName), []byte(recipe), requests.Wanted{}, generate.NeverStops{})
 	if answer.Refused != nil {
 		t.Fatalf("this recipe cannot be run: %v", answer.Refused)
 	}

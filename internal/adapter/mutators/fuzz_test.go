@@ -1,6 +1,7 @@
 package mutators_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
@@ -10,6 +11,8 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/mutators"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
 	"github.com/donislawdev/qadatagenerator/internal/domain/mutator"
 	"github.com/donislawdev/qadatagenerator/internal/domain/provider"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
@@ -17,8 +20,9 @@ import (
 )
 
 // outcomeFaults are the ways a damage said something else than what it did to
-// a value, given what it answered twice for the same request.
-func outcomeFaults(value string, first, again mutator.Outcome) []string {
+// a value that stood in its object as written, given what it answered twice for
+// the same request.
+func outcomeFaults(value, written string, first, again mutator.Outcome) []string {
 	var found []string
 	if first != again {
 		found = append(found, fmt.Sprintf("asked twice it answers %+v and %+v", first, again))
@@ -29,13 +33,35 @@ func outcomeFaults(value string, first, again mutator.Outcome) []string {
 		}
 		return found
 	}
-	if first.Value() == value {
-		found = append(found, "it says it damaged the value and left it as it was")
-	}
 	if utf8.ValidString(value) && !utf8.ValidString(first.Value()) {
 		found = append(found, fmt.Sprintf("it left %q, which is not text", first.Value()))
 	}
-	return found
+	return append(found, objectFaults(value, written, first)...)
+}
+
+// objectFaults are the same lies about the object the value stands in. Damage
+// that says exactly what JSON it wrote has to have written JSON, or one key too
+// many would take the whole record with it.
+func objectFaults(value, written string, done mutator.Outcome) []string {
+	member, cell := done.Member(), done.Cell()
+	switch {
+	case done.Body() != dataset.BodyWhole:
+		return nil
+	case member != nil:
+		return notJSON(member.JSON)
+	case cell == nil && done.Value() != value, cell != nil && cell.Gone:
+		return nil
+	case cell == nil, cell.JSON == written:
+		return []string{"it says it damaged the value and left it as it was"}
+	}
+	return notJSON(cell.JSON)
+}
+
+func notJSON(text string) []string {
+	if json.Valid([]byte(text)) {
+		return nil
+	}
+	return []string{fmt.Sprintf("it wrote %q in an object, which is not JSON", text)}
 }
 
 // knobsOfEveryDamage are the settings the catalog gives each damage of the
@@ -61,7 +87,8 @@ func knobsOfEveryDamage(f *testing.F) map[catalog.ID]mutator.Parameters {
 // or one of dates in one format, which the damage to dates reads before it
 // changes any.
 func cellOf(schemes []provider.Provider, which, longest int) (recipe.FieldInfo, provider.Provider) {
-	field := recipe.FieldInfo{Name: "cell", Type: "string", MaxLength: longest, HasMaxLength: longest > 0}
+	field := recipe.FieldInfo{Name: "cell", Type: "string", MaxLength: longest, HasMaxLength: longest > 0,
+		InJSON: jsontext.Kind(which % 3)}
 	at := which % (len(schemes) + len(columns))
 	if at >= len(schemes) {
 		dated := columns[at-len(schemes)]
@@ -97,7 +124,7 @@ func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
 	for at, dated := range columns {
 		f.Add(time.Date(2026, 12, 31, 21, 5, 9, 0, time.UTC).Format(dated.layout), "", "dates", uint8(len(schemes)+at), 0)
 	}
-	for _, odd := range []string{"", " ", "0", "-1.5", "12/29", "123", "\x00", "\xff", "e\xcc\x81", "\xf0\x9f\x98\x80", "İı", "null"} {
+	for _, odd := range []string{"", " ", "0", "-1.5", "true", "9007199254740999", "12/29", "123", "\x00", "\xff", "e\xcc\x81", "\xf0\x9f\x98\x80", "İı", "null"} {
 		f.Add(odd, odd, "", uint8(0), 1)
 	}
 	f.Fuzz(func(t *testing.T, value, beside, from string, scheme uint8, longest int) {
@@ -112,7 +139,7 @@ func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
 				At:       seed.Coordinate{Entity: "table", Row: 3, Field: "cell", Purpose: "corrupt"},
 				Provider: behind, Beside: mutator.Neighbour{Value: beside, Provider: behind}}
 			damage, _ := mutators.Lookup(id)
-			for _, found := range outcomeFaults(value, damage.Damage(target), damage.Damage(target)) {
+			for _, found := range outcomeFaults(value, field.InJSON.Write(value), damage.Damage(target), damage.Damage(target)) {
 				t.Errorf("%s on %q of %s%s: %s", id, value, field.Scheme, field.DateFormat, found)
 			}
 		}
@@ -121,17 +148,27 @@ func FuzzEveryDamageSaysWhatItDid(f *testing.F) {
 
 // The check has to see each of those lies, or the target proves nothing.
 func TestTheCheckOfADamageSeesEveryLieItCanTell(t *testing.T) {
-	if found := outcomeFaults("a", mutator.Done("b"), mutator.Done("b")); len(found) != 0 {
-		t.Fatalf("a damage that did what it said is called wrong: %v", found)
+	for _, honest := range []mutator.Outcome{
+		mutator.Done("b"), mutator.Respelled("a", "[1]"), mutator.Reshaped(dataset.Cell{Gone: true}),
+		mutator.Added(dataset.Member{Key: "k", JSON: "null"}), mutator.Rebodied(dataset.BodyEmpty),
+	} {
+		if found := outcomeFaults("a", `"a"`, honest, honest); len(found) != 0 {
+			t.Fatalf("a damage that did what it said is called wrong: %+v, %v", honest, found)
+		}
 	}
+	respelled, broken := mutator.Respelled("a", `"a"`), mutator.Respelled("a", "[1")
+	added := mutator.Added(dataset.Member{Key: "k", JSON: "word"})
 	for why, each := range map[string][2]mutator.Outcome{
+		"the same JSON":    {respelled, respelled},
+		"broken JSON":      {broken, broken},
+		"a broken member":  {added, added},
 		"another answer":   {mutator.Done("b"), mutator.Done("c")},
 		"nothing changed":  {mutator.Done("a"), mutator.Done("a")},
 		"no reason":        {mutator.Skipped(""), mutator.Skipped("")},
 		"no reason either": {mutator.Unfit(""), mutator.Unfit("")},
 		"not text":         {mutator.Done("\xff"), mutator.Done("\xff")},
 	} {
-		if len(outcomeFaults("a", each[0], each[1])) == 0 {
+		if len(outcomeFaults("a", `"a"`, each[0], each[1])) == 0 {
 			t.Errorf("%s was not noticed", why)
 		}
 	}

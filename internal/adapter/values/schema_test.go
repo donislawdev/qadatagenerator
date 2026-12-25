@@ -5,6 +5,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
+	"github.com/donislawdev/qadatagenerator/internal/domain/jsontext"
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
 
@@ -290,6 +291,36 @@ func TestAFieldOfDatesSaysHowItWritesThem(t *testing.T) {
 	for _, info := range values.SchemaOf(shaped(fields...), values.New("pl-PL", "schema")).FieldsOf("customer") {
 		if want := wants[info.Name]; info.DateFormat != want.format || info.Type != want.kind {
 			t.Errorf("%s is %q written as %q, want %q written as %q", info.Name, info.Type, info.DateFormat, want.kind, want.format)
+		}
+	}
+}
+
+// 🔴 A column says what its values are in JSON the way the writer of JSON writes
+// them, and says the largest one it takes. The type alone cannot: a national
+// identifier is digits written as text, and a moment counted in seconds is a
+// number.
+func TestAFieldSaysWhatItsValuesAreInJSON(t *testing.T) {
+	wants := map[string]struct {
+		field recipe.Field
+		kind  jsontext.Kind
+		most  string
+	}{
+		"count":  {recipe.Field{Type: values.TypeInteger, MaxValue: "10"}, jsontext.Number, "10"},
+		"price":  {recipe.Field{Type: values.TypeDecimal}, jsontext.Number, ""},
+		"active": {recipe.Field{Type: values.TypeBoolean}, jsontext.Boolean, ""},
+		"pesel":  {recipe.Field{Generator: "pesel"}, jsontext.Text, ""},
+		"town":   {recipe.Field{Generator: "city"}, jsontext.Text, ""},
+		"epoch": {recipe.Field{Generator: values.DateTime, Parameters: []recipe.Parameter{
+			{Name: values.SettingDateTimeFormat, Value: "unix"}}}, jsontext.Number, ""},
+	}
+	fields := make([]recipe.Field, 0, len(wants))
+	for name, want := range wants {
+		want.field.Name = name
+		fields = append(fields, want.field)
+	}
+	for _, info := range values.SchemaOf(shaped(fields...), values.New("pl-PL", "schema")).FieldsOf("customer") {
+		if want := wants[info.Name]; info.InJSON != want.kind || info.MaxValue != want.most {
+			t.Errorf("%s is of kind %d up to %q, want %d up to %q", info.Name, info.InJSON, info.MaxValue, want.kind, want.most)
 		}
 	}
 }

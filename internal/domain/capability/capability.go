@@ -99,6 +99,8 @@ const (
 	OutputBOMControl        Name = "output.bom-control"
 	FormatCSV               Name = "format.csv"
 	FormatJSON              Name = "format.json"
+	FormatJSONRecord        Name = "format.json-record"
+	OutputRequest           Name = "output.request"
 
 	SchemaFieldType        Name = "schema.field-type"
 	SchemaMaxLength        Name = "schema.max-length"
@@ -112,6 +114,9 @@ const (
 	SchemaCardSecurityCode Name = "schema.card-security-code"
 	SchemaEncodedBirthDate Name = "schema.encoded-birth-date"
 	SchemaEncodedGender    Name = "schema.encoded-gender"
+	SchemaJSONNumber       Name = "schema.json-number"
+	SchemaJSONBoolean      Name = "schema.json-boolean"
+	SchemaNoLargestValue   Name = "schema.no-largest-value"
 	RelationForeignKey     Name = "relation.foreign-key"
 	KeyPrimary             Name = "key.primary"
 	KeyUnique              Name = "key.unique"
@@ -144,6 +149,8 @@ var suppliers = map[Name]Supplier{
 	OutputBOMControl:        Writer,
 	FormatCSV:               Writer,
 	FormatJSON:              Writer,
+	FormatJSONRecord:        Writer,
+	OutputRequest:           Writer,
 
 	SchemaFieldType:        Schema,
 	SchemaMaxLength:        Schema,
@@ -157,6 +164,9 @@ var suppliers = map[Name]Supplier{
 	SchemaCardSecurityCode: Schema,
 	SchemaEncodedBirthDate: Schema,
 	SchemaEncodedGender:    Schema,
+	SchemaJSONNumber:       Schema,
+	SchemaJSONBoolean:      Schema,
+	SchemaNoLargestValue:   Schema,
 	RelationForeignKey:     Schema,
 	KeyPrimary:             Schema,
 	KeyUnique:              Schema,
@@ -214,6 +224,10 @@ var suppliers = map[Name]Supplier{
 // An identifier standing beside the birth date or the gender it encodes is a
 // property of its column too. A run holding one such pair says nothing about the
 // identifiers of another table, where there is no date to disagree with.
+//
+// Whether a number stands in JSON without quotes is here too, because the type
+// does not say it. In somebody else's file a column that looks like numbers is
+// written as text until they say what it is, so there are no quotes to add.
 var fieldScoped = map[Name]bool{
 	SchemaMaxLength:        true,
 	SchemaEnumValues:       true,
@@ -225,6 +239,9 @@ var fieldScoped = map[Name]bool{
 	SchemaCardSecurityCode: true,
 	SchemaEncodedBirthDate: true,
 	SchemaEncodedGender:    true,
+	SchemaJSONNumber:       true,
+	SchemaJSONBoolean:      true,
+	SchemaNoLargestValue:   true,
 	KeyUnique:              true,
 }
 

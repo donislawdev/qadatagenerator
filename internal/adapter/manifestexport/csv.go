@@ -22,9 +22,13 @@ import (
 // sixty ordered defects were applied that reading is wrong in the direction
 // that matters. So every ordered entry has a line, and so does every kind of
 // damage the run skipped, and three columns say whether it happened and why not.
+//
+// The last column says the damage is in the requests alone, so that nobody
+// looks for it in the data file. A new column goes after it, because a script
+// may read the ones before it by their place.
 var csvColumns = []string{
 	"row", "field", "mutator", "layer", "expectation", "confidence",
-	"applied", "failure_kind", "failure_reason",
+	"applied", "failure_kind", "failure_reason", "only_in",
 }
 
 // CSV writes every ordered entry, and every kind of damage that was skipped, as
@@ -60,7 +64,7 @@ func (c *CSV) Add(defect manifest.Defect) error {
 	c.written++
 	c.writeRow([]string{
 		strconv.Itoa(defect.Location.Row),
-		defect.Location.Field,
+		defect.Location.Named(),
 		string(defect.Mutator),
 		string(defect.Layer),
 		string(defect.Expectation),
@@ -68,6 +72,7 @@ func (c *CSV) Add(defect manifest.Defect) error {
 		applied,
 		string(defect.FailureKind),
 		defect.FailureReason,
+		string(defect.OnlyIn),
 	})
 	return c.err
 }
@@ -82,7 +87,7 @@ func (c *CSV) Skip(skipped manifest.Skipped) error {
 	c.written++
 	c.writeRow([]string{
 		"", "", string(skipped.Mutator), string(skipped.Layer), "", "",
-		"no", string(skipped.FailureKind), skipped.FailureReason,
+		"no", string(skipped.FailureKind), skipped.FailureReason, "",
 	})
 	return c.err
 }

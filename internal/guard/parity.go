@@ -51,6 +51,9 @@ type Claim struct {
 	Test string
 }
 
+// refusingStatuses is where three verbs ask for the same thing.
+const refusingStatuses = "the statuses that mean it refused one, a field beside the one above"
+
 // WindowReach is what a person can do in the window today.
 var WindowReach = map[string]Claim{
 	// Closed on 2026-09-08. The register waited for the window to PRODUCE the
@@ -323,6 +326,78 @@ var WindowReach = map[string]Claim{
 			"nothing until it is told to, so this is what it does rather than a switch",
 		Test: "TestTheScreenSaysWhatARunWouldDoBeforeItRunsAnything",
 	},
+	"generate --requests": {
+		Screen: "the list of tools the requests are written for, whose first entry is none",
+		Test:   "TestTheRequestsAskedForBesideARecipeAreTheOnesTheRunWrites",
+	},
+	"generate --url": {
+		Screen: "a field for the address, and one for every table when a recipe has more than one",
+		Test:   "TestTheRequestsAskedForBesideARecipeAreTheOnesTheRunWrites",
+	},
+	"generate --method": {
+		Screen: "the method, a list beside the statuses that is there once a tool is chosen",
+		Test:   "TestTheRequestsAskedForBesideARecipeAreTheOnesTheRunWrites",
+	},
+	"generate --accept": {
+		Screen: "the statuses that mean the application took a record, a field that opens on 2xx",
+		Test:   "TestTheRequestsAskedForBesideARecipeAreTheOnesTheRunWrites",
+	},
+	"generate --reject": {
+		Screen: refusingStatuses,
+		Test:   "TestTheRequestsAskedForBesideARecipeAreTheOnesTheRunWrites",
+	},
+	"generate --auth": {
+		Screen: "a tick box for a bearer token, which says where the token is read from and never " +
+			"asks for it",
+		Test: "TestTheRequestsAskedForBesideARecipeAreTheOnesTheRunWrites",
+	},
+	"generate --send-original": {
+		Screen: "a tick box that sends each damaged record again without the damage",
+		Test:   "TestTheRequestsAskedForBesideARecipeAreTheOnesTheRunWrites",
+	},
+	"corrupt --requests": {
+		Screen: "the list of tools the requests are written for, whose first entry is none",
+		Test:   "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
+	},
+	"corrupt --url": {
+		Screen: "a field for the address, and one for every table when a recipe has more than one",
+		Test:   "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
+	},
+	"corrupt --method": {
+		Screen: "the method, a list beside the statuses that is there once a tool is chosen",
+		Test:   "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
+	},
+	"corrupt --accept": {
+		Screen: "the statuses that mean the application took a record, a field that opens on 2xx",
+		Test:   "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
+	},
+	"corrupt --reject": {
+		Screen: refusingStatuses,
+		Test:   "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
+	},
+	"corrupt --auth": {
+		Screen: "a tick box for a bearer token, which says where the token is read from and never " +
+			"asks for it",
+		Test: "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
+	},
+	"corrupt --send-original": {
+		Screen: "a tick box that sends each damaged record again without the damage",
+		Test:   "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
+	},
+	"corrupt --types": {
+		Screen: "the column types, a field among the further settings that takes names and types the way " +
+			"the flag does",
+		Test: "TestTheRequestsAskedForOnTheScreenAreTheOnesTheRunWrites",
+	},
+	"verify --accept": {
+		Screen: "the statuses that mean the application took a record, a field in the card under the table " +
+			"once a file of statuses is compared, which compares it again when it changes",
+		Test: "TestAnotherMeaningOfAStatusComparesTheFileAgain",
+	},
+	"verify --reject": {
+		Screen: refusingStatuses,
+		Test:   "TestAnotherMeaningOfAStatusComparesTheFileAgain",
+	},
 	"inspect": {
 		Screen: "the Check values screen: values pasted into a field, one to a line, each answered " +
 			"in a table as it is typed, with what its parts mean in a card under it (DEC-379)",
@@ -342,7 +417,7 @@ var WindowReach = map[string]Claim{
 // surfaces, and the ceiling below is that distance written as a number so that
 // it cannot grow by accident.
 //
-// It is empty, as it was from 2026-09-24 to 2026-12-15, and that is the state it
+// It is empty, as it is between two pieces of work, and that is the state it
 // is for rather than a register nobody fills: every capability of the command
 // line has an answer in
 // the window or a reason in MediumOnly. A new flag goes red in both directions
@@ -402,6 +477,9 @@ var MediumOnly = map[string]string{
 // It stood at 2 from 2026-12-15, when inspect arrived on the command line one
 // step ahead of its screen, until 2026-12-16, when the Check values screen took
 // the verb and its one flag back (DEC-379).
+//
+// It stood at 17 for part of 2026-12-24, while the requests for an API were on
+// the command line and not yet on the three screens that carry them now.
 const NotYetCeiling = 0
 
 // MediumOnlyCeiling caps the exceptions for the same reason, one number lower

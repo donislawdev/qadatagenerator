@@ -51,6 +51,7 @@ func aManifest(change func(*manifest.Run, []manifest.Defect)) (manifest.Manifest
 	value := entry("value", "L2.string.empty", catalog.FieldShape,
 		manifest.Location{Entity: "customer", Row: 1, Field: "name"})
 	value.ValueBefore, value.HasValueBefore, value.HasValueAfter = "Anna", true, true
+	value.JSONAfter, value.OnlyIn = "[]", manifest.InRequests
 	refused := entry("refused", "L2.string.empty", catalog.FieldShape,
 		manifest.Location{Entity: "customer", Row: 2, Field: "name"})
 	refused.Applied, refused.FailureKind, refused.FailureReason = false, manifest.DeclinedByMutator, "it is empty"
@@ -132,6 +133,8 @@ func TestTheComparisonOfTwoManifestsSeesWhatWasLost(t *testing.T) {
 		"an inferred basis":   func(r *manifest.Run, _ []manifest.Defect) { r.Inference.Relations[0].Basis = "x" },
 		"an offset of nought": func(_ *manifest.Run, d []manifest.Defect) { d[2].Location.HasByteOffset = false },
 		"an empty value":      func(_ *manifest.Run, d []manifest.Defect) { d[0].HasValueAfter = false },
+		"the exact JSON":      func(_ *manifest.Run, d []manifest.Defect) { d[0].JSONAfter = "" },
+		"where it is":         func(_ *manifest.Run, d []manifest.Defect) { d[0].OnlyIn = "" },
 		"a reason":            func(_ *manifest.Run, d []manifest.Defect) { d[1].FailureReason = "another" },
 		"skipped damage":      func(r *manifest.Run, _ []manifest.Defect) { r.Skipped = nil },
 		"why it was skipped":  func(r *manifest.Run, _ []manifest.Defect) { r.Skipped[0].FailureReason = "x" },

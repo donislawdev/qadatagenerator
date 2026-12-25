@@ -169,6 +169,7 @@ func TestTheDomainOfANumberIsCounted(t *testing.T) {
 		{"a date of birth", generate.Request{Generator: values.BirthDate}, 28489, 28488, "2007-12-31"},
 		{"a gender of four letters", generate.Request{Generator: values.Gender, MaxLength: 4, HasMaxLength: true,
 			Unit: "characters"}, 1, 0, "male"},
+		{"a boolean", generate.Request{Type: values.TypeBoolean}, 2, 1, "true"},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -207,6 +208,12 @@ func TestAnEntryUnderValuesIsHeldAgainstItsTypeAndLength(t *testing.T) {
 		{values.TypeDecimal, ".5", false},
 		{values.TypeDecimal, "1.", false},
 		{values.TypeDecimal, "1.-5", false},
+		{values.TypeBoolean, "true", true},
+		{values.TypeBoolean, "false", true},
+		{values.TypeBoolean, "True", false},
+		{values.TypeBoolean, "yes", false},
+		{values.TypeBoolean, "1", false},
+		{values.TypeBoolean, "", false},
 		{values.TypeDate, "1984-02-29", true},
 		{values.TypeDate, "1983-02-29", false},
 		{values.TypeDate, "1984-2-29", false},

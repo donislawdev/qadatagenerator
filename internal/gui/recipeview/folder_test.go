@@ -12,6 +12,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
@@ -239,7 +240,7 @@ func pressedFolder(t *testing.T, view *recipeview.View, manager *shelf, dir stri
 // A run somebody stopped wrote nothing, and the card says so without offering
 // a folder to look in.
 func TestARunSomebodyStoppedOffersNoFolder(t *testing.T) {
-	stopped := func([]byte, produce.Settings, generate.Halt) (produce.Written, error) {
+	stopped := func([]byte, produce.Settings, requests.Wanted, generate.Halt) (produce.Written, error) {
 		return produce.Written{}, background.ErrStopped
 	}
 	view := recipeview.New(i18n.English, real(t), stopped,

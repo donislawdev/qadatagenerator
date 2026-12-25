@@ -1,11 +1,13 @@
 package manifestview
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 )
 
 // samePair is a value, the same text in another Unicode form, and both as the
@@ -99,6 +101,35 @@ func TestAValueWithoutItsOtherHalfKeepsItsAccentsDrawn(t *testing.T) {
 	got := screenOf(t, nil, defect).Rows[0].Values.Text
 	if want := i18n.English.T(i18n.ManifestEntryAfter) + " \"Z\U00000307o\U00000301\""; got != want {
 		t.Errorf("an after carried alone is shown as %+q, want %+q", got, want)
+	}
+}
+
+// 🔴 Damage to the JSON of a record is shown as the JSON it wrote. A number put
+// in quotes has the value it had, so the usual pair would show nothing having
+// changed. Damage only the requests carry says so, and other damage does not.
+func TestDamageToTheJSONIsShownAsItWasWritten(t *testing.T) {
+	was, wrote := i18n.English.T(i18n.ManifestEntryBefore), i18n.English.T(i18n.ManifestEntryJSON)
+	quoted := applied("one", 1, catalog.Rejection, catalog.Soft)
+	quoted.ValueBefore, quoted.ValueAfter, quoted.JSONAfter = "42", "42", `"42"`
+	quoted.OnlyIn = manifest.InRequests
+	added := applied("two", 2, catalog.Warning, catalog.Soft)
+	added.Location.Field, added.Location.Path = "", "extra"
+	added.HasValueBefore, added.ValueBefore, added.HasValueAfter, added.ValueAfter = false, "", false, ""
+	added.JSONAfter = "\"a\U0000200Bb\""
+
+	rows := screenOf(t, nil, quoted, added).Rows
+	if want := was + ` "42"` + separator + wrote + ` "42"`; rows[0].Values.Text != want {
+		t.Errorf("a number in quotes is shown as %q, want %q", rows[0].Values.Text, want)
+	}
+	if want := wrote + ` "a<U+200B>b"`; rows[1].Values.Text != want || !strings.HasSuffix(rows[1].Place, "extra") {
+		t.Errorf("an added key is shown as %q in %q, want %q", rows[1].Values.Text, rows[1].Place, want)
+	}
+	only := i18n.English.T(i18n.ManifestEntryOnlyRequests)
+	for at, want := range []bool{true, false} {
+		said := slices.ContainsFunc(rows[at].Detail(), func(line Line) bool { return line.Text == only })
+		if said != want {
+			t.Errorf("entry %d says it is in the requests alone: %v, want %v", at+1, said, want)
+		}
 	}
 }
 

@@ -82,6 +82,11 @@ const (
 	TakeSettingSeed      Key = "take.setting.seed"
 	TakeSettingOut       Key = "take.setting.out"
 	TakeSettingOutHint   Key = "take.setting.out-hint"
+	TakeSettingTypes     Key = "take.setting.types"
+	TakeSettingTypesHint Key = "take.setting.types-hint"
+	TakeSettingTypesNote Key = "take.setting.types-note"
+	TakeFileDeclared     Key = "take.file.declared"
+	TakeFileUnlike       Key = "take.file.unlike"
 	TakeSettingManifest  Key = "take.setting.manifest"
 	TakeSettingOverwrite Key = "take.setting.overwrite"
 	TakeSettingNone      Key = "take.setting.none"
@@ -218,7 +223,8 @@ var takeKeys = []Key{
 
 	TakeSettingLayers, TakeSettingRows, TakeSettingPerRow, TakeSettingExclude,
 	TakeSettingDelimiter, TakeSettingLocale, TakeSettingSeed, TakeSettingOut,
-	TakeSettingOutHint, TakeSettingManifest, TakeSettingOverwrite, TakeSettingNone,
+	TakeSettingOutHint, TakeSettingTypes, TakeSettingTypesHint, TakeSettingTypesNote, TakeFileDeclared, TakeFileUnlike,
+	TakeSettingManifest, TakeSettingOverwrite, TakeSettingNone,
 	TakePlanCarried, TakePlanOf, TakePlanWrites, TakePlanWritesTo,
 	TakePlanEveryOrder,
 	TakePlanFile, TakePlanChosen, TakePlanNoRecords, TakePlanNoneChosen,

@@ -58,6 +58,8 @@ finds out it exists.
 - **Check what your app did** - `qadg verify` compares the manifest with a record of what your
   application did with each row, lists every row where the two disagree, and ends with an exit code
   your pipeline can fail on.
+- **Send the data to your API** - `--requests` also writes every record as a request for Postman,
+  Bruno, curl, k6 or JMeter, with the answer each one should get. `qadg` itself sends nothing.
 - **Same seed, same data** - the same recipe and seed give the same rows and the same damage, byte
   for byte, on any machine. Commit a small recipe instead of large fixture files.
 - **Answers your tests can read** - the manifest is JSON, and can also be written as a Gherkin
@@ -234,7 +236,7 @@ customers: 1000 rows, 6 columns, nothing declared what any of them holds
 customers.corrupted.csv and expectation-manifest.json written to .
 50 defects ordered, 45 applied, manifest in expectation-manifest.json
 ...
-18 of the 33 kinds of damage asked for were skipped, and the manifest names each one with the reason
+25 of the 40 kinds of damage asked for were skipped, and the manifest names each one with the reason
 ...
 ```
 
@@ -287,6 +289,34 @@ The record can also be a CSV file with the columns `row` and `status`, where `st
 your API answered with. The whole format is in
 [spec/application-response.md](spec/application-response.md).
 
+### Send the data to your API
+
+`--requests` also writes every record as a request for a tool you know: `postman`, `bruno`, `curl`,
+`k6` or `jmeter`. `--url` says where the requests go:
+
+<!-- readme-check: run -->
+```
+qadg generate --overwrite --requests curl --url http://localhost:8080/customers shop.yaml
+```
+
+<!-- readme-check: output -->
+```
+...
+1000 requests for curl, to be sent with
+  in data: curl --config requests.curl
+the answers will be in results.csv, to be compared with qadg verify expectation-manifest.json results.csv
+```
+
+`qadg` sends nothing. The last lines are the two commands to run next. Each request is one customer
+as JSON, with the customer's payments inside. In Postman, Bruno, k6 and JMeter every request also
+checks its own answer, so a damaged customer your API took is a failed test there.
+
+`qadg corrupt` takes the same flags for a CSV file of yours. Add `--types quantity=integer` for the
+columns your API expects as numbers, because without it every value is sent as text.
+
+No application at hand? [examples/api](examples/api/README.md) has a small one with four mistakes in
+it, and walks through finding them.
+
 ### In the window
 
 `qadg-gui` puts the same engine in a window, with four screens for the work:
@@ -298,6 +328,9 @@ your API answered with. The whole format is in
   what would happen, then run it.
 - **Check results** - open a manifest, go through every ordered defect, and compare it with what your
   application did.
+
+Recipe and Damage a file can write the requests for your API too. Pick the tool in the list named
+API requests for.
 
 ![The Recipe screen of qadg-gui checking the shop.yaml recipe from this page, with the files a run would write and the first rows of customers](web/assets/window/recipe-website.png)
 
@@ -435,9 +468,12 @@ every generator from the program itself.
 Damage comes in groups. The window shows the name, `--layers` and `layers:` take the code.
 
 <!-- readme-check: layers -->
-| Group | Code | What it does to a value | Your app should |
+| Group | Code | What it does | Your app should |
 |---|---|---|---|
-| Field format | `L2` | makes it longer than its column allows, leaves one character out of an identifier, empties a required field, puts letters in a number, writes a date or a time that does not exist such as 30 February, month 13 or 25:00, writes a date in another format than the rest of its column | reject |
+| File bytes | `L0` | in requests, sends a correct JSON body and calls it plain text in the `Content-Type` header | reject, marked `~` |
+| File structure | `L1` | in JSON, leaves out a closing brace, repeats a key with another value, sends a request with an empty body | reject, or depends on your rules for a repeated key |
+| Field format | `L2` | makes a value longer than its column allows, leaves one character out of an identifier, empties a required field, puts letters in a number, writes a date or a time that does not exist such as 30 February, month 13 or 25:00, writes a date in another format than the rest of its column | reject |
+| Field format, in JSON | `L2` | leaves out a required key or makes it `null`, puts a number, `true` or `false` in quotes, puts a value in a list, adds a key you do not have, writes a number too large for JavaScript to keep exactly | reject, and keep the large number as it was sent |
 | Value meaning | `L3` | moves a check digit by one, swaps two digits, turns the last digit of a card number into a zero the way a spreadsheet does, moves a card expiry date into the past, takes a number from a block that is never issued | reject |
 | Rules between fields | `L4` | makes a Polish national ID number disagree with the birth date or gender beside it, gives a card security code a length the card beside it does not use | reject |
 | Unicode characters | `UNI` | adds an emoji, a family emoji built from several characters, an invisible zero-width space, a Turkish dotless ı, or writes the same text in another Unicode form | depends on your rules, marked `~` |
@@ -461,7 +497,7 @@ once, and the Recipe screen checks it as you type.
 | `primary_key` | entity | the column, or columns, that identify a row |
 | `consistency` | entity | rules such as `first_name matches: [gender]` |
 | `generator` | field | what fills the column |
-| `values` | field | a list to draw from, such as `[free, pro, team]`. For numbers add a type and keep the quotes, such as `{ type: integer, values: ["1", "2"] }` |
+| `values` | field | a list to draw from, such as `[free, pro, team]`. For numbers, and for `true` and `false`, add a type and keep the quotes, such as `{ type: integer, values: ["1", "2"] }` |
 | `pattern` | field | for `generator: sku`, the shape of every value, such as `pattern: "PL-??-####"`. `#` is a digit, `?` a capital letter and `*` either, and every other character stays as written. A pattern the generator cannot draw from is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `cost` | field | for `generator: bcrypt`, how much work each hash takes, a whole number from 4 to 31 written without quotes, such as `cost: 10`. Each step up doubles the time. Without it the cost is 4. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `brand` | field | for `generator: card` and `generator: card_cvc`, the card brand to draw for: `any`, `visa`, `mastercard`, `amex`, `discover`, `jcb` or `unionpay`. Without it the brand is `any`. A security code beside a card column follows the card of its row, and its `brand` is used only where that card is empty. Beside any other generator `brand` is not read, and `qadg validate` lists it as not checked, with the reason |
@@ -476,6 +512,7 @@ once, and the Recipe screen checks it as you type.
 | `utc_offset` | field | for `generator: datetime`, the offset written where `datetime_format` has `Z`, such as `utc_offset: +01:00`. The time stays as drawn. Without it `Z` is written as the letter Z, which means UTC. With a format that has no `Z` it is refused with its line. Beside any other generator it is not read, and `qadg validate` lists it as not checked, with the reason |
 | `type: date`, `type: time` or `type: datetime` | field | a random date, time or both, the same as the generator of that name and with the same keys |
 | `type: integer` or `type: decimal` | field | a random number: a whole number from 0 to 999999, or one with two decimal places from 0.00 to 999.99 |
+| `type: boolean` | field | `true` or `false`, each as likely as the other |
 | `type: uuid` | field | a random UUID, the same as `generator: uuid` |
 | `min_value` and `max_value` | field | the smallest and the largest number a `type: integer` or `type: decimal` field draws, both included, such as `min_value: 1` and `max_value: 10`. Either can be left out, and either can be negative |
 | `unique` | field | no value repeats |
@@ -484,7 +521,7 @@ once, and the Recipe screen checks it as you type.
 | `empty` | field | the share of rows left empty, such as `15%`. In `sql` an empty cell is `NULL`, and in `json` and `jsonl` it is `null` |
 | `policy` | top | what to damage: `layers`, the share of `rows`, `per_row` and `exclude_fields` |
 | `output` | top | which files a run writes and where, with the keys below |
-| `format` | output | `csv`, the default, `json`, `jsonl` for JSON with one record on each line, or `sql` for INSERT statements. In `json` and `jsonl` a column of numbers holds numbers without quotes, and a dot in the name of a field opens an object, so `address.city` becomes `"address": {"city": "Rome"}` |
+| `format` | output | `csv`, the default, `json`, `jsonl` for JSON with one record on each line, or `sql` for INSERT statements. In `json` and `jsonl` a column of numbers, or of `true` and `false`, holds them without quotes, and a dot in the name of a field opens an object, so `address.city` becomes `"address": {"city": "Rome"}` |
 | `dialect` | output | for `sql`, the database the statements are written for: `postgresql`, `mysql` (MySQL and MariaDB), `sqlserver`, `sqlite` or `oracle`. `sql` needs one |
 | `create_tables` | output | for `sql`: `true` starts each table with a `CREATE TABLE` typed from the recipe, with its keys and checks, and `false`, the default, fills tables that are already there |
 | `dir` | output | the folder the files go to, relative to where you run `qadg`. `--out` takes its place, and the Recipe screen writes to the folder chosen at its top |

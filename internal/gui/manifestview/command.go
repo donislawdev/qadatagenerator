@@ -66,10 +66,12 @@ func (v *View) drawCommand() {
 	if !v.hasResponse || responseName == "" {
 		responseName = v.text.T(i18n.ManifestCommandResponse)
 	}
-	v.commandBar.SetText(commandline.New(commandline.Verify).
-		Argument(manifestName).
-		Argument(responseName).
-		String())
+	line := commandline.New(commandline.Verify)
+	if v.screen.ByStatus {
+		// Said of a file that carries verdicts, they would change nothing.
+		line = v.statuses.Flags(line)
+	}
+	v.commandBar.SetText(line.Argument(manifestName).Argument(responseName).String())
 	if v.hasResponse && v.responsePath != "" {
 		v.commandBar.Copy.Enable()
 		v.commandBar.Note.Hide()

@@ -48,6 +48,9 @@ func (r *aRow) cell(field string) (corrupt.Cell, bool) {
 	return corrupt.Cell{Field: recipe.FieldInfo{Name: field, Type: "string"}, Value: value}, held
 }
 
+// row is the record as the engine takes it.
+func (r *aRow) row() corrupt.Row { return corrupt.Row{Cell: r.cell} }
+
 func letteredEngine(t *testing.T) corrupt.Engine {
 	t.Helper()
 	return corrupt.New(aCatalog(t, letteredID), registry{letteredID: lettered{}}, noSchemes{},
@@ -63,7 +66,7 @@ func letteredOrder(row int, field string, instead ...string) corrupt.Order {
 // of the row that takes it, and the entry says where it landed.
 func TestADeclinedValueMovesTheDamageToAColumnThatTakesIt(t *testing.T) {
 	row := &aRow{values: map[string]string{"ssn": "123456789", "code": "4711", "name": "Anna"}}
-	entry, change, wrote := letteredEngine(t).ApplyInRow(letteredOrder(1, "ssn", "code", "name"), row.cell)
+	entry, change, wrote := letteredEngine(t).ApplyInRow(letteredOrder(1, "ssn", "code", "name"), row.row())
 
 	if !entry.Applied || !wrote {
 		t.Fatalf("a row with a column of letters left the damage refused: %s", entry.FailureReason)
@@ -81,7 +84,7 @@ func TestADeclinedValueMovesTheDamageToAColumnThatTakesIt(t *testing.T) {
 // order was drawn for, and nothing is written.
 func TestEveryColumnDecliningLeavesTheRefusalOfTheFirst(t *testing.T) {
 	row := &aRow{values: map[string]string{"ssn": "123456789", "code": "4711"}}
-	entry, _, wrote := letteredEngine(t).ApplyInRow(letteredOrder(1, "ssn", "code"), row.cell)
+	entry, _, wrote := letteredEngine(t).ApplyInRow(letteredOrder(1, "ssn", "code"), row.row())
 
 	if entry.Applied || wrote {
 		t.Fatal("damage made of letters was applied to a row holding none")
@@ -97,7 +100,7 @@ func TestEveryColumnDecliningLeavesTheRefusalOfTheFirst(t *testing.T) {
 		t.Errorf("the refusal %q does not say the other columns were tried", entry.FailureReason)
 	}
 	alone := &aRow{values: map[string]string{"ssn": "123456789"}}
-	entry, _, _ = letteredEngine(t).ApplyInRow(letteredOrder(1, "ssn"), alone.cell)
+	entry, _, _ = letteredEngine(t).ApplyInRow(letteredOrder(1, "ssn"), alone.row())
 	if strings.Contains(entry.FailureReason, "were tried as well") {
 		t.Errorf("an order with no other column says others were tried: %q", entry.FailureReason)
 	}
@@ -114,12 +117,12 @@ func TestAValueCarriesOneDamageAtMost(t *testing.T) {
 		return corrupt.Cell{Field: recipe.FieldInfo{Name: field, Type: "string"}, Value: value,
 			Damaged: field == "first"}, held
 	}
-	entry, change, wrote := letteredEngine(t).ApplyInRow(letteredOrder(1, "first", "last"), names)
+	entry, change, wrote := letteredEngine(t).ApplyInRow(letteredOrder(1, "first", "last"), corrupt.Row{Cell: names})
 	if !entry.Applied || !wrote || change.Field != "last" {
 		t.Errorf("the second damage of a row went to %q (applied %v), and last was free", change.Field, entry.Applied)
 	}
 
-	entry, _, wrote = letteredEngine(t).ApplyInRow(letteredOrder(1, "first"), names)
+	entry, _, wrote = letteredEngine(t).ApplyInRow(letteredOrder(1, "first"), corrupt.Row{Cell: names})
 	if entry.Applied || wrote || entry.FailureKind != manifest.DeclinedByMutator {
 		t.Fatalf("a value was damaged twice: %+v", entry)
 	}
@@ -134,7 +137,7 @@ func TestARefusalThatIsNotADeclineStaysWhereTheOrderWasAimed(t *testing.T) {
 	unimplemented := corrupt.New(aCatalog(t, letteredID), registry{}, noSchemes{},
 		capability.NewSet(), seed.New("in a row"))
 	row := &aRow{values: map[string]string{"ssn": "123456789", "name": "Anna"}}
-	entry, _, wrote := unimplemented.ApplyInRow(letteredOrder(1, "ssn", "name"), row.cell)
+	entry, _, wrote := unimplemented.ApplyInRow(letteredOrder(1, "ssn", "name"), row.row())
 
 	if entry.Applied || wrote || entry.FailureKind != manifest.Unimplemented {
 		t.Fatalf("an unimplemented damage came back as %+v", entry)
@@ -155,14 +158,14 @@ func TestAFindingAboutTheRowStaysWhereItWasFound(t *testing.T) {
 	engine := letteredEngine(t)
 
 	drawn := &aRow{values: map[string]string{"first": "Ewa", "second": "Nowak"}}
-	entry, _, wrote := engine.ApplyInRow(letteredOrder(1, "first", "second"), drawn.cell)
+	entry, _, wrote := engine.ApplyInRow(letteredOrder(1, "first", "second"), drawn.row())
 	if entry.Applied || wrote || entry.Location.Field != "first" {
 		t.Errorf("a finding in the drawn column moved the damage to %q (applied %v)",
 			entry.Location.Field, entry.Applied)
 	}
 
 	further := &aRow{values: map[string]string{"code": "4711", "first": "Ewa"}}
-	entry, _, _ = engine.ApplyInRow(letteredOrder(1, "code", "first"), further.cell)
+	entry, _, _ = engine.ApplyInRow(letteredOrder(1, "code", "first"), further.row())
 	if entry.Location.Field != "first" || !strings.Contains(entry.FailureReason, "still accepts") {
 		t.Errorf("a finding in another column was passed over, and the entry is %q at %q",
 			entry.FailureReason, entry.Location.Field)
@@ -173,7 +176,7 @@ func TestAFindingAboutTheRowStaysWhereItWasFound(t *testing.T) {
 // its empty value would have been taken.
 func TestAColumnTheRowDoesNotHaveIsPassedOver(t *testing.T) {
 	row := &aRow{values: map[string]string{"ssn": "123456789"}}
-	entry, _, wrote := letteredEngine(t).ApplyInRow(letteredOrder(1, "ssn", "ghost"), row.cell)
+	entry, _, wrote := letteredEngine(t).ApplyInRow(letteredOrder(1, "ssn", "ghost"), row.row())
 
 	if entry.Applied || wrote {
 		t.Fatalf("the damage landed on %q, a column the row does not have", entry.Location.Field)
@@ -197,7 +200,7 @@ func TestTheColumnThatTakesTheDamageIsDrawnEvenly(t *testing.T) {
 		row := &aRow{values: map[string]string{
 			"d1": "1", "d2": "2", "d3": "3", "first": "Anna", "second": "Nowak",
 		}}
-		entry, change, wrote := engine.ApplyInRow(letteredOrder(at, "d1", "d2", "d3", "first", "second"), row.cell)
+		entry, change, wrote := engine.ApplyInRow(letteredOrder(at, "d1", "d2", "d3", "first", "second"), row.row())
 		if !entry.Applied || !wrote {
 			t.Fatalf("row %d left the damage refused with two columns of letters in it", at)
 		}

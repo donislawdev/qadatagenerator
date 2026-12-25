@@ -8,6 +8,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/produce"
@@ -84,7 +85,7 @@ func writing(t *testing.T, window fyne.Window) (*View, *heldRun, *heldWatch) {
 // stillRun is a way of writing that answers without touching a disk, because
 // these tests are about what the window does while a run is going on rather
 // than about what the run produces.
-func stillRun([]byte, produce.Settings, generate.Halt) (produce.Written, error) {
+func stillRun([]byte, produce.Settings, requests.Wanted, generate.Halt) (produce.Written, error) {
 	return produce.Written{Files: []string{"customer.csv"}, Rows: 3}, nil
 }
 

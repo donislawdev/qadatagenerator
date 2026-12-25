@@ -44,6 +44,9 @@ type Row struct {
 	// Values is the original and what replaced it, empty when the mutator
 	// keeps neither.
 	Values Line
+	// Only says the damage is in the requests alone, and is empty for damage the
+	// data file shows as well.
+	Only Line
 	// Answer is what the application did about this row in a word or two,
 	// for the outcome column, and Finding is the same thing as a sentence for
 	// the card: the verdict, and where the two disagree, how. Both are filled
@@ -109,7 +112,7 @@ func (r Row) Outcome() Line {
 // beyond its four cells, in reading order, with nothing empty in it.
 func (r Row) Detail() []Line {
 	var lines []Line
-	for _, line := range []Line{r.Certainty, r.Values, r.Reason, r.Finding} {
+	for _, line := range []Line{r.Certainty, r.Values, r.Only, r.Reason, r.Finding} {
 		if line.Text != "" {
 			lines = append(lines, line)
 		}
@@ -143,6 +146,9 @@ func rowOf(text i18n.Catalogue, defect manifest.Defect, judged *verify.Entries) 
 		Expect:    expectationOf(text, defect.Expectation, defect.Confidence),
 		Certainty: certaintyOf(text, defect.Expectation, defect.Confidence),
 		Values:    valuesOf(text, defect),
+	}
+	if defect.OnlyIn == manifest.InRequests {
+		row.Only = Line{Text: text.T(i18n.ManifestEntryOnlyRequests), Color: palette.TextSecondary}
 	}
 	if !defect.Applied {
 		row.Reason = failureOf(text, defect)

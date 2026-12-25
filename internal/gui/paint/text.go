@@ -185,6 +185,27 @@ func Cut(words string) *widget.Label {
 	return label
 }
 
+// Code is lines of a file, or of a terminal, as somebody would type them.
+//
+// One rich text with a segment a line, which goes on in the next one at a space.
+// A line of a record can be longer than the card is wide, a table name being
+// whatever a recipe called it, and a piece of canvas text would then ask the
+// window to grow by the width of the line. A word wider than the card is broken
+// where the card ends.
+func Code(lines ...string) fyne.CanvasObject {
+	segments := make([]widget.RichTextSegment, 0, len(lines))
+	for _, line := range lines {
+		segments = append(segments, &widget.TextSegment{Text: line, Style: widget.RichTextStyle{
+			ColorName: fyne.ThemeColorName(theme.TextAccent),
+			SizeName:  fyne.ThemeSizeName(theme.TypeBody),
+			TextStyle: fyne.TextStyle{Monospace: true},
+		}})
+	}
+	text := widget.NewRichText(segments...)
+	text.Wrapping = fyne.TextWrapWord
+	return text
+}
+
 // BodyLine is the height of one line of the window's body text, measured on
 // the face rather than written, so that a distance counted in lines keeps its
 // meaning when the text grows or the screen is scaled.

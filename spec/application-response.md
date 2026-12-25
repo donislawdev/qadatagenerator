@@ -14,6 +14,8 @@ The tool makes no outgoing connections at all, so it cannot ask your application
 
 That has a consequence worth stating plainly: **something has to write this file, and that something is yours.** A wrapper around your import, a few lines after your test run, a query against the table afterwards. The format is small on purpose so that writing it is not a project.
 
+For an API reached over HTTP there is a shorter way. `qadg generate --requests curl` and `qadg corrupt --requests curl` write the records as requests, and sending those with curl or k6 writes [the table](#the-table) below. JMeter writes [a table of its own](#the-table-jmeter-writes), which is read too.
+
 ## The shape
 
 ```json
@@ -44,6 +46,8 @@ That has a consequence worth stating plainly: **something has to write this file
 | `rows[].message` | no | your application's own words |
 | `rows[].stored` | no | what the application actually holds now, by column. Each value is text or, from 0.3, a number, `true`, `false` or `null` |
 | `rows[].warnings` | no | anything the application said without refusing the row |
+| `rows[].request` | no, from 0.3 | the request the row was sent in, by any number or name of your own. See [below](#rows-sent-in-one-request) |
+| `rows[].sent` | no, from 0.3 | `original` on the answer to a damaged record sent once more without its damage. See [below](#a-damaged-record-sent-again-without-the-damage) |
 
 ## 🔴 Three verdicts, because a refused request is not a refused record
 
@@ -66,7 +70,9 @@ For an application reached over HTTP the verdict follows from the status:
 | anything else, 401, 403, 404, 409, 429 and every 5xx among them | `error` |
 | no answer: a timeout, a refused connection | `error`, with the code `000` |
 
-409 is in the last group on purpose. It usually says the record is already there, which is what the second run of the same dataset gets, and that is a fact about the previous run rather than about the data. If your application uses a status differently, write the verdict yourself instead of leaving it to the status.
+409 is in the last group on purpose. It usually says the record is already there, which is what the second run of the same dataset gets, and that is a fact about the previous run rather than about the data.
+
+If your application uses a status differently, write the verdict yourself or tell the reader what the statuses mean. `qadg verify --accept 2xx --reject 4xx` reads every 4xx as a rejection, and the Check results screen has the same two settings. A status named in neither is an `error`.
 
 A row with the verdict `error` fails the comparison whatever the manifest expected of it, because that row did not get its answer.
 
@@ -89,6 +95,8 @@ row,status
 | `entity` | no | as `rows[].entity` |
 | `code` | no | as `rows[].code`. Without it the status is the code |
 | `message` | no | as `rows[].message` |
+| `request` | no | as `rows[].request` |
+| `sent` | no | as `rows[].sent`, so either `original` or empty |
 
 - Columns stand in any order, and the case of their names does not matter.
 - The separator is a comma, a semicolon or a tab, whichever one the header is written with. Values are quoted the way CSV quotes them.
@@ -100,6 +108,10 @@ row,status
 - A table names no version. Its columns are the ones listed here.
 
 A reader tells the two shapes apart by the content rather than by the file name: a record opens with a brace, and the first line of a table names a column called `row`.
+
+### The table JMeter writes
+
+JMeter keeps the results of a run in a CSV table with columns of its own, such as `label` and `responseCode`. It is read as it is, for the requests made with `--requests jmeter`. The name of each of those says which rows it carried, so a table with any other request in it is refused.
 
 ## One entry per row, not per defect
 
@@ -124,6 +136,26 @@ A dataset made from a recipe can hold several tables, and each of them has a row
 - **An entity the manifest does not list** is refused, and so is a row numbered past the end of its entity. Past the end is usually every row shifted by one because the header was counted as a record, and a comparison of shifted rows is a verdict about the wrong records.
 
 A record refused for any of these is refused whole, with every reason at once, and nothing is compared.
+
+## Rows sent in one request
+
+An order sent with its lines inside is one request, and your application answers it once. When one line is damaged, the answer stands beside the order and beside every line, and read row by row it would say that good records were refused.
+
+`request` says which rows shared an answer. Give all of them the same number or name. A rejection of the request then counts for the damaged row, and nothing is concluded about the others in it. Rows of one request with different verdicts are refused, because an application gives one answer to one request.
+
+Damage the manifest marks with `only_in: requests` needs `request` on its row. The data file holds that record whole, so without it the reader cannot tell whether your application ever met the damage, and lists the entry as unsettled.
+
+## A damaged record sent again without the damage
+
+A rejected record does not show that the damage was noticed. The application may refuse that record for a reason of its own, such as a required field nobody told the recipe about. Sending the same record once more without its damage tells the two apart.
+
+Write the second answer as an entry of its own with the same row number and `"sent": "original"`. It is not an answer to the row, so it is not counted among the rows. When it is a rejection or an `error` as well, the entry it belongs to is listed as unsettled with that reason.
+
+```csv
+row,status,request,sent
+7,422,7,
+7,201,8,original
+```
 
 ## Absence means the application never reacted
 
@@ -187,6 +219,6 @@ The shortest honest version is one entry per row with a verdict, which every imp
 - **A reader may refuse a field it does not know in a record written to a version it speaks, or to an earlier one.** There every field has a name the reader knows, so an unknown one is a misspelling, and skipping it would mean comparing against evidence the producer believes they supplied. The reference implementation refuses it.
 - **An unknown MINOR version is read, and the reader says it did.** Whatever the newer version added is invisible to an older reader, and a comparison that did not mention this would be reporting on evidence it only partly understands.
 - **Version 0.2 added `rows[].entity`.** A record written to 0.1 names no entity, which a dataset of one entity allows, so it is read by the same rules.
-- **Version 0.3 added the verdict `error`, the table, and values that are not text in `stored` and `code`.** A record written to 0.1 or 0.2 is read as before.
+- **Version 0.3 added the verdict `error`, the table, `rows[].request`, `rows[].sent`, and values that are not text in `stored` and `code`.** A record written to 0.1 or 0.2 is read as before.
 - 🔴 **An unknown MAJOR version is refused.** A major version is the one where the meaning of an existing field changes. Reading this file is how a tool decides whether an application behaved correctly, so a verdict drawn from a record the reader cannot claim to understand is worse than no verdict.
 - A reader that refuses a version says which one it speaks, because otherwise the producer cannot act on the refusal.

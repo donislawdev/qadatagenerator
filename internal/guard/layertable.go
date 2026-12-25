@@ -36,10 +36,11 @@ var programParts = []part{
 		among: map[string][]string{
 			"internal/domain/catalog":  {"internal/domain/capability"},
 			"internal/domain/manifest": {"internal/domain/catalog"},
-			"internal/domain/mutator": {"internal/domain/catalog", "internal/domain/provider",
-				"internal/domain/recipe", "internal/domain/seed"},
+			"internal/domain/mutator": {"internal/domain/catalog", "internal/domain/dataset",
+				"internal/domain/provider", "internal/domain/recipe", "internal/domain/seed"},
 			"internal/domain/provider": {"internal/domain/capability", "internal/domain/seed"},
-			"internal/domain/recipe":   {"internal/domain/capability"},
+			"internal/domain/recipe":   {"internal/domain/capability", "internal/domain/jsontext"},
+			"internal/domain/request":  {"internal/domain/catalog", "internal/domain/manifest"},
 		},
 		why: "the domain knows nothing about files, formats, the command line or the window",
 	},
@@ -59,6 +60,8 @@ var programParts = []part{
 			"internal/adapter/recipefile": {"internal/adapter/recipeyaml", "internal/adapter/store",
 				"internal/adapter/textmark"},
 			"internal/adapter/recipeyaml": {"internal/adapter/textmark"},
+			// A request holds a record the way a file of lines does, and stands beside it.
+			"internal/adapter/requests": {"internal/adapter/format", "internal/adapter/store"},
 			"internal/adapter/responsefile": {"internal/adapter/boundedfile", "internal/adapter/csvfault",
 				"internal/adapter/textmark"},
 			"internal/adapter/sourcecsv": {"internal/adapter/csvfault", "internal/adapter/textmark"},
@@ -138,9 +141,9 @@ var programParts = []part{
 	{
 		name: "shared by screens",
 		packages: []string{"internal/gui/damageparts", "internal/gui/outward", "internal/gui/pick",
-			"internal/gui/running"},
+			"internal/gui/requestparts", "internal/gui/running"},
 		uses: []string{"window frame", "window controls", "window work", "window drawing", "window values",
-			"damaging", "adapters", "failure kinds"},
+			"damaging", "adapters", "domain", "command words", "failure kinds"},
 		among: map[string][]string{
 			"internal/gui/running": {"internal/gui/damageparts", "internal/gui/outward"},
 		},

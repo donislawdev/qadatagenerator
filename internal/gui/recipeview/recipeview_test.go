@@ -10,6 +10,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/app/validate"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
@@ -127,7 +128,7 @@ func TestAProblemReachesTheScreenWithItsLine(t *testing.T) {
 // select what they wrote and delete it.
 func TestAnEmptyScreenIsNotAnApprovedOne(t *testing.T) {
 	var asked int
-	view := here(t, func(string, []byte, generate.Halt) recipeview.Answer {
+	view := here(t, func(string, []byte, requests.Wanted, generate.Halt) recipeview.Answer {
 		asked++
 		return recipeview.Answer{}
 	})
@@ -160,7 +161,7 @@ func TestAnAnswerAboutARecipeNobodyIsWaitingForIsNotDrawn(t *testing.T) {
 	later := background.Work{Read: func(read func() func(), _ func(error) func()) {
 		answer = append(answer, read())
 	}}
-	view := recipeview.New(i18n.English, func(_ string, data []byte, _ generate.Halt) recipeview.Answer {
+	view := recipeview.New(i18n.English, func(_ string, data []byte, _ requests.Wanted, _ generate.Halt) recipeview.Answer {
 		// The report names the recipe it was asked about, so the assertion
 		// below is about WHICH answer was kept rather than about how many.
 		return recipeview.Answer{Report: validate.Report{Name: string(data)}}
@@ -201,7 +202,7 @@ func TestAnAnswerArrivingAfterTheRecipeWasClearedIsNotDrawn(t *testing.T) {
 	later := background.Work{Read: func(read func() func(), _ func(error) func()) {
 		held = append(held, read)
 	}}
-	view := recipeview.New(i18n.English, func(_ string, data []byte, _ generate.Halt) recipeview.Answer {
+	view := recipeview.New(i18n.English, func(_ string, data []byte, _ requests.Wanted, _ generate.Halt) recipeview.Answer {
 		return recipeview.Answer{Report: validate.Report{Name: string(data)}}
 	}, nil, later, nowhere, nil)
 	view.Content()
@@ -226,7 +227,7 @@ func TestACheckAskedAgainIsToldToStop(t *testing.T) {
 		held = append(held, read)
 	}}
 	var stale []bool
-	view := recipeview.New(i18n.English, func(_ string, _ []byte, stop generate.Halt) recipeview.Answer {
+	view := recipeview.New(i18n.English, func(_ string, _ []byte, _ requests.Wanted, stop generate.Halt) recipeview.Answer {
 		stale = append(stale, stop.Stopped() != nil)
 		return recipeview.Answer{}
 	}, nil, later, nowhere, nil)
@@ -257,7 +258,7 @@ func TestLettersTypedDuringACheckWaitForIt(t *testing.T) {
 		answer = append(answer, read())
 	}}
 	var asked []string
-	view := recipeview.New(i18n.English, func(_ string, data []byte, _ generate.Halt) recipeview.Answer {
+	view := recipeview.New(i18n.English, func(_ string, data []byte, _ requests.Wanted, _ generate.Halt) recipeview.Answer {
 		asked = append(asked, string(data))
 		return recipeview.Answer{Report: validate.Report{Name: string(data)}}
 	}, nil, later, nowhere, nil)
@@ -283,7 +284,7 @@ func TestLettersTypedDuringACheckWaitForIt(t *testing.T) {
 // look identical, and the sentence is the only thing that tells them apart.
 func TestTheScreenSaysThatItIsChecking(t *testing.T) {
 	waiting := background.Work{Read: func(func() func(), func(error) func()) {}}
-	view := recipeview.New(i18n.English, func(string, []byte, generate.Halt) recipeview.Answer {
+	view := recipeview.New(i18n.English, func(string, []byte, requests.Wanted, generate.Halt) recipeview.Answer {
 		return recipeview.Answer{}
 	}, nil, waiting, nowhere, nil)
 	view.Content()
@@ -452,7 +453,7 @@ func TestACheckThatComesApartIsDrawnAsADefectOfThisBuildRatherThanARefusal(t *te
 	crashing := background.Work{Read: func(_ func() func(), crashed func(error) func()) {
 		crashed(fault.FromPanic("the checker came apart"))()
 	}}
-	view := recipeview.New(i18n.English, func(string, []byte, generate.Halt) recipeview.Answer {
+	view := recipeview.New(i18n.English, func(string, []byte, requests.Wanted, generate.Halt) recipeview.Answer {
 		return recipeview.Answer{}
 	}, nil, crashing, nowhere, nil)
 	view.Content()
@@ -490,7 +491,7 @@ func TestACheckThatFinishesTakesTheCrashOffTheScreen(t *testing.T) {
 		}
 		read()()
 	}}
-	view := recipeview.New(i18n.English, func(string, []byte, generate.Halt) recipeview.Answer {
+	view := recipeview.New(i18n.English, func(string, []byte, requests.Wanted, generate.Halt) recipeview.Answer {
 		return recipeview.Answer{}
 	}, nil, work, nowhere, nil)
 	view.Content()

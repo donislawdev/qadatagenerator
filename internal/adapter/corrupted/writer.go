@@ -95,6 +95,14 @@ type Writer struct {
 	// changed names the columns of the current row that carry a damage, so that
 	// a second one of the same row goes somewhere else.
 	changed map[string]bool
+	// damaged says the current record already carries a damage, and broken that
+	// it reached the object as a whole.
+	damaged bool
+	broken  bool
+	// keys are the names the object of a record of this table already has.
+	keys map[string]bool
+	// keeps says a damaged record carries what it was before its damage.
+	keeps bool
 
 	requested   int
 	applied     int
@@ -116,6 +124,15 @@ func New(next generate.Writer, engine corrupt.Engine, selector *corrupt.Selector
 	return &Writer{next: next, engine: engine, selector: selector, entries: entries, view: view}
 }
 
+// KeepingOriginals has every damaged record carry what it was before its damage.
+//
+// It is asked for rather than always done, because the copy costs every damaged
+// record as much memory again and a run that writes only files never reads it.
+func (w *Writer) KeepingOriginals() *Writer {
+	w.keeps = true
+	return w
+}
+
 // Begin announces a table and works out where its columns are.
 func (w *Writer) Begin(table dataset.Table) error {
 	w.table, w.row = table, 0
@@ -128,6 +145,7 @@ func (w *Writer) Begin(table dataset.Table) error {
 	for _, field := range w.view.FieldsOf(table.Entity) {
 		w.fields[field.Name] = field
 	}
+	w.keys = keysOf(table, w.view.EntityNames())
 	return w.next.Begin(table)
 }
 
@@ -139,16 +157,21 @@ func (w *Writer) Write(record dataset.Record) error {
 	row := w.row
 	w.row++
 	clear(w.changed)
-	damaged := false
-	for _, order := range w.selector.Orders(w.table.Entity, row) {
-		entry := w.apply(order, record, row)
+	w.damaged, w.broken = false, false
+	orders := w.selector.Orders(w.table.Entity, row)
+	before := record
+	if w.keeps && len(orders) > 0 {
+		before.Values, before.Absent = slices.Clone(record.Values), slices.Clone(record.Absent)
+	}
+	for _, order := range orders {
+		entry := w.apply(order, &record, row)
 		if refused := w.entries.Add(entry); refused != nil {
 			return refused
 		}
 		w.requested++
 		if entry.Applied {
 			w.applied++
-			damaged = true
+			w.damaged = true
 		} else {
 			if w.refusals == nil {
 				w.refusals = map[manifest.FailureKind]int{}
@@ -156,10 +179,22 @@ func (w *Writer) Write(record dataset.Record) error {
 			w.refusals[entry.FailureKind]++
 		}
 	}
-	if damaged {
+	if w.damaged {
 		w.rowsMutated++
+		if w.keeps {
+			record.Object = carrying(record.Object, before)
+		}
 	}
 	return w.next.Write(record)
+}
+
+// carrying is what damage did to an object, with the record it was before.
+func carrying(object *dataset.Object, before dataset.Record) *dataset.Object {
+	if object == nil {
+		object = &dataset.Object{}
+	}
+	object.Before = &before
+	return object
 }
 
 // apply carries out one order against the record and returns the entry.
@@ -167,8 +202,8 @@ func (w *Writer) Write(record dataset.Record) error {
 // The record's values are changed in place, and that record is what the writer
 // then receives. The engine names the column it damaged, which need not be the
 // one the order was drawn for, and nothing when it damaged none.
-func (w *Writer) apply(order corrupt.Order, record dataset.Record, row int) manifest.Defect {
-	entry, change, wrote := w.engine.ApplyInRow(order, func(field string) (corrupt.Cell, bool) {
+func (w *Writer) apply(order corrupt.Order, record *dataset.Record, row int) manifest.Defect {
+	cells := func(field string) (corrupt.Cell, bool) {
 		cell := corrupt.Cell{
 			Field: w.fields[field],
 			At:    seed.Coordinate{Entity: order.Entity, Row: int64(row), Field: field, Purpose: "corrupt"},
@@ -181,19 +216,34 @@ func (w *Writer) apply(order corrupt.Order, record dataset.Record, row int) mani
 			cell.Value, cell.Damaged = record.Values[column], w.changed[field]
 		}
 		return cell, addressed
+	}
+	entry, change, wrote := w.engine.ApplyInRow(order, corrupt.Row{
+		Cell: cells, Keys: w.keys, Damaged: w.damaged, Broken: w.broken,
 	})
 	if wrote {
-		column := w.columns[change.Field]
-		record.Values[column] = change.Value
-		w.changed[change.Field] = true
-		// Damage puts a value in the cell, the empty text included, so a cell
-		// that held none holds one now. Left marked, a database would be handed
-		// NULL where the manifest says the value is the empty text.
-		if record.AbsentAt(column) {
-			record.Absent[column] = false
-		}
+		w.put(change, record)
 	}
 	return entry
+}
+
+// put writes what the damage did back to the record.
+func (w *Writer) put(change corrupt.Change, record *dataset.Record) {
+	column, addressed := w.columns[change.Field]
+	if addressed {
+		w.changed[change.Field] = true
+	}
+	if !change.OfValue() {
+		record.Object = objectWith(record.Object, change, column)
+		w.broken = w.broken || change.Body != dataset.BodyWhole
+		return
+	}
+	record.Values[column] = change.Value
+	// Damage puts a value in the cell, the empty text included, so a cell
+	// that held none holds one now. Left marked, a database would be handed
+	// NULL where the manifest says the value is the empty text.
+	if record.AbsentAt(column) {
+		record.Absent[column] = false
+	}
 }
 
 // End closes a table.

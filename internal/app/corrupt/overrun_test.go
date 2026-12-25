@@ -144,7 +144,7 @@ func TestDamageThatWouldOverrunMovesToAColumnThatHoldsIt(t *testing.T) {
 		limits: map[string]int{"first": 4},
 	}
 	order := letteredOrder(1, "first", "city")
-	entry, change, wrote := letteredEngine(t).ApplyInRow(order, row.cell)
+	entry, change, wrote := letteredEngine(t).ApplyInRow(order, corrupt.Row{Cell: row.cell})
 	if !entry.Applied || !wrote {
 		t.Fatalf("a column without a limit sat beside the overrun and the damage was refused: %s",
 			entry.FailureReason)
@@ -155,7 +155,7 @@ func TestDamageThatWouldOverrunMovesToAColumnThatHoldsIt(t *testing.T) {
 
 	// With nowhere else to go, the refusal is the overrun in the column drawn.
 	alone := overrunRow{values: map[string]string{"first": "Anna"}, limits: map[string]int{"first": 4}}
-	entry, _, wrote = letteredEngine(t).ApplyInRow(letteredOrder(1, "first"), alone.cell)
+	entry, _, wrote = letteredEngine(t).ApplyInRow(letteredOrder(1, "first"), corrupt.Row{Cell: alone.cell})
 	if entry.Applied || wrote || !strings.Contains(entry.FailureReason, "at most 4") {
 		t.Errorf("the overrun with no other column came back as %+v", entry)
 	}

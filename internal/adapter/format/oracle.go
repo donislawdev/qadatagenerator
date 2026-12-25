@@ -211,6 +211,8 @@ func utf16Units(value string) int {
 // its values.
 func oracleLength(c sqlColumn) (int, bool) {
 	switch {
+	case c.shape.Kind == generate.ShapeBoolean:
+		return len("false"), true
 	case c.limited && c.length <= oracleVarchar:
 		return max(c.length, 1), true
 	case c.shape.Kind == generate.ShapeUUID && !c.limited:
@@ -236,8 +238,10 @@ func oracleType(c sqlColumn) string {
 			return secondsType("timestamp", c.shape)
 		}
 	// Oracle has no type for a time of day alone, and reads a time with its
-	// offset by a setting this file leaves to the session.
-	case generate.ShapeText, generate.ShapeTime, generate.ShapeInstant, generate.ShapeUUID:
+	// offset by a setting this file leaves to the session. A boolean is the
+	// word it is, because a table with a type for one is not a table for every
+	// version this file is written for.
+	case generate.ShapeText, generate.ShapeBoolean, generate.ShapeTime, generate.ShapeInstant, generate.ShapeUUID:
 	}
 	if length, short := oracleLength(c); short {
 		// Without char the length would be in bytes, and a Polish name of the
@@ -269,7 +273,8 @@ func oracleListed(c sqlColumn, value string) string {
 		}
 	// A list of times is a list of text, because a recipe that writes its own
 	// names no format for them.
-	case generate.ShapeText, generate.ShapeTime, generate.ShapeDateTime, generate.ShapeInstant, generate.ShapeUUID:
+	case generate.ShapeText, generate.ShapeBoolean, generate.ShapeTime, generate.ShapeDateTime,
+		generate.ShapeInstant, generate.ShapeUUID:
 	}
 	return oracleLiteral(value)
 }
@@ -286,7 +291,7 @@ func oracleKeyBytes(c sqlColumn) int {
 		if oracleTimed(c) {
 			return 11 + 1
 		}
-	case generate.ShapeText, generate.ShapeTime, generate.ShapeInstant, generate.ShapeUUID:
+	case generate.ShapeText, generate.ShapeBoolean, generate.ShapeTime, generate.ShapeInstant, generate.ShapeUUID:
 	}
 	length, _ := oracleLength(c)
 	return min(4*length, oracleVarchar) + 3

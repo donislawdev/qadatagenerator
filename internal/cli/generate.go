@@ -43,6 +43,7 @@ type generateFlags struct {
 	// It is the same flag the damaging verb carries, because an export is a
 	// property of a run rather than of one way of starting one.
 	manifest *string
+	requests *requestFlags
 	given    map[string]bool
 }
 
@@ -55,6 +56,7 @@ func declareGenerate(set *flag.FlagSet) *generateFlags {
 		overwrite: set.Bool("overwrite", false, ""),
 		dryRun:    set.Bool("dry-run", false, ""),
 		manifest:  set.String("manifest", "", ""),
+		requests:  declareRequests(set),
 		given:     map[string]bool{},
 	}
 }
@@ -91,6 +93,9 @@ func generateWith(out *streams, given parsed[*generateFlags]) int {
 			instead: problemGenerateManifestDo,
 		})
 	}
+	if refusal, refused := own.requests.read(own.given); refused {
+		return usage(out, refusal)
+	}
 	return generateFrom(out, rest[0], own, flags)
 }
 
@@ -122,6 +127,13 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 	if err != nil {
 		return fail(out, err)
 	}
+	asked, err := own.requests.wanted().For(built)
+	if err != nil {
+		return fail(out, err)
+	}
+	if prepared, err = prepared.Sending(asked); err != nil {
+		return fail(out, err)
+	}
 	settings := produce.Settings{
 		Into: outputDir(built), Replace: *own.overwrite, Manifest: *own.manifest,
 		Overrides: applied,
@@ -130,6 +142,12 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 	if *own.dryRun {
 		return sayWhatWouldBeWritten(out, built, prepared, settings, flags)
 	}
+	return writeDataset(out, built, prepared, settings, flags)
+}
+
+// writeDataset runs what was planned and says what came of it.
+func writeDataset(out *streams, built recipe.Recipe, prepared produce.Prepared, settings produce.Settings,
+	flags crossCutting) int {
 
 	// The watch starts here rather than at the top of the run, because up to
 	// this line nothing has been written and there is nothing to take back.
@@ -139,7 +157,7 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 	if err != nil {
 		return fail(out, err)
 	}
-	writePlan(out, prepared.Plan(), built.Unchecked, applied, flags, false)
+	writePlan(out, prepared.Plan(), built.Unchecked, settings.Overrides, flags, false)
 	// What the damage did goes after the counts of what was produced, because
 	// it is a statement about the same files and reads as one continuous answer.
 	for _, line := range damageTold(built, written, settings) {
@@ -148,6 +166,9 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 	if written.Damaged {
 		sayNothingDamaged(out, written.Counts, raiseRecipeRows)
 	}
+	sayWhatIsSent(out, prepared.Sent(), prepared.Sent().NotSent(built), written.Damaged)
+	sayHowToSend(out, prepared.Sent(), wrote{dir: settings.Into, all: written.Requests, originals: written.Originals,
+		damaged: written.Damaged})
 	return finish(out, codeOK)
 }
 
@@ -176,6 +197,7 @@ func sayWhatWouldBeWritten(out *streams, built recipe.Recipe, prepared produce.P
 	for _, line := range unusedForm(built, settings) {
 		out.note(line)
 	}
+	sayWhatIsSent(out, prepared.Sent(), prepared.Sent().NotSent(built), built.Policy.Asks())
 	// The files last, as the dry run of corrupt says them, with what is
 	// already there under them (B-444).
 	out.note(noteDryRunWrites + fault.Listed(names) + " in " + settings.Into)

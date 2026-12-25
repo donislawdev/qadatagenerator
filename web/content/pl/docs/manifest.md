@@ -1,5 +1,5 @@
 ---
-translatedFrom: b1e2f1bcb670e2c1a1e8e3b97c97716aa0d07179
+translatedFrom: d9629d66c9287536b28b907119c86baea8eff423
 title: Manifest
 seoTitle: "Manifest: odpowiedź dla każdej popsutej wartości"
 description: "Plik zapisywany obok popsutych danych: gdzie jest każde uszkodzenie, wartość przed i po, co ma zrobić aplikacja, oraz jego postacie Gherkin, CSV i Markdown."
@@ -15,6 +15,8 @@ Kilka wpisów z przebiegu z [Pierwszych kroków](/docs/getting-started/):
 {{< defects >}}
 
 `~` oznacza odpowiedź zależną od reguł twojej aplikacji. `qadg verify` zgłasza rozbieżność przy takiej odpowiedzi, ale nie kończy się z jej powodu błędem.
+
+W pliku JSON albo JSON Lines uszkodzony może być też sam zapis wartości: liczba w cudzysłowie, `null`, wartość w liście, klucz pominięty albo dodany. Taki wpis ma pole `json_after`, czyli dokładny JSON, który jest teraz w pliku, bo `42` i `"42"` to ten sam tekst.
 
 ## Inne postacie tych samych wpisów
 

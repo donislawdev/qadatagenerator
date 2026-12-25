@@ -41,6 +41,8 @@ var runWords = map[Name]string{
 	OutputBOMControl:        "a way to add or remove a byte order mark",
 	FormatCSV:               "output written as CSV",
 	FormatJSON:              "output written as JSON",
+	FormatJSONRecord:        "each record written as a JSON document of its own (a line of JSON Lines or the body of a request)",
+	OutputRequest:           "a request for each record written beside the data",
 
 	SchemaFieldType:      "a declared type for every column",
 	SchemaFieldRelations: "columns bound by a rule (such as two dates in order)",
@@ -79,6 +81,9 @@ var columnWords = map[Name]string{
 	SchemaCardSecurityCode: "known to hold the security code of the payment card in the same row",
 	SchemaEncodedBirthDate: "of identifiers that agree with a birth date in the same row",
 	SchemaEncodedGender:    "of identifiers that agree with a gender in the same row",
+	SchemaJSONNumber:       "written in JSON as a number",
+	SchemaJSONBoolean:      "written in JSON as true or false",
+	SchemaNoLargestValue:   "of numbers with no declared largest value",
 	KeyUnique:              "declared as unique",
 }
 

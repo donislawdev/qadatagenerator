@@ -16,6 +16,8 @@ repository once they are released.
   now filled with random values. It used to stay empty, and `qadg validate` said
   so. If a test of yours relies on the empty column, write `empty: 100%` beside
   the type.
+- The same is true of `type: boolean`, which now holds `true` and `false`. A list
+  under `values` beside it takes no other words.
 - The share of rows to damage is spent only on damage that is possible in your
   data. Before, rows were also given to kinds of damage your data could not
   carry or this version does not build yet, and those rows stayed clean: 10% of
@@ -31,7 +33,7 @@ repository once they are released.
     given. `failure_kind` can now also be `excluded_by_policy`. `qadg verify` and
     the window still read manifests written by earlier versions.
   - The CSV form of the manifest lists skipped damage with an empty row and
-    column.
+    column. It also has a new last column, `only_in`.
 - `qadg verify` ends with exit code 4 in two cases where it used to end with 0:
   - Your application rejected every row, also those with no damage in them. That
     is what an expired token looks like, and it proves nothing about validation.
@@ -62,8 +64,39 @@ repository once they are released.
 
 ### Added
 
+- Requests to your API. `qadg generate` and `qadg corrupt` take
+  `--requests postman`, `bruno`, `curl`, `k6` or `jmeter`, and write every record
+  as a request beside the data. `qadg` sends nothing, and says which command
+  does.
+  - `--url` is where the requests go. Repeat it as `entity=address` when several
+    tables are sent. Records that belong to another, such as the lines of an
+    order, go inside it.
+  - `--method` is `POST`, `PUT` or `PATCH`. `--auth bearer` sends a token the tool
+    reads from `QADG_API_TOKEN` when it runs, so no file holds the token.
+  - `--accept` and `--reject` say which HTTP statuses mean that your application
+    took or refused a record. In Postman, Bruno, k6 and JMeter every request
+    checks its own answer by them.
+  - `--send-original` sends a damaged record once more without the damage. When
+    your application refuses that one as well, the damage was not the reason, and
+    `qadg verify` says so.
+  - curl and k6 write the answers to `results.csv` and JMeter to `results.jtl`, and
+    `qadg verify` reads both.
+- `qadg corrupt --types quantity=integer,active=boolean` says what columns of your
+  file hold, so requests carry numbers, `true` and `false` instead of text.
+- `qadg verify` takes `--accept` and `--reject` too, for an application that
+  answers with other statuses than usual.
+- The window has all of this. Recipe has a list named API requests for under
+  Write the dataset, and Damage a file has the same list under More options, with
+  a field named Column types. On Check results the button HTTP statuses sets which
+  statuses mean accepted and rejected.
+- `examples/api` is a small API with four mistakes in it and a recipe that finds
+  them, to try the requests on.
 - `format: jsonl` writes one JSON object to a line, which is what bulk imports
   and tools that read a stream take.
+- `type: boolean` fills a column with `true` and `false`. In JSON they have no
+  quotes, and in SQL they are written the way the chosen database reads them.
+  With `create_tables: true` the column is `boolean`, or `bit` in SQL Server and
+  text in Oracle.
 - `qadg verify --json` prints the comparison as one JSON document, and
   `qadg verify --junit report.xml` writes it as a JUnit report, with one test for
   each damaged value. GitLab, Jenkins and most other CI systems show such a file
@@ -117,6 +150,26 @@ repository once they are released.
   format of the column is left alone, and the manifest says so.
 - `L2.date.impossible` also damages times of day, such as `25:00`, and keeps the
   format of the column, so `28.02.2025` becomes `30.02.2025`.
+- New kinds of damage for data written as JSON. A CSV or SQL file cannot show
+  them, so there they are skipped with that reason.
+  - `L2.json.missing_key` leaves out the key of a required field, and
+    `L2.json.null_value` writes `null` in place of its value.
+  - `L2.json.number_as_text` and `L2.json.boolean_as_text` put the value in
+    quotes, so `42` becomes `"42"`.
+  - `L2.json.list_for_value` puts the value in a list, so `"Smith"` becomes
+    `["Smith"]`.
+  - `L2.json.unknown_key` adds a key your data does not have.
+  - `L2.json.number_beyond_precision` writes `9007199254740993`, a correct number
+    that JavaScript and many JSON readers turn into `9007199254740992`. Your
+    application should give it back as it was sent.
+  - `L1.json.duplicate_key` repeats a key with another value.
+  - `L1.json.unclosed_brace` leaves the closing brace off one record of a
+    `format: jsonl` file or off one request.
+  - Two kinds are possible only in requests: `L1.json.empty_body` sends a request
+    with nothing in it, and `L0.http.wrong_content_type` sends correct JSON and
+    calls it plain text.
+- An entry of the manifest about such damage has `json_after`, the exact JSON
+  that was written, because `42` and `"42"` are the same text.
 
 ### Changed
 

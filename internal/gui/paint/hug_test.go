@@ -10,6 +10,9 @@ import (
 	"fyne.io/fyne/v2/layout"
 )
 
+// keepsFloor is a rest that always keeps the same room.
+func keepsFloor() float32 { return hugFloor }
+
 // asking is an object that asks for a height and nothing else.
 func asking(height float32) *canvas.Rectangle {
 	shape := canvas.NewRectangle(color.Transparent)
@@ -22,7 +25,7 @@ func asking(height float32) *canvas.Rectangle {
 // given height, and answers where each one stood.
 func hugged(wanted, column float32) (area, rest *canvas.Rectangle) {
 	area, rest = asking(areaLeast), asking(restLeast)
-	laid := HugOver(area, asking(wanted), hugFloor, rest)
+	laid := HugOver(area, asking(wanted), keepsFloor, rest)
 	laid.Resize(fyne.NewSize(300, column))
 	return area, rest
 }
@@ -72,7 +75,7 @@ func TestHugOverGivesTheAreaWhatItWantsUpToTheFloor(t *testing.T) {
 // without it a measure that never moved would pass here for the wrong reason.
 func TestWhatAHugOverColumnAsksForDoesNotGrowWithTheArea(t *testing.T) {
 	asked := func(wanted float32) float32 {
-		return HugOver(asking(areaLeast), asking(wanted), hugFloor, asking(restLeast)).MinSize().Height
+		return HugOver(asking(areaLeast), asking(wanted), keepsFloor, asking(restLeast)).MinSize().Height
 	}
 	if short, tall := asked(100), asked(900); short != tall {
 		t.Errorf("the column asks for %v under a short area and %v under a tall one", short, tall)

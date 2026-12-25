@@ -258,6 +258,18 @@ const AsideWidth float32 = 330
 // wraps, or a card that scrolls in a state somebody reaches on every run.
 const AsideFloorLines = 7
 
+// CardFloorLines is how much of the card of the recipe screen stays in view when
+// the settings over it grow, counted in lines of body type, the padding of the
+// card included: the verdict on the recipe and what a run is still waiting for.
+// A choice checked on a render of the state with two tables to send, at the size
+// the window opens in, where the first of the two addresses is still in sight.
+const CardFloorLines = 8
+
+// ResultFloorLines is the same once that card says what a run did, which is then
+// the newest thing on the screen and longer than a verdict. No more than leaves
+// the settings of a run without requests whole at the size the window opens in.
+const ResultFloorLines = 14
+
 // EntryColumnWidths is how wide each column of the manifest table is.
 //
 // # Why a row is columns rather than lines
@@ -403,6 +415,11 @@ const InspectDetailLines = 8
 // than a hundred runs is a scatter nobody reads run by run, and a label of every
 // run of half a dataset answered row on row off is text nobody asked to lay out.
 const UnansweredRunsShown = 100
+
+// AddressFieldsShown is how many tables of a recipe get a field of their own for
+// the address their records go to. Each field is dozens of drawn objects and a
+// recipe can describe thousands of tables, so the ones past this are counted.
+const AddressFieldsShown = 20
 
 // CatalogueAreaRows is how many rows of a control's height an area of the
 // catalogue of controls is given: a table and a scrolling area (DEC-253).

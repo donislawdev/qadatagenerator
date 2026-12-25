@@ -72,11 +72,17 @@ good:
     page: /docs/generators
 groups:
   eyebrow: Bad data
-  title: Five kinds of damage
-  text: "Choose which kinds to apply, in the window or with `--layers`. The manifest holds the answer for every single value, and the badge shows the usual one."
+  title: Choose what to break
+  text: "Damage comes in groups. Pick them in the window or with `--layers`. The manifest holds the answer for every single value, and the badge shows the usual one."
   cards:
+    - code: L0
+      text: Sends a request whose body is correct JSON and whose header calls it plain text.
+      answer: reject
+    - code: L1
+      text: Leaves the closing brace off a JSON record, repeats a key with another value, or sends a request with an empty body.
+      answer: reject
     - code: L2
-      text: Makes a value longer than its column allows, empties a required field, writes a date that does not exist.
+      text: Makes a value longer than its column allows, writes a date that does not exist, leaves out a required key or puts a number in quotes.
       answer: reject
     - code: L3
       text: Moves a check digit by one, swaps two digits, spoils a card number the way a spreadsheet does, lets a card expire.

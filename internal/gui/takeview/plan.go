@@ -7,6 +7,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/damageparts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 	"github.com/donislawdev/qadatagenerator/internal/take"
 )
@@ -29,23 +30,30 @@ func (v *View) planContent() fyne.CanvasObject {
 	if refused := take.CheckOutput(v.path, asked); refused.Refused() {
 		return v.refusal(refused)
 	}
+	if refused := v.unfit(asked); refused.Refused() {
+		return refused.OnScreen(v.text)
+	}
+	if v.set.sends.Unfinished() {
+		return v.set.sends.Missing()
+	}
 	planned, err := v.opened.Plan(asked, v.described)
 	if err != nil {
-		// Unreachable while Check above refuses every share the count cannot
-		// read. A refusal with no words of its own says that it has none,
-		// rather than the plan going blank.
-		return v.refusal(take.Refusal{})
+		// Unreachable while everything above refuses first. Said in the words of
+		// the mode rather than the plan going blank.
+		return requestparts.Refused(err).OnScreen(v.text)
 	}
 	// The names stand in a column as wide as the longest kind this screen
 	// offers rather than the longest ticked, so that ticking one does not move
 	// the figures of the others.
-	return paint.Column(palette.NameStepRelated,
+	lines := []fyne.CanvasObject{
 		damageparts.Choice(v.text, planned.Planned, choiceWords),
 		paint.Hairline(palette.LineQuiet),
 		damageparts.PlanRows(v.text, planned.Planned, damageparts.NameWidth(v.text, v.set.layerCodes())),
 		paint.Hairline(palette.LineQuiet),
 		v.writes(planned),
-		paint.Paragraph(v.text.T(i18n.TakePlanEveryOrder)))
+	}
+	lines = append(lines, v.set.sends.Before(requestparts.Told{Sends: planned.Sends, Damages: true, Copies: true})...)
+	return paint.Column(palette.NameStepRelated, append(lines, paint.Paragraph(v.text.T(i18n.TakePlanEveryOrder)))...)
 }
 
 // writes names the files a run would write and where, and under them the ones

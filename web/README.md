@@ -17,7 +17,7 @@ or from files a test holds to it, and never writes by hand:
 | the oldest Go a build from source takes | `../go.mod`, mounted | the module itself |
 | the pictures of the window, on the home page and on The window | `assets/window/`, drawn by the program from the data of the README, with the list of texts each one shows beside it | `go test ./internal/gui/screens` compares the texts everywhere and the pixels on windows/amd64 |
 | the ready-made recipes, offered for download and shown on the pages of Examples, and the recipes of `../examples/identifiers/` and `../examples/guides/` on the page of each identifier and each guide | `../examples/`, mounted | `go test ./internal/cli -run TestTheSiteShowsWhatTheProgramDoes` runs each one |
-| what a guide says this version does not yet damage | `notYet` in the guide's front matter, against `data/facts/cli.json` | the build stops on the day the program damages in a group a guide names there |
+| what a guide says this version does not yet damage | `notYet` in the guide's front matter, against `data/facts/cli.json` and `../spec/corruption-catalog.yaml`, mounted | the build stops on the day the program carries out damage a guide names there |
 | how many kinds of damage, generators and locales a sentence names | `{{< count "damage" >}}`, `"generators"` or `"locales"`, counted in `data/facts/cli.json` | the facts test above, and a name the shortcode does not know stops the build |
 | what each recipe printed, the first rows of the files it wrote, the tables with their rows, and its manifest | `data/runs.json`, `data/examples/`, `assets/example-runs/` | the same test, which writes them |
 | any other command a page shows, with what it printed | `{{< run "qadg ..." >}}` in the page, `data/runs.json` | the same test finds every one in `content/` and runs it |
@@ -60,8 +60,9 @@ A guide, `content/<language>/guides/<name>.md`, may have `../examples/guides/<na
 part of it where its words want it with `{{< example "recipe" >}}`. The parts are `downloads`,
 `recipe`, `run`, `writes` (the first rows of every file) and `damage` (every value it damaged), the
 same pieces the pages of Examples show, and the guide writes the heading above each. A guide that says
-this version does not yet damage something names the group in `notYet`, as `notYet: [L5]`, and the
-build stops once the program does damage in it, so the sentence has to be rewritten. The build also
+this version does not yet damage something names it in `notYet` by how its identifiers begin, a whole
+group as in `notYet: [L5]` or a part of one as in `notYet: [L1.csv]`. The build stops once the program
+carries out damage that begins so, and the sentence has to be rewritten. The build also
 stops on a recipe with no guide, a guide the first page of Guides does not link to, a part it does
 not know and the damage of a recipe that orders none. Sources in the front matter are listed at the end
 of a guide, as on the page of an identifier and on any other page that names them.

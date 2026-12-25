@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
@@ -45,12 +46,17 @@ type control struct {
 
 // addControl reports the undamaged records the application refused, table by
 // table, and says so when there was none to hold the damaged ones against.
-func (r *Report) addControl(damaged map[response.Place]damage, fromFile bool) {
+func (r *Report) addControl(damaged map[response.Place]manifest.Outlook, fromFile bool) {
 	controls := map[string]*control{}
 	for _, entity := range r.tables.names() {
 		controls[entity] = &control{}
 	}
 	accepted, rejected, undamaged := 0, 0, 0
+	for _, original := range r.originals {
+		if original.Verdict == response.Accepted {
+			accepted++
+		}
+	}
 	for at, answer := range r.answers {
 		switch answer.Verdict {
 		case response.Accepted:
@@ -268,18 +274,6 @@ func answerCalled(code string) string {
 	return fault.Shorten(code)
 }
 
-// httpMeanings is what the answers people meet most say about a request rather
-// than about the record in it, and what to do about each.
-var httpMeanings = map[int]string{
-	401: "The application did not let the request in, so it never judged the data. Check the token",
-	403: "The application did not let the request in, so it never judged the data. Check the token",
-	404: "There is nothing at that address, so nothing judged the data. Check the address",
-	405: "The address does not take this kind of request. Check the address and the method",
-	409: "This usually means the record is already there. The same seed gives the same values, so " +
-		"clear what the last run left or generate with another seed",
-	429: "The application asked for fewer requests. Send them more slowly",
-}
-
 // meaningOf explains an HTTP status, and says nothing about a code of the
 // application's own.
 func meaningOf(code string) string {
@@ -290,14 +284,5 @@ func meaningOf(code string) string {
 	if err != nil {
 		return ""
 	}
-	if known, listed := httpMeanings[status]; listed {
-		return known
-	}
-	switch {
-	case status >= 300 && status < 400:
-		return "The application sent the request somewhere else, often to a page for signing in"
-	case status >= 500 && status < 600:
-		return "The application failed instead of taking or rejecting what it was sent"
-	}
-	return ""
+	return response.MeaningOf(status)
 }

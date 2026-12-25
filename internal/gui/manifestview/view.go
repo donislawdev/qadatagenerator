@@ -16,6 +16,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -32,7 +33,8 @@ import (
 // worth checking are exactly the ones nobody wants to keep on a disk.
 type Files struct {
 	Manifest func(path string) (manifest.Manifest, error)
-	Response func(path string) (response.Record, error)
+	// Response takes what an HTTP status in a table of results means.
+	Response func(path string, statuses response.Reading) (response.Record, error)
 	// Save puts a file in its place whole, or leaves what was there.
 	Save func(path string, contents []byte) error
 }
@@ -99,6 +101,14 @@ type View struct {
 	format    *parts.Button
 	detailBox *fyne.Container
 	detail    *parts.KeyScroll
+	// statuses is what an HTTP status in a table of results means, made once, since
+	// it stands for every response compared until somebody changes it, and means
+	// is the button that puts its two fields, statusFields, in the card. again
+	// reads the response once more for every change, one read at a time.
+	statuses     *requestparts.Statuses
+	statusFields fyne.CanvasObject
+	means        *parts.Button
+	again        *background.Latest
 	// foot is the card under the table with its heading, put away while no
 	// manifest is open (DEC-261): it had nothing to read out, and it stood as a
 	// second card of sentences under the first, with a hole between them.
@@ -165,6 +175,9 @@ func New(text i18n.Catalogue, window fyne.Window, files Files, load background.R
 	}
 	view.head = newCardHead(text, view.toggle)
 	view.filter = newFilter(text, view.filterPicked)
+	view.statuses = requestparts.NewStatuses(text, view.statusesChanged)
+	view.statusFields = paint.Row(palette.NameStepRelated, view.statuses.Fields()...)
+	view.again = background.NewLatest(load)
 	view.buildBand()
 	view.buildCommand(clipboard)
 	view.lay()
@@ -327,7 +340,8 @@ func (v *View) showCompared(actual response.Record, screen Screen, err error, pa
 // at all, and a response that carries everything leaves nothing the comparison
 // could not see. The button that led there is gone with it.
 func (v *View) leaveNothing() {
-	if slices.Contains(aboutComparison, v.showing) && v.screen.has(v.showing) == 0 {
+	gone := slices.Contains(aboutComparison, v.showing) && v.screen.has(v.showing) == 0
+	if gone || v.showing == cardStatuses && !v.screen.ByStatus {
 		v.showing = cardEntry
 	}
 }

@@ -114,12 +114,15 @@ const (
 	// in full in the card (UX-GUI-009): the file is written by somebody's own
 	// code, and the screen used to name it without saying what goes in it.
 	ManifestHeadingFormat Key = "manifest.heading.format"
-	ManifestFormatAbout   Key = "manifest.format.about"
-	ManifestFormatIntro   Key = "manifest.format.intro"
-	ManifestFormatAfter   Key = "manifest.format.after"
-	ManifestFormatTable   Key = "manifest.format.table"
-	ManifestFormatTables  Key = "manifest.format.tables"
-	ManifestFormatSpec    Key = "manifest.format.spec"
+	// What the HTTP statuses of a compared table of results mean.
+	ManifestHeadingStatuses Key = "manifest.heading.statuses"
+	ManifestStatusesKept    Key = "manifest.statuses.kept"
+	ManifestFormatAbout     Key = "manifest.format.about"
+	ManifestFormatIntro     Key = "manifest.format.intro"
+	ManifestFormatAfter     Key = "manifest.format.after"
+	ManifestFormatTable     Key = "manifest.format.table"
+	ManifestFormatTables    Key = "manifest.format.tables"
+	ManifestFormatSpec      Key = "manifest.format.spec"
 	// Saving the result of the comparison to a file: the button, what it says
 	// once the file is there, and why there is none (DEC-397).
 	ManifestSave     Key = "manifest.save"
@@ -168,6 +171,10 @@ const (
 	ManifestEntryNotApplied Key = "manifest.entry.not-applied"
 	ManifestEntryBefore     Key = "manifest.entry.before"
 	ManifestEntryAfter      Key = "manifest.entry.after"
+	// In front of the exact JSON the damage wrote, and the sentence about
+	// damage that only the requests carry.
+	ManifestEntryJSON         Key = "manifest.entry.json"
+	ManifestEntryOnlyRequests Key = "manifest.entry.only-requests"
 
 	// What the outcome column says once a response record is open: the short
 	// verdict of the application on the row, or that it gave none, or that
@@ -244,7 +251,7 @@ var manifestKeys = []Key{
 	ManifestHeadingWhole, ManifestFactsUndamaged, ManifestFactsNoVerdict,
 	ManifestUnansweredTitle, ManifestUnansweredSaid, ManifestUnansweredUncounted,
 	ManifestPlaceRows, ManifestListAnd, ManifestListMore,
-	ManifestHeadingFormat, ManifestFormatAbout, ManifestFormatIntro, ManifestFormatAfter,
+	ManifestHeadingFormat, ManifestHeadingStatuses, ManifestStatusesKept, ManifestFormatAbout, ManifestFormatIntro, ManifestFormatAfter,
 	ManifestFormatTable, ManifestFormatTables, ManifestFormatSpec,
 	ManifestSave, ManifestSaved, ManifestNotSaved, ManifestSaveOver,
 	ManifestFilterLabel, ManifestFilterAll, ManifestFilterProblemsFirst, ManifestFilterDisagree,
@@ -256,7 +263,7 @@ var manifestKeys = []Key{
 	ManifestCountRequested, ManifestCountApplied, ManifestCountNotApplied,
 	ManifestFactsSkippedKind, ManifestFactsSkippedKinds, ManifestSkippedTitle, ManifestSkippedSaid,
 	ManifestEntryApplied, ManifestEntryNotApplied,
-	ManifestEntryBefore, ManifestEntryAfter,
+	ManifestEntryBefore, ManifestEntryAfter, ManifestEntryJSON, ManifestEntryOnlyRequests,
 	ManifestAnswerAccepted, ManifestAnswerRejected, ManifestAnswerErrored,
 	ManifestAnswerNone, ManifestAnswerNotSettled,
 	ManifestColumnMutator, ManifestColumnPlace, ManifestColumnExpect,

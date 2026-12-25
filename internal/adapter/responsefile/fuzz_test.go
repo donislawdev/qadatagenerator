@@ -55,7 +55,7 @@ func FuzzAnyFileOfResultsIsReadOrRefusedInWords(f *testing.F) {
 		f.Add([]byte(seed))
 	}
 	f.Fuzz(func(t *testing.T, raw []byte) {
-		if wrong := told(decode(raw, "results.csv")); wrong != "" {
+		if wrong := told(decode(raw, "results.csv", response.UsualReading())); wrong != "" {
 			t.Errorf("%s\n%q", wrong, raw)
 		}
 	})

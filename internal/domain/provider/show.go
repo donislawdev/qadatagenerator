@@ -1,10 +1,6 @@
 package provider
 
-import (
-	"strconv"
-
-	"github.com/donislawdev/qadatagenerator/internal/fault"
-)
+import "github.com/donislawdev/qadatagenerator/internal/fault"
 
 // Show renders a value for a message, quoted and bounded.
 //
@@ -35,5 +31,5 @@ import (
 // quoting first can produce an escape sequence that shortening then cuts in
 // half.
 func Show(value string) string {
-	return strconv.Quote(fault.Shorten(value))
+	return fault.Quoted(value)
 }

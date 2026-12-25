@@ -57,6 +57,7 @@ func (s Schema) FieldsOf(entity string) []recipe.FieldInfo {
 		if !has {
 			continue
 		}
+		fields[i].InJSON = s.source.ShapeOf(generate.FieldRequest(field)).Kind.InJSON()
 		generator := s.generatorOf(field)
 		if generator == "" {
 			continue

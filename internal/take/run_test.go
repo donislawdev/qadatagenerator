@@ -196,7 +196,7 @@ func TestTheAccountOfTheColumnsStopsAtAWidthAndSaysHowWideTheFileWas(t *testing.
 			}
 			defer func() { _ = opened.Close() }()
 
-			worked := opened.inference()
+			worked := inference(opened.Shape())
 
 			if worked.ColumnsTotal != given.columns {
 				t.Errorf("the manifest says the file has %d columns, and it has %d",

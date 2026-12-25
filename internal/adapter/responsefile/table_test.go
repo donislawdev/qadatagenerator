@@ -25,7 +25,7 @@ func TestATableOfResultsIsReadHoweverItWasWritten(t *testing.T) {
 		"the other way round":            "status,row\n201,1\n422,2\n",
 		"with an empty line in it":       "row,status\n1,201\n\n2,422\n",
 	} {
-		record, err := responsefile.Load(written(t, content))
+		record, err := load(written(t, content))
 		if err != nil {
 			t.Errorf("a table written %s was refused: %v", what, err)
 			continue
@@ -54,7 +54,7 @@ func TestAStatusIsReadAsWhatItSaysAboutTheRecord(t *testing.T) {
 		"": {Verdict: response.Errored, Code: "000"},
 	} {
 		want.Number = 1
-		record, err := responsefile.Load(written(t, "row,status\n1,"+status+"\n"))
+		record, err := load(written(t, "row,status\n1,"+status+"\n"))
 		if err != nil || len(record.Rows) != 1 || !reflect.DeepEqual(record.Rows[0], want) {
 			t.Errorf("the status %q came back as %+v, %v, want %+v", status, record.Rows, err, want)
 		}
@@ -63,7 +63,7 @@ func TestAStatusIsReadAsWhatItSaysAboutTheRecord(t *testing.T) {
 
 // The columns beside the status, and a verdict written out winning over it.
 func TestTheOtherColumnsOfATableAreRead(t *testing.T) {
-	record, err := responsefile.Load(written(t, "row,entity,status,verdict,code,message,pesel, email\n"+
+	record, err := load(written(t, "row,entity,status,verdict,code,message,pesel, email\n"+
 		"1,customer,200,rejected,ERR_PESEL,\"wrong, by one\",44051401358,a@example.com\n"+
 		"2, customer , 200 ,,,,,\n"))
 	if err != nil {
@@ -84,7 +84,7 @@ func TestTheOtherColumnsOfATableAreRead(t *testing.T) {
 // A header alone is an application that reacted to nothing, as an empty list is
 // in JSON.
 func TestATableOfNoRowsIsAnAnswer(t *testing.T) {
-	record, err := responsefile.Load(written(t, "row,status\n"))
+	record, err := load(written(t, "row,status\n"))
 	if err != nil || !record.HasRows || len(record.Rows) != 0 {
 		t.Errorf("a header alone came back as %+v, %v", record, err)
 	}
@@ -114,7 +114,7 @@ func TestATableThatCannotBeReadIsRefusedWithAReason(t *testing.T) {
 		{"a quote left open", "row,status\n1,\"201\n", "a quoted field that does not end"},
 		{"saved as UTF-16", "\xff\xfer\x00o\x00w\x00", "UTF-16 little endian"},
 	} {
-		_, err := responsefile.Load(written(t, given.content))
+		_, err := load(written(t, given.content))
 		if err == nil {
 			t.Errorf("%s was read", given.what)
 			continue
@@ -132,7 +132,7 @@ func TestTheSameProblemOnEveryLineIsSaidOnce(t *testing.T) {
 	for row := 1; row <= 1000; row++ {
 		table.WriteString(strconv.Itoa(row) + ",created\n")
 	}
-	_, err := responsefile.Load(written(t, table.String()))
+	_, err := load(written(t, table.String()))
 	if err == nil || !strings.Contains(err.Error(), "lines 2, 3, 4 and 997 more have something other") || len(err.Error()) > 1000 {
 		t.Errorf("a thousand lines wrong the same way were refused with %v", err)
 	}
@@ -142,7 +142,7 @@ func TestTheSameProblemOnEveryLineIsSaidOnce(t *testing.T) {
 	for row := 1; row <= 1000; row++ {
 		table.WriteString(strconv.Itoa(row) + ",v" + strconv.Itoa(row) + "\n")
 	}
-	_, err = responsefile.Load(written(t, table.String()))
+	_, err = load(written(t, table.String()))
 	if err == nil || !strings.Contains(err.Error(), "980 more of the same kind") || len(err.Error()) > 5000 {
 		t.Errorf("a thousand different verdicts were refused with %d bytes", len(err.Error()))
 	}
@@ -152,7 +152,7 @@ func TestTheSameProblemOnEveryLineIsSaidOnce(t *testing.T) {
 // its rows as well as by its size.
 func TestATableOfMoreRowsThanThisBuildHoldsIsRefused(t *testing.T) {
 	table := "row,status\n" + strings.Repeat("1,201\n", responsefile.MaxRows+1)
-	_, err := responsefile.Load(written(t, table))
+	_, err := load(written(t, table))
 	if err == nil || fault.KindOf(err) != fault.Data || !strings.Contains(err.Error(), "more than 1000000 rows") {
 		t.Errorf("a table past the limit came back as %v", err)
 	}

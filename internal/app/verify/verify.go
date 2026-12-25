@@ -178,6 +178,9 @@ type Report struct {
 	// index the comparison judged with rather than building a second one.
 	answers map[response.Place]response.Row
 	tables  dataset
+	// originals are the answers to damaged records sent once more without the
+	// damage (sent.go).
+	originals map[response.Place]response.Row
 }
 
 // Answer is what the application said about the row an entry stands in, and
@@ -229,17 +232,21 @@ func (r Report) Failed() bool {
 // that runs in somebody's pipeline.
 func Compare(promised manifest.Manifest, actual response.Record) (Report, error) {
 	tables := datasetOf(promised)
-	answers, err := tables.place(actual)
+	answers, err := tables.place(actual.Rows)
 	if err != nil {
 		return Report{}, err
 	}
-	report := Report{Entities: tables.names(), answers: answers, tables: tables}
-	damaged := report.damagedIn(promised)
-	report.judgeEntries(promised, damaged)
+	originals, err := tables.place(actual.Originals)
+	if err != nil {
+		return Report{}, err
+	}
+	report := Report{Entities: tables.names(), answers: answers, tables: tables, originals: originals}
+	awaited := report.expectedOf(promised)
+	report.judgeEntries(promised, awaited)
 	report.addShortfall(tables, answers)
 	report.Limits = limitsOf(promised, actual, tables)
 	report.addErrors()
-	report.addControl(damaged, promised.Run().Source != "")
+	report.addControl(awaited.sent, promised.Run().Source != "")
 	// Table by table in the order the manifest lists them, and row by row
 	// inside one, so that the findings about one table are read together. A
 	// dataset of one table sorts by row alone, as it always did.
@@ -253,29 +260,9 @@ func Compare(promised manifest.Manifest, actual response.Record) (Report, error)
 	return report, nil
 }
 
-// damage is what stands in one damaged record, as far as it decides how the
-// answer about that record is read.
-type damage struct {
-	// calls reports that something in the record is expected to be rejected.
-	calls bool
-}
-
-// damagedIn is every record that carries damage, by its place.
-func (r *Report) damagedIn(promised manifest.Manifest) map[response.Place]damage {
-	damaged := map[response.Place]damage{}
-	for _, defect := range promised.Defects() {
-		if !defect.Applied {
-			continue
-		}
-		at := r.tables.key(defect.Location.Entity, defect.Location.Row)
-		damaged[at] = damage{calls: damaged[at].calls || defect.Expectation == catalog.Rejection}
-	}
-	return damaged
-}
-
 // judgeEntries puts every entry of the manifest beside the answer about the
 // record it stands in.
-func (r *Report) judgeEntries(promised manifest.Manifest, damaged map[response.Place]damage) {
+func (r *Report) judgeEntries(promised manifest.Manifest, awaited expected) {
 	missing := map[response.Place]bool{}
 	for _, defect := range promised.Defects() {
 		if !defect.Applied {
@@ -288,14 +275,21 @@ func (r *Report) judgeEntries(promised manifest.Manifest, damaged map[response.P
 		r.Compared++
 		at := r.tables.key(defect.Location.Entity, defect.Location.Row)
 		answer, reacted := r.answers[at]
-		if !reacted {
+		switch {
+		case !reacted:
 			if !missing[at] {
 				missing[at] = true
 				r.Findings = append(r.Findings, missingFinding(defect))
 			}
-			continue
+		case unknownRoad(defect, answer):
+			r.add(nil, unsettledAbout(defect, inRequestsAlone))
+		case agreedRefusal(defect, answer):
+			if doubt := r.unproved(at); doubt != "" {
+				r.add(nil, unsettledAbout(defect, doubt))
+			}
+		default:
+			r.add(judge(defect, answer, awaited.overruled(at)))
 		}
-		r.add(judge(defect, answer, damaged[at].calls))
 	}
 }
 
@@ -308,26 +302,16 @@ func (r *Report) add(finding *Finding, unsettled *Unsettled) {
 	}
 }
 
-// judge decides one entry against one verdict. calls says whether anything in
-// the same record is expected to be rejected.
-//
-// # Why an entry can lose its answer to another one in its record
-//
-// An application answers a record and not a value. A record holding a name it
-// should take beside a number it should refuse is refused, and rightly, which
-// says nothing about the name. Measured on 2026-12-23 before this: a perfect
-// application over records with two kinds of damage ended with the expectation
-// code, 55 errors and 1081 warnings, every one of them about such a record
-// (B-497).
-func judge(defect manifest.Defect, answer response.Row, calls bool) (*Finding, *Unsettled) {
+// judge decides one entry against one verdict. overruled is why the entry has no
+// answer of its own when the record was refused, and empty when it has one
+// (sent.go).
+func judge(defect manifest.Defect, answer response.Row, overruled string) (*Finding, *Unsettled) {
 	switch {
 	case answer.Verdict == response.Errored:
 		// Said once for every record that got the same answer (addErrors).
 		return nil, nil
-	case answer.Verdict == response.Rejected && calls && defect.Expectation != catalog.Rejection:
-		return nil, unsettledAbout(defect, "the record was rejected and other damage in it calls for "+
-			"that, so whether this value alone would have been taken is not known. One damage in a "+
-			"record settles it")
+	case answer.Verdict == response.Rejected && overruled != "" && defect.Expectation != catalog.Rejection:
+		return nil, unsettledAbout(defect, overruled)
 	}
 	switch defect.Expectation {
 	case catalog.Rejection:
@@ -372,14 +356,14 @@ func missingFinding(defect manifest.Defect) Finding {
 // findingAbout is a disagreement about one entry, placed where the entry is.
 func findingAbout(defect manifest.Defect, kind Kind, detail string) *Finding {
 	return &Finding{Kind: kind, Entity: defect.Location.Entity, Row: defect.Location.Row,
-		Field: defect.Location.Field, Mutator: defect.Mutator, Confidence: defect.Confidence,
+		Field: defect.Location.Named(), Mutator: defect.Mutator, Confidence: defect.Confidence,
 		Detail: detail}
 }
 
 // unsettledAbout is a question about one entry, placed where the entry is.
 func unsettledAbout(defect manifest.Defect, reason string) *Unsettled {
 	return &Unsettled{Entity: defect.Location.Entity, Row: defect.Location.Row,
-		Field: defect.Location.Field, Mutator: defect.Mutator, Reason: reason}
+		Field: defect.Location.Named(), Mutator: defect.Mutator, Reason: reason}
 }
 
 // whatIsHeld says what the application is holding now, when it said.
@@ -389,9 +373,13 @@ func unsettledAbout(defect manifest.Defect, reason string) *Unsettled {
 // overlong string to the column width, reporting no error at all. A system
 // holding something other than what it was sent did not take the value, it took
 // a different one, and calling both of those "accepted" would hide the second.
+//
+// Damage to the JSON of a record is left out of that. What is held is compared
+// as text, and as text a number and the same number in quotes are one value, so
+// the comparison would say "exactly as sent" of the very thing that changed.
 func whatIsHeld(defect manifest.Defect, answer response.Row) string {
-	if !defect.HasValueAfter {
-		return "the value was taken"
+	if !defect.HasValueAfter || defect.JSONAfter != "" {
+		return "the record was taken"
 	}
 	changed, known := answer.Changed(defect.Location.Field, defect.ValueAfter)
 	switch {

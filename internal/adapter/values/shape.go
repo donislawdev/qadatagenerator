@@ -36,6 +36,8 @@ func (s Source) ShapeOf(req generate.Request) generate.Shape {
 		return generate.Shape{Kind: generate.ShapeUUID}
 	case kind == TypeInteger, kind == TypeDecimal:
 		return numberShape(req, kind)
+	case kind == TypeBoolean:
+		return generate.Shape{Kind: generate.ShapeBoolean}
 	}
 	return generate.Shape{Kind: generate.ShapeText}
 }

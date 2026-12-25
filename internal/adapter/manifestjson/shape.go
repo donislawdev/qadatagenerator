@@ -21,6 +21,8 @@ type defectDocument struct {
 	Applied       bool             `json:"applied"`
 	ValueBefore   *string          `json:"value_before,omitempty"`
 	ValueAfter    *string          `json:"value_after,omitempty"`
+	JSONAfter     string           `json:"json_after,omitempty"`
+	OnlyIn        string           `json:"only_in,omitempty"`
 	Expectation   string           `json:"expectation"`
 	Confidence    string           `json:"confidence"`
 	Rationale     string           `json:"rationale"`
@@ -138,6 +140,8 @@ func defectOf(defect manifest.Defect) defectDocument {
 		Rationale:     defect.Rationale,
 		FailureReason: defect.FailureReason,
 		FailureKind:   string(defect.FailureKind),
+		JSONAfter:     defect.JSONAfter,
+		OnlyIn:        string(defect.OnlyIn),
 	}
 	if defect.HasValueBefore {
 		before := defect.ValueBefore

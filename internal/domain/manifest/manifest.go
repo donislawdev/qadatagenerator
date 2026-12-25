@@ -76,6 +76,15 @@ func (l Location) Empty() bool {
 		!l.HasByteOffset && len(l.Related) == 0
 }
 
+// Named is what the damaged value is called: its column, or the key of a value
+// no column stands behind. Empty for damage to a record or a file as a whole.
+func (l Location) Named() string {
+	if l.Field != "" {
+		return l.Field
+	}
+	return l.Path
+}
+
 // Profile is what one specific application is expected to do about a defect.
 //
 // It does not come from this tool. A team owns the file it is read from,
@@ -109,6 +118,13 @@ type Defect struct {
 	HasValueBefore bool
 	ValueAfter     string
 	HasValueAfter  bool
+	// JSONAfter is the exact text the damage left in the JSON object, for damage
+	// a text cannot say: null, a list, a number in quotes. Empty for every other
+	// damage, since nothing JSON has is written as no characters.
+	JSONAfter string
+	// OnlyIn says the damage is in one of the outputs and not in all of them.
+	// Empty is everywhere the record is.
+	OnlyIn Output
 	// Expectation and Confidence are what a test should conclude, copied
 	// from the catalog entry.
 	Expectation catalog.Expectation
@@ -141,6 +157,13 @@ type Defect struct {
 	// Profile is optional and comes from the team's own file.
 	Profile *Profile
 }
+
+// Output is one of the things a run writes a record to.
+type Output string
+
+// InRequests is damage the data file cannot show: the file holds the record
+// whole, and only the request made of it is damaged.
+const InRequests Output = "requests"
 
 // FailureKind is the closed set of ways ordered damage can fail to happen.
 //

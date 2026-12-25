@@ -102,19 +102,19 @@ func (d dataset) key(entity string, row int) response.Place {
 	return response.Place{Entity: entity, Number: row}
 }
 
-// place puts every row of a record in one table of the dataset, or refuses the
-// record with every reason at once.
+// place puts every row in one table of the dataset, or refuses the record they
+// came in with every reason at once.
 //
 // All at once, for the reason the record's own problems are: whoever produced
 // the file runs the tool again after fixing what it named. Grouped by reason,
 // because the likely mistake repeats on every row, and a record of four hundred
 // thousand rows without an entity would otherwise be four hundred thousand
 // sentences in one message.
-func (d dataset) place(actual response.Record) (map[response.Place]response.Row, error) {
-	placed := make(map[response.Place]response.Row, len(actual.Rows))
+func (d dataset) place(rows []response.Row) (map[response.Place]response.Row, error) {
+	placed := make(map[response.Place]response.Row, len(rows))
 	refused := fault.Grouped{}
 	written := map[string]bool{}
-	for _, row := range actual.Rows {
+	for _, row := range rows {
 		at, ok := d.locate(row, refused)
 		if !ok {
 			continue

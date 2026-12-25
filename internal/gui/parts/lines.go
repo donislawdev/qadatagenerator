@@ -297,12 +297,22 @@ func (e *Editor) GoToLine(line int) {
 	line = min(max(line, 1), lines.count())
 	e.endSelection()
 	e.caretTo(lines.textStart(line))
+	GiveKeyboard(e, e)
+}
+
+// GiveKeyboard puts the keyboard on a control, in the window that something
+// already drawn stands in. A control that has only just appeared is in no window
+// yet as far as the toolkit knows, so it cannot be asked about itself.
+//
+// With no application, or a screen built to be read rather than shown, there is
+// no keyboard to give and nothing happens.
+func GiveKeyboard(drawn fyne.CanvasObject, to fyne.Focusable) {
 	app := fyne.CurrentApp()
 	if app == nil {
 		return
 	}
-	if canvas := app.Driver().CanvasForObject(e); canvas != nil {
-		canvas.Focus(e)
+	if canvas := app.Driver().CanvasForObject(drawn); canvas != nil {
+		canvas.Focus(to)
 	}
 }
 

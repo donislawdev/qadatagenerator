@@ -85,6 +85,9 @@ type keys struct {
 	// counted is how many rows each parent table has, so that a row outside
 	// one is named by nothing, as it was when every key was kept.
 	counted map[string]int
+	// before holds the key a row had until damage changed it, by table and row,
+	// for the rows that say what they were.
+	before map[string]map[int]string
 }
 
 func newKeys(rec recipe.Recipe) keys {
@@ -94,7 +97,8 @@ func newKeys(rec recipe.Recipe) keys {
 			parents[entity.Parents[0].Entity] = true
 		}
 	}
-	return keys{parents: parents, kept: make(map[string][]string), counted: make(map[string]int)}
+	return keys{parents: parents, kept: make(map[string][]string), counted: make(map[string]int),
+		before: make(map[string]map[int]string)}
 }
 
 // record notes one row of a table, and keeps its key when a child will ask
@@ -107,6 +111,23 @@ func (k keys) record(entity recipe.Entity, planned dataset.Table, values []strin
 	if len(entity.PrimaryKey) > 0 {
 		k.kept[entity.Name] = append(k.kept[entity.Name], identify(entity, planned, values))
 	}
+}
+
+// undone notes the key the row just recorded had before its damage, when it had
+// another one.
+func (k keys) undone(entity recipe.Entity, planned dataset.Table, values []string) {
+	kept := k.kept[entity.Name]
+	if len(kept) == 0 {
+		return
+	}
+	was := identify(entity, planned, values)
+	if was == kept[len(kept)-1] {
+		return
+	}
+	if k.before[entity.Name] == nil {
+		k.before[entity.Name] = make(map[int]string)
+	}
+	k.before[entity.Name][len(kept)-1] = was
 }
 
 // holds reports whether a parent table has the row a child names, which a

@@ -360,3 +360,33 @@ func TestEverySinkIsHandedEveryEntryInTheOrderTheSinksWereGiven(t *testing.T) {
 		}
 	}
 }
+
+// 🔴 A damaged record carries what it was only when that was asked for, and what
+// it was is not touched by the damage, the missing value among the rest. The same
+// record sent without its damage is what shows that the damage was refused.
+func TestADamagedRecordCarriesWhatItWasOnlyWhenAsked(t *testing.T) {
+	for _, asked := range []bool{false, true} {
+		writer, next, table := writerInto(t, &recorder{log: &[]string{}}, 1)
+		if asked {
+			writer = writer.KeepingOriginals()
+		}
+		sound := dataset.Record{Values: []string{""}, Absent: []bool{true}, Parent: dataset.NoParent}
+		if err := writer.Write(sound); err != nil {
+			t.Fatal(err)
+		}
+		if err := writer.End(table); err != nil {
+			t.Fatal(err)
+		}
+		damaged := next.kept[0]
+		if damaged.Values[0] != "not a number" || damaged.AbsentAt(0) {
+			t.Fatalf("the record was not damaged, so this test proves nothing: %+v", damaged)
+		}
+		before := damaged.BeforeDamage()
+		if asked && (before.Values[0] != "" || !before.AbsentAt(0)) {
+			t.Errorf("before its damage the record is said to be %+v", before)
+		}
+		if !asked && damaged.Object != nil {
+			t.Errorf("nobody asked what the record was, and it carries %+v", damaged.Object)
+		}
+	}
+}

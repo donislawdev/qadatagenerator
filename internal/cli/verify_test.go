@@ -12,6 +12,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/app/verify"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
+	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 )
 
 // manifestFor writes a manifest with the real writer, so that this test cannot
@@ -558,7 +559,7 @@ func TestTheResponseInTheHelpOfVerifyIsOneVerifyReads(t *testing.T) {
 		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 			t.Fatalf("cannot write the example this test reads: %v", err)
 		}
-		_, err := responsefile.Load(path)
+		_, err := responsefile.Load(path, response.UsualReading())
 		return err
 	}
 	if err := read(strings.Replace(example, `"accepted"`, `"approved"`, 1)); err == nil {

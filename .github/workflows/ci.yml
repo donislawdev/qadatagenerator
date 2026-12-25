@@ -233,6 +233,17 @@ jobs:
             GOOS="${target%/*}" GOARCH="${target#*/}" go build -o /dev/null ./cmd/qadg
           done
 
+      # The requests this program writes, sent by curl to the small API of
+      # examples/api, the way the README there says. The API has four mistakes
+      # and every one of them has to be found, and with them repaired there has
+      # to be nothing left to find. It stands in this job because the program is
+      # built here already, and it takes a few seconds.
+      - name: send the example requests to the example API
+        shell: bash
+        run: |
+          go build -o "$RUNNER_TEMP/qadg" ./cmd/qadg
+          python3 .github/scripts/api_example.py "$RUNNER_TEMP/qadg"
+
   # WHAT THE PACKAGES DO, asked on a clean Windows machine rather than read off
   # their text (DEC-377). The guards in internal/guard/packaging_test.go hold
   # the lines that matter, and a line being there is not the install working.

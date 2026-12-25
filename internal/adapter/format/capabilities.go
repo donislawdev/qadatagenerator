@@ -1,8 +1,11 @@
 package format
 
 import (
+	"slices"
+
 	"github.com/donislawdev/qadatagenerator/internal/domain/capability"
 	"github.com/donislawdev/qadatagenerator/internal/domain/dataset"
+	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
 
 // CapabilitiesOf is what a writer brings into a run.
@@ -22,8 +25,10 @@ import (
 // whoever adds the ability adds the capability in the same commit.
 func CapabilitiesOf(format string) []capability.Name {
 	switch format {
-	case NameJSON, NameJSONL:
+	case NameJSON:
 		return []capability.Name{capability.FormatJSON}
+	case NameJSONL:
+		return []capability.Name{capability.FormatJSON, capability.FormatJSONRecord}
 	case NameSQL:
 		// The SQL form brings nothing an entry of the catalog asks for. Damage
 		// to the statements themselves, such as a quote left open, has no entry
@@ -35,6 +40,19 @@ func CapabilitiesOf(format string) []capability.Name {
 		// nothing, so it answers for the empty name too.
 		return []capability.Name{capability.FormatCSV}
 	}
+}
+
+// CapabilitiesIn is what the writer of an output can do with one table of it.
+//
+// It is less than the writer can do at all for a table whose records stand
+// inside the records of another one. They share a line with the record around
+// them, so none of them is a document of its own.
+func CapabilitiesIn(output recipe.Output, table dataset.Table) []capability.Name {
+	names := CapabilitiesOf(output.Format)
+	if table.Parent == "" || output.FilePerEntity {
+		return names
+	}
+	return slices.DeleteFunc(names, func(name capability.Name) bool { return name == capability.FormatJSONRecord })
 }
 
 // The names a recipe uses for the forms this build writes.

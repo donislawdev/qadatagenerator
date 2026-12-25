@@ -141,7 +141,7 @@
     {{- range $cli.damage }}{{ $withDamage = $withDamage | append .group }}{{ end }}
     {{- $withDamage = uniq $withDamage }}
     {{- $shown := slice }}
-    <div class="grid five">
+    <div class="grid four">
       {{- range .cards }}
       {{- if not (in $withDamage .code) }}{{ errorf "the home page describes the group %q, in which the program carries out no damage" .code }}{{ end }}
       {{- $shown = $shown | append .code }}

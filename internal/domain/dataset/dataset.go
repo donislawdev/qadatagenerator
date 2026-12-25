@@ -127,6 +127,10 @@ type Record struct {
 	// first may accept the second. Whoever reads a file somebody else wrote
 	// knows nothing of the kind, and leaves this nil.
 	Absent []bool
+	// Object is what damage did to the object this record is written as in JSON,
+	// and is nil for a record it left alone. It is one word rather than its
+	// members, because a run without damage carries it in every record too.
+	Object *Object
 	// Parent is the row index of the parent record, or NoParent.
 	//
 	// It travels with the row rather than being looked up later, because the

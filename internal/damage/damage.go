@@ -76,6 +76,9 @@ type Job struct {
 	Seed string
 	// Can is what this run is able to do, gathered from every supplier.
 	Can capability.Set
+	// Reach is what the writers can do table by table, by the name of the table,
+	// or nil when every table is written the same way (corrupt.Reach).
+	Reach map[string]corrupt.Reach
 	// Schemes is the registry the damage of a numbered column goes through.
 	Schemes Providers
 }
@@ -94,6 +97,11 @@ type Ask struct {
 	Next generate.Writer
 	// Form is the extra shape the manifest is exported in, empty for none.
 	Form string
+	// Requests is told of every entry as well, in a run that writes requests, and
+	// is nil in every other.
+	Requests corrupted.Entries
+	// Originals asks for every damaged record to carry what it was before.
+	Originals bool
 }
 
 // choices builds the engine of a job and the selector over it.
@@ -101,7 +109,8 @@ func (j Job) choices() (corrupt.Engine, *corrupt.Selector, error) {
 	// What the damage carries with it is added here, once, rather than by each
 	// mode that builds a job (mutators.Brings).
 	can := j.Can.With(mutators.Brings()...)
-	engine := corrupt.New(j.Described, mutatorRegistry{}, schemeRegistry{j.Schemes}, can, seed.New(j.Seed))
+	engine := corrupt.New(j.Described, mutatorRegistry{}, schemeRegistry{j.Schemes}, can, seed.New(j.Seed)).
+		Within(j.Reach)
 	selector, err := corrupt.NewSelector(j.Policy, j.Schema, engine, j.Tables)
 	return engine, selector, err
 }
@@ -323,8 +332,15 @@ func Start(ask Ask) (*Run, error) {
 	if err != nil {
 		return nil, err
 	}
+	if ask.Requests != nil {
+		sinks.all = append(sinks.all, ask.Requests)
+	}
+	writer := corrupted.New(ask.Next, engine, selector, sinks.all, ask.Schema)
+	if ask.Originals {
+		writer.KeepingOriginals()
+	}
 	run := &Run{
-		writer:  corrupted.New(ask.Next, engine, selector, sinks.all, ask.Schema),
+		writer:  writer,
 		entries: sinks.canonical, exported: sinks.exported, skipped: selector.Skipped(),
 	}
 	for _, layer := range corrupt.LayersOf(ask.Policy) {

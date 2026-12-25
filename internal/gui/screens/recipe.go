@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipefile"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/damage"
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
@@ -37,21 +38,29 @@ const (
 	sampleRecipeApplied = 2
 	sampleRecipeKinds   = 22
 	sampleRecipeSkipped = 13
+	sampleRecipeFile    = "customer.csv"
+	// sampleFolder is where the runs of the samples wrote, on every screen.
+	sampleFolder = "a-directory"
 )
 
 // recipeRunFor is the way to write for a state, which never writes.
-func recipeRunFor(ran RecipeRun) recipeview.Write {
+func recipeRunFor(ran RecipeRun, sends Sending) recipeview.Write {
 	if ran == RecipeRanNothing {
 		return nil
 	}
-	return func([]byte, produce.Settings, generate.Halt) (produce.Written, error) {
-		return produce.Written{
-			Files:   produce.Writes([]string{"customer.csv"}, true, ""),
+	return func([]byte, produce.Settings, requests.Wanted, generate.Halt) (produce.Written, error) {
+		written := produce.Written{
+			Files:   produce.Writes([]string{sampleRecipeFile}, true, ""),
 			Rows:    sampleRecipeRows,
 			Damaged: true,
 			Counts: damage.Counts{Requested: sampleRecipeOrdered, Applied: sampleRecipeApplied,
 				Kinds: sampleRecipeKinds, Skipped: make([]manifest.Skipped, sampleRecipeSkipped)},
-		}, nil
+		}
+		if sends.Tool != "" {
+			written.Sends, written.Requests = sends.left(), sampleRecipeRows
+			written.Files = produce.Writes(append([]string{sampleRecipeFile}, written.Sends.Tool.Files...), true, "")
+		}
+		return written, nil
 	}
 }
 
@@ -90,6 +99,7 @@ func settleRecipe(screen *recipeview.View, state State) {
 	if state.Form != "" {
 		screen.ChooseForm(state.Form)
 	}
+	settleSending(screen.Sends(), state.Sends)
 	if state.Wrote != RecipeRanNothing {
 		screen.Start()
 	}
@@ -99,7 +109,8 @@ func settleRecipe(screen *recipeview.View, state State) {
 // says about a RECIPE, what it says about the BUILD, which is the same picture
 // whatever anybody types, and where the keyboard STANDS.
 func recipeStates() []State {
-	return slices.Concat(recipeStatesOfTheAnswer(), recipeStatesOfTheHints(), recipeStatesOfTheKeyboard())
+	return slices.Concat(recipeStatesOfTheAnswer(), recipeStatesOfTheHints(), recipeStatesOfTheKeyboard(),
+		recipeStatesOfRequests())
 }
 
 // recipeStatesOfTheAnswer are the answers this screen can give.
@@ -169,7 +180,7 @@ func recipeStatesOfTheWriting() []State {
 				"one state where the button is not the thing saying what is missing",
 			Screen: screenRecipe,
 			Recipe: CleanRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 		},
 		{
 			Name: "recipe-taken",
@@ -178,8 +189,8 @@ func recipeStatesOfTheWriting() []State {
 				"allows replacing them (UX-GUI-014)",
 			Screen: screenRecipe,
 			Recipe: CleanRecipe,
-			Into:   "a-directory",
-			Taken:  []string{"customer.csv"},
+			Into:   sampleFolder,
+			Taken:  []string{sampleRecipeFile},
 		},
 		{
 			Name: "recipe-no-rows",
@@ -210,7 +221,7 @@ func recipeStatesOfTheDamage() []State {
 				"sentence saying the rows shown are the rows before the damage (DEC-252)",
 			Screen: screenRecipe,
 			Recipe: PolicyRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 			Form:   "csv",
 		},
 		{
@@ -219,7 +230,7 @@ func recipeStatesOfTheDamage() []State {
 				"which says that nothing will be exported rather than going grey",
 			Screen: screenRecipe,
 			Recipe: CleanRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 			Form:   "csv",
 		},
 		{
@@ -229,7 +240,7 @@ func recipeStatesOfTheDamage() []State {
 				"whoever compares two numbers",
 			Screen: screenRecipe,
 			Recipe: PolicyRecipe,
-			Into:   "a-directory",
+			Into:   sampleFolder,
 			Wrote:  RecipeRanDamaged,
 		},
 	}
@@ -296,7 +307,7 @@ func recipeStatesOfTheKeyboardOnTheCards() []State {
 			Purpose:  "the keyboard on the preview itself, which is where the arrow keys move a cell at a time",
 			Screen:   screenRecipe,
 			Recipe:   CleanRecipe,
-			Keyboard: Keyboard{Tabs: 16},
+			Keyboard: Keyboard{Tabs: 17},
 		},
 		{
 			Name: "recipe-focus-button",
@@ -304,15 +315,15 @@ func recipeStatesOfTheKeyboardOnTheCards() []State {
 				"closes the second step under the editor, after every setting it uses",
 			Screen:   screenRecipe,
 			Recipe:   CleanRecipe,
-			Into:     "a-directory",
-			Keyboard: Keyboard{Tabs: 15},
+			Into:     sampleFolder,
+			Keyboard: Keyboard{Tabs: 16},
 		},
 		{
 			Name: "recipe-focus-example",
 			Purpose: "the keyboard on the first of the examples to start from, which are in the card " +
 				"on the empty screen and nowhere else",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 16},
+			Keyboard: Keyboard{Tabs: 17},
 		},
 		{
 			Name: "recipe-focus-generators",
@@ -320,7 +331,7 @@ func recipeStatesOfTheKeyboardOnTheCards() []State {
 				"heading somebody opens rather than a wall of names nobody asked for, after " +
 				"one stop for every example above it",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 24},
+			Keyboard: Keyboard{Tabs: 25},
 		},
 	}
 }
@@ -357,7 +368,7 @@ func recipeStatesOfTheKeyboardAtTheEditor() []State {
 			Purpose:  "the keyboard on the card holding the answer, which the toolkit's own scrolling area never lets it reach",
 			Screen:   screenRecipe,
 			Recipe:   BrokenRecipe,
-			Keyboard: Keyboard{Tabs: 15},
+			Keyboard: Keyboard{Tabs: 16},
 		},
 	}
 }

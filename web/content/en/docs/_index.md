@@ -11,6 +11,7 @@ cards:
   - /docs/manifest
   - /docs/damage-a-file
   - /docs/verify
+  - /docs/api-requests
   - /docs/window
   - /docs/ci
   - /docs/cli

@@ -11,6 +11,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
+	"github.com/donislawdev/qadatagenerator/internal/gui/requestparts"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -30,6 +31,7 @@ const (
 	cardLimits
 	cardWhole
 	cardFormat
+	cardStatuses
 	cardUnread
 )
 
@@ -54,18 +56,23 @@ func (s Screen) has(what cardShows) int {
 
 // cardTitles is the heading over the card for each thing it holds.
 var cardTitles = map[cardShows]i18n.Key{
-	cardEntry:  i18n.ManifestHeadingEntry,
-	cardRun:    i18n.ManifestHeadingRun,
-	cardLimits: i18n.ManifestHeadingLimits,
-	cardWhole:  i18n.ManifestHeadingWhole,
-	cardFormat: i18n.ManifestHeadingFormat,
-	cardUnread: i18n.ManifestHeadingUnread,
+	cardEntry:    i18n.ManifestHeadingEntry,
+	cardRun:      i18n.ManifestHeadingRun,
+	cardLimits:   i18n.ManifestHeadingLimits,
+	cardWhole:    i18n.ManifestHeadingWhole,
+	cardFormat:   i18n.ManifestHeadingFormat,
+	cardStatuses: i18n.ManifestHeadingStatuses,
+	cardUnread:   i18n.ManifestHeadingUnread,
 }
 
 // held is what the card holds as the screen stands. While a file is being read
 // it says so under the heading of an entry, whatever it was set to hold.
+//
+// The statuses are the exception, because typing one is what has a response read
+// again: a card that let go of the field for it would take the field from under
+// the keyboard on every status. The band says that a file is being read.
 func (v *View) held() cardShows {
-	if v.Reading() || v.showing == cardUnread && v.reads.failed == nil {
+	if v.Reading() && v.showing != cardStatuses || v.showing == cardUnread && v.reads.failed == nil {
 		return cardEntry
 	}
 	return v.showing
@@ -184,6 +191,20 @@ func (v *View) ShowLimits() {
 	}
 	v.show(cardLimits)
 }
+
+// ShowStatuses puts what the HTTP statuses of the response mean in the card,
+// which is what the button beside the response does, and it is exported for a
+// picture of that state. It does nothing with a response that carries verdicts,
+// because the button is not there then either.
+func (v *View) ShowStatuses() {
+	if !v.screen.ByStatus {
+		return
+	}
+	v.show(cardStatuses)
+}
+
+// Statuses is the two fields in that card, for a caller with no keyboard.
+func (v *View) Statuses() *requestparts.Statuses { return v.statuses }
 
 // ShowFormat puts what a response file holds in the card, which is what the
 // button beside the one opening a response does, and it is exported for a

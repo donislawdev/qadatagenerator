@@ -47,6 +47,8 @@ const (
 
 // The flags those verbs take.
 const (
+	Accept        = "--accept"
+	Auth          = "--auth"
 	BirthDate     = "--birth-date"
 	Count         = "--count"
 	Delimiter     = "--delimiter"
@@ -58,11 +60,17 @@ const (
 	Layers        = "--layers"
 	Locale        = "--locale"
 	Manifest      = "--manifest"
+	Method        = "--method"
 	Out           = "--out"
 	Overwrite     = "--overwrite"
 	PerRow        = "--per-row"
+	Reject        = "--reject"
+	Requests      = "--requests"
 	Rows          = "--rows"
 	Seed          = "--seed"
+	SendOriginal  = "--send-original"
+	Types         = "--types"
+	URL           = "--url"
 )
 
 // Setting is the flag of quick that gives a generator the setting of that name.
@@ -82,8 +90,9 @@ var Verbs = []string{Quick, Generate, Corrupt, Verify, Inspect}
 
 // Flags is every flag named above, for the same reason.
 var Flags = []string{
-	BirthDate, Count, Delimiter, DryRun, ExcludeFields, Format, Gender, Kind, Layers,
-	Locale, Manifest, Out, Overwrite, PerRow, Rows, Seed,
+	Accept, Auth, BirthDate, Count, Delimiter, DryRun, ExcludeFields, Format, Gender, Kind, Layers,
+	Locale, Manifest, Method, Out, Overwrite, PerRow, Reject, Requests, Rows, Seed, SendOriginal,
+	Types, URL,
 }
 
 // StandardInput is the argument that has a verb read its values from standard

@@ -1,5 +1,5 @@
 ---
-translatedFrom: ec510353effccb6c32a9f5da995ee8299d58e1f8
+translatedFrom: 4c9160cfaa17fe3dd4fedbca29fe38a4d7c5226c
 title: Sprawdź, co zrobiła aplikacja
 seoTitle: "Porównaj to, co zrobiła aplikacja, z manifestem"
 description: "Zapisz, co twoja aplikacja zrobiła z każdym wierszem, a qadg verify wypisze każdy wiersz niezgodny z manifestem, z kodem wyjścia, na którym build może paść."
@@ -14,7 +14,7 @@ Zaimportuj popsuty plik do aplikacji i zapisz, co zrobiła z każdym wierszem, j
 
 `verdict` to `accepted`, `rejected` albo `error`. To ostatnie jest dla aplikacji, która nie zrobiła ani jednego, ani drugiego, na przykład gdy test nie był zalogowany albo serwer miał awarię. `error` kończy porównanie porażką, bo ten wiersz nie dostał odpowiedzi. `code` jest opcjonalny: to własny kod aplikacji mówiący, co się stało, który `verify` powtarza w raporcie. Gdy możesz odczytać to, co aplikacja zapisała, dodaj `stored`, a `verify` odróżni wartość, która przetrwała, od takiej, którą aplikacja po cichu zmieniła. Każde dodane pole poszerza to, co porównanie może powiedzieć, a raport mówi, na które pytania nie umiał odpowiedzieć.
 
-Test, który wysyła każdy wiersz do API, może zamiast tego zapisać plik CSV z numerami wierszy i statusami HTTP:
+Jeśli twoja aplikacja ma API, być może nie musisz niczego zapisywać. [Żądania przygotowane przez `qadg`](/docs/api-requests/) dla curla, k6 albo JMetera zostawiają plik z odpowiedziami, który `verify` czyta. Twój własny test, który wysyła każdy wiersz do API, też może zapisać taki plik, czyli CSV z numerami wierszy i statusami HTTP:
 
 ```csv
 row,status
@@ -23,7 +23,11 @@ row,status
 323,422
 ```
 
-Status od 200 do 299 jest czytany jako `accepted`, 400, 413, 415 i 422 jako `rejected`, a każdy inny jako `error`.
+Status od 200 do 299 jest czytany jako `accepted`, 400, 413, 415 i 422 jako `rejected`, a każdy inny jako `error`. Jeśli twoje API odpowiada inaczej, podaj to przez `--accept` i `--reject`:
+
+```bash
+qadg verify --accept 201 --reject 422,409 expectation-manifest.json results.csv
+```
 
 Wysyłaj też wiersze niezepsute, nie tylko zepsute. Bez nich aplikacja, która odrzuca wszystko, wyglądałaby tak samo jak ta, której walidacja działa. `verify` odróżnia jedną od drugiej tylko po wierszach, które powinny przejść.
 
@@ -47,7 +51,7 @@ Plik, który już istnieje, zostaje nietknięty, chyba że dodasz `--overwrite`.
 
 ## W oknie
 
-Ekran Check results otwiera manifest i zapis tego, co zrobiła twoja aplikacja, przechodzi przez każde zamówione uszkodzenie i pokazuje, gdzie się nie zgadzają. Przycisk Save the result zapisuje ten sam plik JSON albo JUnit.
+Ekran Check results otwiera manifest i zapis tego, co zrobiła twoja aplikacja, przechodzi przez każde zamówione uszkodzenie i pokazuje, gdzie się nie zgadzają. Przycisk HTTP statuses ustala, które statusy znaczą przyjęcie, a które odrzucenie. Przycisk Save the result zapisuje ten sam plik JSON albo JUnit.
 
 ## Format
 

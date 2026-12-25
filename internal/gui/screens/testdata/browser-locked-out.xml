@@ -391,33 +391,41 @@
 													<container pos="12,0" size="794x34">
 														<rectangle size="794x34"/>
 														<container size="794x34">
-															<spacer size="794x8"/>
-															<container pos="0,8" size="794x16">
-																<container size="794x16">
-																	<container size="296x16">
-																		<text bold size="156x16">application-response.json</text>
-																		<text color="disabled" pos="164,0" size="131x16">· 5 of 6 rows answered</text>
+															<spacer size="794x4"/>
+															<container pos="0,4" size="794x24">
+																<container size="794x24">
+																	<container size="347x24">
+																		<container size="156x24">
+																			<spacer size="156x4"/>
+																			<text bold pos="0,4" size="156x16">application-response.json</text>
+																			<spacer pos="0,20" size="156x4"/>
+																		</container>
+																		<container pos="164,0" size="183x24">
+																			<container size="4x24">
+																				<spacer size="4x4"/>
+																				<text color="disabled" pos="0,4" size="4x16">·</text>
+																				<spacer pos="0,20" size="4x4"/>
+																			</container>
+																			<container pos="8,0" size="15x24">
+																				<spacer size="15x4"/>
+																				<image fillMode="contain" pos="0,4" rsc="circle-alert-ee626d-15.svg" size="15x15"/>
+																				<spacer pos="0,19" size="15x4"/>
+																			</container>
+																			<container pos="27,0" size="155x24">
+																				<spacer size="155x4"/>
+																				<text color="error" pos="0,4" size="155x16">1 undamaged and rejected</text>
+																				<spacer pos="0,20" size="155x4"/>
+																			</container>
+																		</container>
 																	</container>
-																	<container pos="304,0" size="183x16">
-																		<container size="4x16">
-																			<spacer size="4x0"/>
-																			<text color="disabled" size="4x16">·</text>
-																			<spacer pos="0,16" size="4x0"/>
-																		</container>
-																		<container pos="8,0" size="15x16">
-																			<spacer size="15x0"/>
-																			<image fillMode="contain" rsc="circle-alert-ee626d-15.svg" size="15x15"/>
-																			<spacer pos="0,15" size="15x0"/>
-																		</container>
-																		<container pos="27,0" size="155x16">
-																			<spacer size="155x0"/>
-																			<text color="error" size="155x16">1 undamaged and rejected</text>
-																			<spacer pos="0,16" size="155x0"/>
-																		</container>
-																	</container>
+																	<widget pos="347,0" size="446x24" type="*widget.Label">
+																		<widget size="446x24" type="*widget.RichText">
+																			<text color="disabled" pos="4,4" size="131x16">· 5 of 6 rows answered</text>
+																		</widget>
+																	</widget>
 																</container>
 															</container>
-															<spacer pos="0,25" size="794x8"/>
+															<spacer pos="0,29" size="794x4"/>
 														</container>
 													</container>
 												</container>
