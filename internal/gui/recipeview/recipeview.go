@@ -163,10 +163,12 @@ type View struct {
 	content     fyne.CanvasObject
 
 	// The controls that answer what can be written here rather than what is
-	// written: the examples to start from and the list of generators. They
+	// written: the description of an API or the examples to start from, and the
+	// list of generators. They
 	// belong to the build and not to the recipe, so none is rebuilt when the
 	// answer changes.
 	examples   []example
+	fromAPI    *parts.Button
 	generators *parts.Disclosure
 	// vocabulary is what the list under the caret offers from the build rather
 	// than from the recipe (suggest.go).
@@ -630,6 +632,7 @@ func (v *View) answerContent() []fyne.CanvasObject {
 func (v *View) empty() []fyne.CanvasObject {
 	return []fyne.CanvasObject{
 		paint.Paragraph(v.text.T(i18n.RecipeEmpty)),
+		v.apiOffer(),
 		paint.Column(palette.NameStepTight,
 			paint.Caption(v.text.T(i18n.RecipeExample)),
 			v.exampleRows()),

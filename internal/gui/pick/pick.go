@@ -79,6 +79,11 @@ func Recipes(text i18n.Catalogue) Sort {
 	return Sort{Name: text.T(i18n.PickSortRecipe), Patterns: []string{"*.yaml", "*.yml"}}
 }
 
+// Descriptions is the kind the description of an API is.
+func Descriptions(text i18n.Catalogue) Sort {
+	return Sort{Name: text.T(i18n.PickSortAPI), Patterns: []string{"*.yaml", "*.yml", "*.json"}}
+}
+
 // JSON is the kind a manifest is.
 func JSON(text i18n.Catalogue) Sort {
 	return Sort{Name: text.T(i18n.PickSortJSON), Patterns: []string{"*.json"}}

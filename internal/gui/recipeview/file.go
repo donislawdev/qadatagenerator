@@ -10,6 +10,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/recipefile"
+	"github.com/donislawdev/qadatagenerator/internal/draft"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/background"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
@@ -56,6 +57,11 @@ type recipeFile struct {
 	// screen, and stop ends a run, which somebody closing the window during a save
 	// asks for.
 	changed, stop func()
+	// sends is told where the records of a recipe made from the description of
+	// an API go (api.go).
+	sends func(draft.Draft)
+	// choosing is the last question about an operation, for a test to choose in.
+	choosing *apiQuestion
 
 	// kept is the file as it was opened or last saved, which is what is compared
 	// with the field to say whether anything is unsaved. Empty for a recipe never
@@ -84,7 +90,7 @@ type recipeFile struct {
 func (v *View) buildFile(window fyne.Window) {
 	f := &recipeFile{
 		text: v.text, work: v.work, picker: v.picker, asking: parts.AskingOver(window),
-		editor: v.editor, changed: v.drawCommand, stop: v.Stop,
+		editor: v.editor, changed: v.drawCommand, stop: v.Stop, sends: v.sendTo,
 		reads: background.NewLatest(v.work.Read),
 		// The name of the file is cut rather than folded, so a long one gives
 		// up its end rather than widening the column it stands in.
@@ -181,39 +187,50 @@ func (f *recipeFile) unsaved() bool {
 // answered in a test.
 func (f *recipeFile) asked() *parts.Question { return f.asking.Open() }
 
-// open reads a recipe file into the field, off the thread that draws.
+// open reads a file into the field, off the thread that draws.
 //
 // It does not ask about the recipe on the screen, which the button does before
 // calling this and a drop does once its file is read (dropped).
-//
-// 🔴 The read goes to a place of work for the reason the check does: a file can
-// be on a share that answers slowly or a pipe that never answers, and the
-// window has to go on answering meanwhile.
-func (f *recipeFile) open(path string) { f.read(path, f.took) }
+func (f *recipeFile) open(path string) { f.read(path, func(put func()) { put() }) }
 
-// read reads a recipe file off the thread that draws and hands what it read to
-// then, or says why it could not be read and changes nothing else.
-func (f *recipeFile) read(path string, then func(recipefile.Opened)) {
+// read reads a file and hands place the way to put it in the field. The
+// description of an API is a file like any other to the person holding it, so
+// one opened here is made into a recipe rather than refused as a broken one.
+func (f *recipeFile) read(path string, place func(put func())) {
+	f.away(path, i18n.RecipeNotOpened, func() (func(), error) {
+		if found, isAPI, err := findAPI(path); isAPI || err != nil {
+			return func() { f.askOperation(found, place) }, err
+		}
+		opened, err := recipefile.Read(path)
+		return func() { place(func() { f.took(opened) }) }, err
+	})
+}
+
+// away does the work on a file off the thread that draws, with the line beside
+// the heading naming it meanwhile, and carries out what the work answers with.
+// Work that fails is said under the title given, and changes nothing else.
+//
+// 🔴 It goes to a place of work for the reason the check does: a file can be on
+// a share that answers slowly or a pipe that never answers, and the window has
+// to go on answering meanwhile.
+func (f *recipeFile) away(path string, failed i18n.Key, work func() (func(), error)) {
 	f.opening = path
 	f.draw()
-	f.reads.Ask(func(*background.Stopper) func() {
-		opened, err := recipefile.Read(path)
-		return func() {
-			f.opening = ""
-			if err != nil {
-				f.draw()
-				f.tell(i18n.RecipeNotOpened, fault.Says(err))
-				return
-			}
-			then(opened)
-		}
-	}, func(err error) func() {
+	ended := func(then func()) func() {
 		return func() {
 			f.opening = ""
 			f.draw()
-			f.tell(i18n.RecipeNotOpened, fault.Says(err))
+			then()
 		}
-	})
+	}
+	refused := func(err error) func() { return ended(func() { f.tell(failed, fault.Says(err)) }) }
+	f.reads.Ask(func(*background.Stopper) func() {
+		then, err := work()
+		if err != nil {
+			return refused(err)
+		}
+		return ended(then)
+	}, refused)
 }
 
 // took puts a recipe read from a file on the screen and remembers the file.
@@ -221,9 +238,11 @@ func (f *recipeFile) read(path string, then func(recipefile.Opened)) {
 // The file is remembered BEFORE the text goes in, because putting the text in
 // judges it and draws the line beside the heading, which must then say saved
 // rather than changed.
-func (f *recipeFile) took(opened recipefile.Opened) {
-	f.kept = opened
-	f.editor.SetText(opened.Text)
+func (f *recipeFile) took(opened recipefile.Opened) { f.put(opened, opened.Text) }
+
+func (f *recipeFile) put(kept recipefile.Opened, text string) {
+	f.kept = kept
+	f.editor.SetText(text)
 	f.draw()
 	f.changed()
 	focusOn(f.editor)
@@ -247,17 +266,22 @@ func (f *recipeFile) took(opened recipefile.Opened) {
 // A question still open when the read answers is one the person is answering,
 // about closing the window or about a save, and the drop gives way to it.
 func (f *recipeFile) dropped(dropped []fyne.URI) {
-	if len(dropped) == 0 || f.asked() != nil || f.saving {
+	if len(dropped) == 0 || f.busy() {
 		return
 	}
-	f.read(dropped[0].Path(), func(opened recipefile.Opened) {
-		if f.asked() != nil || f.saving {
-			f.draw()
-			return
-		}
-		f.keepFirst(func() { f.took(opened) }, func() {})
-	})
+	f.read(dropped[0].Path(), f.orKeep)
 }
+
+// orKeep puts something in the field once the recipe there is saved or let go.
+func (f *recipeFile) orKeep(put func()) {
+	if !f.busy() {
+		f.keepFirst(put, func() {})
+	}
+}
+
+// busy reports a question waiting for an answer or a save going on, which
+// whatever has just been read gives way to.
+func (f *recipeFile) busy() bool { return f.asked() != nil || f.saving }
 
 // chooseToOpen asks about the recipe on the screen, then for a file.
 func (f *recipeFile) chooseToOpen() {
@@ -266,7 +290,7 @@ func (f *recipeFile) chooseToOpen() {
 	}
 	f.keepFirst(func() {
 		f.picker.Pick(pick.Ask{Kind: pick.File, Title: f.text.T(i18n.PickRecipeTitle),
-			Sorts: []pick.Sort{pick.Recipes(f.text)}, In: f.besideTheFile()}, func(path string, err error) {
+			Sorts: []pick.Sort{pick.Recipes(f.text), pick.Descriptions(f.text)}, In: f.besideTheFile()}, func(path string, err error) {
 			if err != nil {
 				f.tell(i18n.RecipeNotOpened, fault.Says(err))
 				return

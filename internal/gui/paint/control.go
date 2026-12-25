@@ -507,6 +507,12 @@ type ChooserLook struct {
 	// - see ChooserWidth below.
 	Width float32
 
+	// Most is a ceiling: a value that needs more is cut and ends in an ellipsis.
+	// Zero means none, which is right wherever this program wrote the values. A
+	// value that came from outside is as long as somebody made it, and without a
+	// ceiling the control and the window around it would grow to hold it.
+	Most float32
+
 	// Unchosen marks a value that is the placeholder rather than a choice, so
 	// that the words standing in for an answer do not read as one.
 	Unchosen bool
@@ -552,6 +558,11 @@ type ChooserLook struct {
 //     written on it, which is the entire reason parts.Flooded existed until
 //     DEC-253 deleted it.
 func ChooserFace(look ChooserLook) fyne.CanvasObject {
+	if look.Most > 0 {
+		around := ChooserFace(ChooserLook{}).MinSize().Width
+		look.Value = CutToWidth(look.Value, theme.TypeBody, look.Most-around)
+		look.Width = min(look.Width, look.Most)
+	}
 	ink := theme.TextPrimary
 	under, edge := pointerGround(look.Hovered, look.Pressed)
 	if look.Focused && !look.Disabled {

@@ -40,6 +40,8 @@ func catalogueStates() []State {
 			"the command at the foot of a screen, longer than the window with the way to move along it, and with a sentence under it"),
 		page("catalogue-questions", catalogue.PageQuestions,
 			"the question a dialog asks, with the way out first and the main answer last and filled"),
+		page("catalogue-choices", catalogue.PageChoices,
+			"the question with two lists to choose from, one of them holding an entry longer than the list is wide"),
 	}
 }
 

@@ -1,6 +1,7 @@
 package parts
 
 import (
+	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -230,6 +231,30 @@ func TestTheChooserDoesNotChangeWidthWhenSomethingIsChosen(t *testing.T) {
 	if narrow != wide {
 		t.Errorf("the chooser asks for %v holding a short value and %v holding a long one, "+
 			"so the row it stands in moves when somebody chooses", narrow, wide)
+	}
+}
+
+// A name out of somebody's file is as long as they made it, so a chooser with a
+// ceiling cuts it and keeps its width, whichever value it holds. The canary is
+// the same chooser without the ceiling, which grows past it.
+func TestAChooserWithACeilingCutsAValueThatNeedsMore(t *testing.T) {
+	const most = 300
+	long := strings.Repeat("W", 200)
+	chooser := NewSelect([]string{"pl", long}, nil)
+	chooser.SetSelected(long)
+	if free := chooser.MinSize().Width; free <= most {
+		t.Fatalf("the long value asks for %v, so a ceiling of %v would prove nothing", free, most)
+	}
+
+	chooser.AtMost(most)
+	for _, value := range []string{"pl", long} {
+		chooser.SetSelected(value)
+		if width := chooser.MinSize().Width; width != most {
+			t.Errorf("a chooser of at most %v asks for %v", most, width)
+		}
+	}
+	if chooser.Selected != long {
+		t.Errorf("cutting what is shown changed what is chosen to %q", chooser.Selected)
 	}
 }
 
