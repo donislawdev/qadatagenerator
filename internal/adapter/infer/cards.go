@@ -5,7 +5,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
 
-// cardHeaders maps a header, as foldedHeader writes it, onto what the column
+// cardHeaders maps a header, as Folded writes it, onto what the column
 // under it holds about a payment card.
 //
 // # Why these are read, and only beside a column of card numbers
@@ -52,6 +52,14 @@ var cardHeaders = map[string]recipe.CardPart{
 	"datawa\U0000017cno\U0000015bcikarty": recipe.CardExpiryDate,
 }
 
+// CardPartOf returns what a header says its column holds about a payment card,
+// and false when the header is not one this build reads. The words are weak on
+// their own, so a caller asks this only beside a card number.
+func CardPartOf(header string) (recipe.CardPart, bool) {
+	part, named := cardHeaders[Folded(header)]
+	return part, named
+}
+
 // cardPartsBeside marks the columns that hold the security code or the expiry
 // date of a card, in a file with exactly one column of card numbers.
 //
@@ -73,7 +81,7 @@ func (s *Schema) cardPartsBeside(carriers map[string]provider.Provider) {
 		return
 	}
 	for at := range s.fields {
-		part, named := cardHeaders[foldedHeader(s.fields[at].Name)]
+		part, named := CardPartOf(s.fields[at].Name)
 		if !named || s.fields[at].Scheme != "" {
 			continue
 		}

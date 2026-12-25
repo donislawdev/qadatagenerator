@@ -43,6 +43,9 @@ const (
 	// Inspect is the Check values screen, which answers the values in its field
 	// the way qadg inspect answers the values it is given.
 	Inspect = "inspect"
+	// Recipe is the opening of the description of an API on the Recipe screen,
+	// which writes the recipe into its field.
+	Recipe = "recipe"
 )
 
 // The flags those verbs take.
@@ -61,6 +64,7 @@ const (
 	Locale        = "--locale"
 	Manifest      = "--manifest"
 	Method        = "--method"
+	Operation     = "--operation"
 	Out           = "--out"
 	Overwrite     = "--overwrite"
 	PerRow        = "--per-row"
@@ -86,12 +90,12 @@ func Setting(name string) string { return "--" + strings.ReplaceAll(name, "_", "
 
 // Verbs is every verb named above, so a test can close the register from the
 // side the constants are on.
-var Verbs = []string{Quick, Generate, Corrupt, Verify, Inspect}
+var Verbs = []string{Quick, Generate, Corrupt, Verify, Inspect, Recipe}
 
 // Flags is every flag named above, for the same reason.
 var Flags = []string{
 	Accept, Auth, BirthDate, Count, Delimiter, DryRun, ExcludeFields, Format, Gender, Kind, Layers,
-	Locale, Manifest, Method, Out, Overwrite, PerRow, Reject, Requests, Rows, Seed, SendOriginal,
+	Locale, Manifest, Method, Operation, Out, Overwrite, PerRow, Reject, Requests, Rows, Seed, SendOriginal,
 	Types, URL,
 }
 

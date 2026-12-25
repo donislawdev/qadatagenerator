@@ -13,6 +13,7 @@ const (
 	PickManifestTitle Key = "pick.manifest.title"
 	PickResponseTitle Key = "pick.response.title"
 	PickRecipeTitle   Key = "pick.recipe.title"
+	PickAPITitle      Key = "pick.api.title"
 	PickSaveAsTitle   Key = "pick.save-as.title"
 	PickReportTitle   Key = "pick.report.title"
 	PickResultTitle   Key = "pick.result.title"
@@ -20,6 +21,7 @@ const (
 	// The kinds of file the choosers offer first.
 	PickSortText    Key = "pick.sort.text"
 	PickSortRecipe  Key = "pick.sort.recipe"
+	PickSortAPI     Key = "pick.sort.api"
 	PickSortJSON    Key = "pick.sort.json"
 	PickSortAnswers Key = "pick.sort.answers"
 	PickSortJUnit   Key = "pick.sort.junit"
@@ -50,7 +52,8 @@ const (
 // what the test closes.
 var pickKeys = []Key{
 	PickEveryFile, PickDamageTitle, PickOutTitle, PickManifestTitle, PickResponseTitle,
-	PickRecipeTitle, PickSaveAsTitle, PickReportTitle, PickResultTitle, PickSortText, PickSortRecipe, PickSortJSON,
+	PickRecipeTitle, PickAPITitle, PickSaveAsTitle, PickReportTitle, PickResultTitle, PickSortText, PickSortRecipe,
+	PickSortAPI, PickSortJSON,
 	PickSortAnswers, PickSortJUnit, PickSaveWhere, PickSaveField, PickSaveFolder, PickSaveNotWhole, PickSaveIsFolder,
 	PickSaveNoFolder, PickReplaceSays, PickWaiting, PickStop, PickNotHere,
 }

@@ -1,5 +1,5 @@
 ---
-translatedFrom: eed7f4e5d152fe613215e45ee82ac031a09aed34
+translatedFrom: 693a00b1eb73aa85a4263d54ab5b401a7b86e5c6
 title: Wyślij dane do swojego API
 seoTitle: "Żądania do testów API: Postman, Bruno, curl, k6, JMeter"
 description: "Zapisz każdy rekord jako żądanie dla Postmana, Bruno, curla, k6 albo JMetera, razem z oczekiwaną odpowiedzią API, i sprawdź, które złe rekordy przeszły."
@@ -77,6 +77,10 @@ qadg corrupt --layers L2,L3 --types quantity=integer,active=boolean --requests b
 ```
 
 Żądania zawierają rekordy z twojego pliku. Jeśli to prawdziwe osoby, wysyłaj je tylko tam, gdzie te dane mogą trafić.
+
+## Z opisu twojego API
+
+Jeśli masz plik OpenAPI, [`qadg recipe`](/docs/openapi/) zapisze przepis na jego podstawie i wypisze polecenie z wypełnionym adresem, metodą i tokenem.
 
 ## Wypróbuj na małym API
 

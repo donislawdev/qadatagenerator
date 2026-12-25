@@ -321,9 +321,9 @@ func recipeStatesOfTheKeyboardOnTheCards() []State {
 		{
 			Name: "recipe-focus-example",
 			Purpose: "the keyboard on the first of the examples to start from, which are in the card " +
-				"on the empty screen and nowhere else",
+				"on the empty screen and nowhere else, after the button for the description of an API",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 17},
+			Keyboard: Keyboard{Tabs: 18},
 		},
 		{
 			Name: "recipe-focus-generators",
@@ -331,7 +331,7 @@ func recipeStatesOfTheKeyboardOnTheCards() []State {
 				"heading somebody opens rather than a wall of names nobody asked for, after " +
 				"one stop for every example above it",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 25},
+			Keyboard: Keyboard{Tabs: 26},
 		},
 	}
 }

@@ -32,6 +32,12 @@ func AskingOver(window fyne.Window) Asking { return Asking{window: window} }
 // Ask puts a question over the window under a title, the way out first and the
 // main answer last, as NewQuestion takes them.
 func (a *Asking) Ask(title, sentence string, replies ...Reply) {
+	a.AskAbout(title, sentence, nil, replies...)
+}
+
+// AskAbout is Ask with something to choose or fill in between the sentence and
+// the answers.
+func (a *Asking) AskAbout(title, sentence string, body fyne.CanvasObject, replies ...Reply) {
 	for at, reply := range replies {
 		do := reply.Do
 		replies[at].Do = func() {
@@ -41,7 +47,7 @@ func (a *Asking) Ask(title, sentence string, replies ...Reply) {
 			}
 		}
 	}
-	a.open = NewQuestion(sentence, replies...)
+	a.open = NewQuestionAbout(sentence, body, replies...)
 	if a.window != nil {
 		a.open.Show(a.window, title)
 	}

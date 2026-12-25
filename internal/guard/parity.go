@@ -266,6 +266,19 @@ var WindowReach = map[string]Claim{
 			"otherwise",
 		Test: "TestEverySettingOnTheScreenReachesTheRun",
 	},
+	"recipe": {
+		Screen: "the recipe editor: a button on the empty screen, Open and a dropped file take the " +
+			"description of an API and put a recipe for it in the field",
+		Test: "TestARecipeIsMadeFromTheDescriptionOfAnAPI",
+	},
+	"recipe --operation": {
+		Screen: "the list of operations in the question asked once a description is read",
+		Test:   "TestARecipeIsMadeFromTheDescriptionOfAnAPI",
+	},
+	"recipe --locale": {
+		Screen: "the data locale in the same question",
+		Test:   "TestARecipeIsMadeFromTheDescriptionOfAnAPI",
+	},
 	"validate": {
 		Screen: "the recipe editor: a recipe written or pasted, judged as it is typed, with each " +
 			"problem at the place and the line it belongs to and a list of what was not checked",

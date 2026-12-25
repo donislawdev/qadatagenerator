@@ -91,6 +91,19 @@ repository once they are released.
   statuses mean accepted and rejected.
 - `examples/api` is a small API with four mistakes in it and a recipe that finds
   them, to try the requests on.
+- A recipe from the description of your API. `qadg recipe openapi.yaml` reads
+  OpenAPI 3, as YAML or JSON, and writes a recipe for the data one operation
+  takes.
+  - `--operation` picks the operation, by its `operationId` or as
+    `"POST /customers"`. It can be left out when only one takes data. `--locale`
+    says where names and towns come from.
+  - Generators are chosen by the names and formats in the description, and their
+    values are tried against its lengths, patterns and lists. What the recipe
+    could not follow is written in a comment above the field.
+  - `qadg` warns when the API would refuse every record, because it requires
+    something a recipe cannot describe yet, such as a list of plain values.
+  - On the Recipe screen use Open an OpenAPI file, or drop the file on the window.
+    The address, the method and the token of the requests are filled in from it.
 - `format: jsonl` writes one JSON object to a line, which is what bulk imports
   and tools that read a stream take.
 - `type: boolean` fills a column with `true` and `false`. In JSON they have no

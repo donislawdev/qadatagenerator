@@ -10,6 +10,7 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/domain/request"
+	"github.com/donislawdev/qadatagenerator/internal/domain/yamltext"
 )
 
 // brunoFolder is one collection of Bruno in its YAML format, which is a folder
@@ -50,7 +51,7 @@ func (b *bruno) collection() string {
 	var built strings.Builder
 	built.WriteString("# " + madeBy + " Run it with bru run in this folder.\n")
 	built.WriteString("opencollection: 1.0.0\n\n")
-	built.WriteString("info:\n  name: " + inYAML(b.title) + "\n  version: \"1\"\n\n")
+	built.WriteString("info:\n  name: " + yamltext.Quote(b.title) + "\n  version: \"1\"\n\n")
 	built.WriteString("request:\n")
 	if b.Bearer {
 		built.WriteString("  auth:\n    type: bearer\n    token: \"{{process.env." + TokenVariable + "}}\"\n")
@@ -77,31 +78,31 @@ func (b *bruno) collection() string {
 func orThere(statuses string) string { return strings.TrimSuffix(statuses, ")$") + "|409)$" }
 
 func brunoVariable(name, value string) string {
-	return "    - name: " + name + "\n      value: " + inYAML(value) + "\n"
+	return "    - name: " + name + "\n      value: " + yamltext.Quote(value) + "\n"
 }
 
 func (b *bruno) add(made request.Request) error {
 	name := fileNamed(made)
-	body := "    type: text\n    data: " + inYAML(unbraced(made.Body)) + "\n"
+	body := "    type: text\n    data: " + yamltext.Quote(unbraced(made.Body)) + "\n"
 	if !asText(made) {
 		beside := name + ".body"
 		if err := b.write(beside, string(made.Body)); err != nil {
 			return err
 		}
-		body = "    type: file\n    data:\n      - filePath: " + inYAML(beside) + "\n        contentType: " +
-			inYAML(made.Type) + "\n        selected: true\n"
+		body = "    type: file\n    data:\n      - filePath: " + yamltext.Quote(beside) + "\n        contentType: " +
+			yamltext.Quote(made.Type) + "\n        selected: true\n"
 	}
 	auth := "none"
 	if b.Bearer {
 		auth = "inherit"
 	}
-	return b.write(name+".yml", "info:\n  name: "+inYAML(made.Name())+"\n  type: http\n  seq: "+
+	return b.write(name+".yml", "info:\n  name: "+yamltext.Quote(made.Name())+"\n  type: http\n  seq: "+
 		strconv.Itoa(made.Number)+"\n\nhttp:\n  method: "+b.Method+"\n  url: \"{{"+
 		b.variables[made.Records[0].Entity]+"}}\"\n  headers:\n    - name: Content-Type\n      value: "+
-		inYAML(made.Type)+"\n  body:\n"+body+"  auth: "+auth+"\n\nruntime:\n  assertions:\n"+
+		yamltext.Quote(made.Type)+"\n  body:\n"+body+"  auth: "+auth+"\n\nruntime:\n  assertions:\n"+
 		"    - expression: res.status\n      operator: matches\n      value: \"{{"+passesWith(made)+"}}\"\n\n"+
 		"settings:\n  encodeUrl: false\n  timeout: 0\n  followRedirects: false\n  maxRedirects: 0\n\n"+
-		"docs: "+inYAML(said(made))+"\n")
+		"docs: "+yamltext.Quote(said(made))+"\n")
 }
 
 // passesWith is the variable with the statuses a request passes with.

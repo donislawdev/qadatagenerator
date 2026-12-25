@@ -36,6 +36,7 @@ var verbs = map[string]verb{
 	commandVerify:   verbOf(commandVerify, declareVerify, verifyWith, nil),
 	commandQuick:    verbOf(commandQuick, declareQuick, quickWith, nil),
 	commandInspect:  verbOf(commandInspect, declareInspect, inspectWith, nil),
+	commandRecipe:   verbOf(commandRecipe, declareRecipe, recipeWith, nil),
 	commandHelp:     verbOf(commandHelp, noOwnFlags, helpWith, helpInsteadOf),
 }
 

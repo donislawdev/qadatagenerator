@@ -1,0 +1,40 @@
+# The small API beside this file, described the way most tools describe one.
+#
+#   qadg recipe openapi.yaml
+#
+# writes a recipe for its customers. README.md beside this file has the rest.
+openapi: 3.0.3
+info:
+  title: Customers
+  version: "1.0"
+servers:
+  - url: http://localhost:8080
+paths:
+  /customers:
+    post:
+      operationId: createCustomer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Customer"
+      responses:
+        "201":
+          description: The customer was taken.
+        "400":
+          description: The body is not one customer in JSON.
+        "422":
+          description: A field of the customer is wrong.
+components:
+  schemas:
+    Customer:
+      type: object
+      required: [id, first_name, last_name, birth_date, card, newsletter]
+      properties:
+        id: { type: integer, minimum: 1, maximum: 9999 }
+        first_name: { type: string, minLength: 1, maxLength: 30 }
+        last_name: { type: string, minLength: 1, maxLength: 30 }
+        birth_date: { type: string, format: date }
+        card: { type: string, pattern: "^[0-9]{12,19}$" }
+        newsletter: { type: boolean }

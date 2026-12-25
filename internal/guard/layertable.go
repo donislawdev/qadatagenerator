@@ -57,9 +57,11 @@ var programParts = []part{
 			"internal/adapter/i18n":         {"internal/adapter/provider/corpus"},
 			"internal/adapter/manifestjson": {"internal/adapter/boundedfile", "internal/adapter/textmark"},
 			"internal/adapter/provider/us":  {"internal/adapter/provider/corpus"},
+			"internal/adapter/openapi": {"internal/adapter/boundedfile", "internal/adapter/textmark",
+				"internal/adapter/yamlbounds"},
 			"internal/adapter/recipefile": {"internal/adapter/recipeyaml", "internal/adapter/store",
 				"internal/adapter/textmark"},
-			"internal/adapter/recipeyaml": {"internal/adapter/textmark"},
+			"internal/adapter/recipeyaml": {"internal/adapter/textmark", "internal/adapter/yamlbounds"},
 			// A request holds a record the way a file of lines does, and stands beside it.
 			"internal/adapter/requests": {"internal/adapter/format", "internal/adapter/store"},
 			"internal/adapter/responsefile": {"internal/adapter/boundedfile", "internal/adapter/csvfault",
@@ -86,6 +88,11 @@ var programParts = []part{
 		why:  "both surfaces run this one mode, which it cannot serve while knowing either",
 	},
 	{
+		name: "drafting a recipe", packages: []string{"internal/draft"},
+		uses: []string{"adapters", "use cases", "domain", "versions", "failure kinds"},
+		why:  "both surfaces make a recipe from the description of an API this one way (DEC-405)",
+	},
+	{
 		name: "quick values", packages: []string{"internal/quick"},
 		uses: []string{"adapters", "use cases", "domain", "failure kinds"},
 		why:  "both surfaces run this one mode, which it cannot serve while knowing either",
@@ -102,7 +109,7 @@ var programParts = []part{
 	},
 	{
 		name: "command line", packages: []string{"internal/cli"},
-		uses: []string{"words of the modes", "checking values", "quick values", "producing a recipe",
+		uses: []string{"words of the modes", "checking values", "quick values", "drafting a recipe", "producing a recipe",
 			"take and corrupt", "damaging", "adapters", "use cases", "domain", "licences",
 			"command words", "versions", "failure kinds"},
 		why: "the two surfaces run the same logic and never each other",
@@ -154,7 +161,7 @@ var programParts = []part{
 		packages: []string{"internal/gui/about", "internal/gui/inspectview", "internal/gui/manifestview",
 			"internal/gui/quickview", "internal/gui/recipeview", "internal/gui/takeview"},
 		uses: []string{"shared by screens", "window controls", "window work", "window drawing", "window values",
-			"words of the modes", "checking values", "quick values", "producing a recipe", "take and corrupt",
+			"words of the modes", "checking values", "quick values", "drafting a recipe", "producing a recipe", "take and corrupt",
 			"damaging", "adapters", "use cases", "domain", "licences", "example recipes", "command words",
 			"versions", "failure kinds"},
 		why: "a screen never knows another screen, so each can be rebuilt without reading the rest",
@@ -214,8 +221,10 @@ var borrowedModules = []borrowed{
 	},
 	{
 		module: "github.com/goccy/go-yaml",
-		where:  []string{"internal/adapter/catalogyaml", "internal/adapter/i18n", "internal/adapter/recipeyaml"},
-		why:    "only the readers of the three YAML formats know that they are YAML",
+		where: []string{"internal/adapter/catalogyaml", "internal/adapter/i18n", "internal/adapter/openapi",
+			"internal/adapter/recipeyaml", "internal/adapter/yamlbounds"},
+		why: "only the readers of the four YAML formats know that they are YAML, and what measures the text before " +
+			"two of them read it",
 	},
 	{
 		module: "golang.org/x/crypto", where: []string{"internal/adapter/values"},

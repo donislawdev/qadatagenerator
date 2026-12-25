@@ -1,5 +1,5 @@
 ---
-translatedFrom: b08ded1d40c94b1a0bb584c29c0459a77a43f1f0
+translatedFrom: 9b52c2e038feffac817ca20e13fda044596f45de
 title: Dokumentacja
 seoTitle: "Dokumentacja QA Data Generator: przepisy, uszkodzenia, CLI"
 description: "Jak działa QA Data Generator: przepisy, generatory, uszkodzenia, manifest, sprawdzanie tego, co zrobiła aplikacja, okno i każde polecenie."
@@ -13,6 +13,7 @@ cards:
   - /docs/damage-a-file
   - /docs/verify
   - /docs/api-requests
+  - /docs/openapi
   - /docs/window
   - /docs/ci
   - /docs/cli
