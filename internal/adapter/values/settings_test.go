@@ -215,7 +215,7 @@ func TestAWholeNumberSettingTakesItsBoundsAndNothingElse(t *testing.T) {
 // it shares it, without any one generator's default.
 func TestASettingNamedIsWhatEveryGeneratorTakingItShares(t *testing.T) {
 	shape, found := SettingNamed(SettingPattern)
-	if !found || shape.Kind != SettingText || shape.Longest != patternLongest || shape.Takes == nil || shape.Default != "" {
+	if !found || shape.Kind != SettingText || shape.Longest != LongestPattern || shape.Takes == nil || shape.Default != "" {
 		t.Errorf("the pattern is offered as %+v, found %v", shape, found)
 	}
 	if _, found := SettingNamed("no-such-setting"); found {

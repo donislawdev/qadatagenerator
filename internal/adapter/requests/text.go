@@ -5,10 +5,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"encoding/xml"
-	"fmt"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
 	"github.com/donislawdev/qadatagenerator/internal/domain/request"
@@ -30,30 +28,6 @@ func marshal(value any) string {
 	// Texts, numbers, lists and structs of them always encode.
 	_ = encoder.Encode(value)
 	return strings.TrimSuffix(page.String(), "\n")
-}
-
-// inYAML is a text as YAML in double quotes. Everything that cannot be seen is
-// written as an escape, because YAML takes some of it for the end of a line and
-// refuses the rest.
-func inYAML(text string) string {
-	var built strings.Builder
-	built.WriteByte('"')
-	for _, symbol := range text {
-		switch {
-		case symbol == '"' || symbol == '\\':
-			built.WriteByte('\\')
-			built.WriteRune(symbol)
-		case unicode.IsPrint(symbol):
-			built.WriteRune(symbol)
-		case symbol > 0xffff:
-			fmt.Fprintf(&built, `\U%08x`, symbol)
-		default:
-			// In two pieces, for the reason jsontext gives.
-			fmt.Fprintf(&built, `\`+`u%04x`, symbol)
-		}
-	}
-	built.WriteByte('"')
-	return built.String()
 }
 
 // inXML is a text as the text of an element.

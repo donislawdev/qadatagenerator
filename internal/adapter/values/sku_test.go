@@ -90,7 +90,7 @@ func TestAPatternDrawsEachPlaceFromItsAlphabetAndKeepsTheRest(t *testing.T) {
 func TestEveryPatternThatCannotBeDrawnIsRefusedWithItsReason(t *testing.T) {
 	refused := []struct{ pattern, says string }{
 		{"", "is empty"},
-		{strings.Repeat("#", patternLongest+1), "takes at most 64"},
+		{strings.Repeat("#", LongestPattern+1), "takes at most 64"},
 		{`AB\#`, "backslash"},
 		{"Ż-###", "'Ż'"},
 		{"A\t##", `'\t'`},
@@ -114,7 +114,7 @@ func TestEveryPatternThatCannotBeDrawnIsRefusedWithItsReason(t *testing.T) {
 			t.Errorf("%q was refused without saying what to write instead", c.pattern)
 		}
 	}
-	taken := []string{"#", "?", "*", strings.Repeat("*", patternLongest), "SKU-####", " ##", "##=", "a?b#c*", "~!#"}
+	taken := []string{"#", "?", "*", strings.Repeat("*", LongestPattern), "SKU-####", " ##", "##=", "a?b#c*", "~!#"}
 	for _, pattern := range taken {
 		if err := checkPattern(pattern); err != nil {
 			t.Errorf("%q was refused: %v", pattern, err)
@@ -192,7 +192,7 @@ func TestAPatternTooWideToCountLeavesItsDomainUnknown(t *testing.T) {
 	for _, c := range []struct {
 		places int
 		known  bool
-	}{{12, true}, {13, false}, {patternLongest, false}} {
+	}{{12, true}, {13, false}, {LongestPattern, false}} {
 		req := generate.Request{Generator: SKU, At: skuAt(0),
 			Settings: []recipe.Parameter{{Name: SettingPattern, Value: strings.Repeat("*", c.places)}}}
 		if _, known := source.DomainOf(req); known != c.known {

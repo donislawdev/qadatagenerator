@@ -41,6 +41,26 @@ var WebAddressesAllowed = map[string]Addressed{
 		Why: "what an address given with --url begins with, and an example of one. The requests are files, and the " +
 			"tool that reads them is what sends anything",
 	},
+	"internal/adapter/openapi/operations.go": {
+		Under: []string{"http://", "https://"},
+		Why:   "what the address of a server in a description of an API begins with. It is read as text and shown, never opened",
+	},
+	"internal/cli/recipe.go": {
+		Under: []string{"http://", "https://"},
+		Why:   "how an argument that is an address is told from a file, so that it can be refused: nothing is fetched",
+	},
+	"internal/draft/draft.go": {
+		Under: []string{"http://localhost:8080"},
+		Why:   "the server in the command shown when a description names none, for a person to replace",
+	},
+	"internal/draft/expression.go": {
+		Under: []string{"https://example.com/"},
+		Why:   "the values tried for a pattern that describes an address, on the name set aside for examples",
+	},
+	"internal/draft/names.go": {
+		Under: []string{"https://example.com/"},
+		Why:   "the values generated for a field that holds an address, on the name set aside for examples",
+	},
 	"internal/adapter/requests/postman.go": {
 		Under: []string{"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
 		Why:   "the name of the format a collection of Postman is in, which every collection carries and nobody opens",

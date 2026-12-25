@@ -125,6 +125,7 @@ func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 	results := documentIn(f, dir, "results.csv", []byte("row,status\n1,422\n"))
 	promised := manifestFor(f, dir, catalog.Rejection, catalog.Hard)
 	source := documentIn(f, dir, "source.csv", []byte("id,name,card\n1,Anna,4111111111111111\n2,Ewa,378282246310005\n"))
+	described := documentIn(f, dir, "openapi.yaml", []byte(shopAPI))
 	before := map[string][]string{
 		commandGenerate: {"--out", filepath.Join(dir, "generated"), "--overwrite"},
 		commandCorrupt:  {"--layers", "L2", "--rows", "100%", "--out", filepath.Join(dir, "damaged"), "--overwrite"},
@@ -140,7 +141,7 @@ func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 			given = append(given, two.flag, other)
 		}
 		given = append(given, map[string][]string{commandGenerate: {recipe}, commandCorrupt: {source},
-			commandVerify: {promised, results}, commandInspect: {"44051401359"},
+			commandVerify: {promised, results}, commandInspect: {"44051401359"}, commandRecipe: {described},
 			commandQuick: {generators[int(generator)%len(generators)]}}[one.verb]...)
 		got, allowed := run(given...), []exitCode{codeOK, codeUsage, codeConfig, codeData, codeInvalid}
 		if one.verb == commandVerify {
@@ -199,7 +200,7 @@ func TestTheFuzzedFlagsAreEveryFlagButThePlacesToWriteTo(t *testing.T) {
 			t.Errorf("%s %s is fuzzed and names a place to write to", one.verb, one.flag)
 		}
 	}
-	want := []string{commandCorrupt, commandGenerate, commandInspect, commandQuick, commandVerify}
+	want := []string{commandCorrupt, commandGenerate, commandInspect, commandQuick, commandRecipe, commandVerify}
 	if got := slices.Sorted(maps.Keys(reached)); !slices.Equal(got, want) {
 		t.Errorf("the fuzzed commands are %v, want %v", got, want)
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/recipe"
 )
 
-// namedHeaders maps a header, as foldedHeader writes it, onto the part of a
+// namedHeaders maps a header, as Folded writes it, onto the part of a
 // person's name the column under it holds.
 //
 // # Why a header is read at all, against the rule at the top of this package
@@ -69,7 +69,7 @@ var namedHeaders = map[string]recipe.NamePart{
 	"nazwiskoimie":           recipe.FullName,
 }
 
-// choiceHeaders are the headers, written the way foldedHeader writes them, of a
+// choiceHeaders are the headers, written the way Folded writes them, of a
 // column holding one answer out of a short list: a gender or a region, in the
 // words of either language. They are read for the reason namedHeaders gives,
 // and what they decide is smaller: how firmly the manifest expects an
@@ -90,14 +90,14 @@ var choiceHeaders = map[string]bool{
 // choiceBasis is what the basis of such a column adds.
 const choiceBasis = ", and its header is one this build reads as naming a choice from a list"
 
-// namePartOfHeader returns the part of a person's name a header says its column
+// NamePartOf returns the part of a person's name a header says its column
 // holds, and false when the header is not one this build reads.
-func namePartOfHeader(header string) (recipe.NamePart, bool) {
-	part, named := namedHeaders[foldedHeader(header)]
+func NamePartOf(header string) (recipe.NamePart, bool) {
+	part, named := namedHeaders[Folded(header)]
 	return part, named
 }
 
-// foldedHeader writes a header the way namedHeaders is keyed: in small letters,
+// Folded writes a header the way namedHeaders is keyed: in small letters,
 // composed, and without the spaces, underscores, hyphens, dots, commas and
 // slashes that one file puts between the words of a header and another leaves
 // out, such as Nazwisko, imię or Imię/Nazwisko.
@@ -108,7 +108,7 @@ func namePartOfHeader(header string) (recipe.NamePart, bool) {
 // code points rather than four, and the two look the same to the person who
 // typed the header. Comparing the bytes as they came would read the one and
 // not the other.
-func foldedHeader(header string) string {
+func Folded(header string) string {
 	var folded strings.Builder
 	for _, r := range norm.NFC.String(strings.ToLower(header)) {
 		if unicode.IsSpace(r) || strings.ContainsRune("_-.,/", r) {

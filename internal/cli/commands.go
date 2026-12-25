@@ -186,6 +186,21 @@ var commandDocs = []commandDoc{
 		}, requestFlagDocs()...),
 	},
 	{
+		name:      commandRecipe,
+		summary:   "Write a recipe from the description of an API.",
+		arguments: "<openapi> | -",
+		what: "Reads a description in OpenAPI 3, as YAML or JSON, and writes a recipe for the body of one\n" +
+			"operation to standard output. The generators are chosen by the names and formats of the\n" +
+			"properties and tried against the lengths, patterns and lists the description gives. It is\n" +
+			"a first version to look over, and a comment in it says what could not be followed. Only\n" +
+			"the file given is read: nothing is fetched, and other files it points at are not opened.",
+		example: "qadg recipe openapi.yaml --operation createCustomer > recipe.yaml",
+		flags: []flagDoc{
+			{"--operation <name>", []string{"--operation"}, "The operation whose body to describe, by its operationId or by its method and path, such as \"POST /customers\". It can be left out when only one operation takes data."},
+			{"--locale <name>", []string{"--locale"}, "Which locale the names, towns and other data come from. Defaults to en-US."},
+		},
+	},
+	{
 		name:      commandValidate,
 		summary:   "Read a recipe and report every problem it has.",
 		arguments: "<recipe>",
