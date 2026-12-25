@@ -1,5 +1,5 @@
 ---
-translatedFrom: a5c80b6567c633b77792f011a4030977f493e644
+translatedFrom: 72f5ce33ed7665f982289f5cc0c14c85c242447d
 title: Okno
 seoTitle: "Okno programu: cztery ekrany"
 description: "Quick value, Recipe, Damage a file i Check results: co robi każdy ekran okna i które polecenie robi to samo."
@@ -17,6 +17,8 @@ Dziesięć numerów VIN z seeda `readme`. Pierwsze trzy to te, które wypisuje p
 ## Recipe
 
 Napisz albo wklej przepis. Okno sprawdza go w trakcie pisania, pokazuje, co opisuje, i uruchamia go, kiedy zechcesz. Ekran robi to samo co `qadg validate` i `qadg generate`.
+
+Przycisk Open an OpenAPI file na pustym ekranie robi przepis z opisu twojego API. Plik można też upuścić na okno. Co program wybiera i co warto przejrzeć, mówi strona [Zrób przepis z pliku OpenAPI](/docs/openapi/).
 
 Każda linia przepisu ma numer, liczony tak samo, jak liczy linie `qadg validate` w swoich komunikatach. Linia z problemem ma czerwony znak przy numerze, a kliknięcie problemu po prawej przenosi do tej linii. Enter zaczyna następną linię z takim samym wcięciem jak linia wyżej, a po linii zakończonej dwukropkiem o jeden poziom głębiej.
 
