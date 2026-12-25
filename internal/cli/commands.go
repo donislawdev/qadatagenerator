@@ -29,6 +29,12 @@ type flagDoc struct {
 	what string
 }
 
+// localeFlagDoc is --locale, which every verb taking it spells the same way and
+// uses for something of its own.
+func localeFlagDoc(what string) flagDoc {
+	return flagDoc{"--locale <name>", []string{"--locale"}, what}
+}
+
 // commandDoc is everything one verb says about itself.
 //
 // # Why the verbs describe themselves in one place
@@ -176,7 +182,7 @@ var commandDocs = []commandDoc{
 			{"--delimiter <char>", []string{"--delimiter"}, "The character between fields, for reading and for writing back. Defaults to a comma."},
 			{"--per-row <how>", []string{"--per-row"}, "exactly_one or any, for how many defects one damaged row carries."},
 			{"--exclude-fields <list>", []string{"--exclude-fields"}, "Columns to leave alone, whatever the layers say."},
-			{"--locale <name>", []string{"--locale"}, "Which locale's damage is available. It does not decide what the columns hold, the values do. A locale this build has no data for is refused."},
+			localeFlagDoc("Which locale's damage is available. It does not decide what the columns hold, the values do. A locale this build has no data for is refused."),
 			manifestFlagDoc,
 			{"--overwrite", []string{"--overwrite"}, "Write over files that are already there. Without it an existing file stops the run."},
 			{"--dry-run", []string{"--dry-run"}, "Say what was worked out and what would be damaged, and write nothing."},
@@ -197,7 +203,7 @@ var commandDocs = []commandDoc{
 		example: "qadg recipe openapi.yaml --operation createCustomer > recipe.yaml",
 		flags: []flagDoc{
 			{"--operation <name>", []string{"--operation"}, "The operation whose body to describe, by its operationId or by its method and path, such as \"POST /customers\". It can be left out when only one operation takes data."},
-			{"--locale <name>", []string{"--locale"}, "Which locale the names, towns and other data come from. Defaults to en-US."},
+			localeFlagDoc("Which locale the names, towns and other data come from. Defaults to en-US."),
 		},
 	},
 	{
@@ -220,7 +226,7 @@ var commandDocs = []commandDoc{
 		example: "qadg quick pesel --count 10 --gender female",
 		flags: append([]flagDoc{
 			{"--count <number>", []string{"--count"}, "How many values to produce, one to a line. They are drawn rather than dealt, so with a short list of data behind them some may repeat."},
-			{"--locale <name>", []string{"--locale"}, "Which locale to draw from. A generator that has no data for it is refused with the reason."},
+			localeFlagDoc("Which locale to draw from. A generator that has no data for it is refused with the reason."),
 			{"--seed <text>", []string{"--seed"}, "Draw from this seed. Without it a fresh one is drawn and named on the log channel."},
 			refusedElsewhere(genderFlagDoc),
 			refusedElsewhere(birthDateFlagDoc),

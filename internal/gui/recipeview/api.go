@@ -150,8 +150,8 @@ func apiSentence(text i18n.Catalogue, about API) string {
 	return fmt.Sprintf(text.T(i18n.APIWhich), fault.Named(filepath.Base(about.document.Name())))
 }
 
-func apiReplies(text i18n.Catalogue, make func()) []parts.Reply {
-	return []parts.Reply{{Words: text.T(i18n.ToolkitCancel)}, {Words: text.T(i18n.APIMake), Do: make}}
+func apiReplies(text i18n.Catalogue, agreed func()) []parts.Reply {
+	return []parts.Reply{{Words: text.T(i18n.ToolkitCancel)}, {Words: text.T(i18n.APIMake), Do: agreed}}
 }
 
 // buildAPI makes the button of the empty screen, once, for the reason the

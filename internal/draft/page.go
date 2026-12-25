@@ -18,6 +18,9 @@ const usualCount = 50
 // widest is how long a line of a comment is at most.
 const widest = 96
 
+// inFields is the indent of what stands under fields: in a table.
+const inFields = "      "
+
 // page is the recipe as a person reads it.
 //
 // The reader of recipes counts brackets and dashes before it reads anything, in
@@ -112,19 +115,19 @@ func (w *writer) table(of *table) {
 	w.line("    fields:")
 	for _, column := range of.columns {
 		for _, said := range column.says {
-			w.comment("      ", said)
+			w.comment(inFields, said)
 		}
-		w.line("      " + w.name(column.field.Name) + ": { " + strings.Join(w.settings(column.field), ", ") + " }")
+		w.line(inFields + w.name(column.field.Name) + ": { " + strings.Join(w.settings(column.field), ", ") + " }")
 	}
 	if len(of.set) > 0 {
-		w.comment("      ", "Left out, because only the API sets them: "+strings.Join(of.set, ", ")+".")
+		w.comment(inFields, "Left out, because only the API sets them: "+strings.Join(of.set, ", ")+".")
 	}
 	for _, out := range of.out {
 		said := "Left out: " + out.Name + " " + out.Why + "."
 		if out.Required {
 			said = "Left out, although the API requires it: " + out.Name + " " + out.Why + "."
 		}
-		w.comment("      ", said)
+		w.comment(inFields, said)
 	}
 }
 

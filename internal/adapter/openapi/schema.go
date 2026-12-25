@@ -219,29 +219,40 @@ func (r *resolving) reference(into *Schema, reference string) {
 // firstShape reads the first of the shapes a value may have. A shape that is
 // only null says that null is taken, and is not one of them.
 func (r *resolving) firstShape(into *Schema, shapes, discriminator *node) {
-	var real []*node
+	var offered []*node
+	var kinds []string
 	for _, shape := range shapes.each() {
 		if onlyNull(shape) {
 			into.nullSaid = true
 			continue
 		}
-		real = append(real, shape)
+		offered, kinds = append(offered, shape), append(kinds, shape.at("type").said())
 	}
-	if len(real) == 0 {
+	if len(offered) == 0 {
 		return
 	}
-	if len(real) > 1 && !(len(real) == 2 && oneNumber([]string{real[0].at("type").said(), real[1].at("type").said()})) {
-		into.Shapes = max(into.Shapes, len(real))
+	if len(offered) > 1 && !oneNumber(kinds) {
+		into.Shapes = max(into.Shapes, len(offered))
 	}
-	r.read(into, real[0])
-	if name := discriminator.at("propertyName").said(); name != "" && !r.spent() {
-		if mapping := discriminator.at("mapping"); mapping != nil {
-			r.steps += len(mapping.keys)
-		}
-		if value := namedShape(real[0].at("$ref").said(), discriminator.at("mapping")); value != "" {
-			told := into.property(name).Schema
-			told.Allowed, told.Listed = []Value{{Text: value, Quoted: true}}, true
-		}
+	r.read(into, offered[0])
+	if !r.spent() {
+		r.tellApart(into, offered[0], discriminator)
+	}
+}
+
+// tellApart gives the property that says which shape a value has the one value
+// that names the shape read.
+func (r *resolving) tellApart(into *Schema, shape, discriminator *node) {
+	name, mapping := discriminator.at("propertyName").said(), discriminator.at("mapping")
+	if name == "" {
+		return
+	}
+	if mapping != nil {
+		r.steps += len(mapping.keys)
+	}
+	if value := namedShape(shape.at("$ref").said(), mapping); value != "" {
+		told := into.property(name).Schema
+		told.Allowed, told.Listed = []Value{{Text: value, Quoted: true}}, true
 	}
 }
 
@@ -288,34 +299,54 @@ func (r *resolving) keywords(into *Schema, from *node) {
 	if into.Format == "" && from.at("contentEncoding").said() == "base64" {
 		into.Format = "byte"
 	}
-	if pattern := from.at("pattern").said(); pattern != "" {
-		r.steps += len(into.Patterns) * (1 + len(pattern)/stepText)
-		if !slices.Contains(into.Patterns, pattern) {
-			into.Patterns = append(into.Patterns, pattern)
-		}
-	}
+	r.pattern(into, from.at("pattern").said())
 	if allowed := from.at("enum"); allowed.is(list) {
 		into.allow(allowed.items)
 	}
 	if only := from.at("const"); only != nil {
 		into.allow([]*node{only})
 	}
-	if least, said := count(from.at("minLength")); said {
-		into.MinLength = max(into.MinLength, least)
-	}
-	into.MaxLength, into.HasMaxLength = tighter(into.MaxLength, into.HasMaxLength, from.at("maxLength"))
-	if least, said := count(from.at("minItems")); said {
-		into.MinItems = max(into.MinItems, least)
-	}
-	into.MaxItems, into.HasMaxItems = tighter(into.MaxItems, into.HasMaxItems, from.at("maxItems"))
+	into.narrowLengths(from)
 	into.narrowRange(from)
 	if step := decimal(from.at("multipleOf")); step != nil && step.Sign() > 0 && into.MultipleOf == nil {
 		into.MultipleOf = step
 	}
+	into.notRead(from)
+}
+
+// pattern adds one more pattern a text has to match, once.
+func (r *resolving) pattern(into *Schema, pattern string) {
+	if pattern == "" {
+		return
+	}
+	r.steps += len(into.Patterns) * (1 + len(pattern)/stepText)
+	if !slices.Contains(into.Patterns, pattern) {
+		into.Patterns = append(into.Patterns, pattern)
+	}
+}
+
+// narrowLengths keeps the tighter of two rules about how long a text or a list
+// is.
+func (s *Schema) narrowLengths(from *node) {
+	if least, said := count(from.at("minLength")); said {
+		s.MinLength = max(s.MinLength, least)
+	}
+	s.MaxLength, s.HasMaxLength = tighter(s.MaxLength, s.HasMaxLength, from.at("maxLength"))
+	if least, said := count(from.at("minItems")); said {
+		s.MinItems = max(s.MinItems, least)
+	}
+	s.MaxItems, s.HasMaxItems = tighter(s.MaxItems, s.HasMaxItems, from.at("maxItems"))
+}
+
+// notRead keeps the names of the rules given here that this build does not
+// follow. One that is given as false asks for nothing.
+func (s *Schema) notRead(from *node) {
 	for _, rule := range unread {
-		if held := from.at(rule); held != nil && !(held.is(boolean) && !held.yes()) && !slices.Contains(into.Unread, rule) {
-			into.Unread = append(into.Unread, rule)
+		held := from.at(rule)
+		if held == nil || held.is(boolean) && !held.yes() || slices.Contains(s.Unread, rule) {
+			continue
 		}
+		s.Unread = append(s.Unread, rule)
 	}
 }
 
@@ -502,16 +533,16 @@ func tighter(held int, has bool, from *node) (int, bool) {
 // finish works out what only the whole answer says: what kind of value it is,
 // whether null is taken, and which members a request has to carry.
 func finish(s *Schema) {
-	real := slices.DeleteFunc(slices.Clone(s.types), func(kind string) bool { return kind == "null" })
-	s.Kind = kindOf(s, real)
+	named := slices.DeleteFunc(slices.Clone(s.types), func(kind string) bool { return kind == "null" })
+	s.Kind = kindOf(s, named)
 	if s.typed && len(s.types) == 0 {
 		// Two parts of the schema ask for types no value has at once.
 		s.Stop = Never
 	}
 	// A schema that names no type takes null, unless it gives a list without it.
 	s.Nullable = s.nullSaid || slices.Contains(s.types, "null") || !s.typed && !s.Listed
-	if len(real) > 1 && !oneNumber(real) {
-		s.Shapes = max(s.Shapes, len(real))
+	if len(named) > 1 && !oneNumber(named) {
+		s.Shapes = max(s.Shapes, len(named))
 	}
 	for _, name := range s.required {
 		s.property(name).Required = true
@@ -527,10 +558,10 @@ func finish(s *Schema) {
 var kinds = map[string]Kind{"string": Text, "integer": Whole, "number": Decimal, "boolean": Boolean,
 	"object": Object, "array": List}
 
-func kindOf(s *Schema, real []string) Kind {
-	if len(real) > 0 {
+func kindOf(s *Schema, named []string) Kind {
+	if len(named) > 0 {
 		// A list of types is read as the first of them.
-		return kinds[real[0]]
+		return kinds[named[0]]
 	}
 	switch {
 	case s.typed:

@@ -477,12 +477,14 @@ func waiting(text i18n.Catalogue, _ Samples) (any, fyne.CanvasObject) {
 
 // operationOf is the question asked about the description of an API.
 func operationOf(text i18n.Catalogue, samples Samples) (any, fyne.CanvasObject) {
-	name, err := json.Marshal(samples.Long)
+	type held map[string]any
+	body := held{"content": held{"application/json": held{"schema": held{"type": "object"}}}}
+	described, err := json.Marshal(held{"openapi": "3.1.0", "paths": held{"/customers": held{
+		"post": held{"operationId": samples.Long, "requestBody": body}}}})
 	if err != nil {
 		return nil, paint.Paragraph(err.Error())
 	}
-	document, err := openapi.Read("openapi.json", []byte(`{"openapi":"3.1.0","paths":{"/customers":{"post":{"operationId":`+
-		string(name)+`,"requestBody":{"content":{"application/json":{"schema":{"type":"object"}}}}}}}}`))
+	document, err := openapi.Read("openapi.json", described)
 	if err != nil {
 		return nil, paint.Paragraph(err.Error())
 	}

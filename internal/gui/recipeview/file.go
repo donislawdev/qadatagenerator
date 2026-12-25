@@ -275,7 +275,9 @@ func (f *recipeFile) dropped(dropped []fyne.URI) {
 // orKeep puts something in the field once the recipe there is saved or let go.
 func (f *recipeFile) orKeep(put func()) {
 	if !f.busy() {
-		f.keepFirst(put, func() {})
+		f.keepFirst(put, func() {
+			// Nothing was put in the field yet, so there is nothing to take back.
+		})
 	}
 }
 

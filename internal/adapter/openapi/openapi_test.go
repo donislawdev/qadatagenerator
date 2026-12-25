@@ -124,8 +124,10 @@ func TestTheTargetIsWhatTheFileSays(t *testing.T) {
 	}
 }
 
-// Everything the body is put together from ends in one answer.
-func TestTheBodyIsJoinedFromItsParts(t *testing.T) {
+// customer is the body the shop takes for a new customer: its properties by
+// name, and the names in order.
+func customer(t *testing.T) (map[string]*Property, []string) {
+	t.Helper()
 	shop := opened(t, shop)
 	body, err := shop.Body(operation(t, shop, "createCustomer"))
 	if err != nil {
@@ -137,6 +139,12 @@ func TestTheBodyIsJoinedFromItsParts(t *testing.T) {
 		one := &body.Schema.Properties[at]
 		of[one.Name], names = one, append(names, one.Name)
 	}
+	return of, names
+}
+
+// Everything the body is put together from ends in one answer.
+func TestTheBodyIsJoinedFromItsParts(t *testing.T) {
+	of, names := customer(t)
 	if got, want := strings.Join(names, " "), "id name age nick plan price boss other gone lines labels tags"; got != want {
 		t.Errorf("the properties are %s, want %s", got, want)
 	}
@@ -156,11 +164,19 @@ func TestTheBodyIsJoinedFromItsParts(t *testing.T) {
 	if price := of["price"].Schema; price.Kind != Decimal || price.Allowed[0] != (Value{"1.10", false}) {
 		t.Errorf("the price is %+v", price)
 	}
+}
+
+func TestAPropertySaysWhereItsReadingStopped(t *testing.T) {
+	of, _ := customer(t)
 	for name, stop := range map[string]Stop{"boss": Circle, "other": Elsewhere, "gone": Missing, "name": NotStopped} {
 		if got := of[name].Schema.Stop; got != stop {
 			t.Errorf("%s stopped at %d, want %d", name, got, stop)
 		}
 	}
+}
+
+func TestAPropertyOfManyValuesIsToldFromOne(t *testing.T) {
+	of, _ := customer(t)
 	lines := of["lines"].Schema
 	if lines.Kind != List || lines.MinItems != 1 || lines.MaxItems != 5 || lines.Items.Kind != Object {
 		t.Errorf("the lines are %+v", lines)

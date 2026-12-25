@@ -279,14 +279,7 @@ func TestWhatARecipeCannotDescribeIsNamed(t *testing.T) {
 			"sku":{"type":"string"},"customers_body":{"type":"string"},"customers":{"type":"string"},
 			"codes":{"type":"array","items":{"type":"integer"}}}}}}}`), "")
 	read := mustRun(t, made)
-	var out []string
-	for _, one := range made.LeftOut {
-		said := one.Name
-		if one.Required {
-			said += " required"
-		}
-		out = append(out, said)
-	}
+	out := leftOutOf(made)
 	want := []string{"photoUrls required", "labels", "a.b", "far", "gone", "address.rooms", "orders.codes"}
 	if !slices.Equal(out, want) {
 		t.Errorf("left out %q, want %q\n%s", out, want, made.Text)
@@ -308,10 +301,23 @@ func TestWhatARecipeCannotDescribeIsNamed(t *testing.T) {
 		t.Errorf("the tables are %q and more, %d in all", read.Entities[0].Name, len(read.Entities))
 	}
 	for _, field := range read.Entities[0].Fields {
-		if want := field.Name == "name"; field.Required != want {
+		if field.Required != (field.Name == "name") {
 			t.Errorf("%s is required: %t", field.Name, field.Required)
 		}
 	}
+}
+
+// leftOutOf is what a draft says it left out, in order.
+func leftOutOf(made draft.Draft) []string {
+	var out []string
+	for _, one := range made.LeftOut {
+		said := one.Name
+		if one.Required {
+			said += " required"
+		}
+		out = append(out, said)
+	}
+	return out
 }
 
 func names(of recipe.Entity) []string {

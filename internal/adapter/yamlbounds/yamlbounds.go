@@ -209,13 +209,7 @@ var marked = func() (set [256]bool) {
 // them. Without the dash a list of ten thousand short mappings would read as
 // one of ten thousand keys.
 func Widest(tokens token.Tokens) int {
-	type mapping struct{ column, keys int }
-	var open []mapping
-	endRightOf := func(column int) {
-		for len(open) > 0 && open[len(open)-1].column > column {
-			open = open[:len(open)-1]
-		}
-	}
+	var open mappings
 	widest, braces := 0, 0
 	for _, each := range tokens {
 		switch each.Type {
@@ -225,21 +219,36 @@ func Widest(tokens token.Tokens) int {
 			braces--
 		case token.SequenceEntryType:
 			if braces == 0 && each.Position != nil {
-				endRightOf(each.Position.Column)
+				open.endRightOf(each.Position.Column)
 			}
 		case token.MappingValueType:
-			if braces > 0 || each.Prev == nil || each.Prev.Position == nil {
-				continue
+			if braces == 0 && each.Prev != nil && each.Prev.Position != nil {
+				widest = max(widest, open.key(each.Prev.Position.Column))
 			}
-			column := each.Prev.Position.Column
-			endRightOf(column)
-			if len(open) == 0 || open[len(open)-1].column < column {
-				open = append(open, mapping{column: column})
-			}
-			last := &open[len(open)-1]
-			last.keys++
-			widest = max(widest, last.keys)
 		}
 	}
 	return widest
+}
+
+// mappings are the ones not ended yet, the outermost first: the column the keys
+// of each begin in, and how many it has so far.
+type mappings []struct{ column, keys int }
+
+// endRightOf ends every mapping whose keys begin to the right of a column.
+func (open *mappings) endRightOf(column int) {
+	for len(*open) > 0 && (*open)[len(*open)-1].column > column {
+		*open = (*open)[:len(*open)-1]
+	}
+}
+
+// key counts a key that begins in a column, and answers how many its mapping has
+// with it.
+func (open *mappings) key(column int) int {
+	open.endRightOf(column)
+	if len(*open) == 0 || (*open)[len(*open)-1].column < column {
+		*open = append(*open, struct{ column, keys int }{column: column})
+	}
+	last := &(*open)[len(*open)-1]
+	last.keys++
+	return last.keys
 }

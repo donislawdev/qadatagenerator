@@ -196,7 +196,11 @@ func TestAWholeNumberSettingTakesItsBoundsAndNothingElse(t *testing.T) {
 			t.Errorf("%q was refused as %v: %q, instead %q", refused, fault.KindOf(err), says, instead)
 		}
 	}
-	shape := cost.spec()
+}
+
+// The field a surface draws for it takes the characters such a number has.
+func TestTheFieldOfAWholeNumberTakesItsCharacters(t *testing.T) {
+	shape := setting{name: "cost", kind: SettingWhole, fallback: "4", least: 4, most: 31}.spec()
 	if shape.Kind != SettingWhole || shape.Least != 4 || shape.Most != 31 || shape.Longest != 2 || shape.Default != "4" {
 		t.Errorf("the spec is %+v", shape)
 	}

@@ -111,7 +111,7 @@ func TestADescriptionDroppedOnARecipeAsksBeforeItTakesTheField(t *testing.T) {
 			t.Fatal("the recipe on the screen went before anybody was asked about it")
 		}
 		answer(t, view, one.says)
-		if kept := view.editor.Text == "mine: 1\n"; kept != one.mine {
+		if (view.editor.Text == "mine: 1\n") != one.mine {
 			t.Errorf("after answer %d the field holds %q", one.says, view.editor.Text)
 		}
 	}
