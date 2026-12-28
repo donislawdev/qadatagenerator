@@ -1409,7 +1409,7 @@
 															<container pos="555,0" size="494x16">
 																<container size="261x16">
 																	<rectangle size="261x16"/>
-																	<text color="disabled" size="261x16">v0.61.0</text>
+																	<text color="disabled" size="261x16">v0.62.0</text>
 																</container>
 																<container pos="277,0" size="123x16">
 																	<rectangle size="123x16"/>
@@ -1417,7 +1417,7 @@
 																</container>
 																<container pos="417,0" size="77x16">
 																	<rectangle size="77x16"/>
-																	<text color="disabled" size="77x16">2026-12-14</text>
+																	<text color="disabled" size="77x16">2026-12-28</text>
 																</container>
 															</container>
 														</container>
@@ -1453,7 +1453,7 @@
 															<container pos="555,0" size="494x16">
 																<container size="261x16">
 																	<rectangle size="261x16"/>
-																	<text color="disabled" size="261x16">v0.64.0</text>
+																	<text color="disabled" size="261x16">v0.65.0</text>
 																</container>
 																<container pos="277,0" size="123x16">
 																	<rectangle size="123x16"/>
@@ -1461,7 +1461,7 @@
 																</container>
 																<container pos="417,0" size="77x16">
 																	<rectangle size="77x16"/>
-																	<text color="disabled" size="77x16">2026-12-14</text>
+																	<text color="disabled" size="77x16">2026-12-28</text>
 																</container>
 															</container>
 														</container>
