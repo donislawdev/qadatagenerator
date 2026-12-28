@@ -563,10 +563,10 @@ var ThirdParty = []Component{
 	},
 	{
 		Module:  "golang.org/x/crypto",
-		Version: "v0.61.0",
+		Version: "v0.62.0",
 		License: "BSD-3-Clause",
 		Source:  "https://golang.org/x/crypto",
-		Checked: "2026-12-14",
+		Checked: "2026-12-28",
 	},
 	{
 		Module:  "golang.org/x/image",
@@ -577,10 +577,10 @@ var ThirdParty = []Component{
 	},
 	{
 		Module:  "golang.org/x/net",
-		Version: "v0.64.0",
+		Version: "v0.65.0",
 		License: "BSD-3-Clause",
 		Source:  "https://golang.org/x/net",
-		Checked: "2026-12-14",
+		Checked: "2026-12-28",
 	},
 	{
 		Module:  "golang.org/x/sys",

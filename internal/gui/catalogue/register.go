@@ -1,6 +1,7 @@
 package catalogue
 
 import (
+	"encoding/json"
 	"strconv"
 	"strings"
 
@@ -9,10 +10,12 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/i18n"
+	"github.com/donislawdev/qadatagenerator/internal/adapter/openapi"
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/parts"
 	"github.com/donislawdev/qadatagenerator/internal/gui/pick"
 	"github.com/donislawdev/qadatagenerator/internal/gui/quickview"
+	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
 )
 
@@ -452,10 +455,40 @@ func questions() []control {
 	}}
 }
 
+// choices is the question of the page before this one that offers lists, on a
+// page of its own because the two do not fit the window together.
+func choices() []control {
+	return []control{{
+		kind: "Question", name: i18n.CatalogueQuestion, states: still,
+		variants: []variant{
+			// Which operation of an API a recipe is made for (DEC-405), with an
+			// operation longer than the list is wide.
+			{name: i18n.CatalogueChoices, alone: true, build: operationOf},
+		},
+	}}
+}
+
 // waiting is the question the window covers itself with while the chooser of
 // the system is open.
 func waiting(text i18n.Catalogue, _ Samples) (any, fyne.CanvasObject) {
 	made := pick.Waiting(text, func() {})
+	return made, made.OnScreen()
+}
+
+// operationOf is the question asked about the description of an API.
+func operationOf(text i18n.Catalogue, samples Samples) (any, fyne.CanvasObject) {
+	type held map[string]any
+	body := held{"content": held{"application/json": held{"schema": held{"type": "object"}}}}
+	described, err := json.Marshal(held{"openapi": "3.1.0", "paths": held{"/customers": held{
+		"post": held{"operationId": samples.Long, "requestBody": body}}}})
+	if err != nil {
+		return nil, paint.Paragraph(err.Error())
+	}
+	document, err := openapi.Read("openapi.json", described)
+	if err != nil {
+		return nil, paint.Paragraph(err.Error())
+	}
+	made := recipeview.APIQuestion(text, recipeview.Describes(document))
 	return made, made.OnScreen()
 }
 

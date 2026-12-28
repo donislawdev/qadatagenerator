@@ -189,7 +189,7 @@ func TestTheCheckOfASchemeSeesEveryWayItCanContradictItself(t *testing.T) {
 // written, and no two numbers of the domain giving one value.
 func FuzzAPatternDrawsWhatItSays(f *testing.F) {
 	for _, seed := range []string{"???-#####", "#", "*", "", " ", "=#", "+?", "a", `\#`, "ż#", "\x00#", "#####################",
-		strings.Repeat("*", patternLongest), strings.Repeat("#", patternLongest+1), "A-#?*z 0"} {
+		strings.Repeat("*", LongestPattern), strings.Repeat("#", LongestPattern+1), "A-#?*z 0"} {
 		f.Add(seed, int64(0), int64(1))
 	}
 	f.Fuzz(func(t *testing.T, pattern string, row, other int64) {

@@ -48,13 +48,13 @@ const (
 	patternEithers = patternDigits + patternLetters
 )
 
-// patternLongest is how many characters a pattern takes at most.
+// LongestPattern is how many characters a pattern takes at most.
 //
 // Sixty four is past what the systems a SKU comes from hold (a material number
 // in SAP takes 40), so it refuses a mistake rather than a code somebody uses.
 // The declaration of the setting hands it to every surface (Setting.Longest),
 // so the window bounds its field by this same number.
-const patternLongest = 64
+const LongestPattern = 64
 
 // patternHowTo says how to write a pattern, for every refusal to point at.
 const patternHowTo = "# for a digit, ? for a capital letter, * for either, and any other " +
@@ -81,11 +81,11 @@ func checkPattern(text string) error {
 		return fault.New(fault.Config, "the pattern is empty").
 			DoInstead("write a pattern such as \"???-#####\", in quotes. Unquoted in a recipe, " +
 				"a # after a space starts a comment, so pattern: ### is read as nothing")
-	case utf8.RuneCountInString(text) > patternLongest:
+	case utf8.RuneCountInString(text) > LongestPattern:
 		return fault.New(fault.Config, fmt.Sprintf(
 			"the pattern is %d characters long, and a pattern takes at most %d",
-			utf8.RuneCountInString(text), patternLongest)).
-			DoInstead("shorten it to " + strconv.Itoa(patternLongest) + " characters or fewer")
+			utf8.RuneCountInString(text), LongestPattern)).
+			DoInstead("shorten it to " + strconv.Itoa(LongestPattern) + " characters or fewer")
 	}
 	for _, character := range text {
 		switch {

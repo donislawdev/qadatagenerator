@@ -72,7 +72,7 @@ type Samples struct {
 // under it. The constants in internal/gui/screens say why that is measured
 // rather than tidy.
 //
-// # Why ten pages, and what would change the number
+// # Why eleven pages, and what would change the number
 //
 // A page holds what fits the window at the size it opens in, StartWidth by
 // StartHeight, because a page that runs past the foot of the window is a page
@@ -88,7 +88,9 @@ type Samples struct {
 // ninth came on 2026-11-25 with the question asked in a dialog: the page of
 // areas holding it as well asked for 916 units. The tenth came on 2026-12-07
 // with the command line at the foot of a screen: the page of areas holding it
-// as well asked for 992 units. A
+// as well asked for 992 units. The eleventh came on 2026-12-25 with the question
+// that offers lists (DEC-405): the page of questions holding it as well asked
+// for 1044 units. A
 // page is a family of controls a person would look for together. What would
 // change the number: a control added to a family, or a change to the size the
 // window opens in.
@@ -103,6 +105,7 @@ const (
 	PageAreas
 	PageCommands
 	PageQuestions
+	PageChoices
 	// PageCount is how many pages there are, so that a caller can ask for a
 	// picture of every one of them.
 	PageCount
@@ -140,6 +143,8 @@ func Frame(text i18n.Catalogue, brand shell.Brand, samples Samples) *shell.Shell
 		Icon: paint.IconCode, Content: page(text, samples, commands())}
 	pages[PageQuestions] = shell.Screen{Name: text.T(i18n.CataloguePageQuestions), Group: controls,
 		Icon: paint.IconInfo, Content: page(text, samples, questions())}
+	pages[PageChoices] = shell.Screen{Name: text.T(i18n.CataloguePageChoices), Group: controls,
+		Icon: paint.IconSearch, Content: page(text, samples, choices())}
 	return shell.New(pages, brand)
 }
 

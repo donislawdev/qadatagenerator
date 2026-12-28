@@ -66,6 +66,9 @@ func everyReader(t *testing.T) []reader {
 	response := responseFor(t, dir, answered)
 	people := "id,name,card\n" + strings.Repeat("1,Zofia,4111111111111111\n", 40)
 	return []reader{
+		{commandRecipe + " <openapi>", []byte(shopAPI), func(document, _ string) []string {
+			return []string{commandRecipe, document, "--operation", "updatePet"}
+		}},
 		{commandValidate + " <recipe>", recipe, func(document, _ string) []string { return []string{commandValidate, document} }},
 		{commandGenerate + " <recipe>", recipe, func(document, out string) []string {
 			return []string{commandGenerate, "--out", out, document}

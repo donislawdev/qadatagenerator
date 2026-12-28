@@ -60,6 +60,8 @@ finds out it exists.
   your pipeline can fail on.
 - **Send the data to your API** - `--requests` also writes every record as a request for Postman,
   Bruno, curl, k6 or JMeter, with the answer each one should get. `qadg` itself sends nothing.
+- **Start from your OpenAPI file** - `qadg recipe` reads the description of your API and writes a
+  recipe for the data one of its operations takes.
 - **Same seed, same data** - the same recipe and seed give the same rows and the same damage, byte
   for byte, on any machine. Commit a small recipe instead of large fixture files.
 - **Answers your tests can read** - the manifest is JSON, and can also be written as a Gherkin
@@ -317,6 +319,63 @@ columns your API expects as numbers, because without it every value is sent as t
 No application at hand? [examples/api](examples/api/README.md) has a small one with four mistakes in
 it, and walks through finding them.
 
+### Start from your OpenAPI file
+
+If your API is described in OpenAPI 3, `qadg recipe` writes the recipe for you. Say this is your
+`openapi.yaml`:
+
+<!-- readme-check: file openapi.yaml -->
+```yaml
+openapi: 3.0.3
+info: { title: Shop, version: "1.0" }
+servers:
+  - url: http://localhost:8080
+paths:
+  /customers:
+    post:
+      operationId: createCustomer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, plan]
+              properties:
+                email: { type: string, format: email }
+                plan: { type: string, enum: [free, pro] }
+                first_name: { type: string, maxLength: 30 }
+                invites: { type: integer, minimum: 0, maximum: 5 }
+```
+
+<!-- readme-check: run -->
+```
+qadg recipe openapi.yaml
+```
+
+<!-- readme-check: output -->
+```
+...
+version: "0.1"
+locale: en-US
+entities:
+  customers:
+    count: 50
+    fields:
+      email: { generator: email, required: true }
+      plan: { values: ["free", "pro"], required: true }
+      first_name: { generator: first_name, max_length: 30 }
+      invites: { type: integer, min_value: 0, max_value: 5 }
+output:
+  format: json
+...
+a recipe with 4 fields in 1 table. Save it to a file, look it over, and make the data and the requests with
+  qadg generate recipe.yaml --out data --requests curl --url http://localhost:8080/customers
+```
+
+`qadg recipe openapi.yaml > recipe.yaml` saves it. Only the recipe goes to the file, and the advice
+stays on the screen. Look it over first: a comment above a field says what the recipe could not
+follow. When several operations take data, pick one with `--operation createCustomer`.
+
 ### In the window
 
 `qadg-gui` puts the same engine in a window, with four screens for the work:
@@ -330,7 +389,7 @@ it, and walks through finding them.
   application did.
 
 Recipe and Damage a file can write the requests for your API too. Pick the tool in the list named
-API requests for.
+API requests for. Recipe also opens the OpenAPI file of your API and makes a recipe from it.
 
 ![The Recipe screen of qadg-gui checking the shop.yaml recipe from this page, with the files a run would write and the first rows of customers](web/assets/window/recipe-website.png)
 

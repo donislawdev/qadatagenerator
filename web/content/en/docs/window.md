@@ -17,6 +17,8 @@ Ten VINs from the seed `readme`. The first three are the ones the example in [Ge
 
 Write or paste a recipe. It is checked as you type, shows what it describes, and runs when you ask. It does what `qadg validate` and `qadg generate` do.
 
+Open an OpenAPI file, on the empty screen, makes a recipe from the description of your API. You can also drop the file on the window. [Make a recipe from your OpenAPI file](/docs/openapi/) says what it chooses and what to look over.
+
 Every line of the recipe is numbered, the same way `qadg validate` counts lines in its messages. A line with a problem has a red mark beside its number, and a click on the problem on the right takes you to that line. Enter starts the next line indented like the one above, one step deeper after a line ending in a colon.
 
 As you type, a list at the cursor shows what can be written there: the keys that fit that place in the recipe, and after a key such as `generator` or `type`, the values it takes, each with what it means. Typing narrows the list. The arrow keys choose, Enter or Tab writes the choice, and Esc closes the list. Ctrl+Space opens it at any time.

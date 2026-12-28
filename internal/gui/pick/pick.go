@@ -62,6 +62,9 @@ type Sort struct {
 	Patterns []string
 }
 
+// namedJSON is the name of a file of JSON, which three of the kinds below take.
+const namedJSON = "*.json"
+
 // The kinds of file the screens offer first. The patterns stand here once,
 // beside the words the person reads for them, so that a screen asks for a kind
 // by its meaning and no two screens can disagree on what a recipe is called.
@@ -79,9 +82,14 @@ func Recipes(text i18n.Catalogue) Sort {
 	return Sort{Name: text.T(i18n.PickSortRecipe), Patterns: []string{"*.yaml", "*.yml"}}
 }
 
+// Descriptions is the kind the description of an API is.
+func Descriptions(text i18n.Catalogue) Sort {
+	return Sort{Name: text.T(i18n.PickSortAPI), Patterns: []string{"*.yaml", "*.yml", namedJSON}}
+}
+
 // JSON is the kind a manifest is.
 func JSON(text i18n.Catalogue) Sort {
-	return Sort{Name: text.T(i18n.PickSortJSON), Patterns: []string{"*.json"}}
+	return Sort{Name: text.T(i18n.PickSortJSON), Patterns: []string{namedJSON}}
 }
 
 // JUnit is the kind a test report for a CI server is.
@@ -91,7 +99,7 @@ func JUnit(text i18n.Catalogue) Sort {
 
 // Answers is the kind the response of an application is.
 func Answers(text i18n.Catalogue) Sort {
-	return Sort{Name: text.T(i18n.PickSortAnswers), Patterns: []string{"*.json", "*.csv", "*.tsv"}}
+	return Sort{Name: text.T(i18n.PickSortAnswers), Patterns: []string{namedJSON, "*.csv", "*.tsv"}}
 }
 
 // Ask is one question for a path.

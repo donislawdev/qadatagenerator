@@ -5,7 +5,8 @@
 
 It starts the API of the example, writes the requests with the qadg it is given, sends them with
 the command of the README and compares the answers. The API as it is has to end the comparison
-with exit code 4 and with every line the README quotes, and the repaired one with 0.
+with exit code 4 and with every line the README quotes, and the repaired one with 0. The recipe
+made from the description of the API has to make customers the repaired API takes, all of them.
 
 This is the one place where requests this program writes reach a server in CI. The tests in Go
 read the files and send nothing, and they cannot tell that a tool sends something else.
@@ -13,6 +14,7 @@ read the files and send nothing, and they cannot tell that a tool sends somethin
 Exit status 0 when both ways end as the README says, 1 otherwise.
 """
 import contextlib
+import csv
 import pathlib
 import re
 import socket
@@ -25,6 +27,7 @@ EXAMPLE = pathlib.Path(__file__).resolve().parents[2] / "examples" / "api"
 README = (EXAMPLE / "README.md").read_text(encoding="utf-8")
 PORT_IN_README = "8080"
 COMPARE_FOUND, COMPARE_CLEAN = 4, 0
+CREATED = "201"
 
 
 def command(beginning, **places):
@@ -59,13 +62,36 @@ def running(port, *flags):
         server.wait()
 
 
-def compare(qadg, folder, *flags):
-    """The exit code and the text of the comparison, after the steps of the README."""
-    port, out = free_port(), folder / ("out" + "".join(flags))
-    generate = [word.replace(PORT_IN_README, port) for word in command("qadg generate", qadg=qadg, out=str(out))]
+def send(qadg, out, *flags, **places):
+    """The steps of the README up to the answers, which are then in results.csv of out."""
+    port = free_port()
+    generate = [word.replace(PORT_IN_README, port)
+                for word in command("qadg generate", qadg=qadg, out=str(out), **places)]
     with running(port, *flags):
         subprocess.run(generate, cwd=EXAMPLE, check=True)
         subprocess.run(command("curl"), cwd=out, check=True, stdout=subprocess.DEVNULL)
+
+
+def from_description(qadg, folder):
+    """What is wrong with the recipe made from the description of the API, or nothing."""
+    line = command("qadg recipe", qadg=qadg)
+    recipe, out = folder / line[-1], folder / "described"
+    # The README sends the recipe to a file with the > of a shell, and there is no shell here.
+    made = subprocess.run(line[:line.index(">")], cwd=EXAMPLE, check=True, stdout=subprocess.PIPE)
+    recipe.write_bytes(made.stdout)
+    send(qadg, out, "--fixed", **{"customers.yaml": str(recipe)})
+    with open(out / "results.csv", encoding="utf-8", newline="") as answers:
+        statuses = [answer["status"] for answer in csv.DictReader(answers)]
+    refused = [status for status in statuses if status != CREATED]
+    if refused or not statuses:
+        return [f"of {len(statuses)} customers made from the description the repaired API refused {len(refused)}"]
+    return []
+
+
+def compare(qadg, folder, *flags):
+    """The exit code and the text of the comparison, after the steps of the README."""
+    out = folder / ("out" + "".join(flags))
+    send(qadg, out, *flags)
     ended = subprocess.run(command("qadg verify", qadg=qadg), cwd=out, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, encoding="utf-8")
     return ended.returncode, ended.stdout
@@ -89,6 +115,7 @@ def main():
         repaired, after = compare(qadg, pathlib.Path(folder), "--fixed")
         if repaired != COMPARE_CLEAN:
             wrong.append(f"the repaired API ended with exit code {repaired} and not {COMPARE_CLEAN}:\n{after}")
+        wrong += from_description(qadg, pathlib.Path(folder))
     if wrong:
         sys.exit("\n".join([*wrong, "The comparison of the API with its mistakes said:", said]))
     print("The example ends the way its README says.")

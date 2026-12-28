@@ -103,6 +103,14 @@ const (
 	// brought rather than on its own work, as verify reports on an application.
 	commandInspect = "inspect"
 
+	// commandRecipe is the name as typed, and a public contract from the
+	// release that carries it (DEC-400).
+	//
+	// 🔴 It is the only verb that writes a document the others read. The recipe
+	// goes to standard output, so that nothing is ever written over a recipe
+	// somebody has already changed by hand.
+	commandRecipe = "recipe"
+
 	// commandHelp is the name as typed, and a public contract for the same
 	// reason as the two above it.
 	//

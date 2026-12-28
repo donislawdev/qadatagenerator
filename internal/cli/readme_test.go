@@ -53,8 +53,8 @@ import (
 //
 // # What keeps the check from shrinking
 //
-// Every line of a fenced block that starts with qadg has to be run by a step, so
-// a deleted marker is a finding rather than a gap. A block of output made of
+// Every line of a fenced block that starts with qadg has to be run by a step or
+// printed by one, so a deleted marker is a finding rather than a gap. A block of output made of
 // nothing but ... is refused, because any output would match it. The Go version
 // the page asks for is held to the go line of go.mod.
 //
@@ -234,11 +234,12 @@ func bodyUnder(lines []string, from int, kind string) ([]string, bool) {
 }
 
 // commandsLeftUnrun finds every command of a fenced block that no run step
-// covers.
+// covers. A command in a block of output is one the program printed, and the
+// block is held to what it prints.
 func commandsLeftUnrun(lines []string, steps []readmeStep) []string {
 	covered := map[int]bool{}
 	for _, step := range steps {
-		if step.verb == "run" {
+		if step.verb == "run" || step.verb == "output" {
 			covered[step.bodyAt] = true
 		}
 	}

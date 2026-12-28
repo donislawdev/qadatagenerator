@@ -388,6 +388,7 @@ func TestEveryStateOpensTheScreenItsNameSays(t *testing.T) {
 		"catalogue-areas":     catalogue.PageAreas,
 		"catalogue-commands":  catalogue.PageCommands,
 		"catalogue-questions": catalogue.PageQuestions,
+		"catalogue-choices":   catalogue.PageChoices,
 	}
 	for _, state := range All() {
 		prefix, _, split := strings.Cut(state.Name, "-")

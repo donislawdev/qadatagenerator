@@ -316,7 +316,7 @@ func Decode(data []byte) Result {
 // because ParseBytes is exactly these two calls and the depth has to be read in
 // between. The tokens are the parser's own view of the document, so the depth
 // counted from them is the depth it will build, quotes and comments included.
-// See deepestFlow for why the bytes alone do not do.
+// See yamlbounds.Flow for why the bytes alone do not do.
 func parsed(reader *reader, data []byte) (*ast.File, bool) {
 	tokens := lexer.Tokenize(string(data))
 	if refusedForFlowNesting(reader, tokens) {

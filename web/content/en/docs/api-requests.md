@@ -77,6 +77,10 @@ qadg corrupt --layers L2,L3 --types quantity=integer,active=boolean --requests b
 
 The requests hold the records of your file. If those are real people, send them only where that data may go.
 
+## From the description of your API
+
+If you have an OpenAPI file, [`qadg recipe`](/docs/openapi/) writes the recipe from it, and prints the command with the address, the method and the token already filled in.
+
 ## Try it on a small API
 
 The folder [examples/api](https://github.com/donislawdev/qadatagenerator/tree/main/examples/api) has a small API with four mistakes in it, a recipe for it and the steps to follow. You see `verify` find all four, and then find nothing once they are repaired.

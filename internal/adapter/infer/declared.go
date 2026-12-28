@@ -39,25 +39,37 @@ func DeclaredIn(written string) ([]Declared, error) {
 	var said []Declared
 	held := ""
 	for _, part := range strings.Split(written, ",") {
-		held += part
-		at := strings.LastIndex(held, "=")
-		if at < 0 {
-			held += ","
+		at := strings.LastIndex(part, "=")
+		if at < 0 || !slices.Contains(Declarable(), strings.TrimSpace(part[at+1:])) {
+			held += part + ","
 			continue
 		}
-		field, kind := strings.TrimSpace(held[:at]), strings.TrimSpace(held[at+1:])
-		if !slices.Contains(Declarable(), kind) {
-			return nil, fault.New(fault.Usage, "a column cannot be declared to hold "+fault.Quoted(kind)).
+		said = append(said, Declared{Field: strings.TrimSpace(held + part[:at]), Type: strings.TrimSpace(part[at+1:])})
+		held = ""
+	}
+	left := strings.TrimSpace(strings.TrimSuffix(held, ","))
+	if left == "" {
+		return said, nil
+	}
+	if err := notAType(left); err != nil {
+		return nil, err
+	}
+	return nil, fault.New(fault.Usage, "nothing says what "+fault.Quoted(left)+" holds").
+		DoInstead("write the column, an equals sign and one of " + fault.Listed(Declarable()) +
+			", such as quantity=integer")
+}
+
+// notAType refuses what stands after the first equals sign of a list in which
+// no part ends in a type, and is nil when there is no equals sign in it.
+func notAType(list string) error {
+	for part := range strings.SplitSeq(list, ",") {
+		if at := strings.LastIndex(part, "="); at >= 0 {
+			return fault.New(fault.Usage, "a column cannot be declared to hold "+
+				fault.Quoted(strings.TrimSpace(part[at+1:]))).
 				DoInstead("choose from " + fault.Listed(Declarable()) + ", such as quantity=integer")
 		}
-		said, held = append(said, Declared{Field: field, Type: kind}), ""
 	}
-	if left := strings.TrimSpace(strings.TrimSuffix(held, ",")); left != "" {
-		return nil, fault.New(fault.Usage, "nothing says what "+fault.Quoted(left)+" holds").
-			DoInstead("write the column, an equals sign and one of " + fault.Listed(Declarable()) +
-				", such as quantity=integer")
-	}
-	return said, nil
+	return nil
 }
 
 // Declaring returns the shape with what a person said about its columns.
@@ -74,8 +86,7 @@ func (s Schema) Declaring(all []Declared) (Schema, error) {
 	for _, said := range all {
 		at := slices.IndexFunc(s.findings, func(one Finding) bool { return one.Field == said.Field })
 		if at < 0 {
-			return Schema{}, fault.New(fault.Usage, "a type was declared for "+fault.Quoted(said.Field)+
-				", and the file has no column with that name").DoInstead("choose from " + s.columns())
+			return Schema{}, s.noColumn(said.Field)
 		}
 		if seen[said.Field] {
 			return Schema{}, fault.New(fault.Usage, "two types were declared for "+fault.Quoted(said.Field)).
@@ -97,6 +108,21 @@ func (s Schema) Declaring(all []Declared) (Schema, error) {
 		s.fields[at].InJSON = inJSON(said.Type)
 	}
 	return s, nil
+}
+
+// noColumn refuses a type declared for a column the file does not have.
+//
+// In quantity=number,active=boolean the first part ends in no type, so it was
+// read as the beginning of a header with a comma in it. The file has no such
+// column, so what is wrong is the word number, and that is what is named.
+func (s Schema) noColumn(name string) error {
+	if comma := strings.LastIndex(name, ","); comma >= 0 {
+		if err := notAType(name[:comma]); err != nil {
+			return err
+		}
+	}
+	return fault.New(fault.Usage, "a type was declared for "+fault.Quoted(name)+
+		", and the file has no column with that name").DoInstead("choose from " + s.columns())
 }
 
 // columnsNamed is how many columns a refusal lists before it stops. A file can

@@ -257,6 +257,14 @@ func (s *Sending) Tick(token, originals bool) {
 	s.originals.SetChecked(originals)
 }
 
+// Fill sets what the description of an API says about sending the records of a
+// table. The tool is not one of them, and neither is anything a person decides.
+func (s *Sending) Fill(entity, address, method string, token bool) {
+	s.UseAddress(entity, address)
+	s.UseMethod(method)
+	s.token.SetChecked(token)
+}
+
 // Told is what one run would send, and what a person should know before it does.
 type Told struct {
 	Sends requests.Settings

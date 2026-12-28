@@ -40,6 +40,7 @@ import (
 // it on every answer would shut it again on the next key press, which is the
 // kind of defect that only shows up when a person is actually using the thing.
 func (v *View) buildHints() {
+	v.buildAPI()
 	v.buildExamples()
 	v.generators = parts.NewDisclosure(v.generatorsTitle(), v.generatorsList())
 }

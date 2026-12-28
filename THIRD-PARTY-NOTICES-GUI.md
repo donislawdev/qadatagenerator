@@ -3240,7 +3240,7 @@ Source: <https://github.com/yuin/goldmark>
 
 ## golang.org/x/crypto
 
-Version `v0.61.0`. BSD-3-Clause. Its Blowfish cipher, which bcrypt hashes are
+Version `v0.62.0`. BSD-3-Clause. Its Blowfish cipher, which bcrypt hashes are
 computed with. It carries a `PATENTS` file too.
 
 ```
@@ -3319,7 +3319,7 @@ Source: <https://go.googlesource.com/image>
 
 ## golang.org/x/net
 
-Version `v0.64.0`. BSD-3-Clause. The reader of the character set an SVG
+Version `v0.65.0`. BSD-3-Clause. The reader of the character set an SVG
 file declares, which both SVG packages above link, and the HTML parser under it.
 It carries a `PATENTS` file too.
 

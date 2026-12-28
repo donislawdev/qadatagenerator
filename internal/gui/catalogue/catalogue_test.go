@@ -56,7 +56,7 @@ var samples = Samples{
 // every is the whole register, page after page.
 func every() []control {
 	return slices.Concat(buttons(), choosers(), checks(), texts(), editors(), lists(), values(), areas(),
-		commands(), questions())
+		commands(), questions(), choices())
 }
 
 // TestTheCatalogueShowsEveryControlTheScreensBuildAndNothingElse closes the
@@ -76,11 +76,11 @@ func TestTheCatalogueShowsEveryControlTheScreensBuildAndNothingElse(t *testing.T
 	used := usedByScreens(t, built)
 	shown := map[string]bool{}
 	for _, each := range every() {
-		if shown[each.kind] {
-			t.Errorf("the catalogue shows %s twice, so a change to one of its entries leaves the other "+
-				"telling a different story", each.kind)
-		}
 		shown[each.kind] = true
+	}
+	for _, twice := range shownTwice(every()) {
+		t.Errorf("the catalogue shows %s twice, so a change to one of its entries leaves the other "+
+			"telling a different story", twice)
 	}
 	for _, kind := range sortedKeys(used) {
 		if !shown[kind] {
@@ -93,6 +93,39 @@ func TestTheCatalogueShowsEveryControlTheScreensBuildAndNothingElse(t *testing.T
 			t.Errorf("the catalogue shows parts.%s and no screen builds one, so the catalogue shows a "+
 				"control the window does not have. Remove it from register.go, or delete the control", kind)
 		}
+	}
+}
+
+// shownTwice is every control two entries show in the same variant. A control
+// with more variants than one page holds goes on in a second entry, and that
+// one shows only what the first does not.
+func shownTwice(entries []control) []string {
+	var twice []string
+	shown := map[string]bool{}
+	for _, each := range entries {
+		here := map[string]bool{}
+		for _, one := range each.variants {
+			here[each.kind+" "+string(one.name)] = true
+		}
+		for _, name := range sortedKeys(here) {
+			if shown[name] {
+				twice = append(twice, name)
+			}
+			shown[name] = true
+		}
+	}
+	return twice
+}
+
+// The canary of the check above: the same variant on two pages is found, and
+// another variant of the same control is not.
+func TestAControlShownTwiceInTheCatalogueIsFound(t *testing.T) {
+	entry := func(name i18n.Key) control { return control{kind: "Question", variants: []variant{{name: name}}} }
+	if found := shownTwice([]control{entry("a"), entry("b")}); len(found) != 0 {
+		t.Errorf("two variants of one control were taken for one shown twice: %q", found)
+	}
+	if found := shownTwice([]control{entry("a"), entry("b"), entry("a")}); len(found) != 1 {
+		t.Errorf("one variant shown on two pages gave %q, and should be found once", found)
 	}
 }
 

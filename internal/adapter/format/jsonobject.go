@@ -62,10 +62,10 @@ func pathOf(field string) []string {
 	return parts
 }
 
-// deepestPath is how many keys a name may lead through. The indentation of a
+// DeepestPath is how many keys a name may lead through. The indentation of a
 // file grows with every one of them, and readers of JSON give up somewhere:
 // the one in .NET at 64 with its default settings.
-const deepestPath = 32
+const DeepestPath = 32
 
 // membersOf puts the fields of a table into the object a row becomes, in the
 // order of the fields. An object stands where the first of its fields does.
@@ -225,9 +225,9 @@ func objectFits(rec recipe.Recipe, entity recipe.Entity, nested nesting) error {
 			DoInstead(instead)
 	}
 	for _, field := range entity.Fields {
-		if deep := len(pathOf(field.Name)); deep > deepestPath {
+		if deep := len(pathOf(field.Name)); deep > DeepestPath {
 			return refused(field.Name, "stands "+strconv.Itoa(deep-1)+" objects deep, one for each dot in "+
-				"its name, and this build writes at most "+strconv.Itoa(deepestPath-1),
+				"its name, and this build writes at most "+strconv.Itoa(DeepestPath-1),
 				"use fewer dots in the name")
 		}
 	}

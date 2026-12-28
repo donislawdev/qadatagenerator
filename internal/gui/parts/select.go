@@ -67,6 +67,8 @@ type Select struct {
 	// while the panel is closed.
 	panel   *picker
 	overlay fyne.CanvasObject
+	// most is the widest the chooser may be, nought for no ceiling (AtMost).
+	most float32
 
 	// keyboardIsHere is kept here rather than read from the canvas, because the
 	// canvas is wrong about it at exactly the moment it changes: a control
@@ -274,6 +276,14 @@ func (s *Select) SetChoices(choices []Choice, words PanelWords) {
 		options = append(options, choice.Value)
 	}
 	s.Options = options
+	s.Refresh()
+}
+
+// AtMost keeps the chooser no wider than this, with a longer value cut on it
+// and whole in the panel as far as the panel is wide. For values that came from
+// a file, whose length nobody here decides.
+func (s *Select) AtMost(width float32) {
+	s.most = width
 	s.Refresh()
 }
 
@@ -504,6 +514,7 @@ func (r *chooserRenderer) Refresh() {
 		// wrong: the toolkit rewording its placeholder, or a list of options
 		// growing past it. B-261 carries the question of a slack of our own.
 		Width:    paint.ChooserWidth(append([]string{r.chooser.PlaceHolder}, r.chooser.Options...)...),
+		Most:     r.chooser.most,
 		Unchosen: unchosen,
 		Focused:  r.chooser.hasKeyboard(),
 		Disabled: r.chooser.Disabled(),

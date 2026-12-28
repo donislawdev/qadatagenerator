@@ -151,11 +151,11 @@ func From(table dataset.Table, samples []dataset.Sample, schemes []provider.Prov
 		}
 		finding := look(byName[column], selfChecking)
 		finding.Field = column
-		if part, named := namePartOfHeader(column); named && finding.Scheme == "" {
+		if part, named := NamePartOf(column); named && finding.Scheme == "" {
 			finding.NamePart = part
 			finding.Basis += nameBasis(part)
 		}
-		if choiceHeaders[foldedHeader(column)] && finding.Scheme == "" {
+		if choiceHeaders[Folded(column)] && finding.Scheme == "" {
 			finding.Choice = true
 			finding.Basis += choiceBasis
 		}

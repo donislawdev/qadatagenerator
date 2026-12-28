@@ -679,11 +679,11 @@
 												</container>
 												<container pos="0,100" size="513x342">
 													<widget size="513x342" type="*parts.KeyScroll">
-														<container size="513x621">
-															<container size="513x621">
-																<rectangle fillColor="menuBackground" radius="10" size="513x621"/>
-																<container size="513x621">
-																	<container pos="16,16" size="481x589">
+														<container size="513x743">
+															<container size="513x743">
+																<rectangle fillColor="menuBackground" radius="10" size="513x743"/>
+																<container size="513x743">
+																	<container pos="16,16" size="481x711">
 																		<container size="481x41">
 																			<widget size="481x41" type="*widget.Label">
 																				<widget size="481x41" type="*widget.RichText">
@@ -692,7 +692,49 @@
 																				</widget>
 																			</widget>
 																		</container>
-																		<container pos="0,57" size="481x464">
+																		<container pos="0,57" size="481x106">
+																			<text bold color="focus" size="481x14" textSize="11">OR START FROM YOUR API</text>
+																			<container pos="0,22" size="481x41">
+																				<widget size="481x41" type="*widget.Label">
+																					<widget size="481x41" type="*widget.RichText">
+																						<text color="disabled" pos="4,4" size="446x16">Open its OpenAPI file, choose an operation, and get a recipe for the data that</text>
+																						<text color="disabled" pos="4,20" size="94x16">operation takes.</text>
+																					</widget>
+																				</widget>
+																			</container>
+																			<container pos="0,72" size="481x34">
+																				<widget size="190x34" type="*parts.Button">
+																					<container size="190x34">
+																						<container size="190x34">
+																							<rectangle size="190x34"/>
+																							<container size="190x34">
+																								<container size="190x34">
+																									<rectangle pos="1,1" radius="6" size="188x32" strokeColor="inputBorder" strokeWidth="2"/>
+																								</container>
+																								<container size="190x34">
+																									<container pos="16,4" size="158x26">
+																										<container pos="0,4" size="158x16">
+																											<container size="15x16">
+																												<spacer size="15x0"/>
+																												<image fillMode="contain" rsc="code-xml-72abff-15.svg" size="15x15"/>
+																												<spacer pos="0,15" size="15x0"/>
+																											</container>
+																											<container pos="23,0" size="135x16">
+																												<spacer size="135x0"/>
+																												<text size="135x16">Open an OpenAPI file...</text>
+																												<spacer pos="0,16" size="135x0"/>
+																											</container>
+																										</container>
+																									</container>
+																								</container>
+																							</container>
+																						</container>
+																					</container>
+																				</widget>
+																				<spacer pos="190,0" size="290x34"/>
+																			</container>
+																		</container>
+																		<container pos="0,179" size="481x464">
 																			<text bold color="focus" size="481x14" textSize="11">OR START FROM AN EXAMPLE</text>
 																			<container pos="0,22" size="481x442">
 																				<container size="481x41">
@@ -1059,8 +1101,8 @@
 																				</container>
 																			</container>
 																		</container>
-																		<rectangle fillColor="separator" pos="0,538" size="481x1"/>
-																		<container pos="0,555" size="481x34">
+																		<rectangle fillColor="separator" pos="0,660" size="481x1"/>
+																		<container pos="0,677" size="481x34">
 																			<widget size="481x34" type="*parts.Button">
 																				<container size="481x34">
 																					<container size="481x34">
@@ -1098,8 +1140,8 @@
 															<linearGradient pos="0,-8" size="513x8"/>
 														</widget>
 														<widget pos="507,0" size="6x342" type="*widget.scrollBarArea">
-															<widget pos="3,0" size="3x188" type="*widget.scrollBar">
-																<rectangle fillColor="scrollbar" radius="3" size="3x188"/>
+															<widget pos="3,0" size="3x157" type="*widget.scrollBar">
+																<rectangle fillColor="scrollbar" radius="3" size="3x157"/>
 															</widget>
 														</widget>
 													</widget>

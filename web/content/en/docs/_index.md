@@ -12,6 +12,7 @@ cards:
   - /docs/damage-a-file
   - /docs/verify
   - /docs/api-requests
+  - /docs/openapi
   - /docs/window
   - /docs/ci
   - /docs/cli

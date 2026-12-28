@@ -142,6 +142,7 @@ catalogue.page.values: Values
 catalogue.page.areas: Areas
 catalogue.page.commands: Commands
 catalogue.page.questions: Questions
+catalogue.page.choices: Questions with lists
 catalogue.control.button: Button
 catalogue.control.select: Chooser
 catalogue.control.check: Check box
@@ -186,6 +187,7 @@ catalogue.variant.opened: Open
 catalogue.variant.overflowed: More lines than it shows
 catalogue.variant.three.answers: Three answers, the main one last
 catalogue.variant.one.answer: One answer, while another window is open
+catalogue.variant.choices: Two lists to choose from before the answer
 catalogue.variant.with.sentence: With a sentence under it
 catalogue.variant.two.buttons: With a second button
 
@@ -746,6 +748,19 @@ recipe.keep.discard: Don't save
 recipe.changed.title: Replace the file?
 recipe.changed.on-disk: was changed by another program after this window opened it. Saving replaces those changes with the recipe on this screen.
 recipe.changed.replace: Replace
+# A recipe made from the description of an API (DEC-405).
+api.heading: Or start from your API
+api.says: Open its OpenAPI file, choose an operation, and get a recipe for the data that operation takes.
+api.open: Open an OpenAPI file...
+api.title: Make a recipe from your API
+api.which: The recipe describes the data sent to one operation of the API in %s. Operations that take no JSON are not listed.
+api.operation: Operation
+api.search: Type to filter, for example customer or POST
+api.counted: operations
+api.nothing: Nothing matches. Try a shorter word.
+api.make: Make the recipe
+api.not-made: The recipe was not made
+api.advice: Before you use this recipe
 # The chooser of files and folders (DEC-351). The titles name what the file is
 # for, because the chooser of the system shows them in its own frame and a
 # person may have walked away from the window in between.
@@ -755,11 +770,13 @@ pick.out.title: Choose the folder to write into
 pick.manifest.title: Open a manifest
 pick.response.title: Open the response of your application
 pick.recipe.title: Open a recipe
+pick.api.title: Open an OpenAPI file
 pick.save-as.title: Save the recipe as
 pick.report.title: Save the license report
 pick.result.title: Save the result of the comparison
 pick.sort.text: Comma separated text
 pick.sort.recipe: Recipes
+pick.sort.api: OpenAPI files
 pick.sort.json: JSON files
 pick.sort.answers: JSON and CSV files
 # Two servers by name, because the format is known by the name of a library many

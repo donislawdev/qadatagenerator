@@ -14,6 +14,12 @@ import (
 // exampleServer is where the examples in the product send their requests.
 const exampleServer = "http://localhost:8080/"
 
+// What an address begins with, for the files that only tell one from other text.
+const (
+	overHTTP  = "http://"
+	overHTTPS = "https://"
+)
+
 // Addressed is one file allowed to name addresses of the web.
 type Addressed struct {
 	// Under are what its addresses may begin with. One ending in / allows
@@ -37,9 +43,29 @@ type Addressed struct {
 // and are not listed twice.
 var WebAddressesAllowed = map[string]Addressed{
 	"internal/adapter/requests/address.go": {
-		Under: []string{"http://", "https://", exampleServer},
+		Under: []string{overHTTP, overHTTPS, exampleServer},
 		Why: "what an address given with --url begins with, and an example of one. The requests are files, and the " +
 			"tool that reads them is what sends anything",
+	},
+	"internal/adapter/openapi/operations.go": {
+		Under: []string{overHTTP, overHTTPS},
+		Why:   "what the address of a server in a description of an API begins with. It is read as text and shown, never opened",
+	},
+	"internal/cli/recipe.go": {
+		Under: []string{overHTTP, overHTTPS},
+		Why:   "how an argument that is an address is told from a file, so that it can be refused: nothing is fetched",
+	},
+	"internal/draft/draft.go": {
+		Under: []string{"http://localhost:8080"},
+		Why:   "the server in the command shown when a description names none, for a person to replace",
+	},
+	"internal/draft/expression.go": {
+		Under: []string{"https://example.com/"},
+		Why:   "the values tried for a pattern that describes an address, on the name set aside for examples",
+	},
+	"internal/draft/names.go": {
+		Under: []string{"https://example.com/"},
+		Why:   "the values generated for a field that holds an address, on the name set aside for examples",
 	},
 	"internal/adapter/requests/postman.go": {
 		Under: []string{"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},

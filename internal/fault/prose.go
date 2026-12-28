@@ -34,6 +34,10 @@ func Sentences(parts []string) string {
 	return said.String()
 }
 
+// Sentence is one fragment standing alone: its first letter raised where
+// Sentences would raise it, and a full stop at its end.
+func Sentence(part string) string { return raisedWhenOurs(part) + "." }
+
 // raisedWhenOurs raises the first letter of a fragment whose first word is
 // lower case letters alone, and returns any other fragment as it is.
 func raisedWhenOurs(part string) string {

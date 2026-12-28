@@ -29,6 +29,7 @@ const (
 	CataloguePageAreas     Key = "catalogue.page.areas"
 	CataloguePageCommands  Key = "catalogue.page.commands"
 	CataloguePageQuestions Key = "catalogue.page.questions"
+	CataloguePageChoices   Key = "catalogue.page.choices"
 
 	// The controls, one per type of internal/gui/parts a screen builds.
 	CatalogueButton     Key = "catalogue.control.button"
@@ -78,6 +79,7 @@ const (
 	CatalogueOverflowed   Key = "catalogue.variant.overflowed"
 	CatalogueThreeAnswers Key = "catalogue.variant.three.answers"
 	CatalogueOneAnswer    Key = "catalogue.variant.one.answer"
+	CatalogueChoices      Key = "catalogue.variant.choices"
 	CatalogueWithSentence Key = "catalogue.variant.with.sentence"
 	CatalogueTwoButtons   Key = "catalogue.variant.two.buttons"
 )
@@ -87,7 +89,7 @@ var catalogueKeys = []Key{
 	CataloguePromise, CatalogueGroup,
 	CataloguePageButtons, CataloguePageChoosers, CataloguePageChecks, CataloguePageText,
 	CataloguePageLines, CataloguePageLists, CataloguePageValues, CataloguePageAreas, CataloguePageCommands,
-	CataloguePageQuestions,
+	CataloguePageQuestions, CataloguePageChoices,
 	CatalogueButton, CatalogueSelect, CatalogueCheck, CatalogueTapRow, CatalogueValueList, CatalogueField,
 	CatalogueEditor, CatalogueTable, CatalogueScroll, CatalogueDisclosure, CatalogueQuestion, CatalogueCommand,
 	CatalogueStateRest, CatalogueStatePointer, CatalogueStatePressed, CatalogueStateFocus,
@@ -96,11 +98,12 @@ var catalogueKeys = []Key{
 	CatalogueLongLabel, CatalogueNothing, CatalogueChosen, CatalogueLongValue, CatalogueOff,
 	CatalogueOn, CatalogueUnbanded, CatalogueBanded, CatalogueEmpty, CatalogueHinted, CatalogueNoted, CatalogueRefused,
 	CatalogueExtreme, CatalogueLines, CatalogueMarkedLine, CatalogueRows, CatalogueClosed, CatalogueOpened,
-	CatalogueOverflowed, CatalogueThreeAnswers, CatalogueOneAnswer, CatalogueWithSentence, CatalogueTwoButtons,
+	CatalogueOverflowed, CatalogueThreeAnswers, CatalogueOneAnswer, CatalogueChoices, CatalogueWithSentence,
+	CatalogueTwoButtons,
 }
 
 // Keys is every key the window may ask for, the screens and the catalogue of
 // controls together, so a test can close the register from the side the code
 // is on.
 var Keys = slices.Concat(windowKeys, quickKeys, settingKeys, takeKeys, manifestKeys, inspectKeys, pickKeys, catalogueKeys,
-	requestKeys)
+	requestKeys, apiKeys)

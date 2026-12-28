@@ -90,7 +90,7 @@ func TestAPatternDrawsEachPlaceFromItsAlphabetAndKeepsTheRest(t *testing.T) {
 func TestEveryPatternThatCannotBeDrawnIsRefusedWithItsReason(t *testing.T) {
 	refused := []struct{ pattern, says string }{
 		{"", "is empty"},
-		{strings.Repeat("#", patternLongest+1), "takes at most 64"},
+		{strings.Repeat("#", LongestPattern+1), "takes at most 64"},
 		{`AB\#`, "backslash"},
 		{"Ż-###", "'Ż'"},
 		{"A\t##", `'\t'`},
@@ -114,7 +114,7 @@ func TestEveryPatternThatCannotBeDrawnIsRefusedWithItsReason(t *testing.T) {
 			t.Errorf("%q was refused without saying what to write instead", c.pattern)
 		}
 	}
-	taken := []string{"#", "?", "*", strings.Repeat("*", patternLongest), "SKU-####", " ##", "##=", "a?b#c*", "~!#"}
+	taken := []string{"#", "?", "*", strings.Repeat("*", LongestPattern), "SKU-####", " ##", "##=", "a?b#c*", "~!#"}
 	for _, pattern := range taken {
 		if err := checkPattern(pattern); err != nil {
 			t.Errorf("%q was refused: %v", pattern, err)
@@ -192,7 +192,7 @@ func TestAPatternTooWideToCountLeavesItsDomainUnknown(t *testing.T) {
 	for _, c := range []struct {
 		places int
 		known  bool
-	}{{12, true}, {13, false}, {patternLongest, false}} {
+	}{{12, true}, {13, false}, {LongestPattern, false}} {
 		req := generate.Request{Generator: SKU, At: skuAt(0),
 			Settings: []recipe.Parameter{{Name: SettingPattern, Value: strings.Repeat("*", c.places)}}}
 		if _, known := source.DomainOf(req); known != c.known {
@@ -213,24 +213,28 @@ func TestEverySettingIsDeclaredOnceAndItsDefaultIsTaken(t *testing.T) {
 			t.Errorf("%s declares %v, which is not sorted or names a setting twice", generator, names)
 		}
 		for _, name := range names {
-			fallback, takes := source.SettingDefault(generator, name)
-			if !takes {
-				t.Errorf("%s lists %s and has no default for it", generator, name)
-			}
-			if err := source.CheckSetting(generator, name, fallback); err != nil {
-				t.Errorf("%s refuses its own default %s %q: %v", generator, name, fallback, err)
-			}
-			if !slices.Contains(union, name) {
-				union = append(union, name)
-			}
+			takesItsDefault(t, source, generator, name)
 		}
+		union = append(union, names...)
 	}
 	slices.Sort(union)
-	if !slices.Equal(union, SettingNames()) {
+	if union = slices.Compact(union); !slices.Equal(union, SettingNames()) {
 		t.Errorf("the settings of every generator are %v, and SettingNames says %v", union, SettingNames())
 	}
 	if !slices.Contains(source.SettingsOf(SKU), SettingPattern) {
 		t.Error("sku takes no pattern, so this test checks nothing about one")
+	}
+}
+
+// takesItsDefault holds a generator to the default of a setting it lists.
+func takesItsDefault(t *testing.T, source Source, generator, name string) {
+	t.Helper()
+	fallback, takes := source.SettingDefault(generator, name)
+	if !takes {
+		t.Errorf("%s lists %s and has no default for it", generator, name)
+	}
+	if err := source.CheckSetting(generator, name, fallback); err != nil {
+		t.Errorf("%s refuses its own default %s %q: %v", generator, name, fallback, err)
 	}
 }
 

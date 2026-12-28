@@ -70,6 +70,18 @@ python server.py --fixed
 
 Send the same requests again. `qadg verify` now ends with exit code 0.
 
+## Start from the description of the API
+
+The recipe above was written by hand. `openapi.yaml` describes the same API the way most tools do,
+and `qadg` writes a recipe from it:
+
+```
+qadg recipe openapi.yaml > from-openapi.yaml
+```
+
+Use `from-openapi.yaml` in place of `customers.yaml` in step 2. It makes good customers only. To add
+broken ones, open the file and take the `#` off its last four lines.
+
 ## With another tool
 
 `--requests` also takes `postman`, `bruno`, `k6` and `jmeter`. `qadg` prints the command that sends

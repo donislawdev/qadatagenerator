@@ -1,6 +1,10 @@
 package fault
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+	"unicode"
+)
 
 // Shortest is how much of any one piece of untrusted text survives in a
 // message, in characters.
@@ -59,3 +63,14 @@ func Shorten(text string) string {
 // Quoted is a text from outside in a sentence. It is shortened first and quoted
 // after, because the other way round the cut could land inside an escape.
 func Quoted(text string) string { return strconv.Quote(Shorten(text)) }
+
+// Named is a name from outside in a sentence: as it is, or shortened and in
+// quotation marks with the marks written out when it holds a line end or
+// anything else that cannot be seen. A name with a line end in it would make two
+// lines of one, and one with an escape in it could speak to the terminal.
+func Named(name string) string {
+	if strings.IndexFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) < 0 {
+		return Shorten(name)
+	}
+	return Quoted(name)
+}
