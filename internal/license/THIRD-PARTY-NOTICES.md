@@ -203,7 +203,7 @@ Source: <https://github.com/goccy/go-yaml>
 
 ## golang.org/x/crypto
 
-Version `v0.61.0`. BSD-3-Clause. Its Blowfish cipher, which bcrypt hashes are
+Version `v0.62.0`. BSD-3-Clause. Its Blowfish cipher, which bcrypt hashes are
 computed with. The module also carries a `PATENTS` file, the same grant as
 Go's, so it is not reproduced here.
 

@@ -30,8 +30,8 @@ const (
 )
 
 // brunoNames is every name this writer gives a file, and so every file it may
-// replace.
-var brunoNames = regexp.MustCompile(`^(opencollection\.yml|[0-9]{5} .*\.(yml|body))$`)
+// replace. A number has five digits or as many as it needs (fileNamed).
+var brunoNames = regexp.MustCompile(`^(opencollection\.yml|[0-9]{5,} .*\.(yml|body))$`)
 
 type bruno struct {
 	kit

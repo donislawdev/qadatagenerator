@@ -21,6 +21,7 @@ func TestTheTypesOfColumnsAreReadAsTheyAreWritten(t *testing.T) {
 		"quantity=integer":                  {{Field: "quantity", Type: "integer"}},
 		" quantity = integer , ok=boolean ": {{Field: "quantity", Type: "integer"}, {Field: "ok", Type: "boolean"}},
 		"city, code=string,a=b=decimal":     {{Field: "city, code", Type: "string"}, {Field: "a=b", Type: "decimal"}},
+		"a=b,c=integer, d=e, f = string":    {{Field: "a=b,c", Type: "integer"}, {Field: "d=e, f", Type: "string"}},
 		"quantity=integer,":                 {{Field: "quantity", Type: "integer"}},
 		"=integer":                          {{Field: "", Type: "integer"}},
 	} {
@@ -31,7 +32,7 @@ func TestTheTypesOfColumnsAreReadAsTheyAreWritten(t *testing.T) {
 	}
 	for written, named := range map[string]string{
 		"quantity": `"quantity"`, "quantity=integr": `"integr"`, "quantity=": `""`, "quantity=Integer": `"Integer"`,
-		"a=integer,b": `"b"`, "a=identifier": `"identifier"`,
+		"a=integer,b": `"b"`, "a=identifier": `"identifier"`, "a=number,b": `"number"`, "a=integer,b=text,c=": `"text"`,
 	} {
 		_, err := infer.DeclaredIn(written)
 		if fault.KindOf(err) != fault.Usage || !strings.Contains(err.Error(), named) || fault.InsteadOf(err) == "" {
@@ -43,7 +44,7 @@ func TestTheTypesOfColumnsAreReadAsTheyAreWritten(t *testing.T) {
 // FuzzTheTypesOfColumnsAreReadOrRefused holds that whatever is typed is either
 // read, and then into types that exist, or refused with something to do.
 func FuzzTheTypesOfColumnsAreReadOrRefused(f *testing.F) {
-	for _, written := range []string{"", "a=integer", "a,b=string", "a=b=decimal,", ",,=", "=boolean", "a=integer,b"} {
+	for _, written := range []string{"", "a=integer", "a,b=string", "a=b=decimal,", ",,=", "=boolean", "a=integer,b", "a=b,c=integer"} {
 		f.Add(written)
 	}
 	f.Fuzz(func(t *testing.T, written string) {
@@ -156,7 +157,9 @@ func TestAValueThatIsNotOfItsDeclaredTypeIsNamed(t *testing.T) {
 }
 
 // A column that is not there and one said to be two things are refused, with the
-// columns there are, and a header of thousands does not fill the screen.
+// columns there are, and a header of thousands does not fill the screen. A type
+// misspelled in front of another column looks like a part of its name, and what
+// is refused is the type.
 func TestATypeForNoColumnOrTwiceForOneIsRefused(t *testing.T) {
 	shape := shapeOf(t, tableOf("a", "city, code"), nil, schemes())
 	for _, c := range []struct {
@@ -165,6 +168,7 @@ func TestATypeForNoColumnOrTwiceForOneIsRefused(t *testing.T) {
 	}{
 		{[]infer.Declared{{Field: "b", Type: "integer"}}, `"b"`, `"a" and "city, code"`},
 		{[]infer.Declared{{Field: "a", Type: "integer"}, {Field: "a", Type: "integer"}}, `"a"`, "one of them"},
+		{[]infer.Declared{{Field: "a=number,city, code", Type: "string"}}, `"number"`, "integer, decimal, boolean"},
 	} {
 		_, err := shape.Declaring(c.said)
 		if fault.KindOf(err) != fault.Usage || !strings.Contains(err.Error(), c.what) ||

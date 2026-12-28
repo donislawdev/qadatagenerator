@@ -189,7 +189,7 @@ func (m *maker) text(name string, schema *openapi.Schema) (column, string) {
 	}
 	// Nothing keeps every rule, so the last proposal stands with a word about it.
 	m.unmet = append(m.unmet, fault.Named(name))
-	last := column{field: proposed[len(proposed)-1]}
+	last := column{field: limited(proposed[len(proposed)-1], schema)}
 	last.says = append([]string{"No value this build makes keeps the rules the description gives, so the API will refuse " +
 		"these. Write some that do under values." + rulesSaid(schema)}, unreadPatterns(asked)...)
 	return last, ""

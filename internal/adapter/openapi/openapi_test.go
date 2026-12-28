@@ -203,6 +203,29 @@ func TestTheFirstShapeIsReadAndNamesItself(t *testing.T) {
 	}
 }
 
+// A whole number is a number, so a value both parts of a schema take has one
+// type however they are listed.
+func TestTypesNarrowedToOneAreOne(t *testing.T) {
+	for types, want := range map[string]struct {
+		kind   Kind
+		shapes int
+	}{
+		`{"type": ["number", "integer"]}, {"type": "integer"}`:              {Whole, 0},
+		`{"type": ["integer", "number"]}, {"type": ["integer", "null"]}`:    {Whole, 0},
+		`{"type": ["integer", "boolean"]}, {"type": ["number", "boolean"]}`: {Whole, 2},
+	} {
+		read := opened(t, `{"openapi": "3.1.0", "paths": {"/a": {"post": {"requestBody": {"content": {"application/json":
+			{"schema": {"allOf": [`+types+`]}}}}}}}}`)
+		body, err := read.Body(operation(t, read, "POST /a"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := body.Schema; got.Kind != want.kind || got.Shapes != want.shapes {
+			t.Errorf("%s is read as kind %v in %d shapes, want %v in %d", types, got.Kind, got.Shapes, want.kind, want.shapes)
+		}
+	}
+}
+
 // The version since 3.1 writes null as a type, an open end as a number and a
 // rule beside a reference. JSON and YAML say the same.
 func TestTheNewerVersionAndJSONAreReadTheSame(t *testing.T) {

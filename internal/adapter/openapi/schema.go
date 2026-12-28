@@ -360,7 +360,23 @@ func (r *resolving) members(into *Schema, from *node) {
 			}
 		}
 	}
-	for _, name := range from.at("required").each() {
+	if r.required(into, from.at("required")); r.spent() {
+		return
+	}
+	if open := from.at("additionalProperties"); open.is(object) || open.yes() {
+		into.Map = true
+	}
+	if held := from.at("items"); held != nil {
+		if into.Items == nil {
+			into.Items = &Schema{}
+		}
+		r.read(into.Items, held)
+	}
+}
+
+// required notes the names a request has to carry, each once.
+func (r *resolving) required(into *Schema, names *node) {
+	for _, name := range names.each() {
 		if !name.is(text) || into.asked[name.text] {
 			continue
 		}
@@ -374,15 +390,6 @@ func (r *resolving) members(into *Schema, from *node) {
 		}
 		into.asked[name.text] = true
 		into.required = append(into.required, name.text)
-	}
-	if open := from.at("additionalProperties"); open.is(object) || open.yes() {
-		into.Map = true
-	}
-	if held := from.at("items"); held != nil {
-		if into.Items == nil {
-			into.Items = &Schema{}
-		}
-		r.read(into.Items, held)
 	}
 }
 
@@ -421,15 +428,24 @@ func (s *Schema) narrowTypes(from *node) {
 	}
 	var both []string
 	for _, kind := range s.types {
-		switch {
-		case slices.Contains(said, kind):
-			both = append(both, kind)
-		// A whole number is a number, so the narrower of the two stays.
-		case kind == "integer" && slices.Contains(said, "number"), kind == "number" && slices.Contains(said, "integer"):
-			both = append(both, "integer")
+		if kept, fits := narrower(kind, said); fits && !slices.Contains(both, kept) {
+			both = append(both, kept)
 		}
 	}
 	s.types = both
+}
+
+// narrower is the type a value has when it is of this kind and of one of the
+// types said, and whether there is one. A whole number is a number, so the
+// narrower of the two stays.
+func narrower(kind string, said []string) (string, bool) {
+	switch {
+	case slices.Contains(said, kind):
+		return kind, true
+	case kind == "integer" && slices.Contains(said, "number"), kind == "number" && slices.Contains(said, "integer"):
+		return "integer", true
+	}
+	return "", false
 }
 
 // allow keeps the values every list of the schema has.

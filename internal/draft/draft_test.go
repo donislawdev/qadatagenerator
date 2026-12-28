@@ -328,6 +328,26 @@ func names(of recipe.Entity) []string {
 	return all
 }
 
+// TestAFieldNothingFitsKeepsItsLongestLength holds the field a person is told to
+// rewrite to the length the description gives, which the damage that goes past
+// it and the columns of a database need.
+func TestAFieldNothingFitsKeepsItsLongestLength(t *testing.T) {
+	for property, want := range map[string]int{
+		`{"type":"string","pattern":"^[\u0105\u0119]{4}$","maxLength":2}`:   2,
+		`{"type":"string","minLength":30,"maxLength":10}`:                   10,
+		`{"type":"string","format":"uuid","minLength":300,"maxLength":400}`: 400,
+		`{"type":"string","format":"uuid","minLength":300}`:                 0,
+	} {
+		made := mustDraft(t, api(record("a", property)), "")
+		if len(made.Unmet) != 1 {
+			t.Errorf("%s was met, so this looks at nothing\n%s", property, made.Text)
+		}
+		if field := mustRun(t, made).Entities[0].Fields[0]; field.MaxLength != want || field.HasMaxLength != (want > 0) {
+			t.Errorf("%s gives a field that takes %d characters, want %d\n%s", property, field.MaxLength, want, made.Text)
+		}
+	}
+}
+
 // TestADescriptionCannotWriteTheRecipe puts text that would end a comment, a
 // key or a value into every place a description has.
 func TestADescriptionCannotWriteTheRecipe(t *testing.T) {
