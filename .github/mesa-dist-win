@@ -13,8 +13,8 @@
 # A release is taken when its archive lists both files under x64/, which is
 # asked of the archive's listing and not of its number: some MSVC builds carry
 # neither, and their release notes name it as a known issue.
-version=26.3.1
-archive=mesa3d-26.3.1-release-msvc.7z
-sha256=64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1
-file=x64/libgallium_wgl.dll 8f6a0670aaf73604ea0ad8241af583a4ebc21d8a0c112102fafe2bf7695ef6c4 61728256
-file=x64/opengl32.dll 2ae2472a335b400bbc0d16b99981feacb3a7653eb4add6f694ac0e6d6351bbb3 139264
+version=26.3.3
+archive=mesa3d-26.3.3-release-msvc.7z
+sha256=13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c
+file=x64/libgallium_wgl.dll 05e99522986d33fa8189978e508adb65c6cf4b37178373f6bc74950e81ebb560 61739008
+file=x64/opengl32.dll 096d79fd497f064d8b8876a2d836365f42f31755e08b0e80e2a86d71748fcd5f 139264

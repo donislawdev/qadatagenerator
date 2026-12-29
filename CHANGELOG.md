@@ -208,6 +208,8 @@ repository once they are released.
 - In a list with a search field, Enter picks the entry named exactly what you
   typed, then one that begins with it. It used to pick the first entry with the
   typed text anywhere in it, so `date` picked `birth_date`.
+- On Windows, the software renderer the window uses when the graphics driver gives
+  it no OpenGL is Mesa 26.3.3, a release of fixes.
 
 ### Fixed
 
