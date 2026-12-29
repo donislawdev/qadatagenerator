@@ -500,8 +500,8 @@
 											<container pos="0,30" size="1058x196">
 												<widget size="1058x41" type="*widget.Label">
 													<widget size="1058x41" type="*widget.RichText">
-														<text pos="4,4" size="1027x16">This window remembers its size when you close it and the folder a file was last chosen in, so it opens the same way next time. It keeps nothing else and sends nothing anywhere,</text>
-														<text pos="4,20" size="592x16">while the file chooser of your system may keep its own list of recent files, as it does for every program.</text>
+														<text pos="4,4" size="1028x16">This window remembers its size when you close it and the folder a file was last chosen in, so it opens the same way next time. What you choose in Settings is saved too, in the file</text>
+														<text pos="4,20" size="1038x16">named there. This program keeps nothing else and sends nothing anywhere, while the file chooser of your system may keep its own list of recent files, as it does for every program.</text>
 													</widget>
 												</widget>
 												<container pos="0,53" size="1058x43">
@@ -546,8 +546,8 @@
 												</container>
 												<widget pos="0,155" size="1058x41" type="*widget.Label">
 													<widget size="1058x41" type="*widget.RichText">
-														<text color="disabled" pos="4,4" size="1048x16">Forget clears both, and the window then opens at its first size. The file chooser of your system keeps its own list of recent files and may still open in the last folder, which Forget does</text>
-														<text color="disabled" pos="4,20" size="67x16">not change.</text>
+														<text color="disabled" pos="4,4" size="1042x16">Forget clears the size and the folder, and the window then opens at its first size. Your choices in Settings stay as they are. The file chooser of your system keeps its own list of recent</text>
+														<text color="disabled" pos="4,20" size="413x16">files and may still open in the last folder, which Forget does not change.</text>
 													</widget>
 												</widget>
 											</container>
