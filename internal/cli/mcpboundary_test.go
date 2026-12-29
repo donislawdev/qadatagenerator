@@ -206,6 +206,17 @@ func toolsThatWrite(c *mcpClient) map[string]bool {
 	return writes
 }
 
+// refusesEvery makes every call with nothing allowed, and each refusal has to say
+// how the person allows it.
+func refusesEvery(c *mcpClient, state string, calls map[string]map[string]any) {
+	c.t.Helper()
+	for name, arguments := range calls {
+		if text := c.refusal(name, arguments); !strings.Contains(text, "qadg mcp allow read") {
+			c.t.Errorf("%s, %s: the refusal does not say how to allow it: %s", state, name, text)
+		}
+	}
+}
+
 // TestNothingWorksUntilThePersonAllowsIt walks every tool the server has at each
 // position of the switches.
 func TestNothingWorksUntilThePersonAllowsIt(t *testing.T) {
@@ -248,11 +259,7 @@ func TestNothingWorksUntilThePersonAllowsIt(t *testing.T) {
 		"a damaged file":    func() { writePermission(t, c.store, `{"schema":1,"read":true,"act":true,"folders":[]`) },
 	} {
 		off()
-		for name, arguments := range calls {
-			if text := c.refusal(name, arguments); !strings.Contains(text, "qadg mcp allow read") {
-				t.Errorf("%s, %s: the refusal does not say how to allow it: %s", state, name, text)
-			}
-		}
+		refusesEvery(c, state, calls)
 	}
 	if treeOf(t, c.folder) != before {
 		t.Error("a file changed while writing was not allowed")

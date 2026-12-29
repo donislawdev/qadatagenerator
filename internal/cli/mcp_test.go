@@ -326,6 +326,19 @@ func manifestPage(c *mcpClient, number int, more map[string]any) (entries []map[
 	return entries, head
 }
 
+// meetOnce notes the damaged values of one page. Each of them is whole, and none
+// was on a page before.
+func meetOnce(t *testing.T, seen map[string]bool, entries []map[string]any) {
+	t.Helper()
+	for _, entry := range entries {
+		id := fmt.Sprint(entry["id"])
+		if seen[id] || entry["expectation"] == nil || entry["value_after"] == nil {
+			t.Errorf("met twice, or an entry with something missing: %v", entry)
+		}
+		seen[id] = true
+	}
+}
+
 // TestALongManifestIsReadAPageAtATime reads a run with more damage than one
 // answer holds and has to meet every damaged value once.
 func TestALongManifestIsReadAPageAtATime(t *testing.T) {
@@ -339,13 +352,7 @@ func TestALongManifestIsReadAPageAtATime(t *testing.T) {
 		if !strings.Contains(head, "120 of 500 rows are damaged") || !strings.Contains(head, fmt.Sprintf("page %d of 3", number)) {
 			t.Errorf("the page begins with %q", head)
 		}
-		for _, entry := range entries {
-			id := fmt.Sprint(entry["id"])
-			if seen[id] || entry["expectation"] == nil || entry["value_after"] == nil {
-				t.Errorf("met twice, or an entry with something missing: %v", entry)
-			}
-			seen[id] = true
-		}
+		meetOnce(t, seen, entries)
 	}
 	if len(seen) != 120 {
 		t.Errorf("the pages hold %d damaged values of 120", len(seen))
@@ -358,10 +365,8 @@ func TestALongManifestIsReadAPageAtATime(t *testing.T) {
 	}
 	for _, expect := range catalog.Expectations() {
 		entries, _ := manifestPage(c, 1, map[string]any{"expect": string(expect)})
-		for _, entry := range entries {
-			if entry["expectation"] != string(expect) {
-				t.Errorf("asked for %s and got %v", expect, entry)
-			}
+		if slices.ContainsFunc(entries, func(entry map[string]any) bool { return entry["expectation"] != string(expect) }) {
+			t.Errorf("asked for %s and got %v", expect, entries)
 		}
 	}
 }
