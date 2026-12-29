@@ -1,12 +1,14 @@
 package cli
 
 import (
+	"context"
 	"os"
 	"os/signal"
 	"runtime"
 	"syscall"
 	"time"
 
+	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
@@ -84,6 +86,27 @@ type halt struct {
 	received os.Signal
 }
 
+// watch is what a run asks between rows whether to go on, and what to call when
+// it is over: the halt of whoever started the command, or the signals of the
+// process.
+func (s *streams) watch() (generate.Halt, func()) {
+	if s.halt != nil {
+		return s.halt, func() { /* nothing was started for it */ }
+	}
+	watcher := watchSignals()
+	return watcher, watcher.release
+}
+
+// untilStopped is what the work before the first file asks whether to go on.
+// Nothing watches the signals there: an interrupt ends the process the way the
+// system ends any other, and there is nothing to take back.
+func (s *streams) untilStopped() generate.Halt {
+	if s.halt != nil {
+		return s.halt
+	}
+	return generate.NeverStops{}
+}
+
 // watchSignals starts watching and returns what a run asks between rows.
 func watchSignals() *halt {
 	watcher := &halt{
@@ -95,7 +118,7 @@ func watchSignals() *halt {
 	return watcher
 }
 
-// wait is the only goroutine this product starts.
+// wait is the goroutine that notices the signal.
 //
 // It reads the channel once and ends, either because a signal arrived or
 // because the run finished and released the watch.
@@ -131,6 +154,20 @@ func (h *halt) Stopped() error {
 	default:
 		return nil
 	}
+}
+
+// context is a context that ends with the first signal, for the server of
+// assistants, whose work follows one. Call end once it is over.
+func (h *halt) context() (ctx context.Context, end context.CancelFunc) {
+	ctx, end = context.WithCancel(context.Background())
+	go func() {
+		select {
+		case <-h.stopping:
+			end()
+		case <-ctx.Done():
+		}
+	}()
+	return ctx, end
 }
 
 // release ends the watch, and after it the signals mean again what they meant

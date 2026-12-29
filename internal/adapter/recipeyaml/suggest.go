@@ -90,6 +90,23 @@ type Suggestion struct {
 // an offer of either leads a person to a recipe that does less than it says.
 var unoffered = []string{"only_when", "expression"}
 
+// Section is one part of a recipe and the keys that do something in it.
+type Section struct {
+	Name string
+	Keys []string
+}
+
+// Sections is every part of a recipe a person writes keys in, for whoever
+// describes the format. The keys are the ones a list offers.
+func Sections() []Section {
+	sections := []Section{{Name: "recipe"}, {Name: "entity"}, {Name: "field"}, {Name: "policy"}, {Name: "output"}}
+	for i, where := range []section{atTop, inEntity, inField, inPolicy, inOutput} {
+		sections[i].Keys = slices.DeleteFunc(slices.Clone(keysOf(where)),
+			func(key string) bool { return slices.Contains(unoffered, key) })
+	}
+	return sections
+}
+
 // blockKeys are the keys whose value is a block of lines under them, written
 // with a colon alone so that Enter begins the block.
 var blockKeys = []string{"entities", "output", "policy", "fields", "consistency", "belongs_to"}

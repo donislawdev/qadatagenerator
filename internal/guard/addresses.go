@@ -55,6 +55,10 @@ var WebAddressesAllowed = map[string]Addressed{
 		Under: []string{overHTTP, overHTTPS},
 		Why:   "how an argument that is an address is told from a file, so that it can be refused: nothing is fetched",
 	},
+	"internal/mcp/plans.go": {
+		Under: []string{"http://localhost:3000/customers"},
+		Why:   "an example, for an assistant, of the address requests are written for. The server opens no connection",
+	},
 	"internal/draft/draft.go": {
 		Under: []string{"http://localhost:8080"},
 		Why:   "the server in the command shown when a description names none, for a person to replace",

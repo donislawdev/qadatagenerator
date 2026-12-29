@@ -3,9 +3,9 @@
   "commands": [
     {
       "name": "generate",
-      "arguments": "<recipe>",
+      "arguments": "<recipe> | -",
       "summary": "Produce the dataset a recipe describes.",
-      "what": "Reads a recipe, produces the records it describes and writes them as CSV, as JSON or as SQL statements, beside a note saying what the run made. Nothing appears under its real name until the whole run has succeeded, so a run that fails or is stopped leaves nothing behind.",
+      "what": "Reads a recipe, produces the records it describes and writes them as CSV, as JSON or as SQL statements, beside a note saying what the run made. Nothing appears under its real name until the whole run has succeeded, so a run that fails or is stopped leaves nothing behind. Given - it reads the recipe from standard input.",
       "example": "qadg generate --out ./data recipe.yaml",
       "flags": [
         {
@@ -195,9 +195,9 @@
     },
     {
       "name": "validate",
-      "arguments": "<recipe>",
+      "arguments": "<recipe> | -",
       "summary": "Read a recipe and report every problem it has.",
-      "what": "Reports every problem at once rather than stopping at the first, and lists separately what it did not check. A recipe that passes says what would be generated, not that the data exists.",
+      "what": "Reports every problem at once rather than stopping at the first, and lists separately what it did not check. A recipe that passes says what would be generated, not that the data exists. Given - it reads the recipe from standard input.",
       "example": "qadg validate --json recipe.yaml",
       "flags": []
     },
@@ -312,6 +312,19 @@
       ]
     },
     {
+      "name": "mcp",
+      "arguments": "[allow|deny|status|config]",
+      "summary": "Let an AI assistant on this computer use qadg.",
+      "what": "Says what an AI assistant app on this computer may do with qadg, and is the server the app starts. Everything is off until you allow it here or in the window, on the Settings screen. Nothing listens on the network, but what qadg answers goes on to the company that runs the assistant, so open a folder made for test data.",
+      "example": "qadg mcp allow act --folder ./test-data",
+      "flags": [
+        {
+          "name": "--folder <dir>",
+          "summary": "The folder to open to assistants, or with deny to close. It can be given again to open another one."
+        }
+      ]
+    },
+    {
       "name": "help",
       "arguments": "[<command>|generators|<generator>]",
       "summary": "Print this text, the help of one command, or what this build can generate.",
@@ -331,7 +344,7 @@
     },
     {
       "name": "--json",
-      "summary": "Print machine readable output. Supported by --version, --license, generate, verify and validate. One report at a time."
+      "summary": "Print machine readable output. Supported by --version, --license, generate, verify, validate and mcp. One report at a time."
     },
     {
       "name": "--no-color",

@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/format"
+	"github.com/donislawdev/qadatagenerator/internal/commandline"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 )
 
@@ -98,8 +99,7 @@ const (
 	// release that carries it, for the same reason as the ones above it
 	// (DEC-379).
 	//
-	// 🔴 It is the only verb that reads standard input, and only when given -,
-	// and the only one that returns INVALID: it reports on values somebody
+	// 🔴 It is the only one that returns INVALID: it reports on values somebody
 	// brought rather than on its own work, as verify reports on an application.
 	commandInspect = "inspect"
 
@@ -110,6 +110,11 @@ const (
 	// goes to standard output, so that nothing is ever written over a recipe
 	// somebody has already changed by hand.
 	commandRecipe = "recipe"
+
+	// commandMCP is the name as typed, and a public contract from the release
+	// that carries it: it stands in the settings of the assistant apps people
+	// use (DEC-406).
+	commandMCP = commandline.MCP
 
 	// commandHelp is the name as typed, and a public contract for the same
 	// reason as the two above it.
@@ -211,7 +216,7 @@ const (
 
 	problemGenerateArguments        = "generate takes one recipe"
 	problemGenerateArgumentsWhy     = "it reads a recipe and writes the dataset that recipe describes"
-	problemGenerateArgumentsAllowed = "one path to a recipe file"
+	problemGenerateArgumentsAllowed = "one path to a recipe file, or - to read it from standard input"
 	problemGenerateArgumentsDo      = "qadg generate recipe.yaml"
 
 	problemVerifyArguments        = "verify takes a manifest and a response record"
@@ -464,7 +469,7 @@ const (
 	// a verb of its own in the usage line, in the refusal for an unknown command
 	// and in the parity register, and it is none of those. It is an answer to
 	// the question help exists to answer.
-	subjectGenerators = "generators"
+	subjectGenerators = commandline.Generators
 
 	generatorsHeading        = "Generators this build can fill a field with."
 	generatorsUse            = "A recipe names one like this:   pesel: { generator: pesel }"
@@ -646,6 +651,8 @@ const (
 	problemMissingKindAllowed = "every failure inside this tool sets its kind where it happens"
 	problemMissingKindDo      = "report this together with the command that produced it"
 
+	problemRecipeInput              = "cannot read the recipe from standard input"
+	problemRecipeInputDo            = "save it to a file and give the path to it"
 	problemRecipeIsDirectory        = "cannot read the recipe at "
 	problemRecipeIsDirectoryWhy     = "that path is a directory and a recipe is a single file"
 	problemRecipeIsDirectoryAllowed = "a path to one recipe file"
@@ -653,7 +660,7 @@ const (
 
 	problemValidateArguments        = "validate needs exactly one recipe to read"
 	problemValidateArgumentsWhy     = "it checks one file at a time, so that the report says which file it is about"
-	problemValidateArgumentsAllowed = "one path to a recipe"
+	problemValidateArgumentsAllowed = "one path to a recipe, or - to read it from standard input"
 	problemValidateArgumentsDo      = "qadg validate recipe.yaml"
 )
 

@@ -46,6 +46,13 @@ const (
 	// Recipe is the opening of the description of an API on the Recipe screen,
 	// which writes the recipe into its field.
 	Recipe = "recipe"
+	// Validate and Help have no line of their own in the window. An assistant
+	// has them run (internal/mcp).
+	Validate = "validate"
+	Help     = "help"
+	// MCP is the server an assistant app starts, and what a person allows it.
+	// The window writes the line an app is set up with.
+	MCP = "mcp"
 )
 
 // The flags those verbs take.
@@ -90,7 +97,7 @@ func Setting(name string) string { return "--" + strings.ReplaceAll(name, "_", "
 
 // Verbs is every verb named above, so a test can close the register from the
 // side the constants are on.
-var Verbs = []string{Quick, Generate, Corrupt, Verify, Inspect, Recipe}
+var Verbs = []string{Quick, Generate, Corrupt, Verify, Inspect, Recipe, Validate, Help, MCP}
 
 // Flags is every flag named above, for the same reason.
 var Flags = []string{
@@ -103,6 +110,9 @@ var Flags = []string{
 // input rather than from the line itself, which is what qadg inspect takes in
 // place of its values.
 const StandardInput = "-"
+
+// Generators is the word after help that lists every kind of value.
+const Generators = "generators"
 
 // Line is a command being written out.
 //
@@ -127,7 +137,7 @@ func (l *Line) Flag(name, value string) *Line {
 	if value == "" {
 		return l
 	}
-	l.parts = append(l.parts, name, quote(value))
+	l.parts = append(l.parts, name, Word(value))
 	return l
 }
 
@@ -144,7 +154,7 @@ func (l *Line) Argument(value string) *Line {
 	if value == "" {
 		return l
 	}
-	l.parts = append(l.parts, quote(value))
+	l.parts = append(l.parts, Word(value))
 	return l
 }
 
@@ -153,7 +163,7 @@ func (l *Line) String() string {
 	return strings.Join(append([]string{Tool, l.verb}, l.parts...), " ")
 }
 
-// quote writes a value so that the shell it is pasted into reads it as one
+// Word writes a value so that the shell it is pasted into reads it as one
 // argument and as nothing else.
 //
 // # Why every value outside a short list is quoted, not only one with a space
@@ -182,13 +192,13 @@ func (l *Line) String() string {
 // as a list, which is the same trap rule 16 of the project notes for an equals
 // sign beside one. Keeping one list for both systems is also what keeps the
 // recorded lines of the screens the same on every system.
-func quote(value string) string {
-	return quoteFor(value, runtime.GOOS == "windows")
+func Word(value string) string {
+	return QuoteFor(value, runtime.GOOS == "windows")
 }
 
-// quoteFor is quote for a named system, so that a test on one system can read
-// what the other gets.
-func quoteFor(value string, windows bool) string {
+// QuoteFor is Word for a named system, for a line that is not one
+// of ours and so that a test on one system can read what the other gets.
+func QuoteFor(value string, windows bool) string {
 	if bare(value, windows) {
 		return value
 	}

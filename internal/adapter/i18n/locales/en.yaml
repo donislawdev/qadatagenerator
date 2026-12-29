@@ -123,6 +123,7 @@ folder.there.replaces: A run replaces what is there, because you ticked
 folder.taken.do: Delete it, choose another directory, or tick
 
 screen.about: About
+screen.settings: Settings
 screen.manifest: Check results
 screen.take: Damage a file
 screen.quick: Quick value
@@ -767,6 +768,7 @@ api.advice: Before you use this recipe
 pick.every-file: All files
 pick.damage.title: Choose a file to damage
 pick.out.title: Choose the folder to write into
+pick.assistants.title: Choose a folder for AI assistants
 pick.manifest.title: Open a manifest
 pick.response.title: Open the response of your application
 pick.recipe.title: Open a recipe
@@ -820,6 +822,37 @@ recipe.plan.no-rows: This recipe makes no rows, so there is nothing to damage.
 recipe.plan.none-chosen: At this share the random pick takes none of the rows, so the data would be written without damage. Raise rows in the policy, up to 100% for every row, or try another seed.
 recipe.sample-before-damage: The rows below are shown before the policy damages them. The files a run writes carry the damage, and the manifest says which rows and how.
 recipe.form-unused: No manifest is written, because this recipe orders no damage. Add a policy section to the recipe to get one, or choose none.
+
+# What to do with the text that adds this program to an assistant app. %[1]s is the
+# app, %[2]s its settings file and %[3]s the name of this program there.
+assistants.run-the-line: Run this command in a terminal. It adds this program to %[1]s for all your projects.
+assistants.from-its-settings: "In %[1]s, open Settings, Developer, Edit Config and add the text to the file it shows, or only the %[3]s part if the file already lists servers. Then quit the app and open it again."
+assistants.add-to-the-file: Add the text to the file %[2]s in your home folder, or only the %[3]s part if the file already lists servers. Then start %[1]s again.
+assistants.add-at-the-end: Add the text at the end of the file %[2]s in your home folder. Then start a new session of %[1]s.
+assistants.fill-in: Give the app the command and its argument where it asks for them. The app has to run on this computer.
+
+# The Settings screen: what AI assistants may do. The words answer the question
+# of somebody who has never let an assistant near their files.
+settings.heading: AI assistants
+purpose.settings: An assistant such as Claude or Copilot can make test data with this program for you, but only after you allow it here. Every change on this screen is saved at once, and you can take a permission back at any time.
+settings.step.allow: Choose what assistants may do
+settings.read: Look things up and read files
+settings.read.note: They can find out what this program makes, show you a plan before anything is written, and read files in the folders you add below.
+settings.write: Make new files
+settings.write.note: They can write datasets and recipes into those folders, and never write over a file or delete one. This allows the reading above as well.
+settings.step.folders: Add the folders they may use
+settings.folders.note: This program sends nothing anywhere, but an assistant may send what it reads to the company that runs it. Add only folders you keep for test data.
+settings.folders.none: No folder added. Until you add one, assistants cannot read or write any file.
+settings.folder.add: Add a folder...
+settings.folder.remove: Remove from the list
+settings.step.app: Add this program to your assistant app
+settings.app: Assistant app
+settings.app.other: Another app
+settings.copy: Copy text
+settings.try: "Then ask the assistant for something, such as: make 50 test customers as a CSV file in my test data folder."
+settings.kept.in: Where these choices are saved
+settings.kept: The command qadg mcp in a terminal reads and changes the same file.
+settings.reading: Reading what is allowed now...
 
 # The records written as requests to an API too, on the recipe screen and on the
 # screen that damages a file. Nothing is sent from here: the files are opened or

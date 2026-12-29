@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"strconv"
@@ -338,10 +339,11 @@ func writeValues(out *streams, asked quick.Request) int {
 	// this is the one verb whose whole answer is meant to be piped. The first
 	// failed write ends the drawing, because nothing after it can arrive.
 	wrote := false
-	err := quick.Each(asked, func(value string) error {
+	until := out.untilStopped()
+	err := quick.EachUntil(asked, until, func(value string) error {
 		wrote = true
 		out.emitBatched(value)
-		return out.dataErr
+		return cmp.Or(out.dataErr, until.Stopped())
 	})
 	out.flushBatch()
 	if chosenSeed == "" && wrote {

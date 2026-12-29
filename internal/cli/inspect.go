@@ -70,8 +70,12 @@ func declareInspect(set *flag.FlagSet) *inspectFlags {
 	return &inspectFlags{kind: set.String("kind", "", "")}
 }
 
-// standardInput is the argument that reads the values from standard input.
-const standardInput = "-"
+// standardInput is the argument that reads from standard input rather than from
+// a file, and standardInputNamed is what a message calls what was read there.
+const (
+	standardInput      = "-"
+	standardInputNamed = "standard input"
+)
 
 // inspectValues are the values the command line gave, or the ones standard
 // input holds when the only argument is -. stop says the run already ended,

@@ -28,10 +28,10 @@ func TestAValueReachesTheShellAsOneArgumentAndNothingElse(t *testing.T) {
 		{"~/data", "'~/data'", "'~/data'"},
 		{"żółw.csv", "'żółw.csv'", "'żółw.csv'"},
 	} {
-		if got := quoteFor(given.value, true); got != given.windows {
+		if got := QuoteFor(given.value, true); got != given.windows {
 			t.Errorf("on Windows %q is written %s, and PowerShell needs %s", given.value, got, given.windows)
 		}
-		if got := quoteFor(given.value, false); got != given.posix {
+		if got := QuoteFor(given.value, false); got != given.posix {
 			t.Errorf("elsewhere %q is written %s, and sh needs %s", given.value, got, given.posix)
 		}
 	}

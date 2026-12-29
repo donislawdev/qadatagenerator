@@ -3,7 +3,6 @@ package cli
 import (
 	"cmp"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"strconv"
@@ -119,11 +118,7 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 		return fail(out, err)
 	}
 
-	// The plan is given nothing that stops it, because nothing is watching the
-	// signals yet: an interrupt here ends the process the way the system ends
-	// any other, and nothing has been written to take back.
-	prepared, err := produce.Prepare(built, values.New(built.Locale, built.Seed),
-		generate.NeverStops{})
+	prepared, err := produce.Prepare(built, values.New(built.Locale, built.Seed), out.untilStopped())
 	if err != nil {
 		return fail(out, err)
 	}
@@ -135,7 +130,7 @@ func generateFrom(out *streams, path string, own *generateFlags, flags crossCutt
 		return fail(out, err)
 	}
 	settings := produce.Settings{
-		Into: outputDir(built), Replace: *own.overwrite, Manifest: *own.manifest,
+		Into: out.under(outputDir(built)), Replace: *own.overwrite, Manifest: *own.manifest,
 		Overrides: applied,
 	}
 
@@ -151,8 +146,8 @@ func writeDataset(out *streams, built recipe.Recipe, prepared produce.Prepared, 
 
 	// The watch starts here rather than at the top of the run, because up to
 	// this line nothing has been written and there is nothing to take back.
-	watcher := watchSignals()
-	defer watcher.release()
+	watcher, release := out.watch()
+	defer release()
 	written, err := prepared.Write(settings, watcher, time.Now())
 	if err != nil {
 		return fail(out, err)
@@ -251,23 +246,14 @@ func unusedForm(built recipe.Recipe, settings produce.Settings) []string {
 // because this verb was asked to produce data and cannot. The problems are
 // still listed, so that the answer is the same one validate would have given.
 func recipeAt(out *streams, path string) (recipe.Recipe, int, bool) {
-	data, err := readRecipe(path)
-	if err != nil {
-		if errors.Is(err, errIsDirectory) {
-			out.report(problem{
-				what:    problemRecipeIsDirectory + path,
-				why:     problemRecipeIsDirectoryWhy,
-				allowed: problemRecipeIsDirectoryAllowed,
-				instead: problemRecipeIsDirectoryDo,
-			})
-			return recipe.Recipe{}, int(codeIO), false
-		}
-		return recipe.Recipe{}, fail(out, fault.Wrap(fault.IO, err, "cannot read "+path)), false
+	given, code, ok := recipeGiven(out, path)
+	if !ok {
+		return recipe.Recipe{}, code, false
 	}
 
 	// Read by the generators of this build as well, so a setting they refuse
 	// stops the run before the first row, as validate would refuse it.
-	decoded := recipeyaml.Decode(data).ReadBy(values.New("", ""))
+	decoded := recipeyaml.Decode(given.data).ReadBy(values.New("", ""))
 	if !decoded.Valid() {
 		for _, found := range decoded.Problems {
 			what := found.What
@@ -277,7 +263,7 @@ func recipeAt(out *streams, path string) (recipe.Recipe, int, bool) {
 			out.report(problem{what: what, allowed: found.Allowed, instead: found.Hint})
 		}
 		return recipe.Recipe{}, fail(out, fault.New(fault.Config,
-			counted(len(decoded.Problems), "problem")+" in "+path)), false
+			counted(len(decoded.Problems), "problem")+" in "+given.name)), false
 	}
 	return decoded.Recipe, 0, true
 }

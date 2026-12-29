@@ -108,8 +108,25 @@ var programParts = []part{
 		why:  "the words both surfaces say about a value are written once, below both",
 	},
 	{
+		name: "permission of assistants", packages: []string{"internal/assistants"},
+		uses: []string{"adapters", "command words", "failure kinds"},
+		why: "what an AI assistant may do is one file that both surfaces write and the server only reads, " +
+			"so it may know none of the three (DEC-406)",
+	},
+	{
+		name: "assistant protocol", packages: []string{"internal/mcp/protocol"},
+		why: "a protocol is the same whatever is served over it, so it knows nothing of this program",
+	},
+	{
+		name: "server for assistants", packages: []string{"internal/mcp"},
+		uses: []string{"assistant protocol", "permission of assistants", "producing a recipe", "quick values",
+			"adapters", "use cases", "domain", "command words", "example recipes", "versions", "failure kinds"},
+		why: "an assistant is answered by the command line, which starts this server and hands itself over, " +
+			"so the server may not import it",
+	},
+	{
 		name: "command line", packages: []string{"internal/cli"},
-		uses: []string{"words of the modes", "checking values", "quick values", "drafting a recipe", "producing a recipe",
+		uses: []string{"server for assistants", "permission of assistants", "words of the modes", "checking values", "quick values", "drafting a recipe", "producing a recipe",
 			"take and corrupt", "damaging", "adapters", "use cases", "domain", "licences",
 			"command words", "versions", "failure kinds"},
 		why: "the two surfaces run the same logic and never each other",
@@ -159,9 +176,10 @@ var programParts = []part{
 	{
 		name: "screens",
 		packages: []string{"internal/gui/about", "internal/gui/inspectview", "internal/gui/manifestview",
-			"internal/gui/quickview", "internal/gui/recipeview", "internal/gui/takeview"},
+			"internal/gui/quickview", "internal/gui/recipeview", "internal/gui/settingsview", "internal/gui/takeview"},
 		uses: []string{"shared by screens", "window controls", "window work", "window drawing", "window values",
 			"words of the modes", "checking values", "quick values", "drafting a recipe", "producing a recipe", "take and corrupt",
+			"permission of assistants",
 			"damaging", "adapters", "use cases", "domain", "licences", "example recipes", "command words",
 			"versions", "failure kinds"},
 		why: "a screen never knows another screen, so each can be rebuilt without reading the rest",
@@ -176,7 +194,7 @@ var programParts = []part{
 		name: "states of the screens", packages: []string{"internal/gui/screens"},
 		uses: []string{"catalogue of controls", "screens", "shared by screens", "window frame", "window work",
 			"window drawing", "quick values", "producing a recipe", "take and corrupt", "damaging", "adapters",
-			"use cases", "domain", "versions", "failure kinds"},
+			"permission of assistants", "use cases", "domain", "versions", "failure kinds"},
 		why: "the list of every state a screen can be in is above the screens it drives",
 	},
 	{
@@ -188,7 +206,7 @@ var programParts = []part{
 		name: "window program", packages: []string{"cmd/qadg-gui"},
 		uses: []string{"states of the screens", "catalogue of controls", "screens", "shared by screens",
 			"window frame", "window look", "window controls", "window work", "window drawing", "window values",
-			"take and corrupt", "adapters", "versions", "failure kinds"},
+			"take and corrupt", "permission of assistants", "adapters", "versions", "failure kinds"},
 		why: "the window runs the same modes as the command line and never the command line itself",
 	},
 	{

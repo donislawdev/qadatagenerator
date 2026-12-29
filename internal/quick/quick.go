@@ -364,15 +364,16 @@ func settingsOf(given map[string]string) []recipe.Parameter {
 // and making it quietly here would be a second spelling of it that nobody
 // asked for. Both surfaces say so where it can be read.
 func Each(req Request, take func(value string) error) error {
-	return eachUntil(req, nil, take)
+	return EachUntil(req, nil, take)
 }
 
-// eachUntil is Each with the Halt a value asks in the middle of its own
+// EachUntil is Each with the Halt a value asks in the middle of its own
 // arithmetic (generate.Request.Stopped), or nil for a caller nothing stops.
-// Only the window holds one. The command line is ended by the signal itself,
-// which leaves nothing half written on standard output that a whole value
-// would not.
-func eachUntil(req Request, halt generate.Halt, take func(value string) error) error {
+// The window holds one and so does a caller running the command line inside a
+// process of its own. A command typed at a terminal is ended by the signal
+// itself, which leaves nothing half written on standard output that a whole
+// value would not.
+func EachUntil(req Request, halt generate.Halt, take func(value string) error) error {
 	source := values.New(req.Locale, req.Seed)
 	settings := settingsOf(req.Settings)
 	for row := int64(FirstRow); row < int64(FirstRow)+int64(req.Count); row++ {
@@ -432,7 +433,7 @@ func RunUntil(req Request, halt Halt) ([]string, error) {
 		return nil, stopped
 	}
 	var produced []string
-	err := eachUntil(req, halt, func(value string) error {
+	err := EachUntil(req, halt, func(value string) error {
 		produced = append(produced, value)
 		halt.Wrote()
 		return halt.Stopped()
