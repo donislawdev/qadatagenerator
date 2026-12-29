@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -35,18 +36,9 @@ func TestAnAssistantIsToldOfEverythingThisBuildMakes(t *testing.T) {
 	}
 	kinds, damage, shown := list("values"), list("damage"), list("examples")
 	list("recipe")
-	names := values.New("", "").Names()
-	for _, name := range names {
-		if !strings.Contains(kinds, name) || !strings.Contains(c.must("describe", map[string]any{"name": name}), name) {
-			t.Errorf("an assistant is not told of the kind %s", name)
-		}
-	}
-	built := mutators.IDs()
-	for _, id := range built {
-		if !strings.Contains(damage, string(id)) || !strings.Contains(c.must("describe", map[string]any{"name": string(id)}), "A correct application:") {
-			t.Errorf("an assistant is not told of the damage %s", id)
-		}
-	}
+	names, built := values.New("", "").Names(), mutators.IDs()
+	toldOf(c, kinds, names, "Produces:")
+	toldOf(c, damage, built, "A correct application:")
 	entries, err := examples.Recipes.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
@@ -70,6 +62,18 @@ func TestAnAssistantIsToldOfEverythingThisBuildMakes(t *testing.T) {
 	}
 }
 
+// toldOf holds the names of a register against the list an assistant is given
+// and against what it is told of each of them, where the words given have to
+// stand.
+func toldOf[T ~string](c *mcpClient, listed string, names []T, words string) {
+	c.t.Helper()
+	for _, name := range names {
+		if !strings.Contains(listed, string(name)) || !strings.Contains(c.must("describe", map[string]any{"name": string(name)}), words) {
+			c.t.Errorf("an assistant is not told of %s", name)
+		}
+	}
+}
+
 // flagsForAnAssistant is what stands for each command and each flag on the side
 // of an assistant: a tool, a field of a tool, or why there is none.
 var flagsForAnAssistant = map[string]string{
@@ -89,6 +93,43 @@ var flagsForAnAssistant = map[string]string{
 	"verify --overwrite":   "none: an assistant never writes over a file (DEC-406)",
 }
 
+// commandsAndFlags is every command and every flag of its own, as in "quick" and
+// "quick --count".
+func commandsAndFlags() (names []string) {
+	for _, doc := range commandDocs {
+		names = append(names, doc.name)
+		for _, flag := range doc.flags {
+			names = append(names, doc.name+" "+flag.names[0])
+		}
+	}
+	return names
+}
+
+// placeForAnAssistant is the tool, the field or the reason that stands for a
+// command or a flag. A flag nothing is said of stands for the field with its
+// name, and one of a kind of value for a setting.
+func placeForAnAssistant(name string, takes func(tool, field string) bool) string {
+	if place, said := flagsForAnAssistant[name]; said {
+		return place
+	}
+	verb, flag, isFlag := strings.Cut(name, " --")
+	if verb == commandMCP {
+		return flagsForAnAssistant[commandMCP]
+	}
+	if !isFlag {
+		return ""
+	}
+	tool, plans := map[string]string{commandGenerate: "plan_dataset", commandCorrupt: "plan_damage"}[verb]
+	if !plans {
+		tool = flagsForAnAssistant[verb]
+	}
+	field := strings.ReplaceAll(flag, "-", "_")
+	if verb == commandQuick && !takes(tool, field) {
+		field = "settings"
+	}
+	return tool + "." + field
+}
+
 // TestEveryCommandAndFlagHasItsPlaceOnTheSideOfAnAssistant is parity for the
 // third surface: a new command or flag has to be given a tool, a field or a
 // reason.
@@ -99,36 +140,14 @@ func TestEveryCommandAndFlagHasItsPlaceOnTheSideOfAnAssistant(t *testing.T) {
 		entry := tools[tool]
 		return entry != nil && (field == "" || entry["inputSchema"].(map[string]any)["properties"].(map[string]any)[field] != nil)
 	}
-	plans := map[string]string{commandGenerate: "plan_dataset", commandCorrupt: "plan_damage"}
 	used := map[string]bool{}
-	for _, doc := range commandDocs {
-		names := []string{doc.name}
-		for _, flag := range doc.flags {
-			names = append(names, doc.name+" "+flag.names[0])
-		}
-		for _, name := range names {
-			place, said := flagsForAnAssistant[name]
-			used[name] = said
-			verb, flag, isFlag := strings.Cut(name, " --")
-			if !said && verb == commandMCP {
-				continue
-			}
-			if !said && isFlag {
-				// A field is called what the flag is.
-				tool := plans[verb]
-				if tool == "" {
-					tool = flagsForAnAssistant[verb]
-				}
-				place = tool + "." + strings.ReplaceAll(flag, "-", "_")
-				if verb == commandQuick && !takes(tool, strings.ReplaceAll(flag, "-", "_")) {
-					place = tool + ".settings"
-				}
-			}
-			tool, field, _ := strings.Cut(place, ".")
-			if !strings.HasPrefix(place, "none: ") && !takes(tool, field) {
-				t.Errorf("qadg %s stands for %q on the side of an assistant, and there is no such tool or field. "+
-					"Add it, or say in flagsForAnAssistant why there is none", name, place)
-			}
+	for _, name := range commandsAndFlags() {
+		place := placeForAnAssistant(name, takes)
+		used[name] = true
+		tool, field, _ := strings.Cut(place, ".")
+		if !strings.HasPrefix(place, "none: ") && !takes(tool, field) {
+			t.Errorf("qadg %s stands for %q on the side of an assistant, and there is no such tool or field. "+
+				"Add it, or say in flagsForAnAssistant why there is none", name, place)
 		}
 	}
 	for name := range flagsForAnAssistant {
@@ -287,6 +306,26 @@ func TestWhatIsMadeNamesNoFolderOfThePerson(t *testing.T) {
 	}
 }
 
+// manifestPage is one page of the manifest in the folder set: its damaged values
+// and the line it begins with.
+func manifestPage(c *mcpClient, number int, more map[string]any) (entries []map[string]any, head string) {
+	c.t.Helper()
+	arguments := map[string]any{"path": "set/expectation-manifest.json", "page": number}
+	maps.Copy(arguments, more)
+	text := c.must("read_manifest", arguments)
+	if len(text) > longestMCPAnswer*3/2 {
+		c.t.Errorf("a page weighs %d bytes", len(text))
+	}
+	head, _, _ = strings.Cut(text, "\n")
+	for line := range strings.Lines(text) {
+		var entry map[string]any
+		if strings.HasPrefix(line, "{") && json.Unmarshal([]byte(line), &entry) == nil {
+			entries = append(entries, entry)
+		}
+	}
+	return entries, head
+}
+
 // TestALongManifestIsReadAPageAtATime reads a run with more damage than one
 // answer holds and has to meet every damaged value once.
 func TestALongManifestIsReadAPageAtATime(t *testing.T) {
@@ -295,26 +334,8 @@ func TestALongManifestIsReadAPageAtATime(t *testing.T) {
 	plan := planOf(t, c.must("plan_dataset", map[string]any{"recipe": recipe, "folder": "set"}))
 	c.must("make_files", map[string]any{"plan": plan})
 	seen := map[string]bool{}
-	page := func(number int, more map[string]any) (entries []map[string]any, head string) {
-		arguments := map[string]any{"path": "set/expectation-manifest.json", "page": number}
-		for name, value := range more {
-			arguments[name] = value
-		}
-		text := c.must("read_manifest", arguments)
-		if len(text) > longestMCPAnswer*3/2 {
-			t.Errorf("a page weighs %d bytes", len(text))
-		}
-		head, _, _ = strings.Cut(text, "\n")
-		for line := range strings.Lines(text) {
-			var entry map[string]any
-			if strings.HasPrefix(line, "{") && json.Unmarshal([]byte(line), &entry) == nil {
-				entries = append(entries, entry)
-			}
-		}
-		return entries, head
-	}
 	for number := 1; number <= 3; number++ {
-		entries, head := page(number, nil)
+		entries, head := manifestPage(c, number, nil)
 		if !strings.Contains(head, "120 of 500 rows are damaged") || !strings.Contains(head, fmt.Sprintf("page %d of 3", number)) {
 			t.Errorf("the page begins with %q", head)
 		}
@@ -329,14 +350,14 @@ func TestALongManifestIsReadAPageAtATime(t *testing.T) {
 	if len(seen) != 120 {
 		t.Errorf("the pages hold %d damaged values of 120", len(seen))
 	}
-	if entries, head := page(4, nil); len(entries) != 0 || !strings.Contains(head, "page 4 of 3") {
+	if entries, head := manifestPage(c, 4, nil); len(entries) != 0 || !strings.Contains(head, "page 4 of 3") {
 		t.Errorf("the page after the last one holds %d entries: %s", len(entries), head)
 	}
-	if entries, _ := page(1, map[string]any{"table": "none"}); len(entries) != 0 {
+	if entries, _ := manifestPage(c, 1, map[string]any{"table": "none"}); len(entries) != 0 {
 		t.Errorf("a table that is not there has %d damaged values", len(entries))
 	}
 	for _, expect := range catalog.Expectations() {
-		entries, _ := page(1, map[string]any{"expect": string(expect)})
+		entries, _ := manifestPage(c, 1, map[string]any{"expect": string(expect)})
 		for _, entry := range entries {
 			if entry["expectation"] != string(expect) {
 				t.Errorf("asked for %s and got %v", expect, entry)

@@ -210,6 +210,36 @@ func TestOpeningAndClosingAFolderIsByTheFolderAndNotByItsSpelling(t *testing.T) 
 	}
 }
 
+// readsUntil reads the permission over and over, and no reading may meet a file
+// that is half written.
+func readsUntil(t *testing.T, store assistants.Store, enough <-chan struct{}) {
+	for {
+		select {
+		case <-enough:
+			return
+		default:
+			if _, err := store.Load(); err != nil && fault.KindOf(err) == fault.Config {
+				t.Errorf("read in the middle of a change: %v", err)
+			}
+		}
+	}
+}
+
+// openFolder opens one more folder. On a busy machine one program can wait its
+// whole time for a turn. It is told so and asks again, which loses nothing.
+func openFolder(store assistants.Store, folder string) (err error) {
+	for range 5 {
+		_, err = store.Change(func(set assistants.Settings, unusable error) (assistants.Settings, error) {
+			set.Read = true
+			return set.With(folder), unusable
+		})
+		if err == nil {
+			return nil
+		}
+	}
+	return err
+}
+
 // TestTwoProgramsChangingThePermissionLoseNothing opens folders from many places at
 // once. Without a turn each would write the list it read before the others
 // wrote theirs.
@@ -221,33 +251,12 @@ func TestTwoProgramsChangingThePermissionLoseNothing(t *testing.T) {
 	// The server of an app reads the file all the while, and may never find it
 	// half written.
 	enough := make(chan struct{})
-	reader.Go(func() {
-		for {
-			select {
-			case <-enough:
-				return
-			default:
-				if _, err := store.Load(); err != nil && fault.KindOf(err) == fault.Config {
-					t.Errorf("read in the middle of a change: %v", err)
-				}
-			}
-		}
-	})
+	reader.Go(func() { readsUntil(t, store, enough) })
 	for p := range programs {
 		all.Go(func() {
 			for i := range each {
 				folder := filepath.Join(base, fmt.Sprintf("%d-%d", p, i))
-				open := func(set assistants.Settings, unusable error) (assistants.Settings, error) {
-					set.Read = true
-					return set.With(folder), unusable
-				}
-				_, err := store.Change(open)
-				// On a busy machine one program can wait its whole time for a
-				// turn. It is told so and asks again, which loses nothing.
-				for tries := 1; tries < 5 && err != nil; tries++ {
-					_, err = store.Change(open)
-				}
-				if err != nil {
+				if err := openFolder(store, folder); err != nil {
 					t.Errorf("%s: %v", folder, err)
 				}
 			}
@@ -343,22 +352,7 @@ func TestTheTextForEveryAssistantAppStartsThisProgram(t *testing.T) {
 	}
 	for _, app := range assistants.Apps() {
 		for windows, program := range map[bool]string{true: onWindows, false: elsewhere} {
-			text := app.Setup(program, windows)
-			switch app.ID {
-			case "claude-code":
-				if text != lines[windows] {
-					t.Errorf("a person pastes\n%s\nand it has to be\n%s", text, lines[windows])
-				}
-				continue
-			case assistants.Other:
-				if text != "command: "+program+"\narguments: mcp" {
-					t.Errorf("the fields of a form are %q", text)
-				}
-				continue
-			}
-			if command, args := startedBy(t, app, text); command != program || !slices.Equal(args, []string{"mcp"}) {
-				t.Errorf("%s starts %q %q, want %q mcp", app.ID, command, args, program)
-			}
+			startsTheProgram(t, app, app.Setup(program, windows), program, lines[windows])
 		}
 		if at, known := assistants.AppByID(app.ID); !known || at.Name != app.Name {
 			t.Errorf("%s is not found by its name", app.ID)
@@ -366,6 +360,26 @@ func TestTheTextForEveryAssistantAppStartsThisProgram(t *testing.T) {
 	}
 	if _, known := assistants.AppByID("notepad"); known {
 		t.Error("an app nobody has a text for is known")
+	}
+}
+
+// startsTheProgram holds the text of one app against the program it has to
+// start. Claude Code takes a line for the shell, and that is the line given.
+func startsTheProgram(t *testing.T, app assistants.App, text, program, line string) {
+	t.Helper()
+	switch app.ID {
+	case "claude-code":
+		if text != line {
+			t.Errorf("a person pastes\n%s\nand it has to be\n%s", text, line)
+		}
+	case assistants.Other:
+		if text != "command: "+program+"\narguments: mcp" {
+			t.Errorf("the fields of a form are %q", text)
+		}
+	default:
+		if command, args := startedBy(t, app, text); command != program || !slices.Equal(args, []string{"mcp"}) {
+			t.Errorf("%s starts %q %q, want %q mcp", app.ID, command, args, program)
+		}
 	}
 }
 

@@ -262,18 +262,7 @@ func FuzzAssistantMessage(f *testing.F) {
 		const question = `{"jsonrpc":"2.0","id":"the question","method":"ping","params":{` + mcpMeta + `}}`
 		var out, log lockedBuffer
 		Run(Environment{Args: []string{commandMCP}, Stdin: strings.NewReader(line + "\n" + question + "\n"), Stdout: &out, Stderr: &log})
-		answered := false
-		for said := range strings.Lines(out.String()) {
-			var m map[string]any
-			if err := json.Unmarshal([]byte(said), &m); err != nil || m["jsonrpc"] != "2.0" {
-				t.Fatalf("not a message: %q", said)
-			}
-			if strings.ContainsFunc(said, func(r rune) bool { return r > '~' || r < ' ' && r != '\n' }) {
-				t.Fatalf("a character that has to be an escape: %q", said)
-			}
-			answered = answered || m["id"] == "the question" && m["result"] != nil
-		}
-		if !answered {
+		if !answersTheQuestion(t, out.String()) {
 			t.Fatalf("after %q the question got no answer. The log:\n%s", line, log.String())
 		}
 		if strings.Contains(log.String(), "failed: ") {
@@ -283,6 +272,23 @@ func FuzzAssistantMessage(f *testing.F) {
 			t.Fatalf("after %q the folder changed although nothing may be written", line)
 		}
 	})
+}
+
+// answersTheQuestion reads everything the server wrote, each line of which has to
+// be a message in plain ASCII, and says whether the question was answered.
+func answersTheQuestion(t *testing.T, written string) (answered bool) {
+	t.Helper()
+	for said := range strings.Lines(written) {
+		var m map[string]any
+		if err := json.Unmarshal([]byte(said), &m); err != nil || m["jsonrpc"] != "2.0" {
+			t.Fatalf("not a message: %q", said)
+		}
+		if strings.ContainsFunc(said, func(r rune) bool { return r > '~' || r < ' ' && r != '\n' }) {
+			t.Fatalf("a character that has to be an escape: %q", said)
+		}
+		answered = answered || m["id"] == "the question" && m["result"] != nil
+	}
+	return answered
 }
 
 func writeFileFor(t testing.TB, path, content string) {

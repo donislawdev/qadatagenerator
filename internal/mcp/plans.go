@@ -141,7 +141,7 @@ func planDataset(ctx context.Context, c *call, in datasetInput) (string, error) 
 		if err != nil {
 			return "", c.everyProblem(ctx, text, err)
 		}
-		rows, err := firstRows(text, in.Rows, halting{ctx})
+		rows, err := firstRows(text, in.Rows, halting(ctx.Err))
 		if err != nil {
 			return "", err
 		}

@@ -277,8 +277,8 @@ func TestABoxGoesBackWhenThePermissionCouldNotBeWritten(t *testing.T) {
 	r := open(t, func(c *Computer) {
 		kept := c.Permission
 		c.Permission = func() (Permission, error) {
-			real, err := kept()
-			return refusing{real}, err
+			file, err := kept()
+			return refusing{file}, err
 		}
 	})
 	r.reads.Tapped(nil)

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -192,6 +193,19 @@ func TestARecipeCannotWriteOutsideTheFolderOfItsPlan(t *testing.T) {
 	}
 }
 
+// toolsThatWrite says of every tool whether it writes, as an app is told.
+func toolsThatWrite(c *mcpClient) map[string]bool {
+	c.t.Helper()
+	writes := map[string]bool{}
+	for name, entry := range c.tools() {
+		writes[name] = entry["annotations"].(map[string]any)["readOnlyHint"] != true
+	}
+	if !writes["make_files"] || !writes["save_recipe"] || writes["plan_dataset"] {
+		c.t.Errorf("which tools write is said wrongly: %v", writes)
+	}
+	return writes
+}
+
 // TestNothingWorksUntilThePersonAllowsIt walks every tool the server has at each
 // position of the switches.
 func TestNothingWorksUntilThePersonAllowsIt(t *testing.T) {
@@ -212,15 +226,9 @@ func TestNothingWorksUntilThePersonAllowsIt(t *testing.T) {
 		"make_files":     {"plan": plan},
 		"save_recipe":    {"plan": plan, "path": "r.yaml"},
 	}
-	writes := map[string]bool{}
-	for name, entry := range c.tools() {
-		writes[name] = entry["annotations"].(map[string]any)["readOnlyHint"] != true
-		if calls[name] == nil {
-			t.Errorf("the server has the tool %s and this test does not try it", name)
-		}
-	}
-	if !writes["make_files"] || !writes["save_recipe"] || writes["plan_dataset"] {
-		t.Errorf("which tools write is said wrongly: %v", writes)
+	writes := toolsThatWrite(c)
+	if tried := slices.Sorted(maps.Keys(calls)); !slices.Equal(tried, slices.Sorted(maps.Keys(writes))) {
+		t.Errorf("this test tries %v and the server has %v", tried, writes)
 	}
 	before := treeOf(t, c.folder)
 

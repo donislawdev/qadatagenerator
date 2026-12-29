@@ -101,12 +101,12 @@ func (e *stopped) Error() string {
 
 func (e *stopped) Unwrap() error { return e.why }
 
-// halting is a context as the engine asks about it.
-type halting struct{ ctx context.Context }
+// halting is the question whether a call has ended, as the engine asks it.
+type halting func() error
 
 // Stopped is asked between rows, so it does nothing but look.
-func (h halting) Stopped() error {
-	if h.ctx.Err() == nil {
+func (ended halting) Stopped() error {
+	if ended() == nil {
 		return nil
 	}
 	return fault.New(fault.Interrupted, "stopped from outside")
@@ -142,7 +142,7 @@ func (c *call) command(ctx context.Context, command Command) (string, error) {
 // inside working.
 func (c *call) runs(ctx context.Context, command Command) (string, error) {
 	var data, log strings.Builder
-	switch c.cli(command, halting{ctx}, &data, &log) {
+	switch c.cli(command, halting(ctx.Err), &data, &log) {
 	case Done:
 		return joined(data.String(), log.String()), nil
 	case Stopped:

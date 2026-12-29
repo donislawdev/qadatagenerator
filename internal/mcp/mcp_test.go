@@ -27,27 +27,30 @@ import (
 // line. Here is what needs a command line of its own: one that never ends, and
 // one that says something no real command does.
 
+// wronglyTold is every key the guide describes and the reader does not know, and
+// the other way round.
+func wronglyTold(told map[string][]keyDoc) (wrong []string) {
+	for _, section := range recipeyaml.Sections() {
+		var named []string
+		for _, doc := range told[section.Name] {
+			named = append(named, doc.key)
+			if !slices.Contains(section.Keys, doc.key) {
+				wrong = append(wrong, section.Name+" has no key "+doc.key)
+			}
+		}
+		for _, key := range section.Keys {
+			if !slices.Contains(named, key) {
+				wrong = append(wrong, section.Name+"."+key+" is not described")
+			}
+		}
+	}
+	return wrong
+}
+
 // TestTheGuideNamesEveryKeyOfARecipe holds what an assistant is told against the
 // keys the reader of recipes knows.
 func TestTheGuideNamesEveryKeyOfARecipe(t *testing.T) {
-	compare := func(told map[string][]keyDoc) (wrong []string) {
-		for _, section := range recipeyaml.Sections() {
-			var named []string
-			for _, doc := range told[section.Name] {
-				named = append(named, doc.key)
-				if !slices.Contains(section.Keys, doc.key) {
-					wrong = append(wrong, section.Name+" has no key "+doc.key)
-				}
-			}
-			for _, key := range section.Keys {
-				if !slices.Contains(named, key) {
-					wrong = append(wrong, section.Name+"."+key+" is not described")
-				}
-			}
-		}
-		return wrong
-	}
-	for _, wrong := range compare(recipeKeys()) {
+	for _, wrong := range wronglyTold(recipeKeys()) {
 		t.Error(wrong)
 	}
 	if len(recipeKeys()) != len(recipeParts) || len(recipeyaml.Sections()) != len(recipeParts) {
@@ -61,7 +64,7 @@ func TestTheGuideNamesEveryKeyOfARecipe(t *testing.T) {
 	// The canary: a key taken out and one made up are both seen.
 	broken := recipeKeys()
 	broken["policy"][0].key = "colour"
-	if wrong := compare(broken); len(wrong) != 2 {
+	if wrong := wronglyTold(broken); len(wrong) != 2 {
 		t.Errorf("a key taken out and one made up gave %v", wrong)
 	}
 }
@@ -97,6 +100,18 @@ func TestTheListsInTheFieldsAreTheOnesOfTheProgram(t *testing.T) {
 	}
 }
 
+// wrongField is what is wrong with one field of a tool, or nothing.
+func wrongField(name string, about schema) string {
+	says, _ := about["description"].(string)
+	if name == "" || len(says) < 10 || !strings.HasSuffix(says, ".") && !strings.HasSuffix(says, `"`) {
+		return fmt.Sprintf("is described as %q", says)
+	}
+	if about["type"] == "integer" && about["maximum"] == 0 {
+		return "takes a number and has no largest one"
+	}
+	return ""
+}
+
 // TestEveryFieldIsDescribedAndCanBeRead looks at the struct of every tool: a
 // field without a description leaves the model guessing, and a whole number
 // without its largest value would be refused whatever it is.
@@ -106,12 +121,8 @@ func TestEveryFieldIsDescribedAndCanBeRead(t *testing.T) {
 		properties := offered.Input.(schema)["properties"].(schema)
 		for name, about := range properties {
 			fields++
-			says, _ := about.(schema)["description"].(string)
-			if name == "" || len(says) < 10 || !strings.HasSuffix(says, ".") && !strings.HasSuffix(says, `"`) {
-				t.Errorf("%s.%s is described as %q", offered.Name, name, says)
-			}
-			if about.(schema)["type"] == "integer" && about.(schema)["maximum"] == 0 {
-				t.Errorf("%s.%s takes a number and has no largest one", offered.Name, name)
+			if wrong := wrongField(name, about.(schema)); wrong != "" {
+				t.Errorf("%s.%s %s", offered.Name, name, wrong)
 			}
 		}
 		if offered.Description == "" || offered.Title == "" || offered.Hints.Destructive || offered.Hints.OpenWorld ||

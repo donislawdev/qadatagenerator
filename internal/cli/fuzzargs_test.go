@@ -84,6 +84,23 @@ func seedOddLocales(f *testing.F, flags []typed, generators []string) {
 	}
 }
 
+// seedSettings starts the fuzzing from every setting of every kind at its
+// default, and from the hash that is slow on purpose.
+func seedSettings(f *testing.F, flags []typed, generators []string) {
+	f.Helper()
+	at := func(flag string) uint8 {
+		return uint8(slices.IndexFunc(flags, func(one typed) bool { return one.flag == flag }))
+	}
+	for _, name := range quick.SettingNames() {
+		for _, taker := range quick.TakersOf(name) {
+			setting, _ := quick.SettingOf(taker, name)
+			flag := settingFlagDocsOf(taker)[slices.Index(quick.SettingsOf(taker), name)].names[0]
+			f.Add(at(flag), setting.Default, at("--count"), "3", uint8(slices.Index(generators, taker)))
+		}
+	}
+	f.Add(at("--cost"), "31", at("--count"), "1", uint8(slices.Index(generators, "bcrypt")))
+}
+
 // seedRequests starts the fuzzing from a run that writes requests, for each tool.
 // They need two flags at once, and the fuzzer would hardly find the pair.
 func seedRequests(f *testing.F, flags []typed) {
@@ -122,24 +139,14 @@ func (s *stopAt) Stopped() error {
 func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 	flags := everyTyped(f)
 	generators := values.New("", "").Names()
-	at := func(flag string) uint8 {
-		return uint8(slices.IndexFunc(flags, func(one typed) bool { return one.flag == flag }))
-	}
 	for which := range flags {
 		for _, value := range []string{"", " ", "0", "-1", "json", "L2,L3", "100%", "pl-PL", "\x00", "\xff", "=", "--help"} {
 			f.Add(uint8(which), value, uint8(which), value, uint8(0))
 		}
 	}
 	seedOddLocales(f, flags, generators)
-	for _, name := range quick.SettingNames() {
-		for _, taker := range quick.TakersOf(name) {
-			setting, _ := quick.SettingOf(taker, name)
-			flag := settingFlagDocsOf(taker)[slices.Index(quick.SettingsOf(taker), name)].names[0]
-			f.Add(at(flag), setting.Default, at("--count"), "3", uint8(slices.Index(generators, taker)))
-		}
-	}
+	seedSettings(f, flags, generators)
 	seedRequests(f, flags)
-	f.Add(at("--cost"), "31", at("--count"), "1", uint8(slices.Index(generators, "bcrypt")))
 	recipe, dir := policyRecipe(f), f.TempDir()
 	results := documentIn(f, dir, "results.csv", []byte("row,status\n1,422\n"))
 	promised := manifestFor(f, dir, catalog.Rejection, catalog.Hard)
