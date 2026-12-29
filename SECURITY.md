@@ -11,8 +11,7 @@ everybody at once, including before there is anything to update to.
 
 ## What is supported
 
-Only the latest release. Nothing has been released yet, so at present that is
-the main branch.
+Only the latest release.
 
 ## What to expect
 
@@ -24,12 +23,15 @@ what the fix or the reason for declining is.
 ## What counts as a vulnerability here
 
 The tool runs locally, writes files, and reads a recipe that describes what to
-generate. It has no server, no accounts and makes no outbound connections, so
-most of the usual categories do not apply. These do:
+generate. It has no accounts, listens on no port and makes no outbound
+connections, so most of the usual categories do not apply. These do:
 
 - Reading or writing outside the output directory the run was given.
 - Executing anything named in a recipe, or interpreting part of one as code.
 - Any outbound network connection. There should be none at all.
+- An AI assistant doing through `qadg mcp` what the person did not allow: working
+  before it was allowed, reading or writing outside the open folders, writing over
+  or deleting a file, or changing the permission itself.
 - A crash or a hang that a recipe can cause and a person cannot see coming.
 - Generated identifiers that could belong to a real subject, **where the scheme
   has a block that is never issued and the tool generated outside it**. See the
@@ -102,5 +104,10 @@ lives with the project's own threat model.
 - **The tool is not a security boundary between the person running it and the
   data they generate.** It generates synthetic data on request. It does not
   decide who may run it.
+- **What an assistant reads leaves the computer with the assistant.** `qadg mcp`
+  answers an app the person chose, and that app sends the answers to the company
+  behind the model. The open folders are the limit of what it can reach. A file in
+  them can carry text that misleads the model, and no server can rule that out, so
+  the limit is what holds.
 - **Generated data is not secret.** It is meant to be committed, shared and
   put into test systems.

@@ -104,6 +104,25 @@ repository once they are released.
     something a recipe cannot describe yet, such as a list of plain values.
   - On the Recipe screen use Open an OpenAPI file, or drop the file on the window.
     The address, the method and the token of the requests are filled in from it.
+- An AI assistant on your computer can plan and make test data with `qadg mcp`, a
+  local MCP server for Claude, Copilot, Codex, Gemini CLI and other assistant
+  apps. You say what your test needs, and it plans the data, shows you the first
+  rows, makes the files and reads the right answers from the manifest. It can also
+  check values, write a recipe from your OpenAPI file and compare a manifest with
+  what your application did.
+  - It is off until you allow it. `qadg mcp allow read --folder ./test-data` lets
+    assistants plan and read in that folder, and `allow act` lets them make new
+    files there as well. `qadg mcp status` says what is allowed, and
+    `qadg mcp deny` takes it back at once.
+  - `qadg mcp config claude-code` prints the text that adds it to an app, with
+    the place it goes.
+  - An assistant never writes over a file, never deletes one and never leaves the
+    folders you opened. `qadg` sends nothing itself, but what an assistant reads
+    goes to the company that runs it, so open a folder made for test data.
+- A new screen in the window, Settings, with the same permission, the same folders
+  and the same text for your app.
+- `qadg generate -` and `qadg validate -` read the recipe from standard input, so a
+  script can pass one without saving it to a file.
 - `format: jsonl` writes one JSON object to a line, which is what bulk imports
   and tools that read a stream take.
 - `type: boolean` fills a column with `true` and `false`. In JSON they have no
@@ -192,6 +211,8 @@ repository once they are released.
 
 ### Fixed
 
+- A run that failed or was stopped could leave behind an empty output folder it had
+  made. It now takes back every folder it made.
 - `qadg verify` no longer reports your application for a correct answer when one
   row carries two damages, one to reject and one to accept. Rejecting such a row
   settles the first, and the second is listed as not settled.

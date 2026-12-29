@@ -41,7 +41,7 @@ pages = ["/docs/damage", "/docs/manifest", "/docs/damage-a-file", "/docs/verify"
 
 [[sidebar]]
 key = "side_use"
-pages = ["/guides", "/docs/window", "/docs/ci"]
+pages = ["/guides", "/docs/window", "/docs/ai-assistants", "/docs/ci"]
 
 [[sidebar]]
 key = "side_reference"
@@ -61,7 +61,7 @@ pages = ["/docs/recipes", "/examples", "/docs/generators", "/identifiers", "/gui
 
 [[footer]]
 key = "footer_cli"
-pages = ["/docs/cli", "/docs/exit-codes", "/docs/ci", "/docs/verify", "/docs/api-requests", "/docs/openapi"]
+pages = ["/docs/cli", "/docs/exit-codes", "/docs/ci", "/docs/verify", "/docs/api-requests", "/docs/openapi", "/docs/ai-assistants"]
 
 # Addresses outside the site. The repository is the only place they point,
 # except the page that says how to support the project, which is the one the

@@ -62,6 +62,8 @@ finds out it exists.
   Bruno, curl, k6 or JMeter, with the answer each one should get. `qadg` itself sends nothing.
 - **Start from your OpenAPI file** - `qadg recipe` reads the description of your API and writes a
   recipe for the data one of its operations takes.
+- **Works with your AI assistant** - `qadg mcp` lets Claude, Copilot, Codex and other assistant apps
+  plan and make test data for you, only in the folders you open. It is off until you allow it.
 - **Same seed, same data** - the same recipe and seed give the same rows and the same damage, byte
   for byte, on any machine. Commit a small recipe instead of large fixture files.
 - **Answers your tests can read** - the manifest is JSON, and can also be written as a Gherkin
@@ -378,13 +380,14 @@ follow. When several operations take data, pick one with `--operation createCust
 
 ### In the window
 
-`qadg-gui` puts the same engine in a window, with four screens for the work:
+`qadg-gui` puts the same engine in a window, with a screen for each kind of work:
 
 - **Quick value** - pick what to generate and get ten values to copy.
 - **Recipe** - write or paste a recipe. It is checked as you type, shows what it describes, and runs
   when you ask.
 - **Damage a file** - open a CSV file, see what each column holds and why, pick what to damage, see
   what would happen, then run it.
+- **Check values** - paste numbers and other values, and see whether each is correct and why not.
 - **Check results** - open a manifest, go through every ordered defect, and compare it with what your
   application did.
 
@@ -392,6 +395,30 @@ Recipe and Damage a file can write the requests for your API too. Pick the tool 
 API requests for. Recipe also opens the OpenAPI file of your API and makes a recipe from it.
 
 ![The Recipe screen of qadg-gui checking the shop.yaml recipe from this page, with the files a run would write and the first rows of customers](web/assets/window/recipe-website.png)
+
+### With an AI assistant
+
+Claude, Copilot, Codex, Gemini CLI and other assistant apps on your computer can use `qadg` through
+MCP, the way such apps use other programs. You say what your test needs, and the assistant plans the
+data, makes the files and reads the right answers from the manifest.
+
+It is off until you allow it. Open a folder you keep for test data, then add `qadg` to your app:
+
+<!-- readme-check: fixture test-data -->
+<!-- readme-check: run -->
+```sh
+qadg mcp allow act --folder ./test-data
+qadg mcp config claude-code
+```
+
+The second command prints the text for the app and says where it goes. `qadg mcp --help` lists the
+apps. With `allow read` in place of `allow act` an assistant can plan and read, and make no files. The
+Settings screen of the window does all of this too.
+
+An assistant works only in the folders you open. It never writes over a file or deletes one, and
+`qadg mcp deny` takes everything back. `qadg` itself sends nothing, but what an assistant reads goes to
+the company that runs it, so do not open a folder with real data in it.
+[The guide](https://qadatagenerator.donislawdev.com/docs/ai-assistants/) says more.
 
 ---
 

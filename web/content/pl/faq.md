@@ -1,5 +1,5 @@
 ---
-translatedFrom: 4b34b393c05e0d6ca85f0b8e2798edde8ed4c12d
+translatedFrom: 4ce64896ebf85dd44173050e5edec4a27787ada6
 title: Pytania
 seoTitle: "QA Data Generator FAQ: dane testowe, seed, licencja"
 description: "Odpowiedzi o QA Data Generator: co robi, czy można go używać w pracy za darmo, czy potrzebuje internetu i dlaczego na innej maszynie daje te same dane."
@@ -14,6 +14,8 @@ faq:
     answer: "Tak. Kod jest na licencji GPL-3.0. Dane, pliki i manifesty, które wygenerujesz, należą do ciebie: licencja ich nie obejmuje i możesz ich używać w produktach o zamkniętym kodzie i w komercyjnych zestawach testów."
   - question: Czy potrzebuje internetu?
     answer: "Nie. Nie otwiera żadnego połączenia sieciowego: bez konta, bez telemetrii, bez sprawdzania aktualizacji."
+  - question: Czy może z niego korzystać asystent AI?
+    answer: "Tak. `qadg mcp` to lokalny serwer MCP dla aplikacji takich jak Claude, Copilot, Codex czy Gemini CLI. Jest wyłączony, dopóki na niego nie pozwolisz, i działa tylko w folderach, które otworzysz. Jak go przygotować, pokazuje strona [Dane testowe przez asystenta AI](/docs/ai-assistants/)."
   - question: Czy na innej maszynie dostanę te same dane?
     answer: "Tak. Ten sam przepis i ten sam seed dają te same bajty na Windows, macOS i Linuksie, łącznie z tym, które wiersze zostały popsute i jak."
   - question: Czy może popsuć plik CSV, który już mam?

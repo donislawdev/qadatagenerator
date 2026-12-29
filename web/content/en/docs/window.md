@@ -1,8 +1,8 @@
 ---
 title: The window
-seoTitle: "The window: four screens"
-description: "Quick value, Recipe, Damage a file and Check results: what each screen of the window does, and which command does the same."
-lead: "`qadg-gui` puts the same engine in a window. Each of its four screens does what a command does, and shows that command ready to copy."
+seoTitle: "The window, screen by screen"
+description: "Quick value, Recipe, Damage a file, Check values and Check results: what each screen of the window does, and which command does the same."
+lead: "`qadg-gui` puts the same engine in a window. Each screen for the work does what a command does, and shows that command ready to copy."
 ---
 
 ## Quick value
@@ -37,6 +37,10 @@ Open a CSV file, see what each column holds and why, pick what to damage, see wh
 `customers.csv`, the file [Damage a file](/docs/damage-a-file/) runs `qadg corrupt` on, read column by column, with the four kinds of damage that command orders. The panel on the right says what a run would do before anything is written.
 {{< /window >}}
 
+## Check values
+
+Paste values, one to a line, and see whether each one is correct and why not: a wrong check digit, a wrong length, a date inside a number that does not exist. It does what `qadg inspect` does, as you type. A correct number is not proof that it was ever issued, because no register is asked.
+
 ## Check results
 
 Open a manifest, go through every ordered defect, and compare it with what your application did. It does what `qadg verify` does.
@@ -44,6 +48,10 @@ Open a manifest, go through every ordered defect, and compare it with what your 
 {{< window name="browser-website" alt="The Check results screen comparing a manifest with what an application did, with row 167 read out in full" >}}
 The manifest of that run beside what an application did with every row. Row 167 is a card number with two digits swapped that the application took, though it should have been rejected. An entry marked `the damage declined` is one whose value did not suit the damage, and the card under the table says why.
 {{< /window >}}
+
+## Settings
+
+Says what an AI assistant app on your computer may do with the program: read files, make new ones, and in which folders. Everything is off until you turn it on, and every change is saved at once. The screen also gives the text that adds the program to your assistant app. It does what `qadg mcp` does, and both change the same permission. [Let an AI assistant make the data](/docs/ai-assistants/) has the whole way.
 
 ## About
 
