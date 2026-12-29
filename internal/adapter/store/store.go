@@ -49,6 +49,9 @@ type Set struct {
 	// folders are the names of the set that are folders, each with what tells
 	// whether a file in it is one a run writes there.
 	folders map[string]Ours
+	// made are the folders this run had to make to write in dir, the innermost
+	// first.
+	made []string
 }
 
 // File is one file of a set, under its temporary name until the set commits.
@@ -109,8 +112,8 @@ func (s *Set) Create(name string) (*File, error) {
 	if err := s.ownName(name, final); err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(s.dir, 0o755); err != nil {
-		return nil, refusedHere(err, s.dir, "cannot make the output directory "+s.dir)
+	if err := s.makeDir(); err != nil {
+		return nil, err
 	}
 	if err := s.claim(name, final); err != nil {
 		return nil, err
@@ -133,6 +136,30 @@ func (s *Set) Create(name string) (*File, error) {
 // renameTheEntity is what to do about every name refused here, for the reason
 // ownName gives.
 const renameTheEntity = "rename the entity"
+
+// makeDir makes the folder of the set where there is none, and remembers which
+// ones it made, so that a run that is dropped takes them back (Discard).
+func (s *Set) makeDir() error {
+	var missing []string
+	for at := filepath.Clean(s.dir); ; at = filepath.Dir(at) {
+		_, err := os.Stat(at)
+		if err == nil || at == filepath.Dir(at) {
+			break
+		}
+		// Any other answer is about a name the system will not have, and the
+		// folders above it can still be missing.
+		if os.IsNotExist(err) {
+			missing = append(missing, at)
+		}
+	}
+	// Remembered before they are made, because the system may make the outer
+	// ones and refuse the last.
+	s.made = append(missing, s.made...)
+	if err := os.MkdirAll(s.dir, 0o755); err != nil {
+		return refusedHere(err, s.dir, "cannot make the output directory "+s.dir)
+	}
+	return nil
+}
 
 // ownName refuses a destination this run has already taken for something else.
 //
@@ -525,6 +552,12 @@ func (s *Set) Discard() {
 		_ = os.Remove(marker)
 		delete(s.reserved, marker)
 	}
+	for _, folder := range s.made {
+		// Refused by the system for one that holds anything, which by now is
+		// something this run did not put there.
+		_ = os.Remove(folder)
+	}
+	s.made = nil
 }
 
 // forbidden are the characters no name may carry.

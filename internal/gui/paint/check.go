@@ -94,6 +94,14 @@ func CheckFace(look CheckLook) fyne.CanvasObject {
 		Middle(Text(look.Label, theme.TypeBody, ink)))
 }
 
+// UnderCheck is what a check box stands for, under its words rather than under its
+// square, so that the two read as one thing.
+func UnderCheck(words string) fyne.CanvasObject {
+	// The paragraph has an inset of its own, which is the rest of the gap Row
+	// leaves between the square and the words.
+	return Lead(Space(theme.CheckBox, 0), PadLeft(theme.NameStepHairline, Paragraph(words)))
+}
+
 // CheckWidth is how wide a cell has to be to hold any of these check boxes
 // whole, box and words.
 //

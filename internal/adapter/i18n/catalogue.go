@@ -106,4 +106,4 @@ var catalogueKeys = []Key{
 // controls together, so a test can close the register from the side the code
 // is on.
 var Keys = slices.Concat(windowKeys, quickKeys, settingKeys, takeKeys, manifestKeys, inspectKeys, pickKeys, catalogueKeys,
-	requestKeys, apiKeys)
+	requestKeys, apiKeys, assistantKeys)

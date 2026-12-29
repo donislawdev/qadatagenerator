@@ -7,19 +7,22 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/requests"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/values"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
+	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/quick"
 )
 
-// placesOnTheDisk are the flags whose value names a place to write to.
+// placesOnTheDisk are the flags whose value names a place to write to, or one
+// that assistants may write to from then on.
 //
 // 🔴 They are never handed a fuzzed value. The commands here run for real, so
 // one would write into whatever directory of the person running the tests the
 // fuzzer came up with.
-var placesOnTheDisk = map[string]bool{"--out": true, "--junit": true}
+var placesOnTheDisk = map[string]bool{"--out": true, "--junit": true, "--folder": true}
 
 // placeholders are what the help shows for a value that is not such a place. A
 // flag shown with anything else stops the test until somebody says which of the
@@ -81,6 +84,23 @@ func seedOddLocales(f *testing.F, flags []typed, generators []string) {
 	}
 }
 
+// seedSettings starts the fuzzing from every setting of every kind at its
+// default, and from the hash that is slow on purpose.
+func seedSettings(f *testing.F, flags []typed, generators []string) {
+	f.Helper()
+	at := func(flag string) uint8 {
+		return uint8(slices.IndexFunc(flags, func(one typed) bool { return one.flag == flag }))
+	}
+	for _, name := range quick.SettingNames() {
+		for _, taker := range quick.TakersOf(name) {
+			setting, _ := quick.SettingOf(taker, name)
+			flag := settingFlagDocsOf(taker)[slices.Index(quick.SettingsOf(taker), name)].names[0]
+			f.Add(at(flag), setting.Default, at("--count"), "3", uint8(slices.Index(generators, taker)))
+		}
+	}
+	f.Add(at("--cost"), "31", at("--count"), "1", uint8(slices.Index(generators, "bcrypt")))
+}
+
 // seedRequests starts the fuzzing from a run that writes requests, for each tool.
 // They need two flags at once, and the fuzzer would hardly find the pair.
 func seedRequests(f *testing.F, flags []typed) {
@@ -96,6 +116,21 @@ func seedRequests(f *testing.F, flags []typed) {
 	}
 }
 
+// slowestRun is how long one run may take before it is stopped. The fuzzer ends
+// a run that takes ten seconds and calls it a crash, and one password hash at a
+// cost of 31, which --cost takes, is hours of work on purpose.
+const slowestRun = 2 * time.Second
+
+// stopAt is the end of a run at a moment.
+type stopAt struct{ at time.Time }
+
+func (s *stopAt) Stopped() error {
+	if time.Now().Before(s.at) {
+		return nil
+	}
+	return fault.New(fault.Interrupted, "this run took too long")
+}
+
 // 🔴 Whatever somebody types after a flag, the command takes it or refuses it
 // in words. The two commands that write do write, into a directory of the test.
 //
@@ -104,22 +139,13 @@ func seedRequests(f *testing.F, flags []typed) {
 func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 	flags := everyTyped(f)
 	generators := values.New("", "").Names()
-	at := func(flag string) uint8 {
-		return uint8(slices.IndexFunc(flags, func(one typed) bool { return one.flag == flag }))
-	}
 	for which := range flags {
 		for _, value := range []string{"", " ", "0", "-1", "json", "L2,L3", "100%", "pl-PL", "\x00", "\xff", "=", "--help"} {
 			f.Add(uint8(which), value, uint8(which), value, uint8(0))
 		}
 	}
 	seedOddLocales(f, flags, generators)
-	for _, name := range quick.SettingNames() {
-		for _, taker := range quick.TakersOf(name) {
-			setting, _ := quick.SettingOf(taker, name)
-			flag := settingFlagDocsOf(taker)[slices.Index(quick.SettingsOf(taker), name)].names[0]
-			f.Add(at(flag), setting.Default, at("--count"), "3", uint8(slices.Index(generators, taker)))
-		}
-	}
+	seedSettings(f, flags, generators)
 	seedRequests(f, flags)
 	recipe, dir := policyRecipe(f), f.TempDir()
 	results := documentIn(f, dir, "results.csv", []byte("row,status\n1,422\n"))
@@ -143,7 +169,11 @@ func FuzzTheValueOfEveryFlagIsAnswered(f *testing.F) {
 		given = append(given, map[string][]string{commandGenerate: {recipe}, commandCorrupt: {source},
 			commandVerify: {promised, results}, commandInspect: {"44051401359"}, commandRecipe: {described},
 			commandQuick: {generators[int(generator)%len(generators)]}}[one.verb]...)
-		got, allowed := run(given...), []exitCode{codeOK, codeUsage, codeConfig, codeData, codeInvalid}
+		slow := &stopAt{time.Now().Add(slowestRun)}
+		got, allowed := invoke(Environment{Halt: slow}, given...), []exitCode{codeOK, codeUsage, codeConfig, codeData, codeInvalid}
+		if slow.Stopped() != nil {
+			allowed = append(allowed, codeInterrupted)
+		}
 		if one.verb == commandVerify {
 			allowed = append(allowed, codeExpectation)
 		}
@@ -211,11 +241,11 @@ func TestTheFuzzedFlagsAreEveryFlagButThePlacesToWriteTo(t *testing.T) {
 	}
 }
 
-// renderedHelp is the help of the commands that write.
+// renderedHelp is the help of the commands that write, or let others do it.
 func renderedHelp(t *testing.T) string {
 	t.Helper()
 	all := ""
-	for _, name := range []string{commandGenerate, commandCorrupt, commandVerify} {
+	for _, name := range []string{commandGenerate, commandCorrupt, commandVerify, commandMCP} {
 		all += run(commandHelp, name).data
 	}
 	return all

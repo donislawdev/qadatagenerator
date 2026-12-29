@@ -8,6 +8,7 @@ Recipe
 VERIFY
 Check values
 Check results
+Settings
 About
 Check results
 A manifest says what to expect from every record a run damaged. Add the answer your application gave, and this screen says where the two disagree.

@@ -124,6 +124,8 @@ const ColumnsListed = 50
 type Settings struct {
 	// Out is the directory the files are written to.
 	Out string
+	// Called is what the manifest calls the file, and empty for its path.
+	Called string
 	// Seed is what makes the choice of damage repeatable. An empty one is read
 	// as DefaultSeed, the way a recipe reads it.
 	Seed string
@@ -503,7 +505,7 @@ func (o *Opened) envelope(settings Settings, run *damage.Run, shape infer.Schema
 		Seed:           settings.seed(),
 		Locale:         settings.Locale,
 		CatalogVersion: version.Catalog,
-		Source:         o.path,
+		Source:         cmp.Or(settings.Called, o.path),
 		Inference:      inference(shape),
 		RowsTotal:      o.file.Table().Rows,
 		RowsMutated:    run.RowsMutated(),

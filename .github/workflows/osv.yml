@@ -64,7 +64,7 @@ jobs:
       # code but nought, and the code is what tells a finding from a scan that
       # did not happen. Apache-2.0, read on 2026-12-22.
       - name: the scanner
-        run: GOBIN="$RUNNER_TEMP/bin" go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
+        run: GOBIN="$RUNNER_TEMP/bin" go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.1
 
       # The lists are taken from what git tracks, so a new one is scanned
       # without anybody adding it here. testdata is left out: it holds bills of

@@ -125,10 +125,10 @@ func takeStateOfThePointer() []State {
 			Purpose: "the pointer on a control of a screen the states of the pointer were not " +
 				"built on, which is the only thing saying they are not a property of one screen",
 			Screen: screenTake,
-			// Seven, from tools/klawiatura on this state: five names in the
-			// column, the scrolling column of steps, and then the first
-			// control of the first step.
-			Pointer: Pointer{Tabs: 8},
+			// Counted with tools/klawiatura: the names in the column, the
+			// scrolling column of steps, and then the first control of the
+			// first step.
+			Pointer: Pointer{Tabs: 9},
 		},
 	}
 }
@@ -145,7 +145,7 @@ func takeStatesOfTheKeyboard() []State {
 			Screen:      screenTake,
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 8},
+			Keyboard:    Keyboard{Tabs: 9},
 		},
 		// 🔴 Every count below is from tools/klawiatura, last on 2026-12-24, when the
 		// list of tools for the requests joined the last step. On 2026-10-21
@@ -163,7 +163,7 @@ func takeStatesOfTheKeyboard() []State {
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
 			Options:     true,
-			Keyboard:    Keyboard{Tabs: 18},
+			Keyboard:    Keyboard{Tabs: 19},
 		},
 		{
 			Name: "take-focus-choice",
@@ -173,7 +173,7 @@ func takeStatesOfTheKeyboard() []State {
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
 			Options:     true,
-			Keyboard:    Keyboard{Tabs: 19},
+			Keyboard:    Keyboard{Tabs: 20},
 		},
 		{
 			Name: "take-focus-pane",
@@ -183,7 +183,7 @@ func takeStatesOfTheKeyboard() []State {
 			Screen:      screenTake,
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 23},
+			Keyboard:    Keyboard{Tabs: 24},
 		},
 		{
 			Name: "take-focus-damage",
@@ -192,7 +192,7 @@ func takeStatesOfTheKeyboard() []State {
 			Screen:      screenTake,
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
-			Keyboard:    Keyboard{Tabs: 22},
+			Keyboard:    Keyboard{Tabs: 23},
 		},
 	}
 }
@@ -235,7 +235,7 @@ func takeStatesOfARun() []State {
 			NeedsSource: true,
 			Layers:      []string{"L2", "L3"},
 			Ran:         RanInFlight,
-			Keyboard:    Keyboard{Tabs: 9},
+			Keyboard:    Keyboard{Tabs: 10},
 		},
 	}
 }

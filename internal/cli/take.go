@@ -9,7 +9,6 @@ import (
 
 	"github.com/donislawdev/qadatagenerator/internal/adapter/catalogyaml"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/infer"
-	"github.com/donislawdev/qadatagenerator/internal/app/corrupt"
 	"github.com/donislawdev/qadatagenerator/internal/domain/catalog"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/take"
@@ -120,6 +119,9 @@ func corruptFile(out *streams, path string, own *takeFlags) int {
 		return fail(out, err)
 	}
 	settings := own.settings(types)
+	// The manifest names the file as it was given, and everything else needs to
+	// know where it is.
+	settings.Called, settings.Out, path = path, out.under(settings.Out), out.under(path)
 	// Everything answerable without the file is answered first. The file is
 	// somebody else's and they chose its size, so a pass over it must not be
 	// the price of a typo.
@@ -133,10 +135,7 @@ func corruptFile(out *streams, path string, own *takeFlags) int {
 		return fail(out, err)
 	}
 
-	// Nothing here watches signals yet, so an interrupt during the reading ends
-	// the process the way it would end any other, and nothing has been written
-	// to take back. The watch starts in writeDamaged, where there is.
-	opened, err := take.Open(path, settings, corrupt.NeverStops{})
+	opened, err := take.Open(path, settings, out.untilStopped())
 	if err != nil {
 		return fail(out, err)
 	}
@@ -161,8 +160,8 @@ func writeDamaged(out *streams, opened *take.Opened, settings take.Settings,
 	described catalog.Catalog) int {
 	// The watch starts here rather than at the top, because up to this line
 	// nothing has been written and there is nothing to take back.
-	watcher := watchSignals()
-	defer watcher.release()
+	watcher, release := out.watch()
+	defer release()
 
 	result, err := opened.Corrupt(settings, described, watcher, time.Now())
 	if err != nil {

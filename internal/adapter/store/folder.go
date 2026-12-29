@@ -41,8 +41,8 @@ func (s *Set) Folder(name string, ours Ours) (*Folder, error) {
 	if err := s.ownName(name, final); err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(s.dir, 0o755); err != nil {
-		return nil, refusedHere(err, s.dir, "cannot make the output directory "+s.dir)
+	if err := s.makeDir(); err != nil {
+		return nil, err
 	}
 	if err := s.claimFolder(name, final, ours); err != nil {
 		return nil, err

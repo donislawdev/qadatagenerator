@@ -138,6 +138,10 @@ func (w *Writer) Finish(run manifest.Run, requested, applied int) error {
 	return w.err
 }
 
+// Entry is one entry as the document holds it, for a reader of a manifest that
+// shows its entries one at a time.
+func Entry(defect manifest.Defect) string { return mustEncode(defectOf(defect)) }
+
 // Count is how many entries have been written.
 func (w *Writer) Count() int { return w.written }
 
@@ -164,9 +168,9 @@ func (w *Writer) flush() {
 
 func quoted(name string) string { return mustEncode(name) }
 
-// mustEncode encodes a string that cannot fail to encode, so that the callers
-// above stay readable. A Go string always encodes.
-func mustEncode(value string) string {
+// mustEncode encodes what cannot fail to encode, so that the callers above stay
+// readable: a string, and an entry, which holds strings, numbers and switches.
+func mustEncode(value any) string {
 	encoded, err := json.Marshal(value)
 	if err != nil {
 		return `""`

@@ -12,6 +12,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/infer"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestexport"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
+	"github.com/donislawdev/qadatagenerator/internal/assistants"
 	"github.com/donislawdev/qadatagenerator/internal/domain/response"
 )
 
@@ -119,11 +120,11 @@ var commandDocs = []commandDoc{
 	{
 		name:      commandGenerate,
 		summary:   "Produce the dataset a recipe describes.",
-		arguments: "<recipe>",
+		arguments: "<recipe> | -",
 		what: "Reads a recipe, produces the records it describes and writes them as CSV, as JSON or\n" +
 			"as SQL statements, beside a note saying what the run made. Nothing appears under its\n" +
 			"real name until the whole run has succeeded, so a run that fails or is stopped leaves\n" +
-			"nothing behind.",
+			"nothing behind. Given - it reads the recipe from standard input.",
 		example: "qadg generate --out ./data recipe.yaml",
 		json:    true,
 		flags: append([]flagDoc{
@@ -209,10 +210,10 @@ var commandDocs = []commandDoc{
 	{
 		name:      commandValidate,
 		summary:   "Read a recipe and report every problem it has.",
-		arguments: "<recipe>",
+		arguments: "<recipe> | -",
 		what: "Reports every problem at once rather than stopping at the first, and lists separately\n" +
 			"what it did not check. A recipe that passes says what would be generated, not that the\n" +
-			"data exists.",
+			"data exists. Given - it reads the recipe from standard input.",
 		example: "qadg validate --json recipe.yaml",
 		json:    true,
 	},
@@ -245,6 +246,34 @@ var commandDocs = []commandDoc{
 		example: "qadg inspect 44051401458",
 		flags: []flagDoc{
 			{"--kind <generator>", []string{"--kind"}, "Read every value as this kind rather than letting each value say what it is. The kinds with a rule a value can break are the ones it takes."},
+		},
+	},
+	{
+		name:      commandMCP,
+		summary:   "Let an AI assistant on this computer use qadg.",
+		arguments: "[allow|deny|status|config]",
+		what: "Says what an AI assistant app on this computer may do with qadg, and is the server the app\n" +
+			"starts. Everything is off until you allow it here or in the window, on the Settings screen.\n" +
+			"Nothing listens on the network, but what qadg answers goes on to the company that runs the\n" +
+			"assistant, so open a folder made for test data.",
+		input: "What to write after it:\n" +
+			indented([]string{
+				"allow read --folder <dir>   assistants may ask, plan and read files in the folder",
+				"allow act --folder <dir>    they may make new files in the folder as well",
+				"config <app>                the text that adds qadg to an app",
+				"status                      what is allowed now",
+				"deny                        stop allowing everything",
+				"deny act                    stop allowing them to make files",
+				"deny --folder <dir>         close one folder",
+				"nothing                     the server, which the app starts",
+			}) +
+			"The apps are " + strings.Join(assistants.AppIDs(), ", ") + ".\n" +
+			"A change works from the next thing an assistant asks for. They never write over a file\n" +
+			"or delete one.",
+		example: "qadg mcp allow act --folder ./test-data",
+		json:    true,
+		flags: []flagDoc{
+			{"--folder <dir>", []string{"--folder"}, "The folder to open to assistants, or with deny to close. It can be given again to open another one."},
 		},
 	},
 	{

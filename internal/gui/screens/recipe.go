@@ -307,7 +307,7 @@ func recipeStatesOfTheKeyboardOnTheCards() []State {
 			Purpose:  "the keyboard on the preview itself, which is where the arrow keys move a cell at a time",
 			Screen:   screenRecipe,
 			Recipe:   CleanRecipe,
-			Keyboard: Keyboard{Tabs: 17},
+			Keyboard: Keyboard{Tabs: 18},
 		},
 		{
 			Name: "recipe-focus-button",
@@ -316,14 +316,14 @@ func recipeStatesOfTheKeyboardOnTheCards() []State {
 			Screen:   screenRecipe,
 			Recipe:   CleanRecipe,
 			Into:     sampleFolder,
-			Keyboard: Keyboard{Tabs: 16},
+			Keyboard: Keyboard{Tabs: 17},
 		},
 		{
 			Name: "recipe-focus-example",
 			Purpose: "the keyboard on the first of the examples to start from, which are in the card " +
 				"on the empty screen and nowhere else, after the button for the description of an API",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 18},
+			Keyboard: Keyboard{Tabs: 19},
 		},
 		{
 			Name: "recipe-focus-generators",
@@ -331,7 +331,7 @@ func recipeStatesOfTheKeyboardOnTheCards() []State {
 				"heading somebody opens rather than a wall of names nobody asked for, after " +
 				"one stop for every example above it",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 26},
+			Keyboard: Keyboard{Tabs: 27},
 		},
 	}
 }
@@ -346,7 +346,7 @@ func recipeStatesOfTheKeyboardAtTheEditor() []State {
 			Purpose:  "the keyboard in the field the recipe is written in, which it can also leave",
 			Screen:   screenRecipe,
 			Recipe:   BrokenRecipe,
-			Keyboard: Keyboard{Tabs: 10},
+			Keyboard: Keyboard{Tabs: 11},
 		},
 		{
 			Name: "recipe-focus-save",
@@ -354,21 +354,21 @@ func recipeStatesOfTheKeyboardAtTheEditor() []State {
 				"beside the heading of the field, which come before the field itself (DEC-342)",
 			Screen:   screenRecipe,
 			Recipe:   BrokenRecipe,
-			Keyboard: Keyboard{Tabs: 8},
+			Keyboard: Keyboard{Tabs: 9},
 		},
 		{
 			Name: "recipe-suggest",
 			Purpose: "the list under the caret saying what can be written there, each offer with " +
 				"what it means, opened by typing the way a code editor suggests (DEC-338)",
 			Screen:   screenRecipe,
-			Keyboard: Keyboard{Tabs: 10, Typed: "entities:\n  customer:\n    fields:\n      id: { generator: "},
+			Keyboard: Keyboard{Tabs: 11, Typed: "entities:\n  customer:\n    fields:\n      id: { generator: "},
 		},
 		{
 			Name:     "recipe-focus-answer",
 			Purpose:  "the keyboard on the card holding the answer, which the toolkit's own scrolling area never lets it reach",
 			Screen:   screenRecipe,
 			Recipe:   BrokenRecipe,
-			Keyboard: Keyboard{Tabs: 16},
+			Keyboard: Keyboard{Tabs: 17},
 		},
 	}
 }

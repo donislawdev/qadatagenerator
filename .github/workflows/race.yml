@@ -39,6 +39,14 @@ on:
       - internal/gui/background/background.go
       - internal/adapter/provider/corpus/corpus.go
       - internal/adapter/values/fitted.go
+      # The server an AI assistant talks to: a reader, calls that can be
+      # cancelled and a log they share.
+      - internal/mcp/mcp.go
+      - internal/mcp/plans.go
+      - internal/mcp/turn.go
+      - internal/mcp/protocol/log.go
+      - internal/mcp/protocol/server.go
+      - internal/mcp/protocol/wire.go
       # Compiled on Windows only, so the job below on Ubuntu does not see it.
       # It is listed because the audit closes this list against the register,
       # and the run that reads it is go test -race in tools/brama.py on Windows.

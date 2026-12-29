@@ -120,7 +120,7 @@ pipeline:
 window:
   eyebrow: Desktop window
   title: The same engine, in a window
-  text: "`qadg-gui` has four screens for the work, and each one does what a command does."
+  text: "`qadg-gui` does the same work without a terminal. Each of these screens does what a command does."
   cards:
     - title: Quick value
       text: Pick what to generate and get ten values to copy.

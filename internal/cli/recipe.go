@@ -57,7 +57,7 @@ func declareRecipe(set *flag.FlagSet) *recipeFlags {
 // the argument is -. stop says the run already ended, with the code beside it.
 func describedAPI(out *streams, path string) (*openapi.Document, int, bool) {
 	if path == standardInput && out.in != nil {
-		document, err := openapi.ReadFrom(problemRecipeInputNamed, out.in)
+		document, err := openapi.ReadFrom(standardInputNamed, out.in)
 		return readOr(out, document, err)
 	}
 	if isAddress(path) {
@@ -66,7 +66,7 @@ func describedAPI(out *streams, path string) (*openapi.Document, int, bool) {
 			allowed: problemRecipeArgumentsAllowed, instead: problemRecipeFromNetworkDo,
 		}), true
 	}
-	document, err := openapi.ReadFile(path)
+	document, err := openapi.ReadFile(out.under(path))
 	return readOr(out, document, err)
 }
 
@@ -132,6 +132,4 @@ const (
 	problemRecipeFromNetwork    = "recipe reads a file, and this is an address on the web"
 	problemRecipeFromNetworkWhy = "qadg makes no connections, so it cannot fetch the description"
 	problemRecipeFromNetworkDo  = "save the description to a file first and give the path to it"
-
-	problemRecipeInputNamed = "standard input"
 )

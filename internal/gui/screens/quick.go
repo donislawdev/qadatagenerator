@@ -205,10 +205,10 @@ func quickStatesOfARefusal() []State {
 				"at once and keeps the mark of the keyboard inside the red edge (B-363)",
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "pesel", Seed: pictureSeed},
-			// Stop 8 is the count field, from tools/klawiatura. End and two
+			// The count field, by tools/klawiatura. End and two
 			// deletions clear the ten the screen opens on, wherever the caret
 			// arrived, and the nought is what is left.
-			Keyboard: Keyboard{Tabs: 8,
+			Keyboard: Keyboard{Tabs: 9,
 				Keys:  []fyne.KeyName{fyne.KeyEnd, fyne.KeyBackspace, fyne.KeyBackspace},
 				Typed: "0"},
 		},
@@ -235,7 +235,7 @@ func quickStatesOfTheKeyboard() []State {
 			Purpose:  "the keyboard on the list of kinds, which is the first control here",
 			Screen:   screenQuick,
 			Quick:    Quick{Generator: "pesel", Seed: pictureSeed},
-			Keyboard: Keyboard{Tabs: 7},
+			Keyboard: Keyboard{Tabs: 8},
 		},
 		{
 			Name:    "quick-focus-copy",
@@ -260,7 +260,7 @@ func quickStatesOfTheKeyboard() []State {
 			// 🔴 Twelve since B-367, because the choice of locale left the row
 			// beside a PESEL, which is the same in every locale. From
 			// tools/klawiatura again.
-			Keyboard: Keyboard{Tabs: 13},
+			Keyboard: Keyboard{Tabs: 14},
 		},
 		{
 			Name: "quick-focus-generate",
@@ -271,9 +271,9 @@ func quickStatesOfTheKeyboard() []State {
 			Purpose: "the keyboard on the button that produces, which is the one action this screen is for",
 			Screen:  screenQuick,
 			Quick:   Quick{Generator: "pesel", Seed: pictureSeed},
-			// Stop 10 from tools/klawiatura: Generate follows the seed, and the
+			// Counted with tools/klawiatura: Generate follows the seed, and the
 			// gender and the date of birth stand after it (UX-GUI-019).
-			Keyboard: Keyboard{Tabs: 10},
+			Keyboard: Keyboard{Tabs: 11},
 		},
 	}
 }
@@ -302,28 +302,28 @@ func quickStatesOfThePanel() []State {
 			Purpose:  "the panel of kinds as it opens, with the chosen kind marked and the keyboard on it",
 			Screen:   screenQuick,
 			Quick:    pesel,
-			Keyboard: Keyboard{Tabs: 7, Keys: []fyne.KeyName{fyne.KeyReturn}},
+			Keyboard: Keyboard{Tabs: 8, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
 		{
 			Name:     "quick-kind-walked",
 			Purpose:  "the keyboard moved two kinds down from the chosen one, so the mark and the outline stand apart",
 			Screen:   screenQuick,
 			Quick:    pesel,
-			Keyboard: Keyboard{Tabs: 7, Keys: []fyne.KeyName{fyne.KeyReturn, fyne.KeyDown, fyne.KeyDown}},
+			Keyboard: Keyboard{Tabs: 8, Keys: []fyne.KeyName{fyne.KeyReturn, fyne.KeyDown, fyne.KeyDown}},
 		},
 		{
 			Name:     "quick-kind-filtered",
 			Purpose:  "a filter typed into the panel, leaving the Polish kinds under their heading and nothing else",
 			Screen:   screenQuick,
 			Quick:    pesel,
-			Keyboard: Keyboard{Tabs: 7, Keys: []fyne.KeyName{fyne.KeyReturn}, Typed: "pol"},
+			Keyboard: Keyboard{Tabs: 8, Keys: []fyne.KeyName{fyne.KeyReturn}, Typed: "pol"},
 		},
 		{
 			Name:     "quick-kind-nothing",
 			Purpose:  "a filter nothing matches, which the panel says in a sentence rather than by going blank",
 			Screen:   screenQuick,
 			Quick:    pesel,
-			Keyboard: Keyboard{Tabs: 7, Keys: []fyne.KeyName{fyne.KeyReturn}, Typed: "zzz"},
+			Keyboard: Keyboard{Tabs: 8, Keys: []fyne.KeyName{fyne.KeyReturn}, Typed: "zzz"},
 		},
 		{
 			Name:    "quick-locale-open",
@@ -331,10 +331,10 @@ func quickStatesOfThePanel() []State {
 			Screen:  screenQuick,
 			// A first name rather than the PESEL of the states above, because
 			// the choice of locale stands only beside a kind it changes (B-367).
-			// Stop 11, from tools/klawiatura: the locale stands after Generate
-			// (UX-GUI-019), and at 9 Enter lands on the seed field instead.
+			// Counted with tools/klawiatura: the locale stands after Generate
+			// (UX-GUI-019), and two stops earlier Enter lands on the seed field.
 			Quick:    Quick{Generator: "first_name", Seed: pictureSeed},
-			Keyboard: Keyboard{Tabs: 11, Keys: []fyne.KeyName{fyne.KeyReturn}},
+			Keyboard: Keyboard{Tabs: 12, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
 	}
 }
@@ -448,7 +448,7 @@ func quickStatesOfThePointerOnAControl() []State {
 				"less under one than a button does",
 			Screen:  screenQuick,
 			Quick:   Quick{Seed: pictureSeed},
-			Pointer: Pointer{Tabs: 7},
+			Pointer: Pointer{Tabs: 8},
 		},
 		{
 			Name: "quick-pointer-quiet-pressed",
@@ -456,7 +456,7 @@ func quickStatesOfThePointerOnAControl() []State {
 				"moves rather than its ground",
 			Screen:  screenQuick,
 			Quick:   Quick{Seed: pictureSeed},
-			Pointer: Pointer{Tabs: 11, Pressed: true},
+			Pointer: Pointer{Tabs: 12, Pressed: true},
 		},
 		{
 			Name: "quick-pointer-primary",
@@ -464,7 +464,7 @@ func quickStatesOfThePointerOnAControl() []State {
 				"here whose label changes colour with its fill",
 			Screen:  screenQuick,
 			Quick:   Quick{Seed: pictureSeed},
-			Pointer: Pointer{Tabs: 10},
+			Pointer: Pointer{Tabs: 11},
 		},
 		{
 			Name: "quick-pointer-primary-pressed",
@@ -472,7 +472,7 @@ func quickStatesOfThePointerOnAControl() []State {
 				"offers a button that has to carry a label",
 			Screen:  screenQuick,
 			Quick:   Quick{Seed: pictureSeed},
-			Pointer: Pointer{Tabs: 10, Pressed: true},
+			Pointer: Pointer{Tabs: 11, Pressed: true},
 		},
 	}
 }

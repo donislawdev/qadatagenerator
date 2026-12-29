@@ -147,6 +147,20 @@ import (
 // it. It shares nothing: the question goes in as a value and the answer, or a
 // fault, comes back as one.
 //
+// # Why the entries of the server for AI assistants are here
+//
+// An app sends calls side by side, cancels one while it works, and may stop
+// reading at any moment, so the server has to listen while it works
+// (DEC-406). In internal/mcp/protocol one goroutine reads, one writes the
+// answers, one the log, and each call has its own. They share the list of the
+// calls that run, behind a lock, and lines handed over by a channel. In
+// internal/mcp one place, a channel of one, lets a single command run at a time,
+// and beside it one goroutine asks every second whether the person still allows
+// it. The list of plans has a lock.
+//
+// No data the product makes depends on any of this: a command runs whole on the
+// goroutine of its call, by the same code a terminal runs.
+//
 // # Why a guard rather than a rule in a document
 //
 // The architecture already says the result is assembled by row number and
@@ -171,6 +185,12 @@ var ConcurrencyAllowed = map[string]bool{
 	"cmd/qadg-gui/console_windows.go":            true,
 	"internal/adapter/chooser/portal_linux.go":   true,
 	"internal/adapter/chooser/dialog_windows.go": true,
+	"internal/mcp/mcp.go":                        true,
+	"internal/mcp/plans.go":                      true,
+	"internal/mcp/turn.go":                       true,
+	"internal/mcp/protocol/log.go":               true,
+	"internal/mcp/protocol/server.go":            true,
+	"internal/mcp/protocol/wire.go":              true,
 }
 
 // concurrencyPackages are imports whose whole purpose is coordinating work

@@ -19,6 +19,12 @@ A generated dataset is safe in a test environment and is not safe to present as 
 
 The program opens no network connection: no account, no telemetry, no update check. It works the same on a machine with no network at all.
 
+## AI assistants are off until you allow them
+
+An AI assistant app on your computer can use the program through `qadg mcp`, and only after you allow it. You choose whether it may only read or also make new files, and in which folders. It never writes over a file, never deletes one and cannot change what you allowed.
+
+The program itself still sends nothing. What an assistant reads through it goes to the company that runs the assistant, so open only folders made for test data. [Let an AI assistant make the data](/docs/ai-assistants/) says more.
+
 ## Your files stay as they were
 
 - A run writes nothing until it has succeeded, so a run that fails or is stopped leaves the output directory as it found it.

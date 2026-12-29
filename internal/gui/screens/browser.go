@@ -143,26 +143,20 @@ func browserStatesOfTheKeyboard() []State {
 			Purpose:       "the keyboard on the button that opens a manifest",
 			Screen:        screenManifest,
 			NeedsManifest: true,
-			Keyboard:      Keyboard{Tabs: 7},
+			Keyboard:      Keyboard{Tabs: 8},
 		},
 		{
-			// Tabs derived with tools/klawiatura on 2026-09-23: five screens,
-			// the two buttons of the band, then the table. The button that
-			// puts the run in the card stood over the table until that day
-			// and was the eighth stop. It moved under the table with the
-			// envelope (DEC-249), and at 9 this state photographed it. The
-			// card under the table reads out the entry the keyboard lands on.
-			// 10 since 2026-12-01, derived with tools/klawiatura the same way:
-			// the button saying what a response file holds stands after the
-			// two of the band while no response is open, and the chooser over
-			// the table after it (DEC-350). 11 since 2026-12-16, when the
-			// sidebar gained the Check values screen ahead of this one.
+			// Tabs derived with tools/klawiatura: every screen of the column,
+			// the two buttons of the band, the button saying what a response
+			// file holds, which stands there while no response is open, the
+			// chooser over the table (DEC-350), then the table. The card under
+			// the table reads out the entry the keyboard lands on.
 			Name:          "browser-focus-cell",
 			Purpose:       "the keyboard inside the table, three rows down and one column across, and the card reading that entry out",
 			Screen:        screenManifest,
 			NeedsManifest: true,
 			Keyboard: Keyboard{
-				Tabs: 11,
+				Tabs: 12,
 				Keys: []fyne.KeyName{fyne.KeyDown, fyne.KeyDown, fyne.KeyDown, fyne.KeyRight},
 			},
 		},

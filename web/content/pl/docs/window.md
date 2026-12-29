@@ -1,9 +1,9 @@
 ---
-translatedFrom: 72f5ce33ed7665f982289f5cc0c14c85c242447d
+translatedFrom: 2a4e36a9453f61a0541d1bfcaa4e7d397aa03ed7
 title: Okno
-seoTitle: "Okno programu: cztery ekrany"
-description: "Quick value, Recipe, Damage a file i Check results: co robi każdy ekran okna i które polecenie robi to samo."
-lead: "`qadg-gui` zamyka ten sam silnik w oknie. Każdy z czterech ekranów robi to samo co jedno z poleceń i pokazuje to polecenie gotowe do skopiowania. Okno mówi po angielsku, więc nazwy ekranów i zrzuty są angielskie."
+seoTitle: "Okno programu, ekran po ekranie"
+description: "Quick value, Recipe, Damage a file, Check values i Check results: co robi każdy ekran okna i które polecenie robi to samo."
+lead: "`qadg-gui` zamyka ten sam silnik w oknie. Każdy ekran do pracy robi to samo co jedno z poleceń i pokazuje to polecenie gotowe do skopiowania. Okno mówi po angielsku, więc nazwy ekranów i zrzuty są angielskie."
 ---
 
 ## Quick value
@@ -38,6 +38,10 @@ Otwórz plik CSV, zobacz, co zawiera każda kolumna i dlaczego, wybierz, co pops
 `customers.csv` z przykładu na stronie [Popsuj plik, który już masz](/docs/damage-a-file/), odczytany kolumna po kolumnie, z czterema rodzajami uszkodzeń, które zamawia tamto polecenie. Panel po prawej mówi, co zrobiłby przebieg, zanim cokolwiek zostanie zapisane.
 {{< /window >}}
 
+## Check values
+
+Wklej wartości, po jednej w linii, i zobacz, czy każda jest poprawna, a jeśli nie, to dlaczego: zła cyfra kontrolna, zła długość, data w numerze, która nie istnieje. Ekran robi to samo co `qadg inspect`, w trakcie pisania. Poprawny numer nie dowodzi, że kiedykolwiek go wydano, bo program nie pyta żadnego rejestru.
+
 ## Check results
 
 Otwórz manifest, przejdź przez każde zamówione uszkodzenie i porównaj je z tym, co zrobiła twoja aplikacja. Ekran robi to samo co `qadg verify`.
@@ -45,6 +49,10 @@ Otwórz manifest, przejdź przez każde zamówione uszkodzenie i porównaj je z 
 {{< window name="browser-website" alt="Ekran Check results porównujący manifest z tym, co zrobiła aplikacja, z rozpisanym wierszem 167" >}}
 Manifest tamtego przebiegu obok tego, co aplikacja zrobiła z każdym wierszem. Wiersz 167 to numer karty z dwiema zamienionymi cyframi, który aplikacja przyjęła, choć powinna go odrzucić. Wpis oznaczony `the damage declined` to taki, którego wartość nie pasowała do uszkodzenia, a karta pod tabelą mówi dlaczego.
 {{< /window >}}
+
+## Settings
+
+Mówi, co z programem może zrobić aplikacja z asystentem AI na twoim komputerze: czytać pliki, tworzyć nowe i w których folderach. Wszystko jest wyłączone, dopóki tego nie włączysz, a każda zmiana zapisuje się od razu. Ekran daje też tekst, który dodaje program do twojej aplikacji z asystentem. Robi to samo co `qadg mcp` i oba zmieniają tę samą zgodę. Całą drogę opisuje strona [Dane testowe przez asystenta AI](/docs/ai-assistants/).
 
 ## About
 

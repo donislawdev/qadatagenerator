@@ -13,6 +13,8 @@ faq:
     answer: "Yes. The code is GPL-3.0. Data, files and manifests you generate are yours: they are not covered by the licence, and you can use them in closed source products and commercial test suites."
   - question: Does it need the internet?
     answer: "No. It opens no network connection: no account, no telemetry, no update check."
+  - question: Can an AI assistant use it?
+    answer: "Yes. `qadg mcp` is a local MCP server for Claude, Copilot, Codex, Gemini CLI and other assistant apps. It is off until you allow it, and it works only in the folders you open. [Let an AI assistant make the data](/docs/ai-assistants/) shows how to set it up."
   - question: Will I get the same data on another machine?
     answer: "Yes. The same recipe and seed give the same bytes on Windows, macOS and Linux, including which rows were damaged and how."
   - question: Can it damage a CSV file I already have?

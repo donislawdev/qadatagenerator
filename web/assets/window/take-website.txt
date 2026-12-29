@@ -8,6 +8,7 @@ Recipe
 VERIFY
 Check values
 Check results
+Settings
 About
 Damage a file
 See how your import behaves when the data is not perfect. The file you choose is never changed, and the damaged copy is written beside it.

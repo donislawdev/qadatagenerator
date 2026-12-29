@@ -44,25 +44,12 @@ func validateWith(out *streams, given parsed[noFlags]) int {
 // command line and doing what it asked stay two things. It is the same shape
 // the other verb already has, where generateFrom carries the work.
 func validateRecipeAt(out *streams, path string, flags crossCutting) int {
-	data, err := readRecipe(path)
-	if err != nil {
-		// A directory is answered in our own words rather than the operating
-		// system's. Left to the system it read "Incorrect function." on Windows
-		// and "is a directory" elsewhere, so the same mistake produced two
-		// messages and neither said what to do next.
-		if errors.Is(err, errIsDirectory) {
-			out.report(problem{
-				what:    problemRecipeIsDirectory + path,
-				why:     problemRecipeIsDirectoryWhy,
-				allowed: problemRecipeIsDirectoryAllowed,
-				instead: problemRecipeIsDirectoryDo,
-			})
-			return int(codeIO)
-		}
-		// Nothing was validated, so there is no report to write in either
-		// shape. A reader that got no document on the data channel and a
-		// read failure on the log channel has the whole story.
-		return fail(out, fault.Wrap(fault.IO, err, "cannot read "+path))
+	// Without a recipe nothing was validated, so there is no report to write in
+	// either shape. A reader that got no document on the data channel and a read
+	// failure on the log channel has the whole story.
+	given, code, ok := recipeGiven(out, path)
+	if !ok {
+		return code
 	}
 
 	// Both registries travel in as ports, so that this verb answers the same
@@ -80,9 +67,9 @@ func validateRecipeAt(out *streams, path string, flags crossCutting) int {
 	// knowing that recipes are YAML while costing one reading instead of two.
 	// A recipe may be 256 KB and reading one that size is measured in hundreds
 	// of megabytes, so the difference is not academic.
-	decoded := decodeRecipe(data)
+	decoded := decodeRecipe(given.data)
 	report, runErr := validate.Run(func([]byte) validate.Decoded { return decoded },
-		validate.Source{Name: path, Data: data},
+		validate.Source{Name: given.name, Data: given.data},
 		values.New("", ""), mutators.Coverage{Described: described})
 
 	// The second half of the question, and it is put only to a recipe the first
@@ -90,7 +77,7 @@ func validateRecipeAt(out *streams, path string, flags crossCutting) int {
 	// same problems again in worse words.
 	outlook := whatARunWouldDo{}
 	if runErr == nil {
-		outlook, runErr = alsoAskTheEngine(&report, decoded.Recipe, path)
+		outlook, runErr = alsoAskTheEngine(&report, decoded.Recipe, given.name)
 	}
 
 	if *flags.json {
@@ -259,6 +246,43 @@ func readRecipe(path string) ([]byte, error) {
 // errIsDirectory marks the one read failure this command can describe better
 // than the operating system does.
 var errIsDirectory = errors.New("the path is a directory")
+
+// recipeText is a recipe as it was given, and what a message calls it.
+type recipeText struct {
+	name string
+	data []byte
+}
+
+// recipeGiven reads the recipe named on the command line, or the one standard
+// input holds when the argument is -. Without ok the run already ended, with
+// the code beside it.
+func recipeGiven(out *streams, path string) (given recipeText, code int, ok bool) {
+	if path == standardInput && out.in != nil {
+		data, err := io.ReadAll(io.LimitReader(out.in, recipeyaml.MaxSize+1))
+		if err != nil {
+			return recipeText{}, fail(out, fault.Wrap(fault.IO, err, problemRecipeInput).DoInstead(problemRecipeInputDo)), false
+		}
+		return recipeText{name: standardInputNamed, data: data}, 0, true
+	}
+	data, err := readRecipe(out.under(path))
+	// A directory is answered in our own words rather than the operating
+	// system's. Left to the system it read "Incorrect function." on Windows and
+	// "is a directory" elsewhere, so the same mistake produced two messages and
+	// neither said what to do next.
+	if errors.Is(err, errIsDirectory) {
+		out.report(problem{
+			what:    problemRecipeIsDirectory + path,
+			why:     problemRecipeIsDirectoryWhy,
+			allowed: problemRecipeIsDirectoryAllowed,
+			instead: problemRecipeIsDirectoryDo,
+		})
+		return recipeText{}, int(codeIO), false
+	}
+	if err != nil {
+		return recipeText{}, fail(out, fault.Wrap(fault.IO, err, "cannot read "+path)), false
+	}
+	return recipeText{name: path, data: data}, 0, true
+}
 
 // decodeRecipe is the port the use case is given. The conversion holds because
 // both structures carry the same three things, and writing it out here keeps

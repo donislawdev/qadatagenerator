@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 	"github.com/donislawdev/qadatagenerator/internal/domain/seed"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/license"
@@ -30,8 +31,8 @@ import (
 type Environment struct {
 	// Args are the arguments after the program name.
 	Args []string
-	// Stdin is read by the one verb that takes values a line at a time, and
-	// only when it is given - as its argument (DEC-379). Nil reads as empty.
+	// Stdin is read by the verbs that take - as their argument, and only then
+	// (DEC-379). Nil reads as empty.
 	Stdin io.Reader
 	// Stdout carries data.
 	Stdout io.Writer
@@ -49,6 +50,21 @@ type Environment struct {
 	// because a variable is invisible in a CI log and would let the same
 	// commit produce different results for two people.
 	NoColorRequested bool
+	// Halt ends a run from outside, for a caller that runs commands inside a
+	// process of its own, as the MCP server does. Nil leaves it to the signals
+	// sent to this process.
+	Halt generate.Halt
+	// From is the folder paths are counted from, for the same caller. Empty
+	// leaves it to the working directory of this process. A run writes down the
+	// paths as they were given, so what it leaves behind names no folder above
+	// this one.
+	From string
+	// StdinIsTerminal reports that a person is on the other end of Stdin, where
+	// the server of assistants would only wait.
+	StdinIsTerminal bool
+	// Program is the full path of this program, for the text that adds it to an
+	// assistant app. Empty when the system does not say.
+	Program string
 	// InterruptIgnored reports whether the process started with the interrupt
 	// ignored, which is how a shell starts a command in the background. Exit
 	// reads it and Run does not, because it decides only how the process ends.
@@ -117,11 +133,16 @@ func dispatch(env Environment) int {
 	parseErr := set.Parse(env.Args)
 
 	out := &streams{
-		in:    env.Stdin,
-		data:  env.Stdout,
-		log:   env.Stderr,
-		color: env.StderrIsTerminal && !colorTurnedOff(env.Args) && !env.NoColorRequested,
-		level: levelNormal,
+		in:      env.Stdin,
+		typed:   env.StdinIsTerminal,
+		halt:    env.Halt,
+		from:    env.From,
+		program: env.Program,
+		again:   Run,
+		data:    env.Stdout,
+		log:     env.Stderr,
+		color:   env.StderrIsTerminal && !colorTurnedOff(env.Args) && !env.NoColorRequested,
+		level:   levelNormal,
 	}
 
 	if parseErr != nil {

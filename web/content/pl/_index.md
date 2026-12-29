@@ -1,5 +1,5 @@
 ---
-translatedFrom: f761b43a8ff167d564332850a221d6e9ff8dc807
+translatedFrom: 04cbeff3373a98e92c6fea97ecf84b8af006dff7
 title: QA Data Generator
 seoTitle: "Generator danych testowych: dobre i złe dane z odpowiedzią"
 description: "Realistyczne dane testowe z przepisu YAML, potem celowo popsute. Przy każdej popsutej wartości to, co ma z nią zrobić aplikacja. Za darmo, offline, CLI i GUI."
@@ -129,7 +129,7 @@ pipeline:
 window:
   eyebrow: Okno na pulpicie
   title: Ten sam silnik w oknie
-  text: "`qadg-gui` ma cztery ekrany do pracy i każdy robi to samo co jedno z poleceń. Okno mówi po angielsku, więc nazwy ekranów są tu angielskie."
+  text: "`qadg-gui` robi tę samą pracę bez terminala. Każdy z tych ekranów robi to samo co jedno z poleceń. Okno mówi po angielsku, więc nazwy ekranów są tu angielskie."
   cards:
     - title: Quick value
       text: Wybierz, co wygenerować, i dostań dziesięć wartości do skopiowania.

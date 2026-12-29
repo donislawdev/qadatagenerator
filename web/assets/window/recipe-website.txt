@@ -8,6 +8,7 @@ Recipe
 VERIFY
 Check values
 Check results
+Settings
 About
 Recipe
 A recipe is a file you keep beside your tests. The same recipe and the same seed produce the same data on every machine.

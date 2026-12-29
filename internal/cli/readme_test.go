@@ -40,7 +40,8 @@ import (
 //	append NAME         adds the block to the end of NAME
 //	head NAME           the block is how NAME starts
 //	defects NAME        every row of the table is an applied entry of manifest NAME
-//	fixture NAME        makes NAME, a file the page treats as the reader's own
+//	fixture NAME        makes NAME, a file or a folder the page treats as the
+//	                    reader's own
 //	response NAME FROM  writes the block to NAME as a response record, with every
 //	                    other row of FROM accepted
 //	generators          every group of generators this build has has one row, and
@@ -143,6 +144,7 @@ var readmeStepRules = map[string]stepRule{
 
 var readmeFixtures = map[string]func(*readmeWalk) []string{
 	"customers.csv": (*readmeWalk).customersFile,
+	"test-data":     (*readmeWalk).testDataFolder,
 }
 
 // readmeWalk is the state a walk down the page carries from step to step.
@@ -153,9 +155,11 @@ type readmeWalk struct {
 }
 
 // walkReadme runs every step of the page in a fresh directory and returns what
-// did not hold.
+// did not hold. The page allows assistants to use a folder, so it has a home of
+// its own to keep that in.
 func walkReadme(t *testing.T, readme string) []string {
 	t.Helper()
+	ownHome(t, t.TempDir())
 	lines := strings.Split(readme, "\n")
 	steps, problems := readmeSteps(lines)
 	problems = append(problems, commandsLeftUnrun(lines, steps)...)
@@ -451,6 +455,15 @@ func (w *readmeWalk) fixture(step readmeStep) []string {
 		return []string{fmt.Sprintf("this check has no way to make %s", step.args[0])}
 	}
 	return build(w)
+}
+
+// testDataFolder makes the folder the page opens to assistants, which has to be
+// there before it can be opened.
+func (w *readmeWalk) testDataFolder() []string {
+	if err := os.Mkdir(filepath.Join(w.dir, "test-data"), 0o755); err != nil {
+		return []string{err.Error()}
+	}
+	return nil
 }
 
 // customersFile makes the file the page damages as if it were the reader's
@@ -811,7 +824,7 @@ func (s *sharedLog) String() string {
 
 func runInProcess(args []string) (string, int) {
 	var log sharedLog
-	code := Run(Environment{Args: args, Stdout: &log, Stderr: &log})
+	code := Run(Environment{Args: args, Stdout: &log, Stderr: &log, Program: commandWord})
 	return log.String(), code
 }
 

@@ -24,6 +24,12 @@ import (
 // first day with nothing to return it, which is what made this verb a
 // requirement rather than an idea.
 func verifyWith(out *streams, given parsed[verifyFlags]) int {
+	for at, path := range given.rest {
+		given.rest[at] = out.under(path)
+	}
+	if *given.own.junit != "" {
+		*given.own.junit = out.under(*given.own.junit)
+	}
 	if refusal, refused := unusableVerify(given); refused {
 		return usage(out, refusal)
 	}

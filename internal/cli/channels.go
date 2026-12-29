@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
+	"github.com/donislawdev/qadatagenerator/internal/app/generate"
 )
 
 // Data goes to standard output and the log goes to standard error. Nothing
@@ -15,9 +18,23 @@ import (
 // across a program break the split at the first moment of inattention, and
 // nothing catches it, because the output still looks fine on a terminal.
 type streams struct {
-	// in is standard input, read only by inspect given - and nil in a run
-	// that has none.
-	in    io.Reader
+	// in is standard input, read only by a verb given - and nil in a run that
+	// has none.
+	in io.Reader
+	// typed says a person is on the other end of in.
+	typed bool
+	// halt ends the run from outside, and is nil when the signals of the process
+	// do (watch).
+	halt generate.Halt
+	// from is the folder paths are counted from, empty for the working
+	// directory of the process (under).
+	from string
+	// program is the full path of this program.
+	program string
+	// again runs another command in this process, for the server of assistants.
+	// It is handed on because the table of verbs cannot name the function that
+	// reads it.
+	again func(Environment) int
 	data  io.Writer
 	log   io.Writer
 	color bool
@@ -41,6 +58,14 @@ type streams struct {
 
 	// batch is data emitBatched has not written yet, always whole lines.
 	batch []byte
+}
+
+// under is where a path given to this run is on the disk.
+func (s *streams) under(path string) string {
+	if s.from == "" {
+		return path
+	}
+	return store.Under(s.from, path)
 }
 
 type verbosity int

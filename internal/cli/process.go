@@ -14,9 +14,13 @@ import (
 // It has to run before Run. Whether the interrupt was ignored can be asked only
 // until the first watch starts, as interruptIgnored says.
 func FromProcess(args []string, stdout, stderr *os.File) Environment {
+	// Asked by one verb, which refuses an empty answer in its own words.
+	program, _ := os.Executable()
 	return Environment{
 		Args:             args,
 		Stdin:            os.Stdin,
+		StdinIsTerminal:  isTerminal(os.Stdin),
+		Program:          program,
 		Stdout:           stdout,
 		Stderr:           stderr,
 		StderrIsTerminal: isTerminal(stderr),

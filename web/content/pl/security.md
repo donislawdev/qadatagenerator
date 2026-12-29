@@ -1,5 +1,5 @@
 ---
-translatedFrom: 5bc3b5b6cbd7c6e665aaa241f093e0cefa114ce4
+translatedFrom: 591c9ca687be0339297305216c3f3a60e4c176a0
 title: Każda wartość jest zmyślona
 seoTitle: "Każda wartość jest zmyślona: prywatność i bezpieczeństwo"
 description: "Każda wartość z QA Data Generator jest zmyślona. Żadnych prawdziwych osób, połączeń z siecią ani telemetrii. Co to znaczy dla SSN, numerów kart i twoich plików."
@@ -19,6 +19,12 @@ Wygenerowany zestaw danych jest bezpieczny w środowisku testowym i nie wolno go
 ## Żadnych połączeń z siecią
 
 Program nie otwiera żadnego połączenia sieciowego: bez konta, bez telemetrii, bez sprawdzania aktualizacji. Działa tak samo na maszynie, która w ogóle nie ma sieci.
+
+## Asystenci AI są wyłączeni, dopóki im nie pozwolisz
+
+Aplikacja z asystentem AI na twoim komputerze może korzystać z programu przez `qadg mcp`, ale dopiero gdy jej na to pozwolisz. To ty wybierasz, czy wolno jej tylko czytać, czy też tworzyć nowe pliki, i w których folderach. Nigdy nie nadpisuje pliku, żadnego nie usuwa i nie zmieni tego, na co jej pozwolono.
+
+Sam program nadal niczego nie wysyła. To, co asystent przez niego przeczyta, trafia do firmy, która prowadzi asystenta, więc otwieraj tylko foldery z danymi testowymi. Więcej mówi strona [Dane testowe przez asystenta AI](/docs/ai-assistants/).
 
 ## Twoje pliki zostają nietknięte
 

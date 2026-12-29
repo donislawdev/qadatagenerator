@@ -90,6 +90,15 @@ var WindowReach = map[string]Claim{
 		Screen: "the About screen carries both licenses, every module and what each one covers",
 		Test:   "TestTheScreenCarriesEveryFactTheLicenceFlagPrints",
 	},
+	"mcp": {
+		Screen: "the Settings screen: two boxes for what an assistant may do, and the text that adds this " +
+			"program to an assistant app with a button that copies it",
+		Test: "TestTheBoxesChangeWhatAssistantsMayDo",
+	},
+	"mcp --folder": {
+		Screen: "the list of folders on the Settings screen, with a button that adds one and one beside each that removes it",
+		Test:   "TestTheFoldersOnTheScreenAreTheOnesAssistantsMayUse",
+	},
 	"verify": {
 		Screen: "the second state of the manifest browser: the same entries, each carrying how the " +
 			"application answered, with what could not be settled and what could not be seen",
