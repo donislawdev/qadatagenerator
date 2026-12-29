@@ -400,3 +400,23 @@ func spokenIn(object fyne.CanvasObject) string {
 	walk(object)
 	return said.String()
 }
+
+// A screen that shows what something else may have changed is told each time it
+// is opened, and one that shows only its own work is not asked for anything.
+func TestAScreenIsToldEachTimeItIsOpened(t *testing.T) {
+	told := 0
+	frame := New([]Screen{
+		{Name: "first", Content: widget.NewLabel("first")},
+		{Name: "second", Content: widget.NewLabel("second"), OnShown: func() { told++ }},
+	}, Brand{})
+	if told != 0 {
+		t.Fatalf("a screen that was never opened was told %d times", told)
+	}
+	for want := 1; want < 3; want++ {
+		frame.Open(1)
+		if told != want {
+			t.Errorf("opened %d times, the screen was told %d times", want, told)
+		}
+		frame.Open(0)
+	}
+}

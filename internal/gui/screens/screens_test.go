@@ -367,12 +367,13 @@ func render(t *testing.T, data Data, state State) string {
 // is meant to solve.
 func TestEveryStateOpensTheScreenItsNameSays(t *testing.T) {
 	screenOfPrefix := map[string]int{
-		"quick":   screenQuick,
-		"take":    screenTake,
-		"recipe":  screenRecipe,
-		"inspect": screenInspect,
-		"browser": screenManifest,
-		"about":   screenAbout,
+		"quick":    screenQuick,
+		"take":     screenTake,
+		"recipe":   screenRecipe,
+		"inspect":  screenInspect,
+		"browser":  screenManifest,
+		"settings": screenSettings,
+		"about":    screenAbout,
 	}
 	// The catalogue of controls is a frame of its own, so its pages are named
 	// in full: the word before the dash names the frame, the word after it the

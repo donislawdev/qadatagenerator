@@ -25,6 +25,7 @@ const (
 	screenRecipe
 	screenInspect
 	screenManifest
+	screenSettings
 	screenAbout
 )
 
@@ -37,6 +38,7 @@ func All() []State {
 	states = append(states, takeStates()...)
 	states = append(states, browserStates()...)
 	states = append(states, inspectStates()...)
+	states = append(states, assistantStates()...)
 	states = append(states, aboutStates()...)
 	states = append(states, quickStates()...)
 	states = append(states, quickStatesOfTheKeyboard()...)

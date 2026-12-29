@@ -8,6 +8,7 @@ Recipe
 VERIFY
 Check values
 Check results
+Settings
 About
 Quick value
 Make test values to copy into a form or a test. Nothing on this screen is written to a file.

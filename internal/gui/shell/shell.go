@@ -60,6 +60,10 @@ type Screen struct {
 	// already knows, so the routing belongs here and can be checked without a
 	// window at all.
 	OnDropped func([]fyne.URI)
+	// OnShown is called each time this screen is opened, or nothing for a
+	// screen that shows only what a person did in it. It is for one that shows
+	// what something else may have changed meanwhile.
+	OnShown func()
 }
 
 // Brand is the product's name at the head of the column and its promise at the
@@ -239,6 +243,9 @@ func (s *Shell) Open(index int) {
 	s.title.SetText(s.screens[index].Name)
 	s.body.Objects = []fyne.CanvasObject{s.screens[index].Content}
 	s.body.Refresh()
+	if shown := s.screens[index].OnShown; shown != nil {
+		shown()
+	}
 }
 
 // Dropped hands a dropped file to the screen a person is looking at.

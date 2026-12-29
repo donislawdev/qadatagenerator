@@ -1,0 +1,817 @@
+<canvas padded size="1342x900">
+	<content>
+		<container size="1342x900">
+			<rectangle fillColor="menuBackground" size="220x900"/>
+			<container size="220x785">
+				<container size="220x62">
+					<container pos="8,4" size="208x34">
+						<rectangle size="208x34"/>
+						<container size="208x34">
+							<container size="3x34">
+								<rectangle size="3x34"/>
+								<rectangle size="3x34"/>
+							</container>
+							<container pos="3,0" size="205x34">
+								<container pos="12,0" size="193x34">
+									<spacer size="193x8"/>
+									<text bold pos="0,8" size="193x16">QA Data Generator</text>
+									<spacer pos="0,25" size="193x8"/>
+								</container>
+							</container>
+						</container>
+					</container>
+				</container>
+				<container pos="0,62" size="220x723">
+					<container size="220x30">
+						<container pos="8,12" size="208x14">
+							<container size="3x14">
+								<rectangle size="3x14"/>
+								<rectangle size="3x14"/>
+							</container>
+							<container pos="3,0" size="205x14">
+								<text bold color="focus" pos="12,0" size="193x14" textSize="11">MAKE DATA</text>
+							</container>
+						</container>
+					</container>
+					<container pos="0,30" size="220x42">
+						<container size="3x42">
+							<rectangle size="3x42"/>
+							<rectangle size="3x42"/>
+						</container>
+						<container pos="3,0" size="217x42">
+							<widget pos="8,4" size="201x34" type="*parts.Button">
+								<container size="201x34">
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<rectangle size="201x34"/>
+											<container size="201x34">
+												<container pos="12,4" size="177x26">
+													<container size="90x26">
+														<container size="15x26">
+															<spacer size="15x5"/>
+															<image fillMode="contain" pos="0,5" rsc="zap-72abff-15.svg" size="15x15"/>
+															<spacer pos="0,20" size="15x5"/>
+														</container>
+														<container pos="23,0" size="67x26">
+															<spacer size="67x4"/>
+															<text pos="0,4" size="67x16">Quick value</text>
+															<spacer pos="0,21" size="67x4"/>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</widget>
+						</container>
+					</container>
+					<container pos="0,72" size="220x42">
+						<container size="3x42">
+							<rectangle size="3x42"/>
+							<rectangle size="3x42"/>
+						</container>
+						<container pos="3,0" size="217x42">
+							<widget pos="8,4" size="201x34" type="*parts.Button">
+								<container size="201x34">
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<rectangle size="201x34"/>
+											<container size="201x34">
+												<container pos="12,4" size="177x26">
+													<container size="101x26">
+														<container size="15x26">
+															<spacer size="15x5"/>
+															<image fillMode="contain" pos="0,5" rsc="file-x-72abff-15.svg" size="15x15"/>
+															<spacer pos="0,20" size="15x5"/>
+														</container>
+														<container pos="23,0" size="78x26">
+															<spacer size="78x4"/>
+															<text pos="0,4" size="78x16">Damage a file</text>
+															<spacer pos="0,21" size="78x4"/>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</widget>
+						</container>
+					</container>
+					<container pos="0,114" size="220x42">
+						<container size="3x42">
+							<rectangle size="3x42"/>
+							<rectangle size="3x42"/>
+						</container>
+						<container pos="3,0" size="217x42">
+							<widget pos="8,4" size="201x34" type="*parts.Button">
+								<container size="201x34">
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<rectangle size="201x34"/>
+											<container size="201x34">
+												<container pos="12,4" size="177x26">
+													<container size="62x26">
+														<container size="15x26">
+															<spacer size="15x5"/>
+															<image fillMode="contain" pos="0,5" rsc="file-cog-72abff-15.svg" size="15x15"/>
+															<spacer pos="0,20" size="15x5"/>
+														</container>
+														<container pos="23,0" size="39x26">
+															<spacer size="39x4"/>
+															<text pos="0,4" size="39x16">Recipe</text>
+															<spacer pos="0,21" size="39x4"/>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</widget>
+						</container>
+					</container>
+					<container pos="0,156" size="220x30">
+						<container pos="8,12" size="208x14">
+							<container size="3x14">
+								<rectangle size="3x14"/>
+								<rectangle size="3x14"/>
+							</container>
+							<container pos="3,0" size="205x14">
+								<text bold color="focus" pos="12,0" size="193x14" textSize="11">VERIFY</text>
+							</container>
+						</container>
+					</container>
+					<container pos="0,186" size="220x42">
+						<container size="3x42">
+							<rectangle size="3x42"/>
+							<rectangle size="3x42"/>
+						</container>
+						<container pos="3,0" size="217x42">
+							<widget pos="8,4" size="201x34" type="*parts.Button">
+								<container size="201x34">
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<rectangle size="201x34"/>
+											<container size="201x34">
+												<container pos="12,4" size="177x26">
+													<container size="99x26">
+														<container size="15x26">
+															<spacer size="15x5"/>
+															<image fillMode="contain" pos="0,5" rsc="search-72abff-15.svg" size="15x15"/>
+															<spacer pos="0,20" size="15x5"/>
+														</container>
+														<container pos="23,0" size="76x26">
+															<spacer size="76x4"/>
+															<text pos="0,4" size="76x16">Check values</text>
+															<spacer pos="0,21" size="76x4"/>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</widget>
+						</container>
+					</container>
+					<container pos="0,228" size="220x42">
+						<container size="3x42">
+							<rectangle size="3x42"/>
+							<rectangle size="3x42"/>
+						</container>
+						<container pos="3,0" size="217x42">
+							<widget pos="8,4" size="201x34" type="*parts.Button">
+								<container size="201x34">
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<rectangle size="201x34"/>
+											<container size="201x34">
+												<container pos="12,4" size="177x26">
+													<container size="101x26">
+														<container size="15x26">
+															<spacer size="15x5"/>
+															<image fillMode="contain" pos="0,5" rsc="clipboard-check-72abff-15.svg" size="15x15"/>
+															<spacer pos="0,20" size="15x5"/>
+														</container>
+														<container pos="23,0" size="78x26">
+															<spacer size="78x4"/>
+															<text pos="0,4" size="78x16">Check results</text>
+															<spacer pos="0,21" size="78x4"/>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</widget>
+						</container>
+					</container>
+					<spacer pos="0,270" size="220x368"/>
+					<widget pos="0,638" size="220x1" type="*widget.Separator">
+						<rectangle fillColor="separator" size="220x1"/>
+					</widget>
+					<container pos="0,639" size="220x42">
+						<container size="3x42">
+							<rectangle size="3x42"/>
+							<rectangle fillColor="focus" size="3x42"/>
+						</container>
+						<container pos="3,0" size="217x42">
+							<widget pos="8,4" size="201x34" type="*parts.Button">
+								<container size="201x34">
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<rectangle fillColor="rgba(37,51,72,255)" radius="6" size="201x34"/>
+											<container size="201x34">
+												<container pos="12,4" size="177x26">
+													<container size="70x26">
+														<container size="15x26">
+															<spacer size="15x5"/>
+															<image fillMode="contain" pos="0,5" rsc="settings-72abff-15.svg" size="15x15"/>
+															<spacer pos="0,20" size="15x5"/>
+														</container>
+														<container pos="23,0" size="47x26">
+															<spacer size="47x4"/>
+															<text pos="0,4" size="47x16">Settings</text>
+															<spacer pos="0,21" size="47x4"/>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</widget>
+						</container>
+					</container>
+					<container pos="0,681" size="220x42">
+						<container size="3x42">
+							<rectangle size="3x42"/>
+							<rectangle size="3x42"/>
+						</container>
+						<container pos="3,0" size="217x42">
+							<widget pos="8,4" size="201x34" type="*parts.Button">
+								<container size="201x34">
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<rectangle size="201x34"/>
+											<container size="201x34">
+												<container pos="12,4" size="177x26">
+													<container size="58x26">
+														<container size="15x26">
+															<spacer size="15x5"/>
+															<image fillMode="contain" pos="0,5" rsc="info-72abff-15.svg" size="15x15"/>
+															<spacer pos="0,20" size="15x5"/>
+														</container>
+														<container pos="23,0" size="35x26">
+															<spacer size="35x4"/>
+															<text pos="0,4" size="35x16">About</text>
+															<spacer pos="0,21" size="35x4"/>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</widget>
+						</container>
+					</container>
+				</container>
+			</container>
+			<container pos="220,0" size="1122x900">
+				<container size="1122x55">
+					<widget pos="32,24" size="1058x31" type="*widget.Label">
+						<widget size="1058x31" type="*widget.RichText">
+							<text bold pos="4,4" size="68x23" textSize="18">Settings</text>
+						</widget>
+					</widget>
+				</container>
+				<container pos="0,55" size="1122x844">
+					<container size="1122x844">
+						<container size="1122x96">
+							<container pos="32,16" size="1058x64">
+								<container size="1058x18">
+									<spacer pos="84,0" size="973x18"/>
+									<container size="84x18">
+										<spacer size="84x0"/>
+										<text bold size="84x18" textSize="14">AI assistants</text>
+										<spacer pos="0,18" size="84x0"/>
+									</container>
+									<spacer pos="1058,0" size="0x18"/>
+								</container>
+								<container pos="0,22" size="1058x41">
+									<widget size="1058x41" type="*widget.Label">
+										<widget size="1058x41" type="*widget.RichText">
+											<text color="disabled" pos="4,4" size="1046x16">An assistant such as Claude or Copilot can make test data with this program for you, but only after you allow it here. Every change on this screen is saved at once, and you can take a</text>
+											<text color="disabled" pos="4,20" size="166x16">permission back at any time.</text>
+										</widget>
+									</widget>
+								</container>
+							</container>
+						</container>
+						<container pos="0,96" size="1122x748">
+							<widget size="1122x748" type="*parts.KeyScroll">
+								<container size="1122x843">
+									<container pos="32,24" size="1058x795">
+										<container size="1058x695">
+											<container size="1058x143">
+												<container size="1058x22">
+													<container size="22x22">
+														<spacer size="22x0"/>
+														<container size="22x22">
+															<rectangle size="22x22"/>
+															<container size="22x22">
+																<rectangle fillColor="rgba(37,51,72,255)" radius="999" size="22x22"/>
+																<container size="22x22">
+																	<text bold color="focus" pos="7,3" size="6x14" textSize="11">1</text>
+																</container>
+															</container>
+														</container>
+														<spacer pos="0,22" size="22x0"/>
+													</container>
+													<container pos="30,0" size="203x22">
+														<spacer size="203x1"/>
+														<text bold pos="0,1" size="203x18" textSize="14">Choose what assistants may do</text>
+														<spacer pos="0,20" size="203x1"/>
+													</container>
+												</container>
+												<container pos="0,34" size="1058x109">
+													<container size="1058x46">
+														<widget size="1058x18" type="*parts.Check">
+															<container size="1058x18">
+																<container size="1058x18">
+																	<container size="18x18">
+																		<spacer size="18x0"/>
+																		<container size="18x18">
+																			<rectangle size="18x18"/>
+																			<container size="18x18">
+																				<rectangle fillColor="rgba(41,113,213,255)" radius="4" size="18x18"/>
+																				<container size="18x18">
+																					<image fillMode="contain" pos="3,3" rsc="check-ffffff-12.svg" size="12x12"/>
+																				</container>
+																			</container>
+																		</container>
+																		<spacer pos="0,18" size="18x0"/>
+																	</container>
+																	<container pos="26,0" size="166x18">
+																		<spacer size="166x0"/>
+																		<text size="166x16">Look things up and read files</text>
+																		<spacer pos="0,17" size="166x0"/>
+																	</container>
+																</container>
+															</container>
+														</widget>
+														<container pos="0,22" size="1058x24">
+															<container size="18x24">
+																<rectangle size="18x24"/>
+																<rectangle size="18x24"/>
+															</container>
+															<container pos="18,0" size="1040x24">
+																<container pos="4,0" size="1036x24">
+																	<widget size="1036x24" type="*widget.Label">
+																		<widget size="1036x24" type="*widget.RichText">
+																			<text color="disabled" pos="4,4" size="757x16">They can find out what this program makes, show you a plan before anything is written, and read files in the folders you add below.</text>
+																		</widget>
+																	</widget>
+																</container>
+															</container>
+														</container>
+													</container>
+													<container pos="0,62" size="1058x46">
+														<widget size="1058x18" type="*parts.Check">
+															<container size="1058x18">
+																<container size="1058x18">
+																	<container size="18x18">
+																		<spacer size="18x0"/>
+																		<container size="18x18">
+																			<rectangle size="18x18"/>
+																			<container size="18x18">
+																				<rectangle fillColor="rgba(41,113,213,255)" radius="4" size="18x18"/>
+																				<container size="18x18">
+																					<image fillMode="contain" pos="3,3" rsc="check-ffffff-12.svg" size="12x12"/>
+																				</container>
+																			</container>
+																		</container>
+																		<spacer pos="0,18" size="18x0"/>
+																	</container>
+																	<container pos="26,0" size="86x18">
+																		<spacer size="86x0"/>
+																		<text size="86x16">Make new files</text>
+																		<spacer pos="0,17" size="86x0"/>
+																	</container>
+																</container>
+															</container>
+														</widget>
+														<container pos="0,22" size="1058x24">
+															<container size="18x24">
+																<rectangle size="18x24"/>
+																<rectangle size="18x24"/>
+															</container>
+															<container pos="18,0" size="1040x24">
+																<container pos="4,0" size="1036x24">
+																	<widget size="1036x24" type="*widget.Label">
+																		<widget size="1036x24" type="*widget.RichText">
+																			<text color="disabled" pos="4,4" size="776x16">They can write datasets and recipes into those folders, and never write over a file or delete one. This allows the reading above as well.</text>
+																		</widget>
+																	</widget>
+																</container>
+															</container>
+														</container>
+													</container>
+												</container>
+											</container>
+											<container pos="0,167" size="1058x228">
+												<container size="1058x22">
+													<container size="22x22">
+														<spacer size="22x0"/>
+														<container size="22x22">
+															<rectangle size="22x22"/>
+															<container size="22x22">
+																<rectangle fillColor="rgba(37,51,72,255)" radius="999" size="22x22"/>
+																<container size="22x22">
+																	<text bold color="focus" pos="7,3" size="6x14" textSize="11">2</text>
+																</container>
+															</container>
+														</container>
+														<spacer pos="0,22" size="22x0"/>
+													</container>
+													<container pos="30,0" size="188x22">
+														<spacer size="188x1"/>
+														<text bold pos="0,1" size="188x18" textSize="14">Add the folders they may use</text>
+														<spacer pos="0,20" size="188x1"/>
+													</container>
+												</container>
+												<container pos="0,34" size="1058x194">
+													<container size="1058x24">
+														<widget size="1058x24" type="*widget.Label">
+															<widget size="1058x24" type="*widget.RichText">
+																<text color="disabled" pos="4,4" size="852x16">This program sends nothing anywhere, but an assistant may send what it reads to the company that runs it. Add only folders you keep for test data.</text>
+															</widget>
+														</widget>
+													</container>
+													<container pos="0,36" size="1058x112">
+														<container size="1058x112">
+															<rectangle fillColor="menuBackground" radius="10" size="1058x112"/>
+															<container size="1058x112">
+																<container pos="16,16" size="1026x80">
+																	<container size="1026x34">
+																		<container size="873x34">
+																			<spacer size="873x4"/>
+																			<container pos="0,4" size="873x24">
+																				<widget size="873x24" type="*widget.Label">
+																					<widget size="873x24" type="*widget.RichText">
+																						<text color="disabled" pos="4,4" size="156x16">C:\Projects\shop\test-data</text>
+																					</widget>
+																				</widget>
+																			</container>
+																			<spacer pos="0,29" size="873x4"/>
+																		</container>
+																		<container pos="873,0" size="152x34">
+																			<spacer size="152x0"/>
+																			<widget size="152x34" type="*parts.Button">
+																				<container size="152x34">
+																					<container size="152x34">
+																						<rectangle size="152x34"/>
+																						<container size="152x34">
+																							<container size="152x34">
+																								<rectangle pos="1,1" radius="6" size="150x32" strokeColor="inputBorder" strokeWidth="2"/>
+																							</container>
+																							<container size="152x34">
+																								<container pos="16,4" size="120x26">
+																									<container pos="0,4" size="120x16">
+																										<container size="120x16">
+																											<spacer size="120x0"/>
+																											<text size="120x16">Remove from the list</text>
+																											<spacer pos="0,16" size="120x0"/>
+																										</container>
+																									</container>
+																								</container>
+																							</container>
+																						</container>
+																					</container>
+																				</container>
+																			</widget>
+																			<spacer pos="0,34" size="152x0"/>
+																		</container>
+																	</container>
+																	<container pos="0,46" size="1026x34">
+																		<container size="873x34">
+																			<spacer size="873x4"/>
+																			<container pos="0,4" size="873x24">
+																				<widget size="873x24" type="*widget.Label">
+																					<widget size="873x24" type="*widget.RichText">
+																						<text color="disabled" pos="4,4" size="657x16">D:\Work\A customer with a long name\2026\Regression\Order import\Generated records for the nightly run\sets</text>
+																					</widget>
+																				</widget>
+																			</container>
+																			<spacer pos="0,29" size="873x4"/>
+																		</container>
+																		<container pos="873,0" size="152x34">
+																			<spacer size="152x0"/>
+																			<widget size="152x34" type="*parts.Button">
+																				<container size="152x34">
+																					<container size="152x34">
+																						<rectangle size="152x34"/>
+																						<container size="152x34">
+																							<container size="152x34">
+																								<rectangle pos="1,1" radius="6" size="150x32" strokeColor="inputBorder" strokeWidth="2"/>
+																							</container>
+																							<container size="152x34">
+																								<container pos="16,4" size="120x26">
+																									<container pos="0,4" size="120x16">
+																										<container size="120x16">
+																											<spacer size="120x0"/>
+																											<text size="120x16">Remove from the list</text>
+																											<spacer pos="0,16" size="120x0"/>
+																										</container>
+																									</container>
+																								</container>
+																							</container>
+																						</container>
+																					</container>
+																				</container>
+																			</widget>
+																			<spacer pos="0,34" size="152x0"/>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</container>
+													</container>
+													<container pos="0,160" size="1058x34">
+														<widget size="135x34" type="*parts.Button">
+															<container size="135x34">
+																<container size="135x34">
+																	<rectangle size="135x34"/>
+																	<container size="135x34">
+																		<container size="135x34">
+																			<rectangle pos="1,1" radius="6" size="133x32" strokeColor="inputBorder" strokeWidth="2"/>
+																		</container>
+																		<container size="135x34">
+																			<container pos="16,4" size="103x26">
+																				<container pos="0,4" size="103x16">
+																					<container size="15x16">
+																						<spacer size="15x0"/>
+																						<image fillMode="contain" rsc="folder-open-72abff-15.svg" size="15x15"/>
+																						<spacer pos="0,15" size="15x0"/>
+																					</container>
+																					<container pos="23,0" size="80x16">
+																						<spacer size="80x0"/>
+																						<text size="80x16">Add a folder...</text>
+																						<spacer pos="0,16" size="80x0"/>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</container>
+																</container>
+															</container>
+														</widget>
+													</container>
+												</container>
+											</container>
+											<container pos="0,420" size="1058x275">
+												<container size="1058x22">
+													<container size="22x22">
+														<spacer size="22x0"/>
+														<container size="22x22">
+															<rectangle size="22x22"/>
+															<container size="22x22">
+																<rectangle fillColor="rgba(37,51,72,255)" radius="999" size="22x22"/>
+																<container size="22x22">
+																	<text bold color="focus" pos="7,3" size="6x14" textSize="11">3</text>
+																</container>
+															</container>
+														</container>
+														<spacer pos="0,22" size="22x0"/>
+													</container>
+													<container pos="30,0" size="250x22">
+														<spacer size="250x1"/>
+														<text bold pos="0,1" size="250x18" textSize="14">Add this program to your assistant app</text>
+														<spacer pos="0,20" size="250x1"/>
+													</container>
+												</container>
+												<container pos="0,34" size="1058x241">
+													<container size="1058x52">
+														<container size="145x52">
+															<text color="disabled" size="145x14" textSize="11">Assistant app</text>
+															<widget pos="0,18" size="145x34" type="*parts.Select">
+																<container size="145x34">
+																	<container size="145x34">
+																		<rectangle size="145x34"/>
+																		<container size="145x34">
+																			<container size="145x34">
+																				<rectangle fillColor="button" pos="1,1" radius="6" size="143x32" strokeColor="inputBorder" strokeWidth="2"/>
+																			</container>
+																			<container size="145x34">
+																				<container pos="12,4" size="125x26">
+																					<container size="98x26">
+																						<spacer size="98x4"/>
+																						<text pos="0,4" size="98x16">Claude Code</text>
+																						<spacer pos="0,21" size="98x4"/>
+																					</container>
+																					<container pos="98,0" size="27x26">
+																						<container pos="8,4" size="15x18">
+																							<spacer size="15x1"/>
+																							<image fillMode="contain" pos="0,1" rsc="chevron-down-acb4bd-15.svg" size="15x15"/>
+																							<spacer pos="0,16" size="15x1"/>
+																						</container>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</container>
+																</container>
+															</widget>
+														</container>
+													</container>
+													<container pos="0,64" size="1058x176">
+														<container size="1058x176">
+															<container size="1058x24">
+																<widget size="1058x24" type="*widget.Label">
+																	<widget size="1058x24" type="*widget.RichText">
+																		<text color="disabled" pos="4,4" size="520x16">Run this command in a terminal. It adds this program to Claude Code for all your projects.</text>
+																	</widget>
+																</widget>
+															</container>
+															<container pos="0,36" size="1058x34">
+																<widget size="110x34" type="*parts.Button">
+																	<container size="110x34">
+																		<container size="110x34">
+																			<rectangle size="110x34"/>
+																			<container size="110x34">
+																				<container size="110x34">
+																					<rectangle pos="1,1" radius="6" size="108x32" strokeColor="inputBorder" strokeWidth="2"/>
+																				</container>
+																				<container size="110x34">
+																					<container pos="16,4" size="78x26">
+																						<container pos="0,4" size="78x16">
+																							<container size="15x16">
+																								<spacer size="15x0"/>
+																								<image fillMode="contain" rsc="copy-72abff-15.svg" size="15x15"/>
+																								<spacer pos="0,15" size="15x0"/>
+																							</container>
+																							<container pos="23,0" size="55x16">
+																								<spacer size="55x0"/>
+																								<text size="55x16">Copy text</text>
+																								<spacer pos="0,16" size="55x0"/>
+																							</container>
+																						</container>
+																					</container>
+																				</container>
+																			</container>
+																		</container>
+																	</container>
+																</widget>
+															</container>
+															<container pos="0,82" size="1058x56">
+																<rectangle fillColor="menuBackground" radius="10" size="1058x56"/>
+																<container size="1058x56">
+																	<widget pos="16,16" size="1026x24" type="*widget.RichText">
+																		<text color="focus" monospace pos="4,4" size="920x16">claude mcp add --transport stdio --scope user qa-data-generator "--" 'C:\Program Files\QA Data Generator\qadg.exe' mcp</text>
+																	</widget>
+																</container>
+															</container>
+															<container pos="0,151" size="1058x24">
+																<widget size="1058x24" type="*widget.Label">
+																	<widget size="1058x24" type="*widget.RichText">
+																		<text color="disabled" pos="4,4" size="615x16">Then ask the assistant for something, such as: make 50 test customers as a CSV file in my test data folder.</text>
+																	</widget>
+																</widget>
+															</container>
+														</container>
+													</container>
+												</container>
+											</container>
+										</container>
+										<container pos="0,719" size="1058x76">
+											<container size="1058x76">
+												<container size="1058x43">
+													<text bold color="focus" size="1058x14" textSize="11">WHERE THESE CHOICES ARE SAVED</text>
+													<container pos="0,18" size="1058x24">
+														<widget size="1058x24" type="*widget.Label">
+															<widget size="1058x24" type="*widget.RichText">
+																<text color="disabled" pos="4,4" size="283x16">C:\Users\you\.qa-data-generator\assistants.json</text>
+															</widget>
+														</widget>
+													</container>
+												</container>
+												<container pos="0,51" size="1058x24">
+													<widget size="1058x24" type="*widget.Label">
+														<widget size="1058x24" type="*widget.RichText">
+															<text color="disabled" pos="4,4" size="413x16">The command qadg mcp in a terminal reads and changes the same file.</text>
+														</widget>
+													</widget>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+								<widget pos="0,748" size="1122x0" type="*widget.Shadow">
+									<linearGradient pos="0,-8" size="1122x8"/>
+								</widget>
+								<widget pos="1116,0" size="6x748" type="*widget.scrollBarArea">
+									<widget pos="3,0" size="3x663" type="*widget.scrollBar">
+										<rectangle fillColor="scrollbar" radius="3" size="3x663"/>
+									</widget>
+								</widget>
+							</widget>
+							<rectangle radius="10" size="1122x748" strokeWidth="2"/>
+						</container>
+					</container>
+				</container>
+			</container>
+			<container pos="0,785" size="220x114">
+				<container size="220x42">
+					<container size="3x42">
+						<rectangle size="3x42"/>
+						<rectangle size="3x42"/>
+					</container>
+					<container pos="3,0" size="217x42">
+						<widget pos="8,4" size="201x34" type="*parts.Button">
+							<container size="201x34">
+								<container size="201x34">
+									<rectangle size="201x34"/>
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<container pos="12,4" size="177x26">
+												<container size="63x26">
+													<container size="15x26">
+														<spacer size="15x5"/>
+														<image fillMode="contain" pos="0,5" rsc="code-xml-72abff-15.svg" size="15x15"/>
+														<spacer pos="0,20" size="15x5"/>
+													</container>
+													<container pos="23,0" size="40x26">
+														<spacer size="40x4"/>
+														<text pos="0,4" size="40x16">GitHub</text>
+														<spacer pos="0,21" size="40x4"/>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</container>
+						</widget>
+					</container>
+				</container>
+				<container pos="0,42" size="220x42">
+					<container size="3x42">
+						<rectangle size="3x42"/>
+						<rectangle size="3x42"/>
+					</container>
+					<container pos="3,0" size="217x42">
+						<widget pos="8,4" size="201x34" type="*parts.Button">
+							<container size="201x34">
+								<container size="201x34">
+									<rectangle size="201x34"/>
+									<container size="201x34">
+										<rectangle size="201x34"/>
+										<container size="201x34">
+											<container pos="12,4" size="177x26">
+												<container size="64x26">
+													<container size="15x26">
+														<spacer size="15x5"/>
+														<image fillMode="contain" pos="0,5" rsc="heart-72abff-15.svg" size="15x15"/>
+														<spacer pos="0,20" size="15x5"/>
+													</container>
+													<container pos="23,0" size="41x26">
+														<spacer size="41x4"/>
+														<text pos="0,4" size="41x16">Donate</text>
+														<spacer pos="0,21" size="41x4"/>
+													</container>
+												</container>
+											</container>
+										</container>
+									</container>
+								</container>
+							</container>
+						</widget>
+					</container>
+				</container>
+				<container pos="0,84" size="220x30">
+					<container pos="8,4" size="208x14">
+						<container size="3x14">
+							<rectangle size="3x14"/>
+							<rectangle size="3x14"/>
+						</container>
+						<container pos="3,0" size="205x14">
+							<text color="disabled" pos="12,0" size="193x14" textSize="11">v0.4.0  ·  fully offline</text>
+						</container>
+					</container>
+				</container>
+			</container>
+		</container>
+	</content>
+</canvas>

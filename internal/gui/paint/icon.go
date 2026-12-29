@@ -55,6 +55,7 @@ const (
 	IconPlay      = "play"
 	IconRecipe    = "file-cog"
 	IconSearch    = "search"
+	IconSettings  = "settings"
 	IconShield    = "shield-check"
 	IconSwap      = "chevrons-up-down"
 	IconWarn      = "triangle-alert"
@@ -66,7 +67,7 @@ const (
 var IconNames = []string{
 	IconAgain, IconAlert, IconArrow, IconBolt, IconBug, IconBreak,
 	IconCheck, IconChecklist, IconChevron, IconChevronUp, IconCode, IconCopy, IconDoc, IconFolder,
-	IconHeart, IconInfo, IconPlay, IconRecipe, IconSearch, IconShield, IconSwap,
+	IconHeart, IconInfo, IconPlay, IconRecipe, IconSearch, IconSettings, IconShield, IconSwap,
 	IconWarn, IconClose,
 }
 

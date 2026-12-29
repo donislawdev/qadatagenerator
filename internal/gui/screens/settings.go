@@ -123,16 +123,16 @@ func quickStatesOfADate() []State {
 				"written by it, the three with a name saying what they are and a format of one's own last",
 			Screen: screenQuick,
 			Quick:  Quick{Generator: "datetime", Seed: pictureSeed},
-			// Stop 11 from tools/klawiatura: the format follows Generate.
-			Keyboard: Keyboard{Tabs: 11, Keys: []fyne.KeyName{fyne.KeyReturn}},
+			// Counted with tools/klawiatura: the format follows Generate.
+			Keyboard: Keyboard{Tabs: 12, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
 		{
 			Name:    "quick-date-days-open",
 			Purpose: "the list of which days are drawn open, with what an edge day is beside the choice",
 			Screen:  screenQuick,
 			Quick:   Quick{Generator: "date", Seed: pictureSeed},
-			// Stop 14 from tools/klawiatura: the format and the two dates first.
-			Keyboard: Keyboard{Tabs: 14, Keys: []fyne.KeyName{fyne.KeyReturn}},
+			// Counted with tools/klawiatura: the format and the two dates first.
+			Keyboard: Keyboard{Tabs: 15, Keys: []fyne.KeyName{fyne.KeyReturn}},
 		},
 		{
 			Name:    "quick-time",

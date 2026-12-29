@@ -17,6 +17,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
@@ -28,6 +29,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/adapter/manifestjson"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/responsefile"
 	"github.com/donislawdev/qadatagenerator/internal/adapter/store"
+	"github.com/donislawdev/qadatagenerator/internal/assistants"
 	"github.com/donislawdev/qadatagenerator/internal/fault"
 	"github.com/donislawdev/qadatagenerator/internal/gui/about"
 	"github.com/donislawdev/qadatagenerator/internal/gui/appicon"
@@ -43,6 +45,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/quickview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/screens"
+	"github.com/donislawdev/qadatagenerator/internal/gui/settingsview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/shell"
 	"github.com/donislawdev/qadatagenerator/internal/gui/takeview"
 	palette "github.com/donislawdev/qadatagenerator/internal/gui/theme"
@@ -332,10 +335,11 @@ func assemble(text i18n.Catalogue, window fyne.Window, clipboard parts.Clipboard
 	// application behind it, and the clipboard of the toolkit asks for one.
 	value := quickview.New(text, clipboard, background.Work{Read: work.Read, Every: work.Every})
 	values := inspectview.New(text, background.Work{Read: work.Read}, clipboard)
+	settings := settingsview.New(text, thisComputer(), work.Read, pick.On(text, window), clipboard)
 
 	// The two pages outside this program open through the application, off
 	// the thread that draws, and are refused in the dialog above.
-	return shell.New(sidebar(text, window, views{value, damage, editor, values, browser}, software, remembered),
+	return shell.New(sidebar(text, window, views{value, damage, editor, values, browser, settings}, software, remembered),
 		screens.WindowBrand(text, desktop, work.Read, refused)), nil
 }
 
@@ -361,11 +365,26 @@ func placesOfWork(window background.Window) background.Work {
 // views are the screens assemble builds, in the order the sidebar lists them.
 // About is not among them, because it is built where it is listed.
 type views struct {
-	value   *quickview.View
-	damage  *takeview.View
-	editor  *recipeview.View
-	values  *inspectview.View
-	browser *manifestview.View
+	value    *quickview.View
+	damage   *takeview.View
+	editor   *recipeview.View
+	values   *inspectview.View
+	browser  *manifestview.View
+	settings *settingsview.View
+}
+
+// thisComputer is where the Settings screen finds the permission of assistants
+// and the command line beside this window.
+func thisComputer() settingsview.Computer {
+	return settingsview.Computer{
+		Permission: func() (settingsview.Permission, error) { return assistants.Open() },
+		Program: func() (string, error) {
+			// An empty path is refused by Beside, in words for a person.
+			window, _ := os.Executable()
+			return assistants.Beside(window, runtime.GOOS == "windows")
+		},
+		Windows: runtime.GOOS == "windows",
+	}
 }
 
 // sidebar is the column of screens the frame shows, each with its name, its
@@ -423,6 +442,8 @@ func sidebar(text i18n.Catalogue, window fyne.Window, shown views, software bool
 			Content: shown.values.Content()},
 		{Name: text.T(i18n.ScreenManifest), Group: checking, Icon: paint.IconChecklist,
 			Content: shown.browser.Content()},
+		{Name: text.T(i18n.ScreenSettings), Icon: paint.IconSettings,
+			Content: shown.settings.Content(), OnShown: shown.settings.Reload},
 		{Name: text.T(i18n.ScreenAbout), Icon: paint.IconInfo,
 			Content: about.Content(text, about.Report(), version.Current(), software,
 				saveReport(text, window), remembered)},

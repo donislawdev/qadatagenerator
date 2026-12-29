@@ -47,6 +47,7 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/gui/paint"
 	"github.com/donislawdev/qadatagenerator/internal/gui/quickview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/recipeview"
+	"github.com/donislawdev/qadatagenerator/internal/gui/settingsview"
 	"github.com/donislawdev/qadatagenerator/internal/gui/shell"
 	"github.com/donislawdev/qadatagenerator/internal/gui/takeview"
 	"github.com/donislawdev/qadatagenerator/internal/take"
@@ -273,6 +274,8 @@ type State struct {
 	Quick Quick
 	// Values is what the Check values screen is given (inspect.go).
 	Values Values
+	// Assistants is what the Settings screen finds allowed (assistants.go).
+	Assistants Assistants
 	// Checking leaves the judging of the recipe unanswered, which is the screen
 	// a person looks at while a large one is being read. It is the recipe
 	// editor's twin of Reading below, and separate for the same reason: the two
@@ -395,11 +398,15 @@ func Assemble(text i18n.Catalogue, data Data, state State) fyne.CanvasObject {
 	// buttons the window has, and they open nothing, for the reason the
 	// clipboard above is nothing. That they really reach the system is held by
 	// the package that opens them.
+	settings := settingsScreen(text, state.Assistants)
 	frame := shell.New(screenColumn(text, quickScreen, takeScreen, recipeScreen,
-		inspectScreen(text, state.Values), view),
+		inspectScreen(text, state.Values), view, settings),
 		WindowBrand(text, outward.Nowhere{}, background.ReadHere, func(string, string) {}))
 	settleScreens(state, data, quickScreen, held, takeScreen, recipeScreen, view)
 	frame.Open(state.Screen)
+	// After the screen is open, because opening it is when it reads what is
+	// allowed, and what was refused before that is no longer on it.
+	settleAssistants(settings, state.Assistants)
 	return frame.Content()
 }
 
@@ -410,7 +417,8 @@ func Assemble(text i18n.Catalogue, data Data, state State) fyne.CanvasObject {
 // the limit on the length of a function. Assemble still makes every screen and
 // opens the one asked for, so what a state reaches is decided in one place.
 func screenColumn(text i18n.Catalogue, quickScreen *quickview.View, takeScreen *takeview.View,
-	recipeScreen *recipeview.View, valuesScreen *inspectview.View, view *manifestview.View) []shell.Screen {
+	recipeScreen *recipeview.View, valuesScreen *inspectview.View, view *manifestview.View,
+	settings *settingsview.View) []shell.Screen {
 	// The order is the one the window itself uses, and it has to stay that way:
 	// these pictures are of the window, so a list in a different order here
 	// would record a window nobody opens. The reason for the order is at the
@@ -432,6 +440,8 @@ func screenColumn(text i18n.Catalogue, quickScreen *quickview.View, takeScreen *
 		Content: valuesScreen.Content()}
 	column[screenManifest] = shell.Screen{Name: text.T(i18n.ScreenManifest), Group: checking, Icon: paint.IconChecklist,
 		Content: view.Content()}
+	column[screenSettings] = shell.Screen{Name: text.T(i18n.ScreenSettings), Icon: paint.IconSettings,
+		Content: settings.Content(), OnShown: settings.Reload}
 	// 🔴 A way to write that writes nowhere, and the notices this build carries,
 	// so the picture has the controls the window has (B-283). Handed nothing,
 	// both buttons were disabled, the keyboard walked past them, and every Tab
