@@ -55,6 +55,62 @@ func TestADiscardedRunLeavesNothingBehind(t *testing.T) {
 	}
 }
 
+// TestADiscardedRunTakesBackTheFoldersItMade drops a run that had to make two
+// folders to write in, and one whose folder somebody used meanwhile.
+func TestADiscardedRunTakesBackTheFoldersItMade(t *testing.T) {
+	root := t.TempDir()
+	begin := func(dir string) *store.Set {
+		t.Helper()
+		set := store.New(filepath.Join(root, dir), false)
+		for _, name := range []string{"a.csv", "b.csv"} {
+			if _, err := set.Create(name); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return set
+	}
+	begin("new/inner").Discard()
+	// And one the system refuses the last folder of, after making the first.
+	refused := store.New(filepath.Join(root, "new", strings.Repeat("x", 300)), false)
+	if _, err := refused.Create("a.csv"); err == nil {
+		t.Fatal("a folder with a name of 300 letters was made, so this measures nothing")
+	}
+	refused.Discard()
+	if left, err := os.ReadDir(root); err != nil || len(left) != 0 {
+		t.Errorf("the dropped run left %v (%v)", left, err)
+	}
+
+	used := begin("used/inner")
+	theirs := filepath.Join(root, "used", "theirs.txt")
+	if err := os.WriteFile(theirs, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	used.Discard()
+	if _, err := os.Stat(theirs); err != nil {
+		t.Errorf("a file of somebody else went with the dropped run: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "used", "inner")); err == nil {
+		t.Error("the empty folder of the dropped run is still there")
+	}
+
+	// A folder that was there before the run stays, empty or not.
+	if err := os.Mkdir(filepath.Join(root, "before"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	begin("before").Discard()
+	if _, err := os.Stat(filepath.Join(root, "before")); err != nil {
+		t.Errorf("a folder the run did not make is gone: %v", err)
+	}
+	kept := begin("kept")
+	if err := kept.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	kept.Discard()
+	if left, err := os.ReadDir(filepath.Join(root, "kept")); err != nil || len(left) != 2 {
+		t.Errorf("a finished run was taken back: %v (%v)", left, err)
+	}
+}
+
 // A file that already exists stops the run, unless overwriting was asked for.
 func TestAnExistingFileStopsTheRunUnlessOverwritingIsAllowed(t *testing.T) {
 	dir := t.TempDir()
