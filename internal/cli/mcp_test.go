@@ -63,12 +63,13 @@ func TestAnAssistantIsToldOfEverythingThisBuildMakes(t *testing.T) {
 }
 
 // toldOf holds the names of a register against the list an assistant is given
-// and against what it is told of each of them, where the words given have to
-// stand.
+// and against what it is told of each of them, which has to carry the name and
+// the words given.
 func toldOf[T ~string](c *mcpClient, listed string, names []T, words string) {
 	c.t.Helper()
 	for _, name := range names {
-		if !strings.Contains(listed, string(name)) || !strings.Contains(c.must("describe", map[string]any{"name": string(name)}), words) {
+		told := c.must("describe", map[string]any{"name": string(name)})
+		if !strings.Contains(listed, string(name)) || !strings.Contains(told, string(name)) || !strings.Contains(told, words) {
 			c.t.Errorf("an assistant is not told of %s", name)
 		}
 	}
