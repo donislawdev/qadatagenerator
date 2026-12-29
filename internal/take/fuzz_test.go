@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,11 +17,88 @@ import (
 	"github.com/donislawdev/qadatagenerator/internal/domain/manifest"
 )
 
-// recordsOf reads comma separated text with the reader of the standard library
-// alone, so that nothing this tool does to a file on the way in is repeated
-// here.
+// recordsOf reads comma separated text without changing a byte of a value.
+//
+// The reader of the standard library decides what is a file at all. It turns a
+// CRLF inside a value into a newline, though, in the file and in its copy alike,
+// so a change of exactly that kind would look like no change. The values are
+// therefore cut out of the text here, and the library has to agree with each of
+// them but for those line ends. Nothing this tool does to a file on the way in
+// is repeated.
 func recordsOf(text []byte) ([][]string, error) {
-	return csv.NewReader(bytes.NewReader(bytes.TrimPrefix(text, []byte("\xef\xbb\xbf")))).ReadAll()
+	text = bytes.TrimPrefix(text, []byte("\xef\xbb\xbf"))
+	library, err := csv.NewReader(bytes.NewReader(text)).ReadAll()
+	if err != nil {
+		return nil, err
+	}
+	exact := exactRecords(string(text))
+	same := slices.EqualFunc(exact, library, func(ours, theirs []string) bool {
+		return slices.EqualFunc(ours, theirs, func(our, their string) bool {
+			return strings.ReplaceAll(our, "\r\n", "\n") == their
+		})
+	})
+	if !same {
+		return nil, fmt.Errorf("the values cut out here are %q and the library reads %q", exact, library)
+	}
+	return exact, nil
+}
+
+// exactRecords cuts the records out of a text the library has already read.
+func exactRecords(text string) [][]string {
+	var records [][]string
+	for text != "" {
+		if rest := afterLineEnd(text); len(rest) < len(text) {
+			text = rest
+			continue
+		}
+		var record []string
+		for more := true; more; {
+			var value string
+			value, text = exactValue(text)
+			record = append(record, value)
+			text, more = strings.CutPrefix(text, ",")
+		}
+		text = afterLineEnd(text)
+		records = append(records, record)
+	}
+	return records
+}
+
+// exactValue cuts one value off the start of a text.
+func exactValue(text string) (value, rest string) {
+	rest, quoted := strings.CutPrefix(text, `"`)
+	if !quoted {
+		end := strings.IndexAny(text, ",\n")
+		if end < 0 {
+			end = len(text)
+		}
+		value, rest = text[:end], text[end:]
+		if !strings.HasPrefix(rest, ",") {
+			value = strings.TrimSuffix(value, "\r")
+		}
+		return value, rest
+	}
+	for {
+		part, after, _ := strings.Cut(rest, `"`)
+		value += part
+		again, twice := strings.CutPrefix(after, `"`)
+		if !twice {
+			return value, after
+		}
+		value, rest = value+`"`, again
+	}
+}
+
+// afterLineEnd is the text without the line end it starts with, if it does. A
+// carriage return with nothing after it ends the last line too.
+func afterLineEnd(text string) string {
+	if text == "\r" {
+		return ""
+	}
+	if rest, ended := strings.CutPrefix(text, "\r\n"); ended {
+		return rest
+	}
+	return strings.TrimPrefix(text, "\n")
 }
 
 // disagreements are the ways a manifest does not tell what happened to a file,
@@ -102,6 +180,7 @@ func FuzzTheManifestTellsEverythingThatChangedInAFile(f *testing.F) {
 		"a;b\n1;2\n", // punctuation: test data
 		"\xef\xbb\xbfid,v\n1,2\n", "a,b\n1\n", "a,a\n1,2\n", "a\n\xff\n", "a\n\"open\n", "", "\n", ",\n,\n",
 		" a ,b\n 1 , \n", "a,b\n\"1\r\n2\",3\n", "card\n4111111111111111\n4111111111111111\n",
+		"0,1\n\"\r\r\n\",",
 	} {
 		f.Add([]byte(seed), "one")
 	}
@@ -196,5 +275,16 @@ func TestTheComparisonOfAFileWithItsManifestSeesEachKindOfLie(t *testing.T) {
 		if wrong := disagreements(before, each.after, each.defects); len(wrong) == 0 {
 			t.Errorf("%s was not noticed", each.why)
 		}
+	}
+	windows, err := recordsOf([]byte("a\r\n\"1\r\n2\"\r\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	unix, err := recordsOf([]byte("a\n\"1\n2\"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if wrong := disagreements(windows, unix, nil); len(wrong) != 1 {
+		t.Errorf("a line end changed inside a value was reported as %v", wrong)
 	}
 }

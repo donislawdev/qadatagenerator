@@ -126,6 +126,11 @@ type pass struct {
 	handle  *os.File
 	parser  *csv.Reader
 	allowed *allowance
+	ends    *lineEnds
+	// added is how many of the carriage returns ends put in stand in the
+	// records read so far. The limits are about the file, which has none of
+	// them.
+	added int64
 	// line is the line the next record starts on, counting the first as one.
 	// Only the refusals of a record too long and of one that is not UTF-8 read
 	// it, because the parser names the line itself in every other refusal. For
@@ -136,7 +141,8 @@ type pass struct {
 // newPass starts reading an open file, with every record held to the limit.
 func newPass(handle *os.File, delimiter rune) *pass {
 	allowed := &allowance{file: handle}
-	parser := csv.NewReader(bufio.NewReaderSize(allowed, readAhead))
+	ends := &lineEnds{file: allowed}
+	parser := csv.NewReader(bufio.NewReaderSize(ends, readAhead))
 	parser.Comma = delimiter
 	// Every record has to have as many fields as the header. The reader
 	// enforces it once FieldsPerRecord is left at zero and the header has been
@@ -147,8 +153,11 @@ func newPass(handle *os.File, delimiter rune) *pass {
 	// Reusing the slice would hand the same backing array to every record, and
 	// the corruption engine writes into the record it is given.
 	parser.ReuseRecord = false
-	return &pass{handle: handle, parser: parser, allowed: allowed, line: 1}
+	return &pass{handle: handle, parser: parser, allowed: allowed, ends: ends, line: 1}
 }
+
+// offset is how far into the file the records read so far reach.
+func (p *pass) offset() int64 { return p.parser.InputOffset() - p.added }
 
 // next is the next record, or errTooLong once it runs past MaxRecordBytes, or
 // errNotUTF8 when a field holds bytes text in UTF-8 cannot.
@@ -157,10 +166,15 @@ func newPass(handle *os.File, delimiter rune) *pass {
 // the limit exact: a record of MaxRecordBytes is read and one a byte longer is
 // refused, wherever the buffer happened to stand.
 func (p *pass) next() ([]string, error) {
-	start := p.parser.InputOffset()
+	start := p.offset()
 	p.allowed.from(start)
 	fields, err := p.parser.Read()
-	if errors.Is(err, errTooLong) || err == nil && p.parser.InputOffset()-start > MaxRecordBytes {
+	// Asked only when there is something to count, because most files have
+	// nothing.
+	if p.ends.added > p.added {
+		p.added += addedTo(fields)
+	}
+	if errors.Is(err, errTooLong) || err == nil && p.offset()-start > MaxRecordBytes {
 		return nil, errTooLong
 	}
 	if err != nil {

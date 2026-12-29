@@ -213,6 +213,9 @@ repository once they are released.
 
 ### Fixed
 
+- `qadg corrupt` and the Damage a file screen changed a value written on two lines
+  in a file from Windows. The line end inside the value became a different one,
+  with nothing about it in the manifest. The value now stays as it was.
 - A run that failed or was stopped could leave behind an empty output folder it had
   made. It now takes back every folder it made.
 - `qadg verify` no longer reports your application for a correct answer when one

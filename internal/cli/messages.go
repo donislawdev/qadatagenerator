@@ -341,7 +341,7 @@ const (
 	// The blank line half was measured while writing the test: a line with
 	// nothing on it is not a record for a comma separated file, so it is
 	// stepped over and never written back.
-	noteRewritten     = "the output is written with newline line endings and this tool's quoting, whatever the source used, and a line with nothing on it is not a record so it does not come back"
+	noteRewritten     = "the records of the output end with a newline and have this tool's quoting, whatever the source used. A line end inside a value stays as it was, and a line with nothing on it is not a record so it does not come back"
 	noteByteOrderMark = "the source begins with a byte order mark and the output does not. That is a consequence of writing rather than damage that was ordered, so it is not in the manifest"
 	// 🔴 The three parts of the line that ends a shortened list. The count and
 	// the noun come first from the counter beside it, then what happened to
